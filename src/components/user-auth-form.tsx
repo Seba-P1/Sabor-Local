@@ -76,7 +76,10 @@ export function UserAuthForm() {
         setError("El método de inicio de sesión no está habilitado. Por favor, activa el proveedor (Email/Contraseña o Google) en la consola de Firebase.");
         break;
       case 'auth/configuration-not-found':
-        setError("Error de configuración para el login con Google. Asegúrate de haber establecido un 'Support Email' en la configuración de tu proyecto de Firebase.");
+        setError("Error de configuración de Firebase. Asegúrate de haber establecido un 'Support Email' en la configuración de tu proyecto de Firebase.");
+        break;
+      case 'auth/unauthorized-domain':
+        setError("Este dominio no está autorizado. Por favor, añade el dominio de esta página a la lista de 'Dominios autorizados' en la configuración de autenticación de tu consola de Firebase.");
         break;
       default:
         setError(`Ocurrió un error. Por favor, intenta de nuevo. (Código: ${err.code})`);
