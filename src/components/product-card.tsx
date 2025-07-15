@@ -14,10 +14,11 @@ import {
 } from "@/components/ui/card";
 import { useCart } from "@/hooks/use-cart";
 import { useToast } from "@/hooks/use-toast";
-import { ShoppingCart, User } from "lucide-react";
+import { ShoppingCart, User, PackageX } from "lucide-react";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Avatar, AvatarImage, AvatarFallback } from "./ui/avatar";
+import { Badge } from "./ui/badge";
 
 interface ProductCardProps {
   product: Product;
@@ -46,6 +47,8 @@ export function ProductCard({ product }: ProductCardProps) {
     });
   };
 
+  const hasStock = product.stock > 0;
+  
   return (
     <Card className="w-full flex flex-col overflow-hidden transition-all duration-300 hover:shadow-lg hover:-translate-y-1">
       <CardHeader className="p-0">
@@ -57,6 +60,11 @@ export function ProductCard({ product }: ProductCardProps) {
             className="object-cover"
             data-ai-hint={product.dataAiHint}
           />
+           {!hasStock && (
+             <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+                <Badge variant="destructive" className="text-lg">AGOTADO</Badge>
+             </div>
+           )}
         </div>
         <div className="p-4">
           <CardTitle className="font-headline text-xl h-14 line-clamp-2">{product.name}</CardTitle>
@@ -68,18 +76,23 @@ export function ProductCard({ product }: ProductCardProps) {
            <p className="text-2xl font-bold text-foreground">
              {formattedPrice || <>&nbsp;</>}
           </p>
-           <Link href={`/vendedor/${product.seller.id}`} className="group flex items-center gap-2" >
-              <Avatar className="h-8 w-8 transition-transform group-hover:scale-110">
-                  <AvatarImage src={product.seller.avatar} />
-                  <AvatarFallback><User /></AvatarFallback>
-              </Avatar>
-           </Link>
+          <div className="flex items-center gap-2">
+            {hasStock && product.stock <= 5 && (
+                <Badge variant="destructive">¡Quedan {product.stock}!</Badge>
+            )}
+            <Link href={`/vendedor/${product.seller.id}`} className="group flex items-center gap-2" >
+                <Avatar className="h-8 w-8 transition-transform group-hover:scale-110">
+                    <AvatarImage src={product.seller.avatar} />
+                    <AvatarFallback><User /></AvatarFallback>
+                </Avatar>
+            </Link>
+          </div>
         </div>
       </CardContent>
       <CardFooter className="p-4 pt-0">
-        <Button className="w-full" onClick={handleAddToCart}>
-          <ShoppingCart className="mr-2 h-5 w-5" />
-          Agregar al Carrito
+        <Button className="w-full" onClick={handleAddToCart} disabled={!hasStock}>
+            {hasStock ? <ShoppingCart className="mr-2 h-5 w-5" /> : <PackageX className="mr-2 h-5 w-5" />}
+            {hasStock ? 'Agregar al Carrito' : 'Agotado'}
         </Button>
       </CardFooter>
     </Card>

@@ -2,7 +2,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { createContext, useState, useMemo, useCallback } from "react";
+import { createContext, useState, useMemo, useCallback, useEffect } from "react";
 import type { Product, ProductContextType, Seller } from "@/types";
 
 const defaultSeller: Seller = {
@@ -21,6 +21,7 @@ const initialProducts: Product[] = [
       dataAiHint: "pizza mozzarella",
       category: "Pizzas",
       seller: defaultSeller,
+      stock: 10,
     },
     {
       id: "2",
@@ -31,6 +32,7 @@ const initialProducts: Product[] = [
       dataAiHint: "cheeseburger bacon",
       category: "Hamburguesas",
       seller: defaultSeller,
+      stock: 15,
     },
     {
       id: "3",
@@ -41,6 +43,7 @@ const initialProducts: Product[] = [
       dataAiHint: "empanadas meat",
       category: "Empanadas",
       seller: defaultSeller,
+      stock: 20,
     },
     {
       id: "4",
@@ -51,6 +54,7 @@ const initialProducts: Product[] = [
       dataAiHint: "schnitzel sandwich",
       category: "Sándwiches",
       seller: defaultSeller,
+      stock: 5,
     },
      {
       id: "5",
@@ -61,6 +65,7 @@ const initialProducts: Product[] = [
       dataAiHint: "sushi assortment",
       category: "Sushi",
       seller: defaultSeller,
+      stock: 8,
     },
     {
       id: "6",
@@ -71,14 +76,46 @@ const initialProducts: Product[] = [
       dataAiHint: "ice cream",
       category: "Helados",
       seller: defaultSeller,
+      stock: 30,
     },
 ];
 
+const PRODUCTS_STORAGE_KEY = 'saborlocalrc-products';
 
 export const ProductContext = createContext<ProductContextType | undefined>(undefined);
 
 export const ProductProvider = ({ children }: { children: ReactNode }) => {
-  const [products, setProducts] = useState<Product[]>(initialProducts);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [isLoaded, setIsLoaded] = useState(false);
+
+  useEffect(() => {
+    try {
+      const storedProducts = localStorage.getItem(PRODUCTS_STORAGE_KEY);
+      if (storedProducts) {
+        setProducts(JSON.parse(storedProducts));
+      } else {
+        // If nothing is in storage, initialize with default products and save
+        setProducts(initialProducts);
+        localStorage.setItem(PRODUCTS_STORAGE_KEY, JSON.stringify(initialProducts));
+      }
+    } catch (error) {
+      console.error("Failed to access localStorage:", error);
+      // Fallback to initial products if localStorage is unavailable
+      setProducts(initialProducts);
+    }
+    setIsLoaded(true);
+  }, []);
+
+  useEffect(() => {
+    // Save to localStorage whenever products change, but only after initial load
+    if (isLoaded) {
+      try {
+        localStorage.setItem(PRODUCTS_STORAGE_KEY, JSON.stringify(products));
+      } catch (error) {
+        console.error("Failed to save to localStorage:", error);
+      }
+    }
+  }, [products, isLoaded]);
 
   const addProduct = useCallback((productData: Omit<Product, 'id' | 'seller'>, seller: Seller) => {
     const newProduct: Product = {
@@ -92,16 +129,25 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
   const removeProduct = useCallback((productId: string) => {
     setProducts((prevProducts) => prevProducts.filter(p => p.id !== productId));
   }, []);
+  
+  const decreaseStock = useCallback((productId: string, quantity: number) => {
+    setProducts(prevProducts =>
+      prevProducts.map(p =>
+        p.id === productId ? { ...p, stock: Math.max(0, p.stock - quantity) } : p
+      )
+    );
+  }, []);
 
   const value = useMemo(() => ({
     products,
     addProduct,
     removeProduct,
-  }), [products, addProduct, removeProduct]);
+    decreaseStock,
+  }), [products, addProduct, removeProduct, decreaseStock]);
 
   return (
     <ProductContext.Provider value={value}>
-      {children}
+      {isLoaded ? children : null}
     </ProductContext.Provider>
   );
 };

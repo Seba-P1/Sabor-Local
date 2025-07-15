@@ -28,6 +28,13 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { PlusCircle, UtensilsCrossed, Upload, User as UserIcon, Trash2 } from "lucide-react";
 import type { Product, Seller } from "@/types";
 import { useProducts } from "@/hooks/use-products";
@@ -36,12 +43,14 @@ import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
+const PREDEFINED_CATEGORIES = ["Pizzas", "Hamburguesas", "Empanadas", "Sándwiches", "Sushi", "Helados", "Bebidas", "Postres"];
 
 const productSchema = z.object({
   name: z.string().min(3, "El nombre debe tener al menos 3 caracteres."),
   description: z.string().min(10, "La descripción debe tener al menos 10 caracteres."),
   price: z.coerce.number().positive("El precio debe ser un número positivo."),
-  category: z.string().min(3, "La categoría debe tener al menos 3 caracteres."),
+  stock: z.coerce.number().int().min(0, "El stock no puede ser negativo."),
+  category: z.string().min(1, "Debes seleccionar una categoría."),
   image: z
     .any()
     .refine((files) => files?.length == 1, "La imagen es requerida.")
@@ -115,6 +124,7 @@ export default function SellerDashboardPage() {
         price: data.price,
         category: data.category,
         image: imageDataUrl,
+        stock: data.stock,
         dataAiHint: `${data.category} ${data.name}`.toLowerCase().substring(0, 20),
       };
 
@@ -195,11 +205,31 @@ export default function SellerDashboardPage() {
                     <Textarea id="description" {...register("description")} />
                     {errors.description && <p className="text-sm text-destructive">{errors.description.message}</p>}
                 </div>
-                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                     <div className="space-y-2">
                         <Label htmlFor="category">Categoría</Label>
-                        <Input id="category" {...register("category")} placeholder="Ej: Pizzas, Hamburguesas" />
+                        <Controller
+                            name="category"
+                            control={control}
+                            render={({ field }) => (
+                                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Selecciona una categoría" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {PREDEFINED_CATEGORIES.map(cat => (
+                                            <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            )}
+                        />
                         {errors.category && <p className="text-sm text-destructive">{errors.category.message}</p>}
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="stock">Stock disponible</Label>
+                        <Input id="stock" type="number" step="1" {...register("stock")} />
+                        {errors.stock && <p className="text-sm text-destructive">{errors.stock.message}</p>}
                     </div>
                      <div className="space-y-2">
                       <Label htmlFor="image">Imagen del Producto</Label>
@@ -211,6 +241,7 @@ export default function SellerDashboardPage() {
                                 <Button
                                   type="button"
                                   variant="outline"
+                                  className="w-full"
                                   onClick={() => fileInputRef.current?.click()}
                                 >
                                     <Upload className="mr-2"/>
@@ -272,8 +303,9 @@ export default function SellerDashboardPage() {
                         <CardTitle className="truncate">{product.name}</CardTitle>
                         <CardDescription className="line-clamp-2 h-10">{product.description}</CardDescription>
                     </CardHeader>
-                    <CardContent>
+                    <CardContent className="flex justify-between items-center">
                         <p className="text-xl font-bold">{formatPrice(product.price)}</p>
+                        <p className="text-sm font-medium text-muted-foreground">Stock: {product.stock}</p>
                     </CardContent>
                      <CardContent>
                          <AlertDialog>

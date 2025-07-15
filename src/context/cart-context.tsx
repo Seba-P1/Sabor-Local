@@ -1,29 +1,58 @@
+
 "use client";
 
 import type { ReactNode } from "react";
-import { createContext, useState, useEffect, useMemo } from "react";
+import { createContext, useState, useEffect, useMemo, useContext } from "react";
 import type { Product, CartItem, CartContextType } from "@/types";
+import { ProductContext } from "./product-context";
+import { useToast } from "@/hooks/use-toast";
 
 export const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export const CartProvider = ({ children }: { children: ReactNode }) => {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
+  const productContext = useContext(ProductContext);
+  const { toast } = useToast();
+
+  if (!productContext) {
+    throw new Error("CartProvider must be used within a ProductProvider");
+  }
+
+  const { decreaseStock: decreaseProductStock } = productContext;
 
   useEffect(() => {
-    // This could be used to load cart from localStorage
+    // This could be used to load cart from localStorage in the future
   }, []);
 
   const addToCart = (product: Product) => {
     setCartItems((prevItems) => {
       const existingItem = prevItems.find((item) => item.id === product.id);
       if (existingItem) {
-        return prevItems.map((item) =>
-          item.id === product.id
-            ? { ...item, quantity: item.quantity + 1 }
-            : item
-        );
+        if (existingItem.quantity < product.stock) {
+           return prevItems.map((item) =>
+            item.id === product.id
+              ? { ...item, quantity: item.quantity + 1 }
+              : item
+          );
+        } else {
+            toast({
+                variant: 'destructive',
+                title: "Stock insuficiente",
+                description: `No puedes agregar más de ${product.stock} unidades de ${product.name}.`
+            })
+            return prevItems;
+        }
       }
-      return [...prevItems, { ...product, quantity: 1 }];
+       if (product.stock > 0) {
+        return [...prevItems, { ...product, quantity: 1 }];
+      } else {
+        toast({
+            variant: 'destructive',
+            title: "Producto agotado",
+            description: `${product.name} no está disponible.`
+        })
+        return prevItems;
+      }
     });
   };
 
@@ -34,6 +63,18 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const updateQuantity = (productId: string, quantity: number) => {
+    const itemInCart = cartItems.find(item => item.id === productId);
+    if (!itemInCart) return;
+
+    if (quantity > itemInCart.stock) {
+        toast({
+            variant: 'destructive',
+            title: "Stock insuficiente",
+            description: `Solo quedan ${itemInCart.stock} unidades de ${itemInCart.name}.`
+        })
+        quantity = itemInCart.stock;
+    }
+
     if (quantity <= 0) {
       removeFromCart(productId);
     } else {
@@ -42,6 +83,14 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
           item.id === productId ? { ...item, quantity } : item
         )
       );
+    }
+  };
+  
+  const decreaseStock = (productId: string, quantity: number) => {
+    decreaseProductStock(productId, quantity);
+    const item = cartItems.find(i => i.id === productId);
+    if(item) {
+       removeFromCart(productId);
     }
   };
 
@@ -70,6 +119,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         clearCart,
         cartCount,
         totalPrice,
+        decreaseStock
       }}
     >
       {children}

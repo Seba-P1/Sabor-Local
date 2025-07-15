@@ -17,6 +17,7 @@ export interface Product {
   price: number;
   image: string;
   category: string;
+  stock: number;
   dataAiHint?: string;
   seller: Seller; // Product is now associated with a seller
 }
@@ -38,10 +39,12 @@ export interface CartContextType {
   clearCart: () => void;
   cartCount: number;
   totalPrice: number;
+  decreaseStock: (productId: string, quantity: number) => void;
 }
 
 export interface ProductContextType {
   products: Product[];
   addProduct: (product: Omit<Product, 'id' | 'seller'>, seller: Seller) => void;
   removeProduct: (productId: string) => void;
+  decreaseStock: (productId: string, quantity: number) => void;
 }

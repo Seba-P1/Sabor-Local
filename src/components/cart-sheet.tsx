@@ -17,9 +17,24 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
+import { useToast } from "@/hooks/use-toast";
 
 export function CartSheet({ children }: { children: ReactNode }) {
-  const { cartItems, removeFromCart, updateQuantity, cartCount, totalPrice } = useCart();
+  const { cartItems, removeFromCart, updateQuantity, cartCount, totalPrice, decreaseStock } = useCart();
+  const { toast } = useToast();
+
+  const handleCheckout = () => {
+    cartItems.forEach(item => {
+        decreaseStock(item.id, item.quantity);
+    });
+    toast({
+        title: "¡Gracias por tu compra!",
+        description: "Hemos procesado tu pedido. El vendedor se pondrá en contacto contigo."
+    });
+    // Here we would typically integrate with a payment gateway.
+    // For now, we'll just clear the cart and simulate a successful purchase.
+    // The cart context should handle clearing the cart.
+  }
   
   const formatPrice = (price: number) => {
     return price.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0 });
@@ -55,6 +70,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
                        <Input
                          type="number"
                          min="1"
+                         max={item.stock}
                          value={item.quantity}
                          onChange={(e) => updateQuantity(item.id, Number(e.target.value))}
                          className="h-8 w-16"
@@ -75,7 +91,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
                     <span>Total: </span>
                     <span>{formatPrice(totalPrice)}</span>
                 </div>
-                <Button className="w-full sm:w-auto">
+                <Button className="w-full sm:w-auto" onClick={handleCheckout}>
                     Pagar con Mercado Pago
                 </Button>
             </SheetFooter>

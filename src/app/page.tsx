@@ -4,7 +4,7 @@
 import { Header } from "@/components/header";
 import { ProductCard } from "@/components/product-card";
 import { PantallaDeOportunidad } from "@/components/pantalla-de-oportunidad";
-import { Flame, Store } from "lucide-react";
+import { Flame, Store, Tag } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useProducts } from "@/hooks/use-products";
 import { AuthLoader } from "@/components/auth-loader";
@@ -12,11 +12,13 @@ import type { Seller } from "@/types";
 import Link from "next/link";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
-import { useMemo } from "react";
+import { Button } from "@/components/ui/button";
+import { useMemo, useState } from "react";
 
 export default function Home() {
   const { user, loading } = useAuth();
   const { products } = useProducts();
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
   const uniqueSellers = useMemo(() => {
     if (!products) return [];
@@ -28,6 +30,19 @@ export default function Home() {
     });
     return Array.from(sellersMap.values());
   }, [products]);
+
+  const categories = useMemo(() => {
+    if (!products) return [];
+    const cats = new Set(products.map(p => p.category));
+    return Array.from(cats);
+  }, [products]);
+
+  const filteredProducts = useMemo(() => {
+    if (!selectedCategory) {
+      return products;
+    }
+    return products.filter(p => p.category === selectedCategory);
+  }, [products, selectedCategory]);
 
   if (loading) {
       return <AuthLoader />;
@@ -72,13 +87,38 @@ export default function Home() {
             ))}
           </div>
         </section>
-        <section>
-          <h2 className="text-3xl font-bold mb-8 font-headline flex items-center gap-2">
-            <Flame className="text-primary" />
-            Productos Destacados
+         <section className="mb-12">
+          <h2 className="text-3xl font-bold mb-4 font-headline flex items-center gap-2">
+            <Tag className="text-primary" />
+            Categorías
           </h2>
+           <div className="flex flex-wrap gap-2">
+            <Button 
+                variant={selectedCategory === null ? 'default' : 'outline'}
+                onClick={() => setSelectedCategory(null)}
+            >
+                Todas
+            </Button>
+            {categories.map((category) => (
+              <Button 
+                key={category} 
+                variant={selectedCategory === category ? 'default' : 'outline'}
+                onClick={() => setSelectedCategory(category)}
+              >
+                {category}
+              </Button>
+            ))}
+          </div>
+        </section>
+        <section>
+          <div className="flex items-center justify-between mb-8">
+            <h2 className="text-3xl font-bold font-headline flex items-center gap-2">
+              <Flame className="text-primary" />
+              {selectedCategory ? `Productos de ${selectedCategory}` : 'Productos Destacados'}
+            </h2>
+          </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-6 gap-y-10">
-            {products.map((product) => (
+            {filteredProducts.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}
           </div>
