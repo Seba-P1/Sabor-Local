@@ -654,12 +654,12 @@ export default function SellerDashboardPage() {
                                 <Image src={product.image} alt={product.name} fill className="object-cover" />
                             </div>
                             <CardHeader className="flex-grow p-4">
-                                <CardTitle className="truncate text-lg">{product.name}</CardTitle>
-                                <CardDescription className="line-clamp-2 h-10 text-sm">{product.description}</CardDescription>
+                                <CardTitle className="truncate text-base">{product.name}</CardTitle>
+                                <CardDescription className="line-clamp-2 h-10 text-xs">{product.description}</CardDescription>
                             </CardHeader>
                             <CardContent className="p-4 pt-0">
                                 <div className="flex justify-between items-center">
-                                    <p className="text-xl font-bold">{formatPrice(product.price)}</p>
+                                    <p className="text-lg font-bold">{formatPrice(product.price)}</p>
                                     <p className="text-sm font-medium text-muted-foreground">Stock: {product.stock}</p>
                                 </div>
                             </CardContent>

@@ -72,13 +72,13 @@ export function ProductCard({ product }: ProductCardProps) {
            )}
         </div>
         <div className="p-4">
-          <CardTitle className="font-headline text-xl h-14 line-clamp-2">{product.name}</CardTitle>
-          <CardDescription className="pt-1 h-12 line-clamp-2">{product.description}</CardDescription>
+          <CardTitle className="font-headline text-lg h-12 line-clamp-2">{product.name}</CardTitle>
+          <CardDescription className="pt-1 h-10 line-clamp-2 text-xs">{product.description}</CardDescription>
         </div>
       </CardHeader>
       <CardContent className="flex-grow p-4 pt-0">
         <div className="flex items-center justify-between">
-           <p className="text-2xl font-bold text-foreground">
+           <p className="text-xl font-bold text-foreground">
              {formattedPrice || <>&nbsp;</>}
           </p>
           <div className="flex items-center gap-2">

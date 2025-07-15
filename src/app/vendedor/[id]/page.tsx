@@ -47,12 +47,12 @@ export default function SellerProfilePage() {
                     <AvatarImage src={seller.avatar} alt={seller.name} className="object-cover" />
                     <AvatarFallback className="text-4xl"><User /></AvatarFallback>
                 </Avatar>
-                <h1 className="text-3xl sm:text-4xl font-bold font-headline">{seller.name}</h1>
-                <p className="text-muted-foreground mt-2 max-w-xl text-base sm:text-lg">{seller.bio || 'Explora todos los productos de este vendedor.'}</p>
+                <h1 className="text-2xl sm:text-3xl font-bold font-headline">{seller.name}</h1>
+                <p className="text-muted-foreground mt-2 max-w-xl text-sm sm:text-base">{seller.bio || 'Explora todos los productos de este vendedor.'}</p>
             </section>
             
             <section>
-                <h2 className="text-2xl sm:text-3xl font-bold mb-6 sm:mb-8 font-headline">Productos de {seller.name}</h2>
+                <h2 className="text-xl sm:text-2xl font-bold mb-6 sm:mb-8 font-headline">Productos de {seller.name}</h2>
                 {sellerProducts.length > 0 ? (
                      <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-6">
                         {sellerProducts.map((product) => (
