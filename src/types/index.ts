@@ -1,3 +1,4 @@
+
 import type { User as FirebaseUser } from "firebase/auth";
 import type { User as FirebaseAdminUser } from "firebase-admin/auth";
 
@@ -42,4 +43,5 @@ export interface CartContextType {
 export interface ProductContextType {
   products: Product[];
   addProduct: (product: Omit<Product, 'id' | 'seller'>, seller: Seller) => void;
+  removeProduct: (productId: string) => void;
 }

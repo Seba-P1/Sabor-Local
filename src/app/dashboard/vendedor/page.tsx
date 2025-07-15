@@ -17,6 +17,17 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Header } from "@/components/header";
 import { AuthLoader } from "@/components/auth-loader";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 import { PlusCircle, UtensilsCrossed, Upload, User as UserIcon, Trash2 } from "lucide-react";
 import type { Product, Seller } from "@/types";
 import { useProducts } from "@/hooks/use-products";
@@ -46,7 +57,7 @@ type ProductFormValues = z.infer<typeof productSchema>;
 export default function SellerDashboardPage() {
   const { user, loading } = useAuth();
   const router = useRouter();
-  const { products, addProduct } = useProducts();
+  const { products, addProduct, removeProduct } = useProducts();
   const [showForm, setShowForm] = useState(false);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -124,7 +135,7 @@ export default function SellerDashboardPage() {
   
   const handleToggleForm = () => {
     setShowForm(prev => !prev);
-    if (showForm) { // if it's about to be hidden
+    if (showForm) {
         reset();
         setImagePreview(null);
     }
@@ -265,10 +276,28 @@ export default function SellerDashboardPage() {
                         <p className="text-xl font-bold">{formatPrice(product.price)}</p>
                     </CardContent>
                      <CardContent>
-                        <Button variant="destructive" className="w-full">
-                            <Trash2 className="mr-2 h-4 w-4" />
-                            Eliminar
-                        </Button>
+                         <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                                 <Button variant="destructive" className="w-full">
+                                    <Trash2 className="mr-2 h-4 w-4" />
+                                    Eliminar
+                                </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                                <AlertDialogHeader>
+                                <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                    Esta acción no se puede deshacer. Esto eliminará permanentemente tu producto.
+                                </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                <AlertDialogAction onClick={() => removeProduct(product.id)}>
+                                    Sí, eliminar
+                                </AlertDialogAction>
+                                </AlertDialogFooter>
+                            </AlertDialogContent>
+                        </AlertDialog>
                     </CardContent>
                 </Card>
             ))}

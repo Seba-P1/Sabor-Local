@@ -2,7 +2,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { createContext, useState, useMemo } from "react";
+import { createContext, useState, useMemo, useCallback } from "react";
 import type { Product, ProductContextType, Seller } from "@/types";
 
 const defaultSeller: Seller = {
@@ -80,19 +80,24 @@ export const ProductContext = createContext<ProductContextType | undefined>(unde
 export const ProductProvider = ({ children }: { children: ReactNode }) => {
   const [products, setProducts] = useState<Product[]>(initialProducts);
 
-  const addProduct = (productData: Omit<Product, 'id' | 'seller'>, seller: Seller) => {
+  const addProduct = useCallback((productData: Omit<Product, 'id' | 'seller'>, seller: Seller) => {
     const newProduct: Product = {
       ...productData,
       id: new Date().getTime().toString(),
       seller: seller,
     };
     setProducts((prevProducts) => [newProduct, ...prevProducts]);
-  };
+  }, []);
+
+  const removeProduct = useCallback((productId: string) => {
+    setProducts((prevProducts) => prevProducts.filter(p => p.id !== productId));
+  }, []);
 
   const value = useMemo(() => ({
     products,
     addProduct,
-  }), [products]);
+    removeProduct,
+  }), [products, addProduct, removeProduct]);
 
   return (
     <ProductContext.Provider value={value}>
