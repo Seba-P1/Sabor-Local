@@ -54,7 +54,7 @@ export default function SellerProfilePage() {
             <section>
                 <h2 className="text-2xl sm:text-3xl font-bold mb-6 sm:mb-8 font-headline">Productos de {seller.name}</h2>
                 {sellerProducts.length > 0 ? (
-                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-6 gap-y-10">
+                     <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-6">
                         {sellerProducts.map((product) => (
                             <ProductCard key={product.id} product={product} />
                         ))}
