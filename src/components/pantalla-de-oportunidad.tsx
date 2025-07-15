@@ -3,51 +3,61 @@
 
 import { useRouter } from "next/navigation";
 import { Button } from "./ui/button";
+import { UtensilsCrossed, ShoppingBag } from "lucide-react";
 
 export function PantallaDeOportunidad() {
   const router = useRouter();
 
-  const handleNavigateToSellerDashboard = () => {
+  const handleNavigateToSeller = () => {
     router.push("/dashboard/vendedor");
   };
   
-  const handleNavigateToLogin = () => {
-    router.push("/login");
+  const handleNavigateToBuyer = () => {
+    router.push("/");
   };
 
   return (
-    <div className="text-center flex flex-col items-center justify-center min-h-[60vh] bg-muted/20 p-4 sm:p-8 container mx-auto">
-      <h1 className="text-3xl sm:text-4xl font-extrabold text-primary mb-4">
-        Cocinando para vos...
-      </h1>
-      <p className="max-w-2xl text-base sm:text-lg text-muted-foreground mb-8 sm:mb-12">
-        SaborLocalRC está naciendo. Muy pronto, aquí encontrarás las mejores
-        comidas caseras de la ciudad, hechas por tus vecinos.
-      </p>
-
-      <div className="bg-card p-6 sm:p-8 rounded-xl shadow-2xl border w-full max-w-2xl">
-        <h2 className="text-xl sm:text-2xl font-bold text-card-foreground mb-2">
-          ¿Cocinás y querés vender?
-        </h2>
-        <p className="text-muted-foreground mb-6 text-sm sm:text-base">
-          Sé uno de los primeros en tener tu tienda virtual. Gana visibilidad,
-          organiza tus pedidos y llega a más clientes. El registro es gratis.
+    <div className="container mx-auto flex flex-col items-center justify-center min-h-[70vh] p-4 text-center">
+      <div className="w-full max-w-4xl">
+        <h1 className="text-3xl sm:text-5xl font-bold font-headline mb-4">
+          Bienvenido a SaborLocalRC
+        </h1>
+        <p className="text-lg sm:text-xl text-muted-foreground mb-12">
+          Conectamos a los cocineros locales con los amantes de la buena comida.
         </p>
-        <Button
-          size="lg"
-          className="w-full text-base sm:text-lg font-bold py-4 sm:py-6 transition-transform transform hover:scale-105"
-          onClick={handleNavigateToSellerDashboard}
-        >
-          ¡Quiero Vender Ahora!
-        </Button>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
+          <div 
+            className="group p-8 border rounded-xl hover:bg-card hover:shadow-2xl transition-all duration-300 cursor-pointer flex flex-col items-center"
+            onClick={handleNavigateToBuyer}
+          >
+            <ShoppingBag className="h-12 w-12 text-primary mb-4 transition-transform group-hover:scale-110" />
+            <h2 className="text-2xl font-bold font-headline mb-2">
+              Quiero Comprar
+            </h2>
+            <p className="text-muted-foreground mb-6">
+              Descubrí sabores únicos cerca tuyo.
+            </p>
+            <Button size="lg" className="w-full font-bold">
+              Explorar Comidas
+            </Button>
+          </div>
+          <div 
+            className="group p-8 border rounded-xl hover:bg-card hover:shadow-2xl transition-all duration-300 cursor-pointer flex flex-col items-center"
+            onClick={handleNavigateToSeller}
+          >
+            <UtensilsCrossed className="h-12 w-12 text-primary mb-4 transition-transform group-hover:scale-110" />
+            <h2 className="text-2xl font-bold font-headline mb-2">
+              Quiero Vender
+            </h2>
+            <p className="text-muted-foreground mb-6">
+              Creá tu tienda online gratis y llegá a más clientes.
+            </p>
+            <Button size="lg" className="w-full font-bold">
+              Empezar a Vender
+            </Button>
+          </div>
+        </div>
       </div>
-      <p className="mt-8 text-sm text-muted-foreground">
-        ¿Solo quieres comprar? {" "}
-        <button onClick={handleNavigateToLogin} className="text-primary hover:underline font-medium">
-          Regrístrate
-        </button>
-        {" "} para ser el primero en enterarte.
-      </p>
     </div>
   );
 }
