@@ -1,4 +1,7 @@
-import type { User } from "firebase/auth";
+import type { User as FirebaseUser } from "firebase/auth";
+import type { User as FirebaseAdminUser } from "firebase-admin/auth";
+
+export type User = FirebaseUser | FirebaseAdminUser | null;
 
 export interface Product {
   id: string;

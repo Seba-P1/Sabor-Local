@@ -3,17 +3,20 @@ import { AuthProvider } from '@/context/auth-context';
 import { CartProvider } from '@/context/cart-context';
 import { Toaster } from '@/components/ui/toaster';
 import './globals.css';
+import { currentUser } from '@/lib/auth/server';
 
 export const metadata: Metadata = {
   title: 'SaborLocalRC',
   description: 'Tu delivery de comida local.',
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const user = await currentUser();
+
   return (
     <html lang="es">
       <head>
@@ -22,7 +25,7 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
       </head>
       <body className="font-body antialiased">
-        <AuthProvider>
+        <AuthProvider initialUser={user}>
           <CartProvider>
             {children}
             <Toaster />
