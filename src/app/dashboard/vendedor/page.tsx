@@ -311,7 +311,7 @@ export default function SellerDashboardPage() {
         </Card>
 
         <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-            <DialogContent className="sm:max-w-[625px]" onInteractOutside={(e) => { e.preventDefault(); handleCloseDialog(); }} onEscapeKeyDown={handleCloseDialog}>
+            <DialogContent className="sm:max-w-[625px]" onInteractOutside={handleCloseDialog} onEscapeKeyDown={handleCloseDialog}>
                  <form onSubmit={handleProductSubmit(onProductSubmit)}>
                     <DialogHeader>
                         <DialogTitle>{editingProduct ? 'Editar Producto' : 'Nuevo Producto'}</DialogTitle>
@@ -319,7 +319,7 @@ export default function SellerDashboardPage() {
                             {editingProduct ? 'Modifica los datos de tu producto.' : 'Completa los datos para agregar un nuevo producto a tu tienda.'}
                         </DialogDescription>
                     </DialogHeader>
-                    <div className="space-y-4 py-4 max-h-[70vh] overflow-y-auto pr-2">
+                    <div className="space-y-4 py-4 max-h-[70vh] overflow-y-auto pr-4">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div className="space-y-2">
                                 <Label htmlFor="name">Nombre del Producto</Label>
@@ -414,7 +414,7 @@ export default function SellerDashboardPage() {
                             </div>
                         )}
                     </div>
-                    <DialogFooter>
+                    <DialogFooter className="pt-4 border-t">
                         <Button type="button" variant="ghost" onClick={handleCloseDialog}>Cerrar</Button>
                         <Button type="submit">{editingProduct ? 'Guardar Cambios' : 'Agregar Producto'}</Button>
                     </DialogFooter>
@@ -709,3 +709,5 @@ export default function SellerDashboardPage() {
     </div>
   );
 }
+
+    
