@@ -4,7 +4,7 @@
 import { Header } from "@/components/header";
 import { ProductCard } from "@/components/product-card";
 import { PantallaDeOportunidad } from "@/components/pantalla-de-oportunidad";
-import { Flame, Store, Tag } from "lucide-react";
+import { Flame, Store, Tag, Users } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useProducts } from "@/hooks/use-products";
 import { useSellers } from "@/hooks/use-sellers";
@@ -66,8 +66,8 @@ export default function Home() {
       <main className="flex-grow container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         <section className="mb-8 sm:mb-12">
           <h2 className="text-2xl sm:text-3xl font-bold mb-4 font-headline flex items-center gap-2">
-            <Store className="text-primary" />
-            Vendedores
+            <Users className="text-primary" />
+            Cocineros de Acá
           </h2>
           <ScrollArea>
              <div className="flex space-x-4 pb-4">

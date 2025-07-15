@@ -39,7 +39,7 @@ import {
 } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PlusCircle, UtensilsCrossed, Upload, User as UserIcon, Trash2, Edit, ShoppingBag, Contact, Truck, Store, Package, Clock, CheckCircle, XCircle, CookingPot, Phone } from "lucide-react";
-import type { Product, Seller, Order, OrderStatus } from "@/types";
+import type { Product, Seller, Order, OrderStatus, SellerType } from "@/types";
 import { useProducts } from "@/hooks/use-products";
 import { useSellers } from "@/hooks/use-sellers";
 import { useOrders } from "@/hooks/use-orders";
@@ -73,6 +73,9 @@ const productSchema = z.object({
 
 const sellerSchema = z.object({
   name: z.string().min(3, "El nombre debe tener al menos 3 caracteres."),
+  sellerType: z.enum(["cocinero", "cocinera", "restaurante", "bar", "local"], {
+    required_error: "Debes seleccionar un tipo de perfil.",
+  }),
   bio: z.string().max(200, "La descripción no puede superar los 200 caracteres.").optional(),
   phone: z.string().regex(/^[0-9-+\s()]*$/, "Número de teléfono inválido.").optional(),
   address: z.string().min(10, "La dirección debe tener al menos 10 caracteres.").optional(),
@@ -95,6 +98,14 @@ const statusConfig: Record<OrderStatus, { label: string; icon: React.ElementType
     entregado: { label: 'Entregado', icon: CheckCircle, color: 'bg-green-500' },
     cancelado: { label: 'Cancelado', icon: XCircle, color: 'bg-red-500' },
 };
+
+const SELLER_TYPES: {value: SellerType, label: string}[] = [
+    { value: 'cocinero', label: 'Cocinero Particular' },
+    { value: 'cocinera', label: 'Cocinera Particular' },
+    { value: 'restaurante', label: 'Restaurante' },
+    { value: 'bar', label: 'Bar' },
+    { value: 'local', label: 'Local de Comida' }
+];
 
 export default function SellerDashboardPage() {
   const { user, loading } = useAuth();
@@ -143,6 +154,7 @@ export default function SellerDashboardPage() {
         const newSeller = {
           id: user.uid,
           name: user.displayName || user.email || 'Vendedor Anónimo',
+          sellerType: 'cocinero' as SellerType,
           avatar: user.photoURL || `https://placehold.co/100x100.png`,
           bio: '',
           phone: '',
@@ -469,29 +481,51 @@ export default function SellerDashboardPage() {
                                     />
                                 </div>
                                 {sellerErrors.avatar && <p className="text-sm text-destructive">{sellerErrors.avatar.message as string}</p>}
-                            </div>
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div className="space-y-2">
                                 <Label htmlFor="sellerName">Nombre de tu tienda o local</Label>
                                 <Input id="sellerName" {...registerSeller("name")} />
                                 {sellerErrors.name && <p className="text-sm text-destructive">{sellerErrors.name.message}</p>}
                             </div>
                             <div className="space-y-2">
-                                <Label htmlFor="sellerBio">Describe lo que vendes (ej: Comida casera)</Label>
-                                <Textarea id="sellerBio" {...registerSeller("bio")} />
-                                {sellerErrors.bio && <p className="text-sm text-destructive">{sellerErrors.bio.message}</p>}
+                                <Label htmlFor="sellerType">Tipo de perfil</Label>
+                                <Controller
+                                    name="sellerType"
+                                    control={sellerControl}
+                                    render={({ field }) => (
+                                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                            <SelectTrigger>
+                                                <SelectValue placeholder="Define tu perfil" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {SELLER_TYPES.map(type => (
+                                                    <SelectItem key={type.value} value={type.value}>{type.label}</SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    )}
+                                />
+                                {sellerErrors.sellerType && <p className="text-sm text-destructive">{sellerErrors.sellerType.message}</p>}
                             </div>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                <div className="space-y-2">
-                                    <Label htmlFor="sellerPhone">Teléfono de contacto (privado)</Label>
-                                    <Input id="sellerPhone" {...registerSeller("phone")} />
-                                    {sellerErrors.phone && <p className="text-sm text-destructive">{sellerErrors.phone.message}</p>}
-                                </div>
-                                <div className="space-y-2">
-                                    <Label htmlFor="sellerAddress">Dirección de retiro (privada)</Label>
-                                    <Input id="sellerAddress" {...registerSeller("address")} />
-                                    {sellerErrors.address && <p className="text-sm text-destructive">{sellerErrors.address.message}</p>}
-                                </div>
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="sellerBio">Describe lo que vendes (ej: Comida casera)</Label>
+                            <Textarea id="sellerBio" {...registerSeller("bio")} />
+                            {sellerErrors.bio && <p className="text-sm text-destructive">{sellerErrors.bio.message}</p>}
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div className="space-y-2">
+                                <Label htmlFor="sellerPhone">Teléfono de contacto (privado)</Label>
+                                <Input id="sellerPhone" {...registerSeller("phone")} />
+                                {sellerErrors.phone && <p className="text-sm text-destructive">{sellerErrors.phone.message}</p>}
                             </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="sellerAddress">Dirección de retiro (privada)</Label>
+                                <Input id="sellerAddress" {...registerSeller("address")} />
+                                {sellerErrors.address && <p className="text-sm text-destructive">{sellerErrors.address.message}</p>}
+                            </div>
+                        </div>
                     </CardContent>
                     <CardFooter className="border-t px-6 py-4">
                         <Button type="submit" className="w-full sm:w-auto">Guardar Cambios</Button>

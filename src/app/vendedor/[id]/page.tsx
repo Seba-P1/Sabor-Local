@@ -9,6 +9,8 @@ import { ProductCard } from "@/components/product-card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { User } from "lucide-react";
 import { AuthLoader } from "@/components/auth-loader";
+import { useMemo } from "react";
+import type { SellerType } from "@/types";
 
 export default function SellerProfilePage() {
   const { products } = useProducts();
@@ -18,6 +20,19 @@ export default function SellerProfilePage() {
 
   const seller = getSellerById(sellerId);
   const sellerProducts = products.filter(p => p.seller.id === sellerId);
+
+  const profileTitle = useMemo(() => {
+    if (!seller) return 'Perfil de Vendedor';
+    const type = seller.sellerType;
+    switch(type) {
+        case 'cocinero': return 'Perfil de Cocinero';
+        case 'cocinera': return 'Perfil de Cocinera';
+        case 'restaurante': return 'Perfil del Restaurante';
+        case 'bar': return 'Perfil del Bar';
+        case 'local': return 'Perfil del Local';
+        default: return 'Perfil de Vendedor';
+    }
+  }, [seller]);
 
   if (!seller) {
     return <AuthLoader />;

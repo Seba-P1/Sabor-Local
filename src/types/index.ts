@@ -4,9 +4,12 @@ import type { User as FirebaseAdminUser } from "firebase-admin/auth";
 
 export type User = FirebaseUser | FirebaseAdminUser | null;
 
+export type SellerType = 'cocinero' | 'cocinera' | 'restaurante' | 'bar' | 'local';
+
 export interface Seller {
   id: string;
   name: string;
+  sellerType: SellerType;
   avatar: string;
   address: string;
   phone: string;

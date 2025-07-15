@@ -3,11 +3,12 @@
 
 import type { ReactNode } from "react";
 import { createContext, useState, useMemo, useCallback, useEffect } from "react";
-import type { Seller, SellerContextType } from "@/types";
+import type { Seller, SellerContextType, SellerType } from "@/types";
 
 const defaultSeller: Seller = {
   id: 'seller-1',
   name: 'Doña Elvira',
+  sellerType: 'cocinera',
   avatar: 'https://placehold.co/100x100.png',
   address: 'Av. Siempre Viva 742, Springfield',
   phone: '11-2233-4455',
