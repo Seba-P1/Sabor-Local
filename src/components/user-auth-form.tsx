@@ -65,12 +65,11 @@ export function UserAuthForm() {
     console.error("Firebase Auth Error:", err.code, err.message);
     switch (err.code) {
       case "auth/popup-closed-by-user":
-        // This is not a critical error, so we can ignore it or handle it gracefully.
-        // No error message will be shown to the user.
+        // Not an error, user just closed the popup. Ignore.
         return;
+      case "auth/invalid-credential":
       case "auth/user-not-found":
       case "auth/wrong-password":
-      case 'auth/invalid-credential':
         setError("Email o contraseña incorrectos.");
         break;
       case "auth/email-already-in-use":
