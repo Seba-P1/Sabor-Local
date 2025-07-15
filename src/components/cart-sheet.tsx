@@ -76,6 +76,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
         title: "¡Gracias por tu compra!",
         description: "Hemos procesado tu pedido. El vendedor se pondrá en contacto contigo."
     });
+    clearCart();
     setView('confirmation');
   }
   
@@ -244,7 +245,6 @@ export function CartSheet({ children }: { children: ReactNode }) {
             <Separator />
             <SheetFooter className="p-6">
                 <Button className="w-full" onClick={() => {
-                    clearCart();
                     setIsSheetOpen(false);
                 }}>
                     Cerrar
