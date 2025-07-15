@@ -17,7 +17,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Header } from "@/components/header";
 import { AuthLoader } from "@/components/auth-loader";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
-import { PlusCircle, UtensilsCrossed, Upload, User as UserIcon } from "lucide-react";
+import { PlusCircle, UtensilsCrossed, Upload, User as UserIcon, Trash2 } from "lucide-react";
 import type { Product, Seller } from "@/types";
 import { useProducts } from "@/hooks/use-products";
 import Link from "next/link";
@@ -78,24 +78,44 @@ export default function SellerDashboardPage() {
   
   const sellerProducts = products.filter(p => p.seller.id === user.uid);
 
+  const readFileAsDataURL = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        if (typeof reader.result === 'string') {
+          resolve(reader.result);
+        } else {
+          reject(new Error('Error al leer el archivo.'));
+        }
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  };
+
   const onSubmit: SubmitHandler<ProductFormValues> = async (data) => {
-     const imageFile = data.image[0] as File;
-     const reader = new FileReader();
-     reader.readAsDataURL(imageFile);
-     reader.onloadend = () => {
-        const newProductData = {
-          name: data.name,
-          description: data.description,
-          price: data.price,
-          category: data.category,
-          image: reader.result as string,
-          dataAiHint: `${data.category} ${data.name}`.toLowerCase().substring(0,20),
-        };
-        addProduct(newProductData, currentSeller);
-        reset();
-        setShowForm(false);
-        setImagePreview(null);
-     }
+    try {
+      const imageFile = data.image[0] as File;
+      const imageDataUrl = await readFileAsDataURL(imageFile);
+      
+      const newProductData = {
+        name: data.name,
+        description: data.description,
+        price: data.price,
+        category: data.category,
+        image: imageDataUrl,
+        dataAiHint: `${data.category} ${data.name}`.toLowerCase().substring(0, 20),
+      };
+
+      addProduct(newProductData, currentSeller);
+      
+      reset();
+      setImagePreview(null);
+      setShowForm(false);
+
+    } catch (error) {
+      console.error("Error al procesar el formulario:", error);
+    }
   };
   
   const formatPrice = (price: number) => {
@@ -104,6 +124,10 @@ export default function SellerDashboardPage() {
   
   const handleToggleForm = () => {
     setShowForm(prev => !prev);
+    if (showForm) { // if it's about to be hidden
+        reset();
+        setImagePreview(null);
+    }
   }
 
   const handleCloseForm = () => {
@@ -229,21 +253,28 @@ export default function SellerDashboardPage() {
         {sellerProducts.length > 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {sellerProducts.map((product) => (
-                <Card key={product.id} className="overflow-hidden">
+                <Card key={product.id} className="overflow-hidden flex flex-col">
                     <div className="relative aspect-video w-full">
                         <Image src={product.image} alt={product.name} fill className="object-cover" />
                     </div>
-                    <CardHeader>
+                    <CardHeader className="flex-grow">
                         <CardTitle className="truncate">{product.name}</CardTitle>
                         <CardDescription className="line-clamp-2 h-10">{product.description}</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <p className="text-xl font-bold">{formatPrice(product.price)}</p>
                     </CardContent>
+                     <CardContent>
+                        <Button variant="destructive" className="w-full">
+                            <Trash2 className="mr-2 h-4 w-4" />
+                            Eliminar
+                        </Button>
+                    </CardContent>
                 </Card>
             ))}
             </div>
         ) : (
+             !showForm &&
             <Alert className="max-w-md mx-auto">
                 <UtensilsCrossed className="h-4 w-4" />
                 <AlertTitle>¡Aún no tienes productos!</AlertTitle>
