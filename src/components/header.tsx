@@ -47,37 +47,31 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="container mx-auto flex h-16 items-center space-x-2 sm:space-x-4 px-4">
-        <Link href="/" className="flex items-center space-x-2">
-          <Flame className="h-8 w-8 text-primary" />
+      <div className="container mx-auto flex h-16 items-center">
+        <Link href="/" className="flex items-center space-x-2 mr-6">
+          <Flame className="h-8 w-8 text-red-500" />
           <span className="font-bold text-xl font-headline hidden sm:inline-block">
             SaborLocalRC
           </span>
         </Link>
 
-        <div className="flex-1 flex justify-center px-2 sm:px-4">
-          <div className="w-full max-w-md hidden sm:block">
-            <div className="relative">
+        <div className="flex-1">
+           <div className="relative w-full max-w-lg">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
               <Input
                 type="search"
-                placeholder="Buscar productos..."
-                className="w-full pl-10 h-10 rounded-full"
+                placeholder="Buscar locales o productos..."
+                className="w-full pl-10 h-10 rounded-full bg-muted border-transparent focus:bg-white focus:border-border"
               />
             </div>
-          </div>
         </div>
 
-        <div className="flex items-center space-x-2 sm:space-x-4">
-          <Button variant="ghost" size="icon" className="sm:hidden">
-            <Search/>
-            <span className="sr-only">Buscar</span>
-          </Button>
+        <div className="flex items-center space-x-2 sm:space-x-4 ml-4">
           <CartSheet>
              <Button variant="ghost" size="icon" className="relative shrink-0">
                 <ShoppingCart className="h-6 w-6" />
                 {cartCount > 0 && (
-                    <Badge className="absolute -top-2 -right-2 h-6 w-6 rounded-full flex items-center justify-center p-0 text-xs">
+                    <Badge variant="destructive" className="absolute -top-1 -right-1 h-5 w-5 rounded-full flex items-center justify-center p-0 text-xs bg-red-500">
                     {cartCount}
                     </Badge>
                 )}
@@ -126,14 +120,14 @@ export function Header() {
                   <span>Panel de Vendedor</span>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={handleLogout} className="cursor-pointer">
+                <DropdownMenuItem onClick={handleLogout} className="cursor-pointer text-red-500 focus:text-red-500">
                   <LogOut className="mr-2 h-4 w-4" />
                   <span>Cerrar sesión</span>
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (
-             auth && <Button onClick={() => router.push("/login")} size="sm">
+             auth && <Button onClick={() => router.push("/login")} size="sm" variant="ghost">
               Ingresar
             </Button>
           )}

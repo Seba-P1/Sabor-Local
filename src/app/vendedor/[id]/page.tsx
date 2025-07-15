@@ -7,10 +7,11 @@ import { useParams } from "next/navigation";
 import { Header } from "@/components/header";
 import { ProductCard } from "@/components/product-card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { User } from "lucide-react";
+import { User, MapPin, Phone } from "lucide-react";
 import { AuthLoader } from "@/components/auth-loader";
 import { useMemo } from "react";
 import type { SellerType } from "@/types";
+import { Card } from "@/components/ui/card";
 
 export default function SellerProfilePage() {
   const { products } = useProducts();
@@ -27,9 +28,9 @@ export default function SellerProfilePage() {
     switch(type) {
         case 'cocinero': return 'Perfil de Cocinero';
         case 'cocinera': return 'Perfil de Cocinera';
-        case 'restaurante': return 'Perfil del Restaurante';
-        case 'bar': return 'Perfil del Bar';
-        case 'local': return 'Perfil del Local';
+        case 'restaurante': return 'Restaurante';
+        case 'bar': return 'Bar';
+        case 'local': return 'Local de Comida';
         default: return 'Perfil de Vendedor';
     }
   }, [seller]);
@@ -42,25 +43,40 @@ export default function SellerProfilePage() {
     <div className="flex flex-col min-h-screen bg-background">
         <Header />
         <main className="flex-grow container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
-            <section className="mb-8 sm:mb-12 flex flex-col items-center text-center">
-                 <Avatar className="h-20 w-20 sm:h-24 sm:w-24 mb-4 ring-4 ring-primary ring-offset-4 ring-offset-background">
-                    <AvatarImage src={seller.avatar} alt={seller.name} className="object-cover" />
-                    <AvatarFallback className="text-4xl"><User /></AvatarFallback>
-                </Avatar>
-                <h1 className="text-2xl sm:text-3xl font-bold font-headline">{seller.name}</h1>
-                <p className="text-muted-foreground mt-2 max-w-xl text-sm sm:text-base">{seller.bio || 'Explora todos los productos de este vendedor.'}</p>
-            </section>
+            <Card className="p-4 sm:p-6 mb-8">
+              <section className="flex flex-col sm:flex-row items-center text-center sm:text-left gap-6">
+                  <Avatar className="h-24 w-24 sm:h-32 sm:w-32 ring-4 ring-primary ring-offset-4 ring-offset-background flex-shrink-0">
+                      <AvatarImage src={seller.avatar} alt={seller.name} className="object-cover" />
+                      <AvatarFallback className="text-4xl"><User /></AvatarFallback>
+                  </Avatar>
+                  <div className="flex-grow">
+                    <p className="text-sm text-primary font-semibold uppercase tracking-wider">{profileTitle}</p>
+                    <h1 className="text-3xl sm:text-4xl font-bold font-headline">{seller.name}</h1>
+                    <p className="text-muted-foreground mt-2 max-w-xl">{seller.bio || 'Explora todos los productos de este vendedor.'}</p>
+                    <div className="flex flex-wrap justify-center sm:justify-start gap-x-4 gap-y-2 mt-3 text-sm text-muted-foreground">
+                        <div className="flex items-center gap-1.5">
+                            <MapPin className="h-4 w-4" />
+                            <span>{seller.address}</span>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                            <Phone className="h-4 w-4" />
+                            <span>{seller.phone}</span>
+                        </div>
+                    </div>
+                  </div>
+              </section>
+            </Card>
             
             <section>
-                <h2 className="text-xl sm:text-2xl font-bold mb-6 sm:mb-8 font-headline">Productos de {seller.name}</h2>
+                <h2 className="text-2xl font-bold mb-6 sm:mb-8 font-headline">Menú</h2>
                 {sellerProducts.length > 0 ? (
-                     <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-6">
+                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-6">
                         {sellerProducts.map((product) => (
                             <ProductCard key={product.id} product={product} />
                         ))}
                     </div>
                 ): (
-                    <p className="text-center text-muted-foreground">Este vendedor aún no tiene productos publicados.</p>
+                    <p className="text-center text-muted-foreground py-10">Este vendedor aún no tiene productos publicados.</p>
                 )}
             </section>
         </main>

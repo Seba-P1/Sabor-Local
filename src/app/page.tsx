@@ -4,7 +4,7 @@
 import { Header } from "@/components/header";
 import { ProductCard } from "@/components/product-card";
 import { PantallaDeOportunidad } from "@/components/pantalla-de-oportunidad";
-import { Flame, Store, Tag, Users } from "lucide-react";
+import { Flame, Store, Tag, Users, Utensils, Pizza, IceCream, Sandwich, CakeSlice, ShoppingBasket, Beer, Star } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useProducts } from "@/hooks/use-products";
 import { useSellers } from "@/hooks/use-sellers";
@@ -16,6 +16,73 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useMemo, useState } from "react";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
+import Image from "next/image";
+
+const categoryIcons: { [key: string]: React.ElementType } = {
+  "Pizzas": Pizza,
+  "Hamburguesas": Utensils,
+  "Helados": IceCream,
+  "Sándwiches": Sandwich,
+  "Postres": CakeSlice,
+  "Promociones": Tag,
+  "Combos": ShoppingBasket,
+  "Bebidas": Beer,
+  "Empanadas": Utensils,
+  "Carnes": Utensils,
+  "Panadería": CakeSlice,
+  "Sushi": Utensils,
+  "default": Utensils
+};
+
+function SellerCard({ seller }: { seller: Seller }) {
+  return (
+    <Link href={`/vendedor/${seller.id}`} className="group block">
+      <Card className="overflow-hidden transition-all duration-300 hover:shadow-xl">
+        <div className="flex flex-col sm:flex-row">
+          <div className="relative h-32 w-full sm:w-48 sm:h-auto flex-shrink-0">
+            <Image
+              src={seller.avatar}
+              alt={seller.name}
+              fill
+              className="object-cover"
+            />
+          </div>
+          <div className="p-4 flex flex-col justify-between flex-grow">
+            <div>
+              <h3 className="font-bold text-lg">{seller.name}</h3>
+              <p className="text-sm text-muted-foreground capitalize">{seller.sellerType}</p>
+              <div className="flex items-center gap-1 text-sm text-yellow-500 mt-1">
+                <Star className="h-4 w-4 fill-current" />
+                <span className="font-bold text-foreground">4.7</span>
+                <span className="text-muted-foreground">(1.3k+)</span>
+              </div>
+            </div>
+            <div className="mt-4 flex justify-end">
+              <Button size="sm" variant="destructive" className="bg-red-500 hover:bg-red-600">Ver productos</Button>
+            </div>
+          </div>
+        </div>
+      </Card>
+    </Link>
+  );
+}
+
+function CategoryButton({ category, selectedCategory, onClick }: { category: string, selectedCategory: string | null, onClick: (category: string | null) => void }) {
+  const Icon = categoryIcons[category] || categoryIcons.default;
+  const isSelected = selectedCategory === category;
+  return (
+    <Button
+      variant={isSelected ? "secondary" : "ghost"}
+      onClick={() => onClick(isSelected ? null : category)}
+      className="flex flex-col items-center justify-center h-24 w-24 p-2 gap-2 rounded-lg shrink-0"
+    >
+      <div className={`flex items-center justify-center h-12 w-12 rounded-full ${isSelected ? 'bg-primary/20' : 'bg-muted'}`}>
+        <Icon className={`h-6 w-6 ${isSelected ? 'text-primary' : 'text-foreground'}`} />
+      </div>
+      <span className="text-xs font-medium truncate">{category}</span>
+    </Button>
+  );
+}
 
 export default function Home() {
   const { user, loading } = useAuth();
@@ -64,73 +131,37 @@ export default function Home() {
     <div className="flex flex-col min-h-screen bg-background">
       <Header />
       <main className="flex-grow container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
+        
         <section className="mb-8 sm:mb-12">
-          <h2 className="text-xl sm:text-2xl font-bold mb-4 font-headline flex items-center gap-2">
-            <Users className="text-primary" />
-            Cocineros de Acá
+          <h2 className="text-xl sm:text-2xl font-bold mb-4 font-headline">
+            Categorías
           </h2>
           <ScrollArea>
-             <div className="flex space-x-4 pb-4">
-              {uniqueSellersWithProducts.map((seller) => (
-                <Link href={`/vendedor/${seller.id}`} key={seller.id} className="group shrink-0">
-                  <Card className="w-32 sm:w-40 overflow-hidden text-center transition-all duration-300 hover:shadow-lg hover:-translate-y-1">
-                     <CardContent className="p-3 sm:p-4 flex flex-col items-center gap-2">
-                       <Avatar className="h-16 w-16 sm:h-20 sm:w-20 ring-2 ring-primary/50 group-hover:ring-4 group-hover:ring-primary transition-all">
-                         <AvatarImage src={seller.avatar} alt={seller.name} className="object-cover" />
-                         <AvatarFallback>{seller.name.charAt(0)}</AvatarFallback>
-                       </Avatar>
-                       <p className="font-semibold truncate w-full text-sm sm:text-base">{seller.name}</p>
-                     </CardContent>
-                  </Card>
-                </Link>
+            <div className="flex space-x-4 pb-4">
+              {categories.map((category) => (
+                <CategoryButton
+                  key={category}
+                  category={category}
+                  selectedCategory={selectedCategory}
+                  onClick={setSelectedCategory}
+                />
               ))}
             </div>
             <ScrollBar orientation="horizontal" />
           </ScrollArea>
         </section>
 
-         <section className="mb-8 sm:mb-12">
-          <h2 className="text-xl sm:text-2xl font-bold mb-4 font-headline flex items-center gap-2">
-            <Tag className="text-primary" />
-            Categorías
-          </h2>
-           <ScrollArea>
-             <div className="flex space-x-2 pb-4">
-                <Button 
-                    variant={selectedCategory === null ? 'default' : 'outline'}
-                    onClick={() => setSelectedCategory(null)}
-                    className="shrink-0"
-                >
-                    Todas
-                </Button>
-                {categories.map((category) => (
-                  <Button 
-                    key={category} 
-                    variant={selectedCategory === category ? 'default' : 'outline'}
-                    onClick={() => setSelectedCategory(category)}
-                    className="shrink-0"
-                  >
-                    {category}
-                  </Button>
-                ))}
-              </div>
-            <ScrollBar orientation="horizontal" />
-          </ScrollArea>
-        </section>
-
         <section>
-          <div className="flex items-center justify-between mb-6 sm:mb-8">
-            <h2 className="text-xl sm:text-2xl font-bold font-headline flex items-center gap-2">
-              <Flame className="text-primary" />
-              {selectedCategory ? `${selectedCategory}` : 'Productos'}
-            </h2>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-6">
-            {filteredProducts.map((product) => (
-              <ProductCard key={product.id} product={product} />
+           <h2 className="text-xl sm:text-2xl font-bold mb-6 sm:mb-8 font-headline">
+            {selectedCategory ? `${selectedCategory}` : 'Restaurantes y Cocineros'}
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {uniqueSellersWithProducts.map((seller) => (
+              <SellerCard key={seller.id} seller={seller} />
             ))}
           </div>
         </section>
+
       </main>
       <footer className="bg-muted/50 text-muted-foreground text-center p-6 mt-12">
         <p>&copy; 2024 SaborLocalRC. Todos los derechos reservados.</p>

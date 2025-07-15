@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/card";
 import { useCart } from "@/hooks/use-cart";
 import { useToast } from "@/hooks/use-toast";
-import { ShoppingCart, User, PackageX } from "lucide-react";
+import { ShoppingCart, User, PackageX, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Avatar, AvatarImage, AvatarFallback } from "./ui/avatar";
@@ -55,62 +55,40 @@ export function ProductCard({ product }: ProductCardProps) {
   const hasStock = product.stock > 0;
   
   return (
-    <Card className="w-full flex flex-col overflow-hidden transition-all duration-300 hover:shadow-lg hover:-translate-y-1">
-      <CardHeader className="p-0">
-        <div className="relative aspect-[4/3] w-full">
-          <Image
-            src={product.image}
-            alt={product.name}
-            fill
-            className="object-cover"
-            data-ai-hint={product.dataAiHint}
-          />
-           {!hasStock && (
-             <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
-                <Badge variant="destructive" className="text-lg">AGOTADO</Badge>
-             </div>
-           )}
+    <Card className="w-full flex flex-col sm:flex-row overflow-hidden transition-all duration-300 hover:shadow-lg">
+      <div className="relative h-48 sm:h-auto sm:w-48 flex-shrink-0">
+        <Image
+          src={product.image}
+          alt={product.name}
+          fill
+          className="object-cover"
+          data-ai-hint={product.dataAiHint}
+        />
+        {!hasStock && (
+          <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+            <Badge variant="destructive" className="text-sm">AGOTADO</Badge>
+          </div>
+        )}
+      </div>
+      <div className="p-4 flex flex-col justify-between flex-grow">
+        <div>
+          <CardTitle className="font-bold text-lg leading-tight">{product.name}</CardTitle>
+          <CardDescription className="mt-1 text-sm line-clamp-2">{product.description}</CardDescription>
         </div>
-        <div className="p-4">
-          <CardTitle className="font-headline text-lg h-12 line-clamp-2">{product.name}</CardTitle>
-          <CardDescription className="pt-1 h-10 line-clamp-2 text-xs">{product.description}</CardDescription>
-        </div>
-      </CardHeader>
-      <CardContent className="flex-grow p-4 pt-0">
-        <div className="flex items-center justify-between">
-           <p className="text-xl font-bold text-foreground">
-             {formattedPrice || <>&nbsp;</>}
-          </p>
-          <div className="flex items-center gap-2">
+        <div className="flex items-end justify-between mt-4">
+          <div>
+            <p className="text-xl font-bold text-foreground">
+              {formattedPrice || <>&nbsp;</>}
+            </p>
             {hasStock && product.stock > 0 && product.stock <= 5 && (
-                <Badge variant="destructive">¡Quedan {product.stock}!</Badge>
-            )}
-            {seller && (
-              <TooltipProvider>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Link href={`/vendedor/${seller.id}`} className="group flex items-center gap-2" >
-                        <Avatar className="h-8 w-8 transition-transform group-hover:scale-110">
-                            <AvatarImage src={seller.avatar} className="object-cover" />
-                            <AvatarFallback><User /></AvatarFallback>
-                        </Avatar>
-                    </Link>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    <p>{seller.name}</p>
-                  </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
+              <p className="text-xs text-destructive font-medium">¡Quedan {product.stock}!</p>
             )}
           </div>
+          <Button size="icon" className="rounded-full h-10 w-10 bg-red-500 hover:bg-red-600" onClick={handleAddToCart} disabled={!hasStock} aria-label="Agregar al carrito">
+            {hasStock ? <Plus className="h-5 w-5" /> : <PackageX className="h-5 w-5" />}
+          </Button>
         </div>
-      </CardContent>
-      <CardFooter className="p-4 pt-0">
-        <Button className="w-full" onClick={handleAddToCart} disabled={!hasStock}>
-            {hasStock ? <ShoppingCart className="mr-2 h-5 w-5" /> : <PackageX className="mr-2 h-5 w-5" />}
-            {hasStock ? 'Agregar al Carrito' : 'Agotado'}
-        </Button>
-      </CardFooter>
+      </div>
     </Card>
   );
 }
