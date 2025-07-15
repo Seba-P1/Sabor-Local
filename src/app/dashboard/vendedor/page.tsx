@@ -286,7 +286,7 @@ export default function SellerDashboardPage() {
         <Card className="mb-8 p-6 flex items-center justify-between">
             <div className="flex items-center gap-4">
                 <Avatar className="h-16 w-16">
-                    <AvatarImage src={currentSeller.avatar} alt={currentSeller.name} />
+                    <AvatarImage src={currentSeller.avatar} alt={currentSeller.name} className="object-cover" />
                     <AvatarFallback><UserIcon /></AvatarFallback>
                 </Avatar>
                 <div>
@@ -397,7 +397,7 @@ export default function SellerDashboardPage() {
                             <div className="space-y-2">
                             <Label>Vista Previa</Label>
                             <div className="relative w-full h-48 rounded-md overflow-hidden border">
-                                <Image src={imagePreview} alt="Vista previa" fill objectFit="cover" />
+                                <Image src={imagePreview} alt="Vista previa" fill className="object-cover" />
                             </div>
                             </div>
                         )}
@@ -430,7 +430,7 @@ export default function SellerDashboardPage() {
                                 <div className="flex items-center gap-4">
                                      {avatarPreview && (
                                         <Avatar className="h-20 w-20">
-                                            <AvatarImage src={avatarPreview} />
+                                            <AvatarImage src={avatarPreview} className="object-cover" />
                                             <AvatarFallback><UserIcon/></AvatarFallback>
                                         </Avatar>
                                     )}

@@ -91,7 +91,7 @@ export function ProductCard({ product }: ProductCardProps) {
                   <TooltipTrigger asChild>
                     <Link href={`/vendedor/${seller.id}`} className="group flex items-center gap-2" >
                         <Avatar className="h-8 w-8 transition-transform group-hover:scale-110">
-                            <AvatarImage src={seller.avatar} />
+                            <AvatarImage src={seller.avatar} className="object-cover" />
                             <AvatarFallback><User /></AvatarFallback>
                         </Avatar>
                     </Link>

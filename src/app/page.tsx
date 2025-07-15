@@ -74,7 +74,7 @@ export default function Home() {
                 <Card className="overflow-hidden text-center transition-all duration-300 hover:shadow-lg hover:-translate-y-1">
                    <CardContent className="p-4 flex flex-col items-center gap-2">
                      <Avatar className="h-20 w-20 ring-2 ring-primary/50 group-hover:ring-4 group-hover:ring-primary transition-all">
-                       <AvatarImage src={seller.avatar} alt={seller.name} />
+                       <AvatarImage src={seller.avatar} alt={seller.name} className="object-cover" />
                        <AvatarFallback>{seller.name.charAt(0)}</AvatarFallback>
                      </Avatar>
                      <p className="font-semibold truncate w-full">{seller.name}</p>

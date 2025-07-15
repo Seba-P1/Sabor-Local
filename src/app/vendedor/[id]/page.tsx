@@ -29,7 +29,7 @@ export default function SellerProfilePage() {
         <main className="flex-grow container mx-auto px-4 sm:px-6 lg:px-8 py-8">
             <section className="mb-12 flex flex-col items-center text-center">
                  <Avatar className="h-24 w-24 mb-4 ring-4 ring-primary ring-offset-4 ring-offset-background">
-                    <AvatarImage src={seller.avatar} alt={seller.name} />
+                    <AvatarImage src={seller.avatar} alt={seller.name} className="object-cover" />
                     <AvatarFallback className="text-4xl"><User /></AvatarFallback>
                 </Avatar>
                 <h1 className="text-4xl font-bold font-headline">{seller.name}</h1>
