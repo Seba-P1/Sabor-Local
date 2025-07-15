@@ -29,6 +29,23 @@ export interface CartItem extends Product {
   quantity: number;
 }
 
+export interface Buyer {
+    id: string;
+    name: string;
+    email: string;
+}
+
+export interface Order {
+    id: string;
+    buyer: Buyer;
+    sellerId: string;
+    items: CartItem[];
+    totalPrice: number;
+    shippingOption: 'delivery' | 'pickup';
+    deliveryAddress: string | null;
+    createdAt: string;
+}
+
 export interface AuthContextType {
   user: User | null;
   loading: boolean;
@@ -57,6 +74,11 @@ export interface SellerContextType {
   sellers: Seller[];
   getSellerById: (id: string) => Seller | null;
   updateSeller: (seller: Seller) => void;
+}
+
+export interface OrderContextType {
+    orders: Order[];
+    addOrder: (order: Omit<Order, 'id' | 'createdAt'>) => void;
 }
 
     

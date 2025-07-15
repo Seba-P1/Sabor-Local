@@ -3,6 +3,8 @@
 
 import Image from "next/image";
 import { useCart } from "@/hooks/use-cart";
+import { useAuth } from "@/hooks/use-auth";
+import { useOrders } from "@/hooks/use-orders";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -31,6 +33,8 @@ type CartView = 'cart' | 'shipping' | 'confirmation';
 export function CartSheet({ children }: { children: ReactNode }) {
   const { cartItems, removeFromCart, updateQuantity, cartCount, totalPrice, clearCart, decreaseStock } = useCart();
   const { getSellerById } = useSellers();
+  const { addOrder } = useOrders();
+  const { user } = useAuth();
   const { toast } = useToast();
   const [view, setView] = useState<CartView>('cart');
   const [shippingOption, setShippingOption] = useState<'delivery' | 'pickup'>('delivery');
@@ -38,9 +42,32 @@ export function CartSheet({ children }: { children: ReactNode }) {
   const [isSheetOpen, setIsSheetOpen] = useState(false);
 
   const handleCheckout = () => {
+    if (!user || cartItems.length === 0) {
+        toast({
+            variant: 'destructive',
+            title: "Error",
+            description: "No se puede procesar el pedido."
+        });
+        return;
+    }
+    
+    addOrder({
+      buyer: {
+        id: user.uid,
+        name: user.displayName || user.email || 'Comprador Anónimo',
+        email: user.email || 'No disponible'
+      },
+      sellerId: cartItems[0].seller.id,
+      items: cartItems,
+      totalPrice: totalPrice,
+      shippingOption: shippingOption,
+      deliveryAddress: shippingOption === 'delivery' ? deliveryAddress : null,
+    });
+    
     cartItems.forEach(item => {
         decreaseStock(item.id, item.quantity);
     });
+    
     toast({
         title: "¡Gracias por tu compra!",
         description: "Hemos procesado tu pedido. El vendedor se pondrá en contacto contigo."
@@ -55,7 +82,6 @@ export function CartSheet({ children }: { children: ReactNode }) {
   const handleSheetOpenChange = (open: boolean) => {
     setIsSheetOpen(open);
     if (!open) {
-      // Reset view to cart when sheet is closed
       setTimeout(() => setView('cart'), 300);
     }
   }
@@ -103,7 +129,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
                 <span>Total: </span>
                 <span>{formatPrice(totalPrice)}</span>
             </div>
-            <Button className="w-full sm:w-auto" onClick={() => setView('shipping')}>
+            <Button className="w-full sm:w-auto" onClick={() => setView('shipping')} disabled={cartItems.length === 0}>
                 Continuar
             </Button>
         </SheetFooter>
@@ -258,3 +284,5 @@ export function CartSheet({ children }: { children: ReactNode }) {
     </Sheet>
   );
 }
+
+    

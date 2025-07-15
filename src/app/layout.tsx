@@ -3,6 +3,7 @@ import { AuthProvider } from '@/context/auth-context';
 import { CartProvider } from '@/context/cart-context';
 import { ProductProvider } from '@/context/product-context';
 import { SellerProvider } from '@/context/seller-context';
+import { OrderProvider } from '@/context/order-context';
 import { Toaster } from '@/components/ui/toaster';
 import './globals.css';
 import { currentUser } from '@/lib/auth/server';
@@ -30,10 +31,12 @@ export default async function RootLayout({
         <AuthProvider initialUser={user}>
           <SellerProvider>
             <ProductProvider>
-              <CartProvider>
-                {children}
-                <Toaster />
-              </CartProvider>
+              <OrderProvider>
+                <CartProvider>
+                  {children}
+                  <Toaster />
+                </CartProvider>
+              </OrderProvider>
             </ProductProvider>
           </SellerProvider>
         </AuthProvider>
@@ -41,3 +44,5 @@ export default async function RootLayout({
     </html>
   );
 }
+
+    

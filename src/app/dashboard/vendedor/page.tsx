@@ -8,6 +8,8 @@ import * as z from "zod";
 import { useAuth } from "@/hooks/use-auth";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
+import { format } from "date-fns";
+import { es } from "date-fns/locale";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -36,14 +38,16 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { PlusCircle, UtensilsCrossed, Upload, User as UserIcon, Trash2, Edit } from "lucide-react";
-import type { Product, Seller } from "@/types";
+import { PlusCircle, UtensilsCrossed, Upload, User as UserIcon, Trash2, Edit, ShoppingBag, Contact, Truck, Store, Package } from "lucide-react";
+import type { Product, Seller, Order } from "@/types";
 import { useProducts } from "@/hooks/use-products";
 import { useSellers } from "@/hooks/use-sellers";
+import { useOrders } from "@/hooks/use-orders";
 import Link from "next/link";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
+import { Separator } from "@/components/ui/separator";
 
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
@@ -63,7 +67,7 @@ const productSchema = z.object({
     .refine(
       (files) => ACCEPTED_IMAGE_TYPES.includes(files?.[0]?.type),
       "Solo se aceptan formatos .jpg, .jpeg, .png y .webp."
-    ).optional().or(z.string()), // Optional for edit, string if already exists
+    ).optional().or(z.string()),
 });
 
 const sellerSchema = z.object({
@@ -81,6 +85,7 @@ export default function SellerDashboardPage() {
   const router = useRouter();
   const { products, addProduct, removeProduct, updateProduct } = useProducts();
   const { getSellerById, updateSeller: updateSellerInContext, sellers } = useSellers();
+  const { orders } = useOrders();
   const [currentSeller, setCurrentSeller] = useState<Seller | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -138,6 +143,7 @@ export default function SellerDashboardPage() {
   }
   
   const sellerProducts = products.filter(p => p.seller.id === user.uid);
+  const sellerOrders = orders.filter(o => o.sellerId === user.uid).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
   const readFileAsDataURL = (file: File): Promise<string> => {
     return new Promise((resolve, reject) => {
@@ -156,16 +162,15 @@ export default function SellerDashboardPage() {
 
   const onProductSubmit: SubmitHandler<ProductFormValues> = async (data) => {
     try {
-        let imageDataUrl = editingProduct?.image; // Default to existing image if editing
+        let imageDataUrl = editingProduct?.image; 
 
-        // If a new image file is provided, process it
         if (data.image && typeof data.image !== 'string' && data.image[0]) {
             const imageFile = data.image[0] as File;
             imageDataUrl = await readFileAsDataURL(imageFile);
         }
         
         if (!imageDataUrl) {
-            console.error("Image is required");
+            toast({ variant: 'destructive', title: "Error", description: "La imagen es obligatoria." });
             return;
         }
 
@@ -214,7 +219,7 @@ export default function SellerDashboardPage() {
   const handleEditProduct = (product: Product) => {
     setEditingProduct(product);
     resetProductForm(product);
-    setProductValue("image", product.image); // set existing image URL
+    setProductValue("image", product.image);
     setImagePreview(product.image);
     setIsFormOpen(true);
   };
@@ -228,13 +233,17 @@ export default function SellerDashboardPage() {
 
   const handleCloseDialog = () => {
     setIsFormOpen(false);
-    // Delay resetting form to avoid flicker
     setTimeout(() => {
       setEditingProduct(null);
       resetProductForm();
       setImagePreview(null);
     }, 300);
   }
+  
+  const formatDate = (dateString: string) => {
+    return format(new Date(dateString), "dd 'de' MMMM 'de' yyyy, HH:mm", { locale: es });
+  };
+
 
   return (
     <div className="flex flex-col min-h-screen bg-muted/20">
@@ -256,7 +265,7 @@ export default function SellerDashboardPage() {
         </Card>
 
         <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-            <DialogContent className="sm:max-w-[625px]" onInteractOutside={(e) => e.preventDefault()} onEscapeKeyDown={handleCloseDialog}>
+            <DialogContent className="sm:max-w-[625px]" onInteractOutside={(e) => { e.preventDefault(); handleCloseDialog(); }} onEscapeKeyDown={handleCloseDialog}>
                  <form onSubmit={handleProductSubmit(onProductSubmit)}>
                     <DialogHeader>
                         <DialogTitle>{editingProduct ? 'Editar Producto' : 'Nuevo Producto'}</DialogTitle>
@@ -354,7 +363,7 @@ export default function SellerDashboardPage() {
                             <div className="space-y-2">
                             <Label>Vista Previa</Label>
                             <div className="relative w-full h-48 rounded-md overflow-hidden border">
-                                <Image src={imagePreview} alt="Vista previa" layout="fill" objectFit="cover" />
+                                <Image src={imagePreview} alt="Vista previa" fill objectFit="cover" />
                             </div>
                             </div>
                         )}
@@ -369,8 +378,9 @@ export default function SellerDashboardPage() {
 
 
         <Tabs defaultValue="products" className="w-full">
-            <TabsList className="grid w-full grid-cols-2">
+            <TabsList className="grid w-full grid-cols-3">
                 <TabsTrigger value="products">Mis Productos</TabsTrigger>
+                <TabsTrigger value="sales">Mis Ventas</TabsTrigger>
                 <TabsTrigger value="profile">Mi Perfil</TabsTrigger>
             </TabsList>
             <TabsContent value="profile">
@@ -409,6 +419,63 @@ export default function SellerDashboardPage() {
                     </CardFooter>
                 </Card>
                 </form>
+            </TabsContent>
+             <TabsContent value="sales">
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Historial de Ventas</CardTitle>
+                        <CardDescription>Aquí puedes ver todos los pedidos que has recibido.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        {sellerOrders.length > 0 ? (
+                            <div className="space-y-6">
+                                {sellerOrders.map(order => (
+                                    <Card key={order.id} className="p-4">
+                                        <div className="flex justify-between items-start">
+                                            <div>
+                                                <p className="font-semibold text-lg">{formatPrice(order.totalPrice)}</p>
+                                                <p className="text-sm text-muted-foreground">{formatDate(order.createdAt)}</p>
+                                            </div>
+                                             <div className={`flex items-center gap-2 text-sm font-medium p-2 rounded-md ${order.shippingOption === 'delivery' ? 'bg-blue-100 text-blue-800' : 'bg-green-100 text-green-800'}`}>
+                                                {order.shippingOption === 'delivery' ? <Truck /> : <Store />}
+                                                <span>{order.shippingOption === 'delivery' ? 'Envío a domicilio' : 'Retira en local'}</span>
+                                            </div>
+                                        </div>
+                                        <Separator className="my-4" />
+                                        
+                                        <div className="mb-4">
+                                            <h4 className="font-semibold flex items-center gap-2 mb-2"><Package/>Productos</h4>
+                                            <ul className="space-y-1 text-sm list-disc pl-5 text-muted-foreground">
+                                                {order.items.map(item => (
+                                                    <li key={item.id}>{item.quantity}x {item.name} ({formatPrice(item.price)} c/u)</li>
+                                                ))}
+                                            </ul>
+                                        </div>
+
+                                        <Separator className="my-4" />
+                                        
+                                        <div>
+                                            <h4 className="font-semibold flex items-center gap-2 mb-2"><Contact/>Información del Cliente</h4>
+                                            <p className="text-sm"><strong>Nombre:</strong> {order.buyer.name}</p>
+                                            <p className="text-sm"><strong>Email:</strong> {order.buyer.email}</p>
+                                            {order.shippingOption === 'delivery' && (
+                                                <p className="text-sm"><strong>Dirección de envío:</strong> {order.deliveryAddress}</p>
+                                            )}
+                                        </div>
+                                    </Card>
+                                ))}
+                            </div>
+                        ) : (
+                            <Alert className="max-w-md mx-auto">
+                                <ShoppingBag className="h-4 w-4" />
+                                <AlertTitle>¡Aún no tienes ventas!</AlertTitle>
+                                <AlertDescription>
+                                    Cuando un cliente realice una compra, aparecerá aquí.
+                                </AlertDescription>
+                            </Alert>
+                        )}
+                    </CardContent>
+                </Card>
             </TabsContent>
             <TabsContent value="products">
                 <div className="text-right mb-4">

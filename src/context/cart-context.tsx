@@ -26,6 +26,16 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
 
   const addToCart = (product: Product) => {
     setCartItems((prevItems) => {
+      // Check if adding this item would be from a different seller
+      if (prevItems.length > 0 && prevItems[0].seller.id !== product.seller.id) {
+          toast({
+              variant: 'destructive',
+              title: "Carrito de otro vendedor",
+              description: "Solo puedes agregar productos de un mismo vendedor a la vez. Por favor, vacía tu carrito actual para continuar."
+          });
+          return prevItems;
+      }
+      
       const existingItem = prevItems.find((item) => item.id === product.id);
       if (existingItem) {
         if (existingItem.quantity < product.stock) {
@@ -88,10 +98,6 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   
   const decreaseStock = (productId: string, quantity: number) => {
     decreaseProductStock(productId, quantity);
-    const item = cartItems.find(i => i.id === productId);
-    if(item) {
-       removeFromCart(productId);
-    }
   };
 
   const clearCart = () => {
@@ -126,3 +132,5 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     </CartContext.Provider>
   );
 };
+
+    
