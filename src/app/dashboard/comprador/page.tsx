@@ -47,7 +47,7 @@ type BuyerFormValues = z.infer<typeof buyerSchema>;
 
 const statusConfig: Record<OrderStatus, { label: string; icon: React.ElementType; color: string }> = {
     pendiente: { label: 'Pendiente', icon: Clock, color: 'text-yellow-600 border-yellow-500 bg-yellow-50' },
-    aceptado: { label: 'Aceptado por el vendedor', icon: CookingPot, color: 'text-blue-600 border-blue-500 bg-blue-50' },
+    aceptado: { label: 'Aceptado', icon: CookingPot, color: 'text-blue-600 border-blue-500 bg-blue-50' },
     entregado: { label: 'Entregado', icon: CheckCircle, color: 'text-green-600 border-green-500 bg-green-50' },
     cancelado: { label: 'Cancelado', icon: XCircle, color: 'text-red-600 border-red-500 bg-red-50' },
 };
@@ -127,19 +127,19 @@ export default function BuyerDashboardPage() {
   return (
     <div className="flex flex-col min-h-screen bg-muted/20">
       <Header />
-      <main className="flex-grow container mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <h1 className="text-3xl font-bold font-headline mb-8">Mi Panel</h1>
+      <main className="flex-grow container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
+        <h1 className="text-2xl sm:text-3xl font-bold font-headline mb-6 sm:mb-8">Mi Panel</h1>
 
         <Tabs defaultValue="orders" className="w-full">
             <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="orders">Mis Pedidos en Curso</TabsTrigger>
+                <TabsTrigger value="orders">Mis Pedidos</TabsTrigger>
                 <TabsTrigger value="profile">Mi Perfil</TabsTrigger>
             </TabsList>
-            <TabsContent value="profile">
+            <TabsContent value="profile" className="mt-4">
                 <Card>
                     <CardHeader>
                         <CardTitle>Mi Perfil de Comprador</CardTitle>
-                        <CardDescription>Esta información se compartirá con el vendedor al realizar una compra para coordinar la entrega.</CardDescription>
+                        <CardDescription>Esta información se compartirá con el vendedor para coordinar la entrega.</CardDescription>
                     </CardHeader>
                     <form onSubmit={handleSubmit(onProfileSubmit)}>
                         <CardContent className="space-y-6">
@@ -155,12 +155,12 @@ export default function BuyerDashboardPage() {
                             </div>
                         </CardContent>
                         <CardFooter>
-                            <Button type="submit">Guardar Cambios</Button>
+                            <Button type="submit" className="w-full sm:w-auto">Guardar Cambios</Button>
                         </CardFooter>
                     </form>
                 </Card>
             </TabsContent>
-            <TabsContent value="orders">
+            <TabsContent value="orders" className="mt-4">
                 <Card>
                     <CardHeader>
                         <CardTitle>Pedidos en Curso</CardTitle>
@@ -170,15 +170,16 @@ export default function BuyerDashboardPage() {
                         {buyerOrders.length > 0 ? (
                             <div className="space-y-6">
                                 {buyerOrders.map(order => {
+                                    if (!order.status || !statusConfig[order.status]) return null;
                                     const { icon: StatusIcon, label: statusLabel, color } = statusConfig[order.status];
                                     return (
                                         <Card key={order.id} className="p-4">
-                                            <div className="flex justify-between items-start flex-wrap gap-4">
+                                            <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
                                                 <div>
                                                     <p className="font-semibold text-lg">{formatPrice(order.totalPrice)}</p>
                                                     <p className="text-sm text-muted-foreground">{formatDate(order.createdAt)}</p>
                                                 </div>
-                                                <div className="flex flex-col gap-2 items-end">
+                                                <div className="flex flex-col gap-2 items-start sm:items-end w-full sm:w-auto">
                                                     <div className={cn("flex items-center gap-2 text-sm font-medium py-1 px-3 rounded-full border", color)}>
                                                         <StatusIcon className="h-4 w-4" />
                                                         <span>{statusLabel}</span>
@@ -212,7 +213,7 @@ export default function BuyerDashboardPage() {
                                                 <div className="flex justify-end gap-2">
                                                     <AlertDialog>
                                                         <AlertDialogTrigger asChild>
-                                                            <Button size="sm" className="bg-green-600 hover:bg-green-700">
+                                                            <Button size="sm" className="bg-green-600 hover:bg-green-700 w-full sm:w-auto">
                                                                 <CheckCircle/> Marcar como Recibido
                                                             </Button>
                                                         </AlertDialogTrigger>

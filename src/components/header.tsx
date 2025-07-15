@@ -31,6 +31,7 @@ export function Header() {
     if (!auth) return;
     try {
       await signOut(auth);
+      router.push('/login');
     } catch (error) {
       console.error("Error signing out: ", error);
     }
@@ -55,12 +56,12 @@ export function Header() {
         </Link>
 
         <div className="flex-1 flex justify-center px-2 sm:px-4">
-          <div className="w-full max-w-md">
+          <div className="w-full max-w-md hidden sm:block">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
               <Input
                 type="search"
-                placeholder="Buscar..."
+                placeholder="Buscar productos..."
                 className="w-full pl-10 h-10 rounded-full"
               />
             </div>
@@ -68,6 +69,10 @@ export function Header() {
         </div>
 
         <div className="flex items-center space-x-2 sm:space-x-4">
+          <Button variant="ghost" size="icon" className="sm:hidden">
+            <Search/>
+            <span className="sr-only">Buscar</span>
+          </Button>
           <CartSheet>
              <Button variant="ghost" size="icon" className="relative shrink-0">
                 <ShoppingCart className="h-6 w-6" />
@@ -108,6 +113,10 @@ export function Header() {
                   </div>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
+                 <DropdownMenuItem onClick={() => router.push('/')} className="cursor-pointer">
+                    <ShoppingCart className="mr-2 h-4 w-4" />
+                    <span>Ir a Comprar</span>
+                 </DropdownMenuItem>
                  <DropdownMenuItem onClick={handleNavigateToBuyerDashboard} className="cursor-pointer">
                   <ClipboardList className="mr-2 h-4 w-4" />
                   <span>Mis Pedidos</span>
@@ -124,7 +133,7 @@ export function Header() {
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (
-             auth && <Button onClick={() => router.push("/login")} className="hidden sm:inline-flex">
+             auth && <Button onClick={() => router.push("/login")} size="sm">
               Ingresar
             </Button>
           )}

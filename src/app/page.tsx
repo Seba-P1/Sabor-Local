@@ -15,6 +15,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useMemo, useState } from "react";
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 
 export default function Home() {
   const { user, loading } = useAuth();
@@ -62,56 +63,66 @@ export default function Home() {
   return (
     <div className="flex flex-col min-h-screen bg-background">
       <Header />
-      <main className="flex-grow container mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <section className="mb-12">
-          <h2 className="text-3xl font-bold mb-4 font-headline flex items-center gap-2">
+      <main className="flex-grow container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
+        <section className="mb-8 sm:mb-12">
+          <h2 className="text-2xl sm:text-3xl font-bold mb-4 font-headline flex items-center gap-2">
             <Store className="text-primary" />
-            Nuestros Vendedores
+            Vendedores
           </h2>
-           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
-            {uniqueSellersWithProducts.map((seller) => (
-              <Link href={`/vendedor/${seller.id}`} key={seller.id} className="group">
-                <Card className="overflow-hidden text-center transition-all duration-300 hover:shadow-lg hover:-translate-y-1">
-                   <CardContent className="p-4 flex flex-col items-center gap-2">
-                     <Avatar className="h-20 w-20 ring-2 ring-primary/50 group-hover:ring-4 group-hover:ring-primary transition-all">
-                       <AvatarImage src={seller.avatar} alt={seller.name} className="object-cover" />
-                       <AvatarFallback>{seller.name.charAt(0)}</AvatarFallback>
-                     </Avatar>
-                     <p className="font-semibold truncate w-full">{seller.name}</p>
-                   </CardContent>
-                </Card>
-              </Link>
-            ))}
-          </div>
+          <ScrollArea>
+             <div className="flex space-x-4 pb-4">
+              {uniqueSellersWithProducts.map((seller) => (
+                <Link href={`/vendedor/${seller.id}`} key={seller.id} className="group shrink-0">
+                  <Card className="w-32 sm:w-40 overflow-hidden text-center transition-all duration-300 hover:shadow-lg hover:-translate-y-1">
+                     <CardContent className="p-3 sm:p-4 flex flex-col items-center gap-2">
+                       <Avatar className="h-16 w-16 sm:h-20 sm:w-20 ring-2 ring-primary/50 group-hover:ring-4 group-hover:ring-primary transition-all">
+                         <AvatarImage src={seller.avatar} alt={seller.name} className="object-cover" />
+                         <AvatarFallback>{seller.name.charAt(0)}</AvatarFallback>
+                       </Avatar>
+                       <p className="font-semibold truncate w-full text-sm sm:text-base">{seller.name}</p>
+                     </CardContent>
+                  </Card>
+                </Link>
+              ))}
+            </div>
+            <ScrollBar orientation="horizontal" />
+          </ScrollArea>
         </section>
-         <section className="mb-12">
-          <h2 className="text-3xl font-bold mb-4 font-headline flex items-center gap-2">
+
+         <section className="mb-8 sm:mb-12">
+          <h2 className="text-2xl sm:text-3xl font-bold mb-4 font-headline flex items-center gap-2">
             <Tag className="text-primary" />
             Categorías
           </h2>
-           <div className="flex flex-wrap gap-2">
-            <Button 
-                variant={selectedCategory === null ? 'default' : 'outline'}
-                onClick={() => setSelectedCategory(null)}
-            >
-                Todas
-            </Button>
-            {categories.map((category) => (
-              <Button 
-                key={category} 
-                variant={selectedCategory === category ? 'default' : 'outline'}
-                onClick={() => setSelectedCategory(category)}
-              >
-                {category}
-              </Button>
-            ))}
-          </div>
+           <ScrollArea>
+             <div className="flex space-x-2 pb-4">
+                <Button 
+                    variant={selectedCategory === null ? 'default' : 'outline'}
+                    onClick={() => setSelectedCategory(null)}
+                    className="shrink-0"
+                >
+                    Todas
+                </Button>
+                {categories.map((category) => (
+                  <Button 
+                    key={category} 
+                    variant={selectedCategory === category ? 'default' : 'outline'}
+                    onClick={() => setSelectedCategory(category)}
+                    className="shrink-0"
+                  >
+                    {category}
+                  </Button>
+                ))}
+              </div>
+            <ScrollBar orientation="horizontal" />
+          </ScrollArea>
         </section>
+
         <section>
-          <div className="flex items-center justify-between mb-8">
-            <h2 className="text-3xl font-bold font-headline flex items-center gap-2">
+          <div className="flex items-center justify-between mb-6 sm:mb-8">
+            <h2 className="text-2xl sm:text-3xl font-bold font-headline flex items-center gap-2">
               <Flame className="text-primary" />
-              {selectedCategory ? `Productos de ${selectedCategory}` : 'Productos Destacados'}
+              {selectedCategory ? `${selectedCategory}` : 'Productos'}
             </h2>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-6 gap-y-10">

@@ -282,15 +282,15 @@ export default function SellerDashboardPage() {
   return (
     <div className="flex flex-col min-h-screen bg-muted/20">
       <Header />
-      <main className="flex-grow container mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <Card className="mb-8 p-6 flex items-center justify-between">
+      <main className="flex-grow container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
+        <Card className="mb-6 sm:mb-8 p-4 sm:p-6 flex items-center justify-between">
             <div className="flex items-center gap-4">
-                <Avatar className="h-16 w-16">
+                <Avatar className="h-12 w-12 sm:h-16 sm:w-16">
                     <AvatarImage src={currentSeller.avatar} alt={currentSeller.name} className="object-cover" />
                     <AvatarFallback><UserIcon /></AvatarFallback>
                 </Avatar>
                 <div>
-                    <h1 className="text-2xl font-bold font-headline">{currentSeller.name}</h1>
+                    <h1 className="text-xl sm:text-2xl font-bold font-headline">{currentSeller.name}</h1>
                     <Link href={`/vendedor/${currentSeller.id}`} className="text-sm text-primary hover:underline">
                         Ver perfil público
                     </Link>
@@ -307,7 +307,7 @@ export default function SellerDashboardPage() {
                             {editingProduct ? 'Modifica los datos de tu producto.' : 'Completa los datos para agregar un nuevo producto a tu tienda.'}
                         </DialogDescription>
                     </DialogHeader>
-                    <div className="space-y-4 py-4">
+                    <div className="space-y-4 py-4 max-h-[70vh] overflow-y-auto pr-2">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div className="space-y-2">
                                 <Label htmlFor="name">Nombre del Producto</Label>
@@ -413,16 +413,16 @@ export default function SellerDashboardPage() {
 
         <Tabs defaultValue="products" className="w-full">
             <TabsList className="grid w-full grid-cols-3">
-                <TabsTrigger value="products">Mis Productos</TabsTrigger>
-                <TabsTrigger value="sales">Mis Ventas</TabsTrigger>
-                <TabsTrigger value="profile">Mi Perfil</TabsTrigger>
+                <TabsTrigger value="products">Productos</TabsTrigger>
+                <TabsTrigger value="sales">Ventas</TabsTrigger>
+                <TabsTrigger value="profile">Perfil</TabsTrigger>
             </TabsList>
-            <TabsContent value="profile">
+            <TabsContent value="profile" className="mt-4">
                 <form onSubmit={handleSellerSubmit(onSellerSubmit)}>
                 <Card>
                     <CardHeader>
                         <CardTitle>Perfil de Vendedor</CardTitle>
-                        <CardDescription>Esta información será pública para tus clientes. El teléfono y dirección son privados y solo se comparten al confirmar una compra.</CardDescription>
+                        <CardDescription>Esta información será pública. El teléfono y dirección son privados.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-6">
                         <div className="space-y-2">
@@ -476,7 +476,7 @@ export default function SellerDashboardPage() {
                                 {sellerErrors.name && <p className="text-sm text-destructive">{sellerErrors.name.message}</p>}
                             </div>
                             <div className="space-y-2">
-                                <Label htmlFor="sellerBio">Describe lo que vendes (ej: Comida casera, Pizzas y empanadas)</Label>
+                                <Label htmlFor="sellerBio">Describe lo que vendes (ej: Comida casera)</Label>
                                 <Textarea id="sellerBio" {...registerSeller("bio")} />
                                 {sellerErrors.bio && <p className="text-sm text-destructive">{sellerErrors.bio.message}</p>}
                             </div>
@@ -494,16 +494,16 @@ export default function SellerDashboardPage() {
                             </div>
                     </CardContent>
                     <CardFooter className="border-t px-6 py-4">
-                        <Button type="submit">Guardar Cambios</Button>
+                        <Button type="submit" className="w-full sm:w-auto">Guardar Cambios</Button>
                     </CardFooter>
                 </Card>
                 </form>
             </TabsContent>
-            <TabsContent value="sales">
+            <TabsContent value="sales" className="mt-4">
                 <Card>
                     <CardHeader>
                         <CardTitle>Historial de Ventas</CardTitle>
-                        <CardDescription>Aquí puedes ver todos los pedidos que has recibido y gestionar su estado.</CardDescription>
+                        <CardDescription>Gestiona todos los pedidos que has recibido.</CardDescription>
                     </CardHeader>
                     <CardContent>
                         {sellerOrders.length > 0 ? (
@@ -513,12 +513,12 @@ export default function SellerDashboardPage() {
                                     const { icon: StatusIcon, label: statusLabel, color: statusColor } = statusConfig[order.status];
                                     return (
                                         <Card key={order.id} className="p-4">
-                                            <div className="flex justify-between items-start flex-wrap gap-4">
+                                            <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
                                                 <div>
                                                     <p className="font-semibold text-lg">{formatPrice(order.totalPrice)}</p>
                                                     <p className="text-sm text-muted-foreground">{formatDate(order.createdAt)}</p>
                                                 </div>
-                                                <div className="flex flex-col gap-2 items-end">
+                                                <div className="flex flex-col gap-2 items-start sm:items-end w-full sm:w-auto">
                                                     <div className={cn("flex items-center gap-2 text-sm font-medium py-1 px-3 rounded-full text-white", statusColor)}>
                                                         <StatusIcon className="h-4 w-4" />
                                                         <span>{statusLabel}</span>
@@ -543,7 +543,7 @@ export default function SellerDashboardPage() {
                                             <Separator className="my-4" />
                                             
                                             <div>
-                                                <h4 className="font-semibold flex items-center gap-2 mb-2"><Contact/>Información del Cliente</h4>
+                                                <h4 className="font-semibold flex items-center gap-2 mb-2"><Contact/>Info Cliente</h4>
                                                 <p className="text-sm"><strong>Nombre:</strong> {order.buyer.name}</p>
                                                 <p className="text-sm"><strong>Email:</strong> {order.buyer.email}</p>
                                                  {order.buyer.phone && (
@@ -553,22 +553,22 @@ export default function SellerDashboardPage() {
                                                     </p>
                                                 )}
                                                 {order.shippingOption === 'delivery' && (
-                                                    <p className="text-sm"><strong>Dirección de envío:</strong> {order.deliveryAddress}</p>
+                                                    <p className="text-sm"><strong>Dirección:</strong> {order.deliveryAddress}</p>
                                                 )}
                                             </div>
                                             
                                             {order.status !== 'entregado' && order.status !== 'cancelado' && (
                                             <>
                                             <Separator className="my-4"/>
-                                            <div className="flex justify-end gap-2">
+                                            <div className="flex flex-col sm:flex-row justify-end gap-2">
                                                 {order.status === 'pendiente' && (
-                                                    <Button onClick={() => updateOrderStatus(order.id, 'aceptado')} size="sm">
+                                                    <Button onClick={() => updateOrderStatus(order.id, 'aceptado')} size="sm" className="w-full sm:w-auto">
                                                         <CookingPot/>Aceptar Pedido
                                                     </Button>
                                                 )}
                                                  <AlertDialog>
                                                     <AlertDialogTrigger asChild>
-                                                         <Button variant="destructive" size="sm"><XCircle/>Cancelar</Button>
+                                                         <Button variant="destructive" size="sm" className="w-full sm:w-auto"><XCircle/>Cancelar</Button>
                                                     </AlertDialogTrigger>
                                                     <AlertDialogContent>
                                                         <AlertDialogHeader>
@@ -578,7 +578,7 @@ export default function SellerDashboardPage() {
                                                         </AlertDialogDescription>
                                                         </AlertDialogHeader>
                                                         <AlertDialogFooter>
-                                                            <AlertDialogCancel>No, mantener pedido</AlertDialogCancel>
+                                                            <AlertDialogCancel>No, mantener</AlertDialogCancel>
                                                             <AlertDialogAction onClick={() => updateOrderStatus(order.id, 'cancelado')}>
                                                                 Sí, cancelar
                                                             </AlertDialogAction>
@@ -604,9 +604,9 @@ export default function SellerDashboardPage() {
                     </CardContent>
                 </Card>
             </TabsContent>
-            <TabsContent value="products">
+            <TabsContent value="products" className="mt-4">
                 <div className="text-right mb-4">
-                    <Button onClick={handleNewProductClick}>
+                    <Button onClick={handleNewProductClick} className="w-full sm:w-auto">
                         <PlusCircle className="mr-2"/>
                         Agregar Producto
                     </Button>
@@ -619,24 +619,24 @@ export default function SellerDashboardPage() {
                             <div className="relative aspect-video w-full">
                                 <Image src={product.image} alt={product.name} fill className="object-cover" />
                             </div>
-                            <CardHeader className="flex-grow">
-                                <CardTitle className="truncate">{product.name}</CardTitle>
-                                <CardDescription className="line-clamp-2 h-10">{product.description}</CardDescription>
+                            <CardHeader className="flex-grow p-4">
+                                <CardTitle className="truncate text-lg">{product.name}</CardTitle>
+                                <CardDescription className="line-clamp-2 h-10 text-sm">{product.description}</CardDescription>
                             </CardHeader>
-                            <CardContent>
+                            <CardContent className="p-4 pt-0">
                                 <div className="flex justify-between items-center">
                                     <p className="text-xl font-bold">{formatPrice(product.price)}</p>
                                     <p className="text-sm font-medium text-muted-foreground">Stock: {product.stock}</p>
                                 </div>
                             </CardContent>
-                            <CardContent className="grid grid-cols-2 gap-2">
-                                <Button variant="outline" onClick={() => handleEditProduct(product)}>
+                            <CardContent className="grid grid-cols-2 gap-2 p-4 pt-0">
+                                <Button variant="outline" size="sm" onClick={() => handleEditProduct(product)}>
                                     <Edit className="mr-2 h-4 w-4" />
                                     Editar
                                 </Button>
                                 <AlertDialog>
                                     <AlertDialogTrigger asChild>
-                                        <Button variant="destructive">
+                                        <Button variant="destructive" size="sm">
                                             <Trash2 className="mr-2 h-4 w-4" />
                                             Eliminar
                                         </Button>
@@ -645,7 +645,7 @@ export default function SellerDashboardPage() {
                                         <AlertDialogHeader>
                                         <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
                                         <AlertDialogDescription>
-                                            Esta acción no se puede deshacer. Esto eliminará permanentemente tu producto.
+                                            Esta acción eliminará permanentemente tu producto.
                                         </AlertDialogDescription>
                                         </AlertDialogHeader>
                                         <AlertDialogFooter>

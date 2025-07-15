@@ -94,10 +94,10 @@ export function CartSheet({ children }: { children: ReactNode }) {
   const renderCartView = () => (
      <>
         <ScrollArea className="flex-1">
-            <div className="flex flex-col gap-6 p-6">
+            <div className="flex flex-col gap-6 p-4 sm:p-6">
             {cartItems.map((item) => (
             <div key={item.id} className="flex items-center space-x-4">
-                <div className="relative h-20 w-20 flex-shrink-0 overflow-hidden rounded-md">
+                <div className="relative h-16 w-16 sm:h-20 sm:w-20 flex-shrink-0 overflow-hidden rounded-md">
                 <Image
                     src={item.image}
                     alt={item.name}
@@ -129,8 +129,8 @@ export function CartSheet({ children }: { children: ReactNode }) {
             </div>
         </ScrollArea>
         <Separator />
-        <SheetFooter className="p-6 sm:justify-between">
-            <div className="text-lg font-semibold">
+        <SheetFooter className="p-4 sm:p-6 flex-col sm:flex-row sm:justify-between gap-4">
+            <div className="text-lg font-semibold text-center sm:text-left">
                 <span>Total: </span>
                 <span>{formatPrice(totalPrice)}</span>
             </div>
@@ -143,15 +143,15 @@ export function CartSheet({ children }: { children: ReactNode }) {
 
   const renderShippingView = () => (
     <>
-        <div className="p-6 flex-1">
+        <div className="p-4 sm:p-6 flex-1">
             <h3 className="text-lg font-medium mb-4">Opciones de Entrega</h3>
-            <RadioGroup value={shippingOption} onValueChange={(value) => setShippingOption(value as 'delivery' | 'pickup')}>
+            <RadioGroup value={shippingOption} onValueChange={(value) => setShippingOption(value as 'delivery' | 'pickup')} className="gap-4">
                 <Label htmlFor="delivery" className="flex items-center gap-4 rounded-md border p-4 cursor-pointer hover:bg-accent has-[[data-state=checked]]:border-primary">
                     <RadioGroupItem value="delivery" id="delivery" />
                     <Truck />
                     <div className="flex flex-col">
                         <span>Envío a domicilio</span>
-                        <span className="text-sm text-muted-foreground">Recibí tu pedido donde estés.</span>
+                        <span className="text-sm text-muted-foreground">Recibí tu pedido.</span>
                     </div>
                 </Label>
                  <Label htmlFor="pickup" className="flex items-center gap-4 rounded-md border p-4 cursor-pointer hover:bg-accent has-[[data-state=checked]]:border-primary">
@@ -159,7 +159,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
                     <Store />
                     <div className="flex flex-col">
                         <span>Retirar en el local</span>
-                        <span className="text-sm text-muted-foreground">Acercate a buscar tu pedido.</span>
+                        <span className="text-sm text-muted-foreground">Buscá tu pedido.</span>
                     </div>
                 </Label>
             </RadioGroup>
@@ -175,20 +175,21 @@ export function CartSheet({ children }: { children: ReactNode }) {
                     <Store className="h-4 w-4"/>
                     <AlertTitle>Información de retiro</AlertTitle>
                     <AlertDescription>
-                        La dirección del vendedor se te proporcionará al confirmar la compra.
+                        La dirección se te proporcionará al confirmar la compra.
                     </AlertDescription>
                 </Alert>
             )}
         </div>
          <Separator />
-        <SheetFooter className="p-6 sm:flex-row justify-between">
-            <Button variant="ghost" onClick={() => setView('cart')}>
+        <SheetFooter className="p-4 sm:p-6 flex-col-reverse sm:flex-row sm:justify-between gap-2">
+            <Button variant="ghost" onClick={() => setView('cart')} className="w-full sm:w-auto">
                 <ArrowLeft className="mr-2"/>
-                Volver al carrito
+                Volver
             </Button>
              <Button
               onClick={handleCheckout}
               disabled={shippingOption === 'delivery' && deliveryAddress.trim().length < 5}
+              className="w-full sm:w-auto"
             >
                 Confirmar y Pagar
             </Button>
@@ -206,9 +207,9 @@ export function CartSheet({ children }: { children: ReactNode }) {
     const sellerInfo = getSellerInfo();
     return (
         <>
-            <div className="p-6 flex-1 flex flex-col items-center justify-center text-center">
+            <div className="p-4 sm:p-6 flex-1 flex flex-col items-center justify-center text-center">
                 <PartyPopper className="h-16 w-16 text-primary mb-4" />
-                <h3 className="text-2xl font-bold mb-2">¡Gracias por tu compra!</h3>
+                <h3 className="text-2xl font-bold mb-2">¡Gracias!</h3>
                 <p className="text-muted-foreground mb-6">Tu pedido ha sido confirmado.</p>
                 
                 {shippingOption === 'delivery' ? (
@@ -228,22 +229,22 @@ export function CartSheet({ children }: { children: ReactNode }) {
                             Puedes retirar tu pedido en: <br />
                             <span className="font-medium">{sellerInfo?.address ?? 'Dirección no disponible'}</span>
                             <br />
-                            Teléfono de contacto del vendedor: <br />
-                            <span className="font-medium">{sellerInfo?.phone ?? 'Teléfono no disponible'}</span>
+                            Teléfono de contacto: <br />
+                            <span className="font-medium">{sellerInfo?.phone ?? 'No disponible'}</span>
                         </AlertDescription>
                     </Alert>
                 )}
                 <p className="text-xs text-muted-foreground mt-4">
-                    El vendedor se pondrá en contacto para coordinar.
+                    El vendedor coordinará contigo.
                 </p>
                  <Link href="/dashboard/comprador" className="mt-4">
-                    <Button variant="outline" onClick={() => setIsSheetOpen(false)}>
+                    <Button variant="outline" onClick={() => setIsSheetOpen(false)} className="w-full">
                         Ver mis pedidos
                     </Button>
                 </Link>
             </div>
             <Separator />
-            <SheetFooter className="p-6">
+            <SheetFooter className="p-4 sm:p-6">
                 <Button className="w-full" onClick={() => {
                     setIsSheetOpen(false);
                 }}>
@@ -279,15 +280,15 @@ export function CartSheet({ children }: { children: ReactNode }) {
   return (
     <Sheet open={isSheetOpen} onOpenChange={handleSheetOpenChange}>
       <SheetTrigger asChild>{children}</SheetTrigger>
-      <SheetContent className="flex w-full flex-col pr-0 sm:max-w-lg">
-        <SheetHeader className="px-6">
+      <SheetContent className="flex w-full flex-col p-0 sm:max-w-lg">
+        <SheetHeader className="p-4 sm:p-6 pb-0">
           <SheetTitle>
             {view === 'cart' && `Carrito (${cartCount})`}
             {view === 'shipping' && 'Detalles de Entrega'}
             {view === 'confirmation' && 'Pedido Confirmado'}
           </SheetTitle>
         </SheetHeader>
-        <Separator />
+        
         {renderContent()}
       </SheetContent>
     </Sheet>
