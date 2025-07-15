@@ -67,6 +67,12 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
   const removeProduct = useCallback((productId: string) => {
     setProducts((prevProducts) => prevProducts.filter(p => p.id !== productId));
   }, []);
+
+  const updateProduct = useCallback((updatedProduct: Product) => {
+    setProducts((prevProducts) => 
+        prevProducts.map(p => p.id === updatedProduct.id ? updatedProduct : p)
+    );
+  }, []);
   
   const decreaseStock = useCallback((productId: string, quantity: number) => {
     setProducts(prevProducts =>
@@ -80,8 +86,9 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
     products,
     addProduct,
     removeProduct,
+    updateProduct,
     decreaseStock,
-  }), [products, addProduct, removeProduct, decreaseStock]);
+  }), [products, addProduct, removeProduct, updateProduct, decreaseStock]);
 
   return (
     <ProductContext.Provider value={value}>
@@ -89,3 +96,5 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
     </ProductContext.Provider>
   );
 };
+
+    

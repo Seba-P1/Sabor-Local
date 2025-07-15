@@ -34,20 +34,6 @@ export default function SellerProfilePage() {
                 </Avatar>
                 <h1 className="text-4xl font-bold font-headline">{seller.name}</h1>
                 <p className="text-muted-foreground mt-2 max-w-xl">{seller.bio || 'Explora todos los productos de este vendedor.'}</p>
-                 <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 mt-4 text-muted-foreground">
-                    {seller.address && (
-                        <div className="flex items-center gap-2">
-                            <MapPin className="h-4 w-4" />
-                            <span>{seller.address}</span>
-                        </div>
-                    )}
-                    {seller.phone && (
-                         <div className="flex items-center gap-2">
-                            <Phone className="h-4 w-4" />
-                            <span>{seller.phone}</span>
-                        </div>
-                    )}
-                </div>
             </section>
             
             <section>
@@ -69,3 +55,5 @@ export default function SellerProfilePage() {
     </div>
   )
 }
+
+    
