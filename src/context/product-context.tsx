@@ -8,7 +8,9 @@ import type { Product, ProductContextType, Seller } from "@/types";
 const defaultSeller: Seller = {
   id: 'seller-1',
   name: 'Doña Elvira',
-  avatar: 'https://placehold.co/100x100.png'
+  avatar: 'https://placehold.co/100x100.png',
+  address: 'Av. Siempre Viva 742, Springfield',
+  phone: '11-2233-4455'
 }
 
 const initialProducts: Product[] = [

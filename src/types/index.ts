@@ -8,6 +8,8 @@ export interface Seller {
   id: string;
   name: string;
   avatar: string;
+  address?: string;
+  phone?: string;
 }
 
 export interface Product {
