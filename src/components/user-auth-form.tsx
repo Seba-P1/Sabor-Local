@@ -73,7 +73,10 @@ export function UserAuthForm() {
         setError("Ya existe una cuenta con este email.");
         break;
       case 'auth/operation-not-allowed':
-        setError("La autenticación por este método no está habilitada. Revisa la configuración de Firebase.");
+        setError("El método de inicio de sesión no está habilitado en la consola de Firebase.");
+        break;
+      case 'auth/configuration-not-found':
+        setError("Error de configuración. Asegúrate de haber establecido un 'Support Email' en la configuración de tu proyecto de Firebase.");
         break;
       default:
         setError(`Ocurrió un error. Por favor, intenta de nuevo. (Código: ${err.code})`);
@@ -124,7 +127,7 @@ export function UserAuthForm() {
     }
   };
 
-  if (!isClient) {
+  if (!isClient || !auth?.app) {
     return (
         <div className="grid gap-6">
             <div className="grid grid-cols-2 border rounded-md p-1">
@@ -136,18 +139,6 @@ export function UserAuthForm() {
             <Skeleton className="h-10 w-full" />
             <Skeleton className="h-10 w-full" />
         </div>
-    );
-  }
-
-  if (!auth?.app) {
-    return (
-      <Alert variant="destructive">
-        <AlertCircle className="h-4 w-4" />
-        <AlertTitle>Configuración de Firebase requerida</AlertTitle>
-        <AlertDescription>
-          La autenticación está deshabilitada. Por favor, configura tus credenciales de Firebase en las variables de entorno para continuar.
-        </AlertDescription>
-      </Alert>
     );
   }
   
