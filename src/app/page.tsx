@@ -126,6 +126,12 @@ export default function Home() {
       </div>
     );
   }
+  
+  // This state is needed to show loader on initial load after login
+  if (!products || !sellers) {
+      return <AuthLoader />;
+  }
+
 
   return (
     <div className="flex flex-col min-h-screen bg-background">
@@ -153,7 +159,7 @@ export default function Home() {
 
         <section>
            <h2 className="text-xl sm:text-2xl font-bold mb-6 sm:mb-8 font-headline">
-            {selectedCategory ? `${selectedCategory}` : 'Restaurantes y Cocineros'}
+            {selectedCategory ? `${selectedCategory}` : 'Cocineros de Acá'}
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {uniqueSellersWithProducts.map((seller) => (

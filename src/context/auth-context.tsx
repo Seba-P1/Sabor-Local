@@ -3,12 +3,10 @@
 
 import type { ReactNode } from "react";
 import { createContext, useEffect, useState, useMemo } from "react";
-import { usePathname, useRouter } from "next/navigation";
 import type { User } from "firebase/auth";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 import type { AuthContextType } from "@/types";
-import { AuthLoader } from "@/components/auth-loader";
 
 export const AuthContext = createContext<AuthContextType>({
   user: null,
@@ -31,13 +29,11 @@ export const AuthProvider = ({
     initialUser: User | null
 }) => {
   const [user, setUser] = useState<User | null>(initialUser);
-  const router = useRouter();
-  const pathname = usePathname();
-  const [isAuthenticating, setIsAuthenticating] = useState(true);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!auth) {
-      setIsAuthenticating(false);
+      setLoading(false);
       return;
     }
 
@@ -45,23 +41,14 @@ export const AuthProvider = ({
       setUser(firebaseUser);
       const idToken = firebaseUser ? await firebaseUser.getIdToken() : null;
       await updateSession(idToken);
-      
-      if (firebaseUser && pathname === '/login') {
-        router.push('/');
-      }
-
-      setIsAuthenticating(false);
+      setLoading(false);
     });
 
     return () => unsubscribe();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const value = useMemo(() => ({ user, loading: isAuthenticating }), [user, isAuthenticating]);
-
-  if (isAuthenticating) {
-    return <AuthLoader />;
-  }
+  const value = useMemo(() => ({ user, loading }), [user, loading]);
 
   return (
     <AuthContext.Provider value={value}>

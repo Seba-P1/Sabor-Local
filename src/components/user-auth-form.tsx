@@ -12,7 +12,7 @@ import {
   signInWithPopup,
 } from "firebase/auth";
 import { auth } from "@/lib/firebase";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -40,6 +40,7 @@ export function UserAuthForm() {
   const [error, setError] = React.useState<string | null>(null);
   const [isClient, setIsClient] = React.useState(false);
   const router = useRouter();
+  const searchParams = useSearchParams();
 
   React.useEffect(() => {
     setIsClient(true);
@@ -60,6 +61,12 @@ export function UserAuthForm() {
   } = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema),
   });
+
+  const handleAuthSuccess = () => {
+    const redirectUrl = searchParams.get('redirect') || '/';
+    router.push(redirectUrl);
+    router.refresh(); // Important to re-fetch server data with new session
+  }
 
   const handleAuthError = (err: any) => {
     console.error("Firebase Auth Error:", err.code, err.message);
@@ -96,7 +103,7 @@ export function UserAuthForm() {
     setError(null);
     try {
       await signInWithEmailAndPassword(auth, data.email, data.password);
-      router.push("/");
+      handleAuthSuccess();
     } catch (err) {
       handleAuthError(err);
     } finally {
@@ -110,7 +117,7 @@ export function UserAuthForm() {
     setError(null);
     try {
       await createUserWithEmailAndPassword(auth, data.email, data.password);
-      router.push("/");
+      handleAuthSuccess();
     } catch (err) {
       handleAuthError(err);
     } finally {
@@ -125,7 +132,7 @@ export function UserAuthForm() {
     const provider = new GoogleAuthProvider();
     try {
       await signInWithPopup(auth, provider);
-      router.push("/");
+      handleAuthSuccess();
     } catch (err) {
       handleAuthError(err);
     } finally {
