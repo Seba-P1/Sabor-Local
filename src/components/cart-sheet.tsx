@@ -1,3 +1,4 @@
+
 "use client";
 
 import Image from "next/image";
@@ -21,7 +22,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
   const { cartItems, removeFromCart, updateQuantity, cartCount, totalPrice } = useCart();
   
   const formatPrice = (price: number) => {
-    return price.toLocaleString('es-AR', { style: 'currency', currency: 'ARS' });
+    return price.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0 });
   };
 
   return (

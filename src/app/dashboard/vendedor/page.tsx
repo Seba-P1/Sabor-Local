@@ -186,7 +186,7 @@ export default function SellerDashboardPage() {
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="price">Precio (ARS)</Label>
-                        <Input id="price" type="number" {...register("price")} />
+                        <Input id="price" type="number" step="1" {...register("price")} />
                         {errors.price && <p className="text-sm text-destructive">{errors.price.message}</p>}
                     </div>
                 </div>
