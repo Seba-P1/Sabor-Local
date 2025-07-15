@@ -98,7 +98,14 @@ export default function BuyerDashboardPage() {
     return <AuthLoader />;
   }
 
-  const buyerOrders = orders.filter(o => o.buyer.id === user.uid && o.status && statusConfig[o.status]).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  const buyerOrders = orders
+    .filter(o => 
+        o.buyer.id === user.uid && 
+        o.status && 
+        (o.status === 'pendiente' || o.status === 'aceptado') &&
+        statusConfig[o.status]
+    )
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
   const onProfileSubmit: SubmitHandler<BuyerFormValues> = (data) => {
     if (currentBuyer) {
@@ -125,7 +132,7 @@ export default function BuyerDashboardPage() {
 
         <Tabs defaultValue="orders" className="w-full">
             <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="orders">Mis Pedidos</TabsTrigger>
+                <TabsTrigger value="orders">Mis Pedidos en Curso</TabsTrigger>
                 <TabsTrigger value="profile">Mi Perfil</TabsTrigger>
             </TabsList>
             <TabsContent value="profile">
@@ -156,8 +163,8 @@ export default function BuyerDashboardPage() {
             <TabsContent value="orders">
                 <Card>
                     <CardHeader>
-                        <CardTitle>Historial de Pedidos</CardTitle>
-                        <CardDescription>Aquí puedes ver todos los pedidos que has realizado y su estado actual.</CardDescription>
+                        <CardTitle>Pedidos en Curso</CardTitle>
+                        <CardDescription>Aquí puedes ver los pedidos que están pendientes de ser entregados.</CardDescription>
                     </CardHeader>
                     <CardContent>
                         {buyerOrders.length > 0 ? (
@@ -234,9 +241,9 @@ export default function BuyerDashboardPage() {
                         ) : (
                             <Alert className="max-w-md mx-auto">
                                 <ClipboardList className="h-4 w-4" />
-                                <AlertTitle>¡Aún no tienes pedidos!</AlertTitle>
+                                <AlertTitle>¡No tienes pedidos en curso!</AlertTitle>
                                 <AlertDescription>
-                                    Explora los productos y haz tu primer pedido.
+                                    Cuando realices una compra, aparecerá aquí. Explora los productos y haz tu primer pedido.
                                 </AlertDescription>
                             </Alert>
                         )}
