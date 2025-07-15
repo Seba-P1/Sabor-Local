@@ -22,6 +22,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
+import { Skeleton } from "./ui/skeleton";
 
 const loginSchema = z.object({
   email: z.string().email({ message: "Por favor, ingresa un email válido." }),
@@ -39,8 +40,16 @@ type RegisterFormValues = z.infer<typeof registerSchema>;
 export function UserAuthForm() {
   const [isLoading, setIsLoading] = React.useState<boolean>(false);
   const [error, setError] = React.useState<string | null>(null);
+  const [isFirebaseReady, setIsFirebaseReady] = React.useState(false);
   const router = useRouter();
   const { toast } = useToast();
+
+  React.useEffect(() => {
+    // We check if auth object is available to avoid hydration errors.
+    if (auth) {
+      setIsFirebaseReady(true);
+    }
+  }, []);
 
   const {
     register: registerLogin,
@@ -68,6 +77,9 @@ export function UserAuthForm() {
         break;
       case "auth/email-already-in-use":
         setError("Ya existe una cuenta con este email.");
+        break;
+      case 'auth/invalid-credential':
+        setError("Credenciales inválidas. Por favor, revisa tu email y contraseña.");
         break;
       default:
         setError("Ocurrió un error. Por favor, intenta de nuevo.");
@@ -117,6 +129,16 @@ export function UserAuthForm() {
       setIsLoading(false);
     }
   };
+
+  if (!isFirebaseReady) {
+    return (
+        <div className="grid gap-6">
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-10 w-full" />
+        </div>
+    );
+  }
 
   if (!auth) {
     return (
