@@ -64,6 +64,10 @@ export function UserAuthForm() {
   const handleAuthError = (err: any) => {
     console.error("Firebase Auth Error:", err.code, err.message);
     switch (err.code) {
+      case "auth/popup-closed-by-user":
+        // This is not a critical error, so we can ignore it or handle it gracefully.
+        // No error message will be shown to the user.
+        return;
       case "auth/user-not-found":
       case "auth/wrong-password":
       case 'auth/invalid-credential':
@@ -79,7 +83,7 @@ export function UserAuthForm() {
         setError("Error de configuración de Firebase. Asegúrate de haber establecido un 'Support Email' en la configuración de tu proyecto de Firebase.");
         break;
       case 'auth/unauthorized-domain':
-        setError("Este dominio no está autorizado. Por favor, añade el dominio de esta página a la lista de 'Dominios autorizados' en la configuración de autenticación de tu consola de Firebase.");
+        setError(`Este dominio no está autorizado. Por favor, añade el dominio de esta página a la lista de 'Dominios autorizados' en la configuración de autenticación de tu consola de Firebase.`);
         break;
       default:
         setError(`Ocurrió un error. Por favor, intenta de nuevo. (Código: ${err.code})`);
