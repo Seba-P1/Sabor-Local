@@ -7,17 +7,18 @@ import { useAuth } from "@/hooks/use-auth";
 import { useProducts } from "@/hooks/use-products";
 import { useSellers } from "@/hooks/use-sellers";
 import { AuthLoader } from "@/components/auth-loader";
-import type { Seller } from "@/types";
+import type { Seller, Product } from "@/types";
 import Link from "next/link";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import Image from "next/image";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Pizza, IceCream, Sandwich, CakeSlice, ShoppingBasket, Beer, Star, Tag, Utensils } from "lucide-react";
-
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
+import { ProductCarouselCard } from "@/components/product-carousel-card";
 
 const categoryIcons: { [key: string]: React.ElementType } = {
   "Pizzas": Pizza,
@@ -123,19 +124,23 @@ const HomeSkeleton = () => (
 
 export default function Home() {
   const { user, loading } = useAuth();
-  const { products } = useProducts();
-  const { sellers } = useSellers();
+  const { products, isLoaded: productsLoaded } = useProducts();
+  const { sellers, isLoaded: sellersLoaded } = useSellers();
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
   const uniqueSellersWithProducts = useMemo(() => {
     if (!sellers || !products) return [];
-    const productSellerIds = new Set(products.map(p => p.seller.id));
+    const productSellerIds = new Set(products.filter(p => p.isActive).map(p => p.seller.id));
     return sellers.filter(seller => productSellerIds.has(seller.id));
   }, [sellers, products]);
 
+  const activeProducts = useMemo(() => {
+    return products.filter(p => p.isActive && p.stock > 0);
+  }, [products]);
+
   const categories = useMemo(() => {
     if (!products) return [];
-    const cats = new Set(products.map(p => p.category));
+    const cats = new Set(products.filter(p => p.isActive).map(p => p.category));
     return Array.from(cats);
   }, [products]);
 
@@ -161,11 +166,11 @@ export default function Home() {
     <div className="flex flex-col min-h-screen bg-background">
       <Header />
       <main className="flex-grow">
-        {!products || !sellers ? (
+        {!productsLoaded || !sellersLoaded ? (
           <HomeSkeleton />
         ) : (
-          <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
-            <section className="mb-8 sm:mb-12">
+          <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-12">
+            <section>
               <h2 className="text-xl sm:text-2xl font-bold mb-4 font-headline">
                 Categorías
               </h2>
@@ -183,6 +188,33 @@ export default function Home() {
                 <ScrollBar orientation="horizontal" />
               </ScrollArea>
             </section>
+
+            {activeProducts.length > 0 && (
+                <section>
+                    <div className="relative">
+                        <h2 className="text-xl sm:text-2xl font-bold mb-4 font-headline">
+                            Promos para compartir
+                        </h2>
+                        <Carousel
+                            opts={{
+                                align: "start",
+                                loop: true,
+                            }}
+                            className="w-full"
+                        >
+                            <CarouselContent>
+                                {activeProducts.map((product) => (
+                                    <CarouselItem key={product.id} className="md:basis-1/2 lg:basis-1/3">
+                                        <ProductCarouselCard product={product} />
+                                    </CarouselItem>
+                                ))}
+                            </CarouselContent>
+                            <CarouselPrevious />
+                            <CarouselNext />
+                        </Carousel>
+                    </div>
+                </section>
+            )}
 
             <section>
               <h2 className="text-xl sm:text-2xl font-bold mb-6 sm:mb-8 font-headline">
