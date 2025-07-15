@@ -4,10 +4,9 @@
 import type { ReactNode } from "react";
 import { createContext, useEffect, useState, useMemo } from "react";
 import type { User } from "firebase/auth";
-import { onAuthStateChanged, onIdTokenChanged } from "firebase/auth";
+import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 import type { AuthContextType } from "@/types";
-import { useRouter } from "next/navigation";
 
 export const AuthContext = createContext<AuthContextType>({
   user: null,
@@ -31,7 +30,6 @@ export const AuthProvider = ({
 }) => {
   const [user, setUser] = useState<User | null>(initialUser);
   const [loading, setLoading] = useState(true);
-  const router = useRouter();
 
   useEffect(() => {
     if (!auth) {
@@ -39,27 +37,31 @@ export const AuthProvider = ({
       return;
     }
 
-    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
+    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
         setUser(firebaseUser);
+        const idToken = await firebaseUser?.getIdToken();
+        await updateSession(idToken ?? null);
+        
         if (loading) {
             setLoading(false);
         }
     });
 
-    const unsubscribeIdToken = onIdTokenChanged(auth, async (user) => {
-      const idToken = await user?.getIdToken();
-      await updateSession(idToken ?? null);
-      // We don't need a hard router.refresh() here anymore,
-      // as the state is managed reactively.
-    });
-
     return () => {
       unsubscribe();
-      unsubscribeIdToken();
     };
-  }, [loading, router]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const value = useMemo(() => ({ user, loading }), [user, loading]);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-screen w-screen">
+        <div className="animate-spin rounded-full h-32 w-32 border-t-2 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
 
   return (
     <AuthContext.Provider value={value}>
