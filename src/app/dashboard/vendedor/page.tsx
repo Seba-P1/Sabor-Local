@@ -151,7 +151,7 @@ export default function SellerDashboardPage() {
   }
   
   const sellerProducts = products.filter(p => p.seller.id === user.uid);
-  const sellerOrders = orders.filter(o => o.sellerId === user.uid).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  const sellerOrders = orders.filter(o => o.sellerId === user.uid && o.status && statusConfig[o.status]).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
   const readFileAsDataURL = (file: File): Promise<string> => {
     return new Promise((resolve, reject) => {
