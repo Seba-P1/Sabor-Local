@@ -17,34 +17,30 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
   const [isLoaded, setIsLoaded] = useState(false);
   const sellerContext = useContext(SellerContext);
 
-  if (!sellerContext) {
-    throw new Error("ProductProvider must be used within a SellerProvider");
-  }
-
-  const { getSellerById } = sellerContext;
-
   useEffect(() => {
-      try {
-        const storedProducts = localStorage.getItem(PRODUCTS_STORAGE_KEY);
-        if (storedProducts) {
-          // Note: Seller data might be stale here if sellers context updates.
-          // This is a limitation of this architecture. For a real app,
-          // a better state management or data fetching strategy would be needed.
-          const parsedProducts = JSON.parse(storedProducts).map((p: Product) => ({
-            ...p,
-            seller: getSellerById(p.seller.id) || p.seller 
-          }));
-          setProducts(parsedProducts);
-        } else {
-          setProducts(initialProducts);
-        }
-      } catch (error) {
-        console.error("Failed to access localStorage for products:", error);
+    if (!sellerContext || !sellerContext.isLoaded) {
+      return;
+    }
+  
+    const { getSellerById } = sellerContext;
+    try {
+      const storedProducts = localStorage.getItem(PRODUCTS_STORAGE_KEY);
+      if (storedProducts) {
+        const parsedProducts = JSON.parse(storedProducts).map((p: Product) => ({
+          ...p,
+          seller: getSellerById(p.seller.id) || p.seller 
+        }));
+        setProducts(parsedProducts);
+      } else {
         setProducts(initialProducts);
-      } finally {
-        setIsLoaded(true);
       }
-  }, [getSellerById]);
+    } catch (error) {
+      console.error("Failed to access localStorage for products:", error);
+      setProducts(initialProducts);
+    } finally {
+      setIsLoaded(true);
+    }
+  }, [sellerContext]);
 
   useEffect(() => {
     if (isLoaded) {
@@ -89,11 +85,12 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
     removeProduct,
     updateProduct,
     decreaseStock,
-  }), [products, addProduct, removeProduct, updateProduct, decreaseStock]);
+    isLoaded
+  }), [products, addProduct, removeProduct, updateProduct, decreaseStock, isLoaded]);
 
   return (
     <ProductContext.Provider value={value}>
-      {isLoaded ? children : null}
+      {children}
     </ProductContext.Provider>
   );
 };

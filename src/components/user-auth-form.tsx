@@ -65,7 +65,7 @@ export function UserAuthForm() {
   const handleAuthSuccess = () => {
     const redirectUrl = searchParams.get('redirect') || '/';
     router.push(redirectUrl);
-    router.refresh(); // Important to re-fetch server data with new session
+    router.refresh();
   }
 
   const handleAuthError = (err: any) => {
@@ -98,7 +98,6 @@ export function UserAuthForm() {
   };
 
   const onLogin = async (data: LoginFormValues) => {
-    if (!auth) return;
     setIsLoading(true);
     setError(null);
     try {
@@ -112,7 +111,6 @@ export function UserAuthForm() {
   };
 
   const onRegister = async (data: RegisterFormValues) => {
-    if (!auth) return;
     setIsLoading(true);
     setError(null);
     try {
@@ -126,7 +124,6 @@ export function UserAuthForm() {
   };
   
   const handleGoogleSignIn = async () => {
-    if (!auth) return;
     setIsLoading(true);
     setError(null);
     const provider = new GoogleAuthProvider();

@@ -69,11 +69,12 @@ export const SellerProvider = ({ children }: { children: ReactNode }) => {
     sellers,
     getSellerById,
     updateSeller,
-  }), [sellers, getSellerById, updateSeller]);
+    isLoaded
+  }), [sellers, getSellerById, updateSeller, isLoaded]);
 
   return (
     <SellerContext.Provider value={value}>
-      {isLoaded ? children : null}
+      {children}
     </SellerContext.Provider>
   );
 };

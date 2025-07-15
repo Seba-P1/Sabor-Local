@@ -75,12 +75,14 @@ export interface ProductContextType {
   removeProduct: (productId: string) => void;
   updateProduct: (product: Product) => void;
   decreaseStock: (productId: string, quantity: number) => void;
+  isLoaded: boolean;
 }
 
 export interface SellerContextType {
   sellers: Seller[];
   getSellerById: (id: string) => Seller | null;
   updateSeller: (seller: Seller) => void;
+  isLoaded: boolean;
 }
 
 export interface OrderContextType {
