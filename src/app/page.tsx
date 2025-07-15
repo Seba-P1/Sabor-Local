@@ -2,9 +2,7 @@
 "use client"
 
 import { Header } from "@/components/header";
-import { ProductCard } from "@/components/product-card";
 import { PantallaDeOportunidad } from "@/components/pantalla-de-oportunidad";
-import { Flame, Store, Tag, Users, Utensils, Pizza, IceCream, Sandwich, CakeSlice, ShoppingBasket, Beer, Star } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useProducts } from "@/hooks/use-products";
 import { useSellers } from "@/hooks/use-sellers";
@@ -18,6 +16,8 @@ import { useMemo, useState, useEffect } from "react";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import Image from "next/image";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Pizza, IceCream, Sandwich, CakeSlice, ShoppingBasket, Beer, Star, Tag, Utensils } from "lucide-react";
+
 
 const categoryIcons: { [key: string]: React.ElementType } = {
   "Pizzas": Pizza,
@@ -121,18 +121,11 @@ const HomeSkeleton = () => (
 
 
 export default function Home() {
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading } = useAuth();
   const { products } = useProducts();
   const { sellers } = useSellers();
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => {
-    if (!authLoading && products && sellers) {
-      setIsLoading(false);
-    }
-  }, [authLoading, products, sellers]);
-  
   const uniqueSellersWithProducts = useMemo(() => {
     if (!sellers || !products) return [];
     const productSellerIds = new Set(products.map(p => p.seller.id));
@@ -145,14 +138,7 @@ export default function Home() {
     return Array.from(cats);
   }, [products]);
 
-  const filteredProducts = useMemo(() => {
-    if (!selectedCategory) {
-      return products;
-    }
-    return products.filter(p => p.category === selectedCategory);
-  }, [products, selectedCategory]);
-
-  if (authLoading) {
+  if (loading) {
       return <AuthLoader />;
   }
 
@@ -174,7 +160,7 @@ export default function Home() {
     <div className="flex flex-col min-h-screen bg-background">
       <Header />
       <main className="flex-grow">
-        {isLoading ? (
+        {!products || !sellers ? (
           <HomeSkeleton />
         ) : (
           <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
@@ -216,5 +202,3 @@ export default function Home() {
     </div>
   );
 }
-
-    

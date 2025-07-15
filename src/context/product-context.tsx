@@ -6,7 +6,6 @@ import { createContext, useState, useMemo, useCallback, useEffect, useContext } 
 import type { Product, ProductContextType, Seller } from "@/types";
 import { SellerContext } from "./seller-context";
 
-// This is now just initial demo data if localStorage is empty
 const initialProducts: Product[] = [];
 
 const PRODUCTS_STORAGE_KEY = 'saborlocalrc-products';
@@ -22,35 +21,37 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
     throw new Error("ProductProvider must be used within a SellerProvider");
   }
 
-  const { getSellerById } = sellerContext;
+  const { getSellerById, sellers } = sellerContext;
 
   useEffect(() => {
-    // This effect runs only once on the client to load data from localStorage
-    try {
-      const storedProducts = localStorage.getItem(PRODUCTS_STORAGE_KEY);
-      if (storedProducts) {
-        // We need to re-associate the seller object from the seller context
-        const parsedProducts = JSON.parse(storedProducts).map((p: Product) => ({
-          ...p,
-          seller: getSellerById(p.seller.id) || p.seller // fallback to stored seller if not found
-        }));
-        setProducts(parsedProducts);
-      } else {
+    // Wait until sellers are loaded before loading products
+    if (sellers.length > 0) {
+      try {
+        const storedProducts = localStorage.getItem(PRODUCTS_STORAGE_KEY);
+        if (storedProducts) {
+          const parsedProducts = JSON.parse(storedProducts).map((p: Product) => ({
+            ...p,
+            seller: getSellerById(p.seller.id) || p.seller 
+          }));
+          setProducts(parsedProducts);
+        } else {
+          setProducts(initialProducts);
+        }
+      } catch (error) {
+        console.error("Failed to access localStorage for products:", error);
         setProducts(initialProducts);
+      } finally {
+        setIsLoaded(true);
       }
-    } catch (error) {
-      console.error("Failed to access localStorage:", error);
-      setProducts(initialProducts);
     }
-    setIsLoaded(true);
-  }, [getSellerById]);
+  }, [getSellerById, sellers]);
 
   useEffect(() => {
     if (isLoaded) {
       try {
         localStorage.setItem(PRODUCTS_STORAGE_KEY, JSON.stringify(products));
       } catch (error) {
-        console.error("Failed to save to localStorage:", error);
+        console.error("Failed to save products to localStorage:", error);
       }
     }
   }, [products, isLoaded]);
@@ -92,9 +93,7 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
 
   return (
     <ProductContext.Provider value={value}>
-      {isLoaded ? children : null}
+      {isLoaded || sellers.length === 0 ? children : null}
     </ProductContext.Provider>
   );
 };
-
-    

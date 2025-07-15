@@ -14,7 +14,7 @@ export const AuthContext = createContext<AuthContextType>({
 });
 
 async function updateSession(idToken: string | null) {
-  fetch('/api/auth/session', {
+  await fetch('/api/auth/session', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ idToken }),
@@ -45,7 +45,6 @@ export const AuthProvider = ({
     });
 
     return () => unsubscribe();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const value = useMemo(() => ({ user, loading }), [user, loading]);

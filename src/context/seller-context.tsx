@@ -35,7 +35,7 @@ export const SellerProvider = ({ children }: { children: ReactNode }) => {
         localStorage.setItem(SELLERS_STORAGE_KEY, JSON.stringify(initialSellers));
       }
     } catch (error) {
-      console.error("Failed to access localStorage:", error);
+      console.error("Failed to access localStorage for sellers:", error);
       setSellers(initialSellers);
     }
     setIsLoaded(true);
@@ -46,7 +46,7 @@ export const SellerProvider = ({ children }: { children: ReactNode }) => {
       try {
         localStorage.setItem(SELLERS_STORAGE_KEY, JSON.stringify(sellers));
       } catch (error) {
-        console.error("Failed to save to localStorage:", error);
+        console.error("Failed to save sellers to localStorage:", error);
       }
     }
   }, [sellers, isLoaded]);
