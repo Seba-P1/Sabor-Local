@@ -1,72 +1,24 @@
+
+"use client"
+
 import { Header } from "@/components/header";
 import { ProductCard } from "@/components/product-card";
 import { PantallaDeOportunidad } from "@/components/pantalla-de-oportunidad";
-import type { Product } from "@/types";
 import { Flame } from "lucide-react";
-import { currentUser } from "@/lib/auth/server";
 import { Button } from "@/components/ui/button";
-
-const sampleProducts: Product[] = [
-    {
-      id: "1",
-      name: "Pizza Muzzarella Grande",
-      description: "Clásica pizza de muzzarella con salsa de tomate casera y aceitunas verdes.",
-      price: 8500,
-      image: "https://placehold.co/600x400.png",
-      dataAiHint: "pizza mozzarella",
-      category: "Pizzas",
-    },
-    {
-      id: "2",
-      name: "Hamburguesa Doble Cheddar",
-      description: "Doble medallón de carne, doble cheddar, panceta y salsa especial.",
-      price: 7500,
-      image: "https://placehold.co/600x400.png",
-      dataAiHint: "cheeseburger bacon",
-      category: "Hamburguesas",
-    },
-    {
-      id: "3",
-      name: "Docena de Empanadas",
-      description: "Empanadas de carne cortada a cuchillo, jugosas y sabrosas.",
-      price: 9000,
-      image: "https://placehold.co/600x400.png",
-      dataAiHint: "empanadas meat",
-      category: "Empanadas",
-    },
-    {
-      id: "4",
-      name: "Sandwich de Milanesa Completo",
-      description: "Milanesa de ternera, lechuga, tomate, jamón, queso y huevo frito.",
-      price: 6800,
-      image: "https://placehold.co/600x400.png",
-      dataAiHint: "schnitzel sandwich",
-      category: "Sándwiches",
-    },
-     {
-      id: "5",
-      name: "Sushi - 20 Piezas Variadas",
-      description: "Selección del chef con 20 piezas de sushi fresco y rolls.",
-      price: 12500,
-      image: "https://placehold.co/600x400.png",
-      dataAiHint: "sushi assortment",
-      category: "Sushi",
-    },
-    {
-      id: "6",
-      name: "1/4 kg de Helado Artesanal",
-      description: "Dos sabores a elección del mejor helado artesanal.",
-      price: 3500,
-      image: "https://placehold.co/600x400.png",
-      dataAiHint: "ice cream",
-      category: "Helados",
-    },
-];
+import { useAuth } from "@/hooks/use-auth";
+import { useProducts } from "@/hooks/use-products";
+import { AuthLoader } from "@/components/auth-loader";
 
 const categories = ["Pizzas", "Hamburguesas", "Empanadas", "Sushi", "Ensaladas", "Postres", "Sándwiches", "Helados", "Panaderías"];
 
-export default async function Home() {
-  const user = await currentUser();
+export default function Home() {
+  const { user, loading } = useAuth();
+  const { products } = useProducts();
+
+  if (loading) {
+      return <AuthLoader />;
+  }
 
   // Si el usuario no está logueado, mostramos la pantalla de oportunidad.
   if (!user) {
@@ -83,7 +35,7 @@ export default async function Home() {
     );
   }
 
-  // Si el usuario está logueado, mostramos los productos de ejemplo.
+  // Si el usuario está logueado, mostramos los productos.
   return (
     <div className="flex flex-col min-h-screen bg-background">
       <Header />
@@ -104,7 +56,7 @@ export default async function Home() {
         <section>
           <h2 className="text-3xl font-bold mb-8 font-headline">Nuestros Productos</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-6 gap-y-10">
-            {sampleProducts.map((product) => (
+            {products.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}
           </div>

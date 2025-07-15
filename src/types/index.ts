@@ -31,3 +31,8 @@ export interface CartContextType {
   cartCount: number;
   totalPrice: number;
 }
+
+export interface ProductContextType {
+  products: Product[];
+  addProduct: (product: Product) => void;
+}

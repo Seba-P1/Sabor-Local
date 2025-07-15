@@ -19,6 +19,7 @@ import { AuthLoader } from "@/components/auth-loader";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { PlusCircle, UtensilsCrossed, Upload } from "lucide-react";
 import type { Product } from "@/types";
+import { useProducts } from "@/hooks/use-products";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
@@ -40,33 +41,10 @@ const productSchema = z.object({
 
 type ProductFormValues = z.infer<typeof productSchema>;
 
-// Estos son los productos iniciales que ahora se manejarán en el estado
-const sampleProducts: Product[] = [
-    {
-      id: "1",
-      name: "Pizza Muzzarella Grande",
-      description: "Clásica pizza de muzzarella con salsa de tomate casera y aceitunas verdes.",
-      price: 8500,
-      image: "https://placehold.co/600x400.png",
-      dataAiHint: "pizza mozzarella",
-      category: "Pizzas",
-    },
-    {
-      id: "2",
-      name: "Hamburguesa Doble Cheddar",
-      description: "Doble medallón de carne, doble cheddar, panceta y salsa especial.",
-      price: 7500,
-      image: "https://placehold.co/600x400.png",
-      dataAiHint: "cheeseburger bacon",
-      category: "Hamburguesas",
-    },
-];
-
-
 export default function SellerDashboardPage() {
   const { user, loading } = useAuth();
   const router = useRouter();
-  const [products, setProducts] = useState<Product[]>(sampleProducts);
+  const { products, addProduct } = useProducts();
   const [showForm, setShowForm] = useState(false);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -95,7 +73,7 @@ export default function SellerDashboardPage() {
           image: reader.result as string,
           dataAiHint: `${data.category} ${data.name}`.toLowerCase().substring(0,20),
         };
-        setProducts((prev) => [...prev, newProduct]);
+        addProduct(newProduct);
         reset();
         setShowForm(false);
         setImagePreview(null);
@@ -254,5 +232,3 @@ export default function SellerDashboardPage() {
     </div>
   );
 }
-
-    
