@@ -40,15 +40,12 @@ type RegisterFormValues = z.infer<typeof registerSchema>;
 export function UserAuthForm() {
   const [isLoading, setIsLoading] = React.useState<boolean>(false);
   const [error, setError] = React.useState<string | null>(null);
-  const [isFirebaseReady, setIsFirebaseReady] = React.useState(false);
+  const [isClient, setIsClient] = React.useState(false);
   const router = useRouter();
   const { toast } = useToast();
 
   React.useEffect(() => {
-    // We check if auth object is available to avoid hydration errors.
-    if (auth) {
-      setIsFirebaseReady(true);
-    }
+    setIsClient(true);
   }, []);
 
   const {
@@ -130,9 +127,14 @@ export function UserAuthForm() {
     }
   };
 
-  if (!isFirebaseReady) {
+  if (!isClient) {
     return (
         <div className="grid gap-6">
+            <div className="grid grid-cols-2 border rounded-md p-1">
+                <Skeleton className="h-8 w-full" />
+                <Skeleton className="h-8 w-full" />
+            </div>
+            <Skeleton className="h-10 w-full" />
             <Skeleton className="h-10 w-full" />
             <Skeleton className="h-10 w-full" />
             <Skeleton className="h-10 w-full" />
