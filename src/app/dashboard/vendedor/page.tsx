@@ -411,7 +411,13 @@ export default function SellerDashboardPage() {
                                 <Label>Vistas Previas</Label>
                                 <div className="grid grid-cols-3 gap-2">
                                   {imageFields.map((field, index) => {
-                                    const previewUrl = typeof field.value === 'string' ? field.value : URL.createObjectURL(field.value);
+                                    if (!field) return null;
+                                    const previewUrl = typeof field.value === 'string' 
+                                        ? field.value 
+                                        : (field.value instanceof File ? URL.createObjectURL(field.value) : null);
+                                    
+                                    if (!previewUrl) return null;
+
                                     return (
                                       <div key={field.id} className="relative aspect-square rounded-md overflow-hidden border">
                                         <Image src={previewUrl} alt={`Vista previa ${index + 1}`} fill className="object-cover" />
