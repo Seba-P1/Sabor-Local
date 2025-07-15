@@ -1,0 +1,184 @@
+
+"use client";
+
+import { useState } from "react";
+import { useForm, type SubmitHandler } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import * as z from "zod";
+import { useAuth } from "@/hooks/use-auth";
+import { useRouter } from "next/navigation";
+import Image from "next/image";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Header } from "@/components/header";
+import { AuthLoader } from "@/components/auth-loader";
+import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
+import { PlusCircle, UtensilsCrossed } from "lucide-react";
+import type { Product } from "@/types";
+
+const productSchema = z.object({
+  name: z.string().min(3, "El nombre debe tener al menos 3 caracteres."),
+  description: z.string().min(10, "La descripción debe tener al menos 10 caracteres."),
+  price: z.coerce.number().positive("El precio debe ser un número positivo."),
+  image: z.string().url("Debes ingresar una URL de imagen válida."),
+  category: z.string().min(3, "La categoría debe tener al menos 3 caracteres."),
+});
+
+type ProductFormValues = z.infer<typeof productSchema>;
+
+// Estos son los productos iniciales que ahora se manejarán en el estado
+const sampleProducts: Product[] = [
+    {
+      id: "1",
+      name: "Pizza Muzzarella Grande",
+      description: "Clásica pizza de muzzarella con salsa de tomate casera y aceitunas verdes.",
+      price: 8500,
+      image: "https://placehold.co/600x400.png",
+      dataAiHint: "pizza mozzarella",
+      category: "Pizzas",
+    },
+    {
+      id: "2",
+      name: "Hamburguesa Doble Cheddar",
+      description: "Doble medallón de carne, doble cheddar, panceta y salsa especial.",
+      price: 7500,
+      image: "https://placehold.co/600x400.png",
+      dataAiHint: "cheeseburger bacon",
+      category: "Hamburguesas",
+    },
+];
+
+
+export default function SellerDashboardPage() {
+  const { user, loading } = useAuth();
+  const router = useRouter();
+  const [products, setProducts] = useState<Product[]>(sampleProducts);
+  const [showForm, setShowForm] = useState(false);
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<ProductFormValues>({
+    resolver: zodResolver(productSchema),
+  });
+
+  const onSubmit: SubmitHandler<ProductFormValues> = (data) => {
+    const newProduct: Product = {
+      id: new Date().getTime().toString(), // Simple unique ID
+      ...data,
+      dataAiHint: `${data.category} ${data.name}`.toLowerCase().substring(0,20),
+    };
+    setProducts((prev) => [...prev, newProduct]);
+    reset();
+    setShowForm(false);
+  };
+  
+  const formatPrice = (price: number) => {
+    return price.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0 });
+  };
+
+  if (loading) {
+    return <AuthLoader />;
+  }
+
+  if (!user) {
+    router.push("/login?redirect=/dashboard/vendedor");
+    return <AuthLoader />;
+  }
+
+  return (
+    <div className="flex flex-col min-h-screen bg-muted/20">
+      <Header />
+      <main className="flex-grow container mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="flex justify-between items-center mb-8">
+            <h1 className="text-3xl font-bold font-headline">Panel de Vendedor</h1>
+            <Button onClick={() => setShowForm(!showForm)}>
+                <PlusCircle className="mr-2"/>
+                {showForm ? 'Cancelar' : 'Agregar Producto'}
+            </Button>
+        </div>
+
+        {showForm && (
+            <Card className="mb-8">
+            <CardHeader>
+                <CardTitle>Nuevo Producto</CardTitle>
+                <CardDescription>Completa los datos para agregar un nuevo producto a tu tienda.</CardDescription>
+            </CardHeader>
+            <CardContent>
+                <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="space-y-2">
+                        <Label htmlFor="name">Nombre del Producto</Label>
+                        <Input id="name" {...register("name")} />
+                        {errors.name && <p className="text-sm text-destructive">{errors.name.message}</p>}
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="price">Precio (ARS)</Label>
+                        <Input id="price" type="number" {...register("price")} />
+                        {errors.price && <p className="text-sm text-destructive">{errors.price.message}</p>}
+                    </div>
+                </div>
+                 <div className="space-y-2">
+                    <Label htmlFor="description">Descripción</Label>
+                    <Textarea id="description" {...register("description")} />
+                    {errors.description && <p className="text-sm text-destructive">{errors.description.message}</p>}
+                </div>
+                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="space-y-2">
+                        <Label htmlFor="category">Categoría</Label>
+                        <Input id="category" {...register("category")} placeholder="Ej: Pizzas, Hamburguesas" />
+                        {errors.category && <p className="text-sm text-destructive">{errors.category.message}</p>}
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="image">URL de la Imagen</Label>
+                        <Input id="image" {...register("image")} placeholder="https://placehold.co/600x400.png" />
+                        {errors.image && <p className="text-sm text-destructive">{errors.image.message}</p>}
+                    </div>
+                </div>
+
+                <div className="flex justify-end gap-4">
+                    <Button type="button" variant="ghost" onClick={() => {setShowForm(false); reset();}}>Cancelar</Button>
+                    <Button type="submit">Agregar Producto</Button>
+                </div>
+                </form>
+            </CardContent>
+            </Card>
+        )}
+        
+        <h2 className="text-2xl font-bold mb-6 font-headline">Mis Productos</h2>
+        {products.length > 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            {products.map((product) => (
+                <Card key={product.id} className="overflow-hidden">
+                    <div className="relative aspect-video w-full">
+                        <Image src={product.image} alt={product.name} fill className="object-cover" />
+                    </div>
+                    <CardHeader>
+                        <CardTitle className="truncate">{product.name}</CardTitle>
+                        <CardDescription className="line-clamp-2 h-10">{product.description}</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <p className="text-xl font-bold">{formatPrice(product.price)}</p>
+                    </CardContent>
+                </Card>
+            ))}
+            </div>
+        ) : (
+            <Alert className="max-w-md mx-auto">
+                <UtensilsCrossed className="h-4 w-4" />
+                <AlertTitle>¡Aún no tienes productos!</AlertTitle>
+                <AlertDescription>
+                    Usa el botón "Agregar Producto" para empezar a vender.
+                </AlertDescription>
+            </Alert>
+        )}
+      </main>
+    </div>
+  );
+}

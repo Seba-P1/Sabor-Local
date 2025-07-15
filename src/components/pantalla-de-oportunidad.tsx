@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useRouter } from "next/navigation";
@@ -6,6 +7,10 @@ import { Button } from "./ui/button";
 export function PantallaDeOportunidad() {
   const router = useRouter();
 
+  const handleNavigateToSellerDashboard = () => {
+    router.push("/dashboard/vendedor");
+  };
+  
   const handleNavigateToLogin = () => {
     router.push("/login");
   };
@@ -32,7 +37,7 @@ export function PantallaDeOportunidad() {
         <Button
           size="lg"
           className="w-full text-lg font-bold py-6 transition-transform transform hover:scale-105"
-          onClick={handleNavigateToLogin}
+          onClick={handleNavigateToSellerDashboard}
         >
           ¡Quiero Vender Ahora!
         </Button>
