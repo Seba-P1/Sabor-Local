@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Flame, LogOut, Search, ShoppingCart, User as UserIcon } from "lucide-react";
+import { Flame, LogOut, Search, ShoppingCart, User as UserIcon, Store } from "lucide-react";
 import { signOut } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 import { useAuth } from "@/hooks/use-auth";
@@ -31,10 +31,13 @@ export function Header() {
     if (!auth) return;
     try {
       await signOut(auth);
-      // The useAuth hook will handle the redirect via router.refresh()
     } catch (error) {
       console.error("Error signing out: ", error);
     }
+  };
+
+  const handleNavigateToSellerDashboard = () => {
+    router.push('/dashboard/vendedor');
   };
 
   return (
@@ -100,6 +103,11 @@ export function Header() {
                     </p>
                   </div>
                 </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={handleNavigateToSellerDashboard} className="cursor-pointer">
+                  <Store className="mr-2 h-4 w-4" />
+                  <span>Ir al panel de vendedor</span>
+                </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={handleLogout} className="cursor-pointer">
                   <LogOut className="mr-2 h-4 w-4" />
