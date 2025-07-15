@@ -23,11 +23,14 @@ import { RadioGroup, RadioGroupItem } from "./ui/radio-group";
 import { Label } from "./ui/label";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 import Link from "next/link";
+import { useSellers } from "@/hooks/use-sellers";
+import type { Seller } from "@/types";
 
 type CartView = 'cart' | 'shipping' | 'confirmation';
 
 export function CartSheet({ children }: { children: ReactNode }) {
   const { cartItems, removeFromCart, updateQuantity, cartCount, totalPrice, clearCart, decreaseStock } = useCart();
+  const { getSellerById } = useSellers();
   const { toast } = useToast();
   const [view, setView] = useState<CartView>('cart');
   const [shippingOption, setShippingOption] = useState<'delivery' | 'pickup'>('delivery');
@@ -110,7 +113,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
   const renderShippingView = () => (
     <>
         <div className="p-6 flex-1">
-            <h3 className="text-lg font-medium mb-4">Opciones de Envío</h3>
+            <h3 className="text-lg font-medium mb-4">Opciones de Entrega</h3>
             <RadioGroup value={shippingOption} onValueChange={(value) => setShippingOption(value as 'delivery' | 'pickup')}>
                 <Label htmlFor="delivery" className="flex items-center gap-4 rounded-md border p-4 cursor-pointer hover:bg-accent has-[[data-state=checked]]:border-primary">
                     <RadioGroupItem value="delivery" id="delivery" />
@@ -162,56 +165,59 @@ export function CartSheet({ children }: { children: ReactNode }) {
     </>
   );
 
-  const getSellerInfo = () => {
+  const getSellerInfo = (): Seller | null => {
     if (!cartItems || cartItems.length === 0) return null;
-    // Assume all items in cart are from the same seller for this prototype
-    return cartItems[0].seller;
+    const sellerId = cartItems[0].seller.id;
+    return getSellerById(sellerId);
   }
   
-  const renderConfirmationView = () => (
-    <>
-        <div className="p-6 flex-1 flex flex-col items-center justify-center text-center">
-             <PartyPopper className="h-16 w-16 text-primary mb-4" />
-            <h3 className="text-2xl font-bold mb-2">¡Gracias por tu compra!</h3>
-            <p className="text-muted-foreground mb-6">Tu pedido ha sido confirmado.</p>
-            
-            {shippingOption === 'delivery' ? (
-                <Alert>
-                    <Truck className="h-4 w-4"/>
-                    <AlertTitle>Envío a domicilio</AlertTitle>
-                    <AlertDescription>
-                        Tu pedido será enviado a: <br />
-                        <span className="font-medium">{deliveryAddress}</span>
-                    </AlertDescription>
-                </Alert>
-            ) : (
-                <Alert>
-                    <Store className="h-4 w-4"/>
-                    <AlertTitle>Retiro en local</AlertTitle>
-                    <AlertDescription>
-                        Puedes retirar tu pedido en: <br />
-                        <span className="font-medium">{getSellerInfo()?.address ?? 'Dirección no disponible'}</span>
-                        <br />
-                        Teléfono de contacto: <br />
-                         <span className="font-medium">{getSellerInfo()?.phone ?? 'Teléfono no disponible'}</span>
-                    </AlertDescription>
-                </Alert>
-            )}
-            <p className="text-xs text-muted-foreground mt-4">
-                El vendedor se pondrá en contacto para coordinar.
-            </p>
-        </div>
-         <Separator />
-        <SheetFooter className="p-6">
-            <Button className="w-full" onClick={() => {
-                clearCart();
-                setIsSheetOpen(false);
-            }}>
-                Cerrar
-            </Button>
-        </SheetFooter>
-    </>
-  )
+  const renderConfirmationView = () => {
+    const sellerInfo = getSellerInfo();
+    return (
+        <>
+            <div className="p-6 flex-1 flex flex-col items-center justify-center text-center">
+                <PartyPopper className="h-16 w-16 text-primary mb-4" />
+                <h3 className="text-2xl font-bold mb-2">¡Gracias por tu compra!</h3>
+                <p className="text-muted-foreground mb-6">Tu pedido ha sido confirmado.</p>
+                
+                {shippingOption === 'delivery' ? (
+                    <Alert>
+                        <Truck className="h-4 w-4"/>
+                        <AlertTitle>Envío a domicilio</AlertTitle>
+                        <AlertDescription>
+                            Tu pedido será enviado a: <br />
+                            <span className="font-medium">{deliveryAddress}</span>
+                        </AlertDescription>
+                    </Alert>
+                ) : (
+                    <Alert>
+                        <Store className="h-4 w-4"/>
+                        <AlertTitle>Retiro en local</AlertTitle>
+                        <AlertDescription>
+                            Puedes retirar tu pedido en: <br />
+                            <span className="font-medium">{sellerInfo?.address ?? 'Dirección no disponible'}</span>
+                            <br />
+                            Teléfono de contacto: <br />
+                            <span className="font-medium">{sellerInfo?.phone ?? 'Teléfono no disponible'}</span>
+                        </AlertDescription>
+                    </Alert>
+                )}
+                <p className="text-xs text-muted-foreground mt-4">
+                    El vendedor se pondrá en contacto para coordinar.
+                </p>
+            </div>
+            <Separator />
+            <SheetFooter className="p-6">
+                <Button className="w-full" onClick={() => {
+                    clearCart();
+                    setIsSheetOpen(false);
+                }}>
+                    Cerrar
+                </Button>
+            </SheetFooter>
+        </>
+    )
+  }
 
   const renderContent = () => {
     if (cartCount === 0 && view !== 'confirmation') {

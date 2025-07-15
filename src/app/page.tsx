@@ -7,6 +7,7 @@ import { PantallaDeOportunidad } from "@/components/pantalla-de-oportunidad";
 import { Flame, Store, Tag } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useProducts } from "@/hooks/use-products";
+import { useSellers } from "@/hooks/use-sellers";
 import { AuthLoader } from "@/components/auth-loader";
 import type { Seller } from "@/types";
 import Link from "next/link";
@@ -18,18 +19,14 @@ import { useMemo, useState } from "react";
 export default function Home() {
   const { user, loading } = useAuth();
   const { products } = useProducts();
+  const { sellers } = useSellers();
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
-  const uniqueSellers = useMemo(() => {
-    if (!products) return [];
-    const sellersMap = new Map<string, Seller>();
-    products.forEach(product => {
-        if (!sellersMap.has(product.seller.id)) {
-            sellersMap.set(product.seller.id, product.seller);
-        }
-    });
-    return Array.from(sellersMap.values());
-  }, [products]);
+  const uniqueSellersWithProducts = useMemo(() => {
+    if (!sellers || !products) return [];
+    const productSellerIds = new Set(products.map(p => p.seller.id));
+    return sellers.filter(seller => productSellerIds.has(seller.id));
+  }, [sellers, products]);
 
   const categories = useMemo(() => {
     if (!products) return [];
@@ -72,7 +69,7 @@ export default function Home() {
             Nuestros Vendedores
           </h2>
            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
-            {uniqueSellers.map((seller) => (
+            {uniqueSellersWithProducts.map((seller) => (
               <Link href={`/vendedor/${seller.id}`} key={seller.id} className="group">
                 <Card className="overflow-hidden text-center transition-all duration-300 hover:shadow-lg hover:-translate-y-1">
                    <CardContent className="p-4 flex flex-col items-center gap-2">

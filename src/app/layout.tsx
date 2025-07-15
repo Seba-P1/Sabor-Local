@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { AuthProvider } from '@/context/auth-context';
 import { CartProvider } from '@/context/cart-context';
 import { ProductProvider } from '@/context/product-context';
+import { SellerProvider } from '@/context/seller-context';
 import { Toaster } from '@/components/ui/toaster';
 import './globals.css';
 import { currentUser } from '@/lib/auth/server';
@@ -27,12 +28,14 @@ export default async function RootLayout({
       </head>
       <body className="font-body antialiased">
         <AuthProvider initialUser={user}>
-          <ProductProvider>
-            <CartProvider>
-              {children}
-              <Toaster />
-            </CartProvider>
-          </ProductProvider>
+          <SellerProvider>
+            <ProductProvider>
+              <CartProvider>
+                {children}
+                <Toaster />
+              </CartProvider>
+            </ProductProvider>
+          </SellerProvider>
         </AuthProvider>
       </body>
     </html>

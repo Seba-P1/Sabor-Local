@@ -19,6 +19,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Avatar, AvatarImage, AvatarFallback } from "./ui/avatar";
 import { Badge } from "./ui/badge";
+import { useSellers } from "@/hooks/use-sellers";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./ui/tooltip";
 
 interface ProductCardProps {
   product: Product;
@@ -26,8 +28,11 @@ interface ProductCardProps {
 
 export function ProductCard({ product }: ProductCardProps) {
   const { addToCart } = useCart();
+  const { getSellerById } = useSellers();
   const { toast } = useToast();
   const [formattedPrice, setFormattedPrice] = useState("");
+
+  const seller = getSellerById(product.seller.id);
 
   useEffect(() => {
     // Format price on client to avoid hydration mismatch
@@ -77,15 +82,26 @@ export function ProductCard({ product }: ProductCardProps) {
              {formattedPrice || <>&nbsp;</>}
           </p>
           <div className="flex items-center gap-2">
-            {hasStock && product.stock <= 5 && (
+            {hasStock && product.stock > 0 && product.stock <= 5 && (
                 <Badge variant="destructive">¡Quedan {product.stock}!</Badge>
             )}
-            <Link href={`/vendedor/${product.seller.id}`} className="group flex items-center gap-2" >
-                <Avatar className="h-8 w-8 transition-transform group-hover:scale-110">
-                    <AvatarImage src={product.seller.avatar} />
-                    <AvatarFallback><User /></AvatarFallback>
-                </Avatar>
-            </Link>
+            {seller && (
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Link href={`/vendedor/${seller.id}`} className="group flex items-center gap-2" >
+                        <Avatar className="h-8 w-8 transition-transform group-hover:scale-110">
+                            <AvatarImage src={seller.avatar} />
+                            <AvatarFallback><User /></AvatarFallback>
+                        </Avatar>
+                    </Link>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>{seller.name}</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            )}
           </div>
         </div>
       </CardContent>

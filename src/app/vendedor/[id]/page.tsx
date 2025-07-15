@@ -2,31 +2,24 @@
 "use client";
 
 import { useProducts } from "@/hooks/use-products";
-import { useParams, notFound } from "next/navigation";
+import { useSellers } from "@/hooks/use-sellers";
+import { useParams } from "next/navigation";
 import { Header } from "@/components/header";
 import { ProductCard } from "@/components/product-card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { User } from "lucide-react";
+import { User, Phone, MapPin } from "lucide-react";
 import { AuthLoader } from "@/components/auth-loader";
 
 export default function SellerProfilePage() {
   const { products } = useProducts();
+  const { getSellerById } = useSellers();
   const params = useParams();
-  const sellerId = params.id;
+  const sellerId = params.id as string;
 
-  if (!products) {
-    return <AuthLoader />
-  }
-
+  const seller = getSellerById(sellerId);
   const sellerProducts = products.filter(p => p.seller.id === sellerId);
-  const seller = sellerProducts.length > 0 ? sellerProducts[0].seller : null;
 
   if (!seller) {
-    // We could show a "Seller not found" page, but for now we redirect to home
-    // A simple notFound() would work if we had a proper 404 page configured.
-    if (typeof window !== "undefined") {
-      window.location.href = "/";
-    }
     return <AuthLoader />;
   }
   
@@ -40,7 +33,21 @@ export default function SellerProfilePage() {
                     <AvatarFallback className="text-4xl"><User /></AvatarFallback>
                 </Avatar>
                 <h1 className="text-4xl font-bold font-headline">{seller.name}</h1>
-                <p className="text-muted-foreground mt-2">Explora todos los productos de este vendedor.</p>
+                <p className="text-muted-foreground mt-2 max-w-xl">{seller.bio || 'Explora todos los productos de este vendedor.'}</p>
+                 <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 mt-4 text-muted-foreground">
+                    {seller.address && (
+                        <div className="flex items-center gap-2">
+                            <MapPin className="h-4 w-4" />
+                            <span>{seller.address}</span>
+                        </div>
+                    )}
+                    {seller.phone && (
+                         <div className="flex items-center gap-2">
+                            <Phone className="h-4 w-4" />
+                            <span>{seller.phone}</span>
+                        </div>
+                    )}
+                </div>
             </section>
             
             <section>

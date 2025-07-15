@@ -8,8 +8,9 @@ export interface Seller {
   id: string;
   name: string;
   avatar: string;
-  address?: string;
-  phone?: string;
+  address: string;
+  phone: string;
+  bio: string;
 }
 
 export interface Product {
@@ -21,7 +22,7 @@ export interface Product {
   category: string;
   stock: number;
   dataAiHint?: string;
-  seller: Seller; // Product is now associated with a seller
+  seller: Seller; 
 }
 
 export interface CartItem extends Product {
@@ -49,4 +50,10 @@ export interface ProductContextType {
   addProduct: (product: Omit<Product, 'id' | 'seller'>, seller: Seller) => void;
   removeProduct: (productId: string) => void;
   decreaseStock: (productId: string, quantity: number) => void;
+}
+
+export interface SellerContextType {
+  sellers: Seller[];
+  getSellerById: (id: string) => Seller | null;
+  updateSeller: (seller: Seller) => void;
 }
