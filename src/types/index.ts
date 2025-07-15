@@ -91,3 +91,8 @@ export interface BuyerContextType {
   getBuyerById: (id: string) => Buyer | null;
   updateBuyer: (buyer: Buyer) => void;
 }
+
+// Seller form might not always include avatar file
+export interface SellerFormValues extends Omit<Seller, 'id' | 'avatar'> {
+    avatar?: FileList | string;
+}

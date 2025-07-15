@@ -76,6 +76,14 @@ const sellerSchema = z.object({
   bio: z.string().max(200, "La descripción no puede superar los 200 caracteres.").optional(),
   phone: z.string().regex(/^[0-9-+\s()]*$/, "Número de teléfono inválido.").optional(),
   address: z.string().min(10, "La dirección debe tener al menos 10 caracteres.").optional(),
+  avatar: z
+    .any()
+    .optional()
+    .refine((files) => !files || files?.length === 0 || files?.[0]?.size <= MAX_FILE_SIZE, `El tamaño máximo es de 5MB.`)
+    .refine(
+      (files) => !files || files?.length === 0 || ACCEPTED_IMAGE_TYPES.includes(files?.[0]?.type),
+      "Solo se aceptan formatos .jpg, .jpeg, .png y .webp."
+    ).or(z.string()),
 });
 
 type ProductFormValues = z.infer<typeof productSchema>;
@@ -96,7 +104,9 @@ export default function SellerDashboardPage() {
   const { orders, updateOrderStatus } = useOrders();
   const [currentSeller, setCurrentSeller] = useState<Seller | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const avatarInputRef = useRef<HTMLInputElement>(null);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const { toast } = useToast();
@@ -116,8 +126,11 @@ export default function SellerDashboardPage() {
     register: registerSeller,
     handleSubmit: handleSellerSubmit,
     reset: resetSellerForm,
+    control: sellerControl,
     formState: { errors: sellerErrors }
-  } = useForm<SellerFormValues>();
+  } = useForm<SellerFormValues>({
+      resolver: zodResolver(sellerSchema),
+  });
 
   useEffect(() => {
     if (user && sellers) {
@@ -125,6 +138,7 @@ export default function SellerDashboardPage() {
       if (sellerData) {
         setCurrentSeller(sellerData);
         resetSellerForm(sellerData);
+        setAvatarPreview(sellerData.avatar);
       } else {
         const newSeller = {
           id: user.uid,
@@ -137,6 +151,7 @@ export default function SellerDashboardPage() {
         updateSellerInContext(newSeller);
         setCurrentSeller(newSeller);
         resetSellerForm(newSeller);
+        setAvatarPreview(newSeller.avatar);
       }
     }
   }, [user, sellers, getSellerById, resetSellerForm, updateSellerInContext]);
@@ -211,9 +226,20 @@ export default function SellerDashboardPage() {
     }
   };
 
-  const onSellerSubmit: SubmitHandler<SellerFormValues> = (data) => {
+  const onSellerSubmit: SubmitHandler<SellerFormValues> = async (data) => {
     if (currentSeller) {
-        const updatedSeller = { ...currentSeller, ...data };
+        let avatarDataUrl = currentSeller.avatar;
+
+        if (data.avatar && typeof data.avatar !== 'string' && data.avatar[0]) {
+            const avatarFile = data.avatar[0] as File;
+            avatarDataUrl = await readFileAsDataURL(avatarFile);
+        }
+
+        const updatedSeller = { 
+            ...currentSeller, 
+            ...data,
+            avatar: avatarDataUrl
+        };
         updateSellerInContext(updatedSeller);
         setCurrentSeller(updatedSeller);
         toast({ title: "Perfil actualizado", description: "Tu información de vendedor se ha guardado." });
@@ -399,6 +425,51 @@ export default function SellerDashboardPage() {
                         <CardDescription>Esta información será pública para tus clientes. El teléfono y dirección son privados y solo se comparten al confirmar una compra.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-6">
+                        <div className="space-y-2">
+                                <Label>Foto de Perfil</Label>
+                                <div className="flex items-center gap-4">
+                                     {avatarPreview && (
+                                        <Avatar className="h-20 w-20">
+                                            <AvatarImage src={avatarPreview} />
+                                            <AvatarFallback><UserIcon/></AvatarFallback>
+                                        </Avatar>
+                                    )}
+                                    <Controller
+                                        name="avatar"
+                                        control={sellerControl}
+                                        render={({ field }) => (
+                                            <>
+                                                <Button
+                                                type="button"
+                                                variant="outline"
+                                                onClick={() => avatarInputRef.current?.click()}
+                                                >
+                                                    <Upload className="mr-2"/>
+                                                    Cambiar foto
+                                                </Button>
+                                                <Input
+                                                    type="file"
+                                                    className="hidden"
+                                                    ref={avatarInputRef}
+                                                    onBlur={field.onBlur}
+                                                    name={field.name}
+                                                    onChange={(e) => {
+                                                        const files = e.target.files;
+                                                        field.onChange(files);
+                                                        if (files && files[0]) {
+                                                            const reader = new FileReader();
+                                                            reader.onload = (e) => setAvatarPreview(e.target?.result as string);
+                                                            reader.readAsDataURL(files[0]);
+                                                        }
+                                                    }}
+                                                    accept="image/png, image/jpeg, image/webp"
+                                                />
+                                            </>
+                                        )}
+                                    />
+                                </div>
+                                {sellerErrors.avatar && <p className="text-sm text-destructive">{sellerErrors.avatar.message as string}</p>}
+                            </div>
                             <div className="space-y-2">
                                 <Label htmlFor="sellerName">Nombre de tu tienda o local</Label>
                                 <Input id="sellerName" {...registerSeller("name")} />
@@ -438,6 +509,7 @@ export default function SellerDashboardPage() {
                         {sellerOrders.length > 0 ? (
                             <div className="space-y-6">
                                 {sellerOrders.map(order => {
+                                    if (!order.status || !statusConfig[order.status]) return null;
                                     const { icon: StatusIcon, label: statusLabel, color: statusColor } = statusConfig[order.status];
                                     return (
                                         <Card key={order.id} className="p-4">
