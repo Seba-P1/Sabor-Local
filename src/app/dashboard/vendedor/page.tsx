@@ -38,8 +38,8 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { PlusCircle, UtensilsCrossed, Upload, User as UserIcon, Trash2, Edit, ShoppingBag, Contact, Truck, Store, Package } from "lucide-react";
-import type { Product, Seller, Order } from "@/types";
+import { PlusCircle, UtensilsCrossed, Upload, User as UserIcon, Trash2, Edit, ShoppingBag, Contact, Truck, Store, Package, Clock, CheckCircle, XCircle, CookingPot, Badge } from "lucide-react";
+import type { Product, Seller, Order, OrderStatus } from "@/types";
 import { useProducts } from "@/hooks/use-products";
 import { useSellers } from "@/hooks/use-sellers";
 import { useOrders } from "@/hooks/use-orders";
@@ -48,6 +48,7 @@ import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { Separator } from "@/components/ui/separator";
+import { cn } from "@/lib/utils";
 
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
@@ -80,12 +81,19 @@ const sellerSchema = z.object({
 type ProductFormValues = z.infer<typeof productSchema>;
 type SellerFormValues = z.infer<typeof sellerSchema>;
 
+const statusConfig: Record<OrderStatus, { label: string; icon: React.ElementType; color: string }> = {
+    pendiente: { label: 'Pendiente', icon: Clock, color: 'bg-yellow-500' },
+    aceptado: { label: 'Aceptado', icon: CookingPot, color: 'bg-blue-500' },
+    entregado: { label: 'Entregado', icon: CheckCircle, color: 'bg-green-500' },
+    cancelado: { label: 'Cancelado', icon: XCircle, color: 'bg-red-500' },
+};
+
 export default function SellerDashboardPage() {
   const { user, loading } = useAuth();
   const router = useRouter();
   const { products, addProduct, removeProduct, updateProduct } = useProducts();
   const { getSellerById, updateSeller: updateSellerInContext, sellers } = useSellers();
-  const { orders } = useOrders();
+  const { orders, updateOrderStatus } = useOrders();
   const [currentSeller, setCurrentSeller] = useState<Seller | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -420,50 +428,96 @@ export default function SellerDashboardPage() {
                 </Card>
                 </form>
             </TabsContent>
-             <TabsContent value="sales">
+            <TabsContent value="sales">
                 <Card>
                     <CardHeader>
                         <CardTitle>Historial de Ventas</CardTitle>
-                        <CardDescription>Aquí puedes ver todos los pedidos que has recibido.</CardDescription>
+                        <CardDescription>Aquí puedes ver todos los pedidos que has recibido y gestionar su estado.</CardDescription>
                     </CardHeader>
                     <CardContent>
                         {sellerOrders.length > 0 ? (
                             <div className="space-y-6">
-                                {sellerOrders.map(order => (
-                                    <Card key={order.id} className="p-4">
-                                        <div className="flex justify-between items-start">
-                                            <div>
-                                                <p className="font-semibold text-lg">{formatPrice(order.totalPrice)}</p>
-                                                <p className="text-sm text-muted-foreground">{formatDate(order.createdAt)}</p>
+                                {sellerOrders.map(order => {
+                                    const { icon: StatusIcon, label: statusLabel, color: statusColor } = statusConfig[order.status];
+                                    return (
+                                        <Card key={order.id} className="p-4">
+                                            <div className="flex justify-between items-start flex-wrap gap-4">
+                                                <div>
+                                                    <p className="font-semibold text-lg">{formatPrice(order.totalPrice)}</p>
+                                                    <p className="text-sm text-muted-foreground">{formatDate(order.createdAt)}</p>
+                                                </div>
+                                                <div className="flex flex-col gap-2 items-end">
+                                                    <div className={cn("flex items-center gap-2 text-sm font-medium py-1 px-3 rounded-full text-white", statusColor)}>
+                                                        <StatusIcon className="h-4 w-4" />
+                                                        <span>{statusLabel}</span>
+                                                    </div>
+                                                    <div className={`flex items-center gap-2 text-sm font-medium p-2 rounded-md ${order.shippingOption === 'delivery' ? 'bg-blue-100 text-blue-800' : 'bg-green-100 text-green-800'}`}>
+                                                        {order.shippingOption === 'delivery' ? <Truck /> : <Store />}
+                                                        <span>{order.shippingOption === 'delivery' ? 'Envío a domicilio' : 'Retira en local'}</span>
+                                                    </div>
+                                                </div>
                                             </div>
-                                             <div className={`flex items-center gap-2 text-sm font-medium p-2 rounded-md ${order.shippingOption === 'delivery' ? 'bg-blue-100 text-blue-800' : 'bg-green-100 text-green-800'}`}>
-                                                {order.shippingOption === 'delivery' ? <Truck /> : <Store />}
-                                                <span>{order.shippingOption === 'delivery' ? 'Envío a domicilio' : 'Retira en local'}</span>
+                                            <Separator className="my-4" />
+                                            
+                                            <div className="mb-4">
+                                                <h4 className="font-semibold flex items-center gap-2 mb-2"><Package/>Productos</h4>
+                                                <ul className="space-y-1 text-sm list-disc pl-5 text-muted-foreground">
+                                                    {order.items.map(item => (
+                                                        <li key={item.id}>{item.quantity}x {item.name} ({formatPrice(item.price)} c/u)</li>
+                                                    ))}
+                                                </ul>
                                             </div>
-                                        </div>
-                                        <Separator className="my-4" />
-                                        
-                                        <div className="mb-4">
-                                            <h4 className="font-semibold flex items-center gap-2 mb-2"><Package/>Productos</h4>
-                                            <ul className="space-y-1 text-sm list-disc pl-5 text-muted-foreground">
-                                                {order.items.map(item => (
-                                                    <li key={item.id}>{item.quantity}x {item.name} ({formatPrice(item.price)} c/u)</li>
-                                                ))}
-                                            </ul>
-                                        </div>
 
-                                        <Separator className="my-4" />
-                                        
-                                        <div>
-                                            <h4 className="font-semibold flex items-center gap-2 mb-2"><Contact/>Información del Cliente</h4>
-                                            <p className="text-sm"><strong>Nombre:</strong> {order.buyer.name}</p>
-                                            <p className="text-sm"><strong>Email:</strong> {order.buyer.email}</p>
-                                            {order.shippingOption === 'delivery' && (
-                                                <p className="text-sm"><strong>Dirección de envío:</strong> {order.deliveryAddress}</p>
+                                            <Separator className="my-4" />
+                                            
+                                            <div>
+                                                <h4 className="font-semibold flex items-center gap-2 mb-2"><Contact/>Información del Cliente</h4>
+                                                <p className="text-sm"><strong>Nombre:</strong> {order.buyer.name}</p>
+                                                <p className="text-sm"><strong>Email:</strong> {order.buyer.email}</p>
+                                                {order.shippingOption === 'delivery' && (
+                                                    <p className="text-sm"><strong>Dirección de envío:</strong> {order.deliveryAddress}</p>
+                                                )}
+                                            </div>
+                                            
+                                            {order.status !== 'entregado' && order.status !== 'cancelado' && (
+                                            <>
+                                            <Separator className="my-4"/>
+                                            <div className="flex justify-end gap-2">
+                                                {order.status === 'pendiente' && (
+                                                    <Button onClick={() => updateOrderStatus(order.id, 'aceptado')} size="sm">
+                                                        <CookingPot/>Aceptar Pedido
+                                                    </Button>
+                                                )}
+                                                {order.status === 'aceptado' && (
+                                                    <Button onClick={() => updateOrderStatus(order.id, 'entregado')} size="sm" className="bg-green-600 hover:bg-green-700">
+                                                        <CheckCircle/>Marcar como Entregado
+                                                    </Button>
+                                                )}
+                                                 <AlertDialog>
+                                                    <AlertDialogTrigger asChild>
+                                                         <Button variant="destructive" size="sm"><XCircle/>Cancelar</Button>
+                                                    </AlertDialogTrigger>
+                                                    <AlertDialogContent>
+                                                        <AlertDialogHeader>
+                                                        <AlertDialogTitle>¿Cancelar este pedido?</AlertDialogTitle>
+                                                        <AlertDialogDescription>
+                                                            Esta acción no se puede deshacer. El cliente será notificado.
+                                                        </AlertDialogDescription>
+                                                        </AlertDialogHeader>
+                                                        <AlertDialogFooter>
+                                                            <AlertDialogCancel>No, mantener pedido</AlertDialogCancel>
+                                                            <AlertDialogAction onClick={() => updateOrderStatus(order.id, 'cancelado')}>
+                                                                Sí, cancelar
+                                                            </AlertDialogAction>
+                                                        </AlertDialogFooter>
+                                                    </AlertDialogContent>
+                                                </AlertDialog>
+                                            </div>
+                                            </>
                                             )}
-                                        </div>
-                                    </Card>
-                                ))}
+                                        </Card>
+                                    )
+                                })}
                             </div>
                         ) : (
                             <Alert className="max-w-md mx-auto">

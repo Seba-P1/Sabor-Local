@@ -35,6 +35,8 @@ export interface Buyer {
     email: string;
 }
 
+export type OrderStatus = 'pendiente' | 'aceptado' | 'entregado' | 'cancelado';
+
 export interface Order {
     id: string;
     buyer: Buyer;
@@ -44,6 +46,7 @@ export interface Order {
     shippingOption: 'delivery' | 'pickup';
     deliveryAddress: string | null;
     createdAt: string;
+    status: OrderStatus;
 }
 
 export interface AuthContextType {
@@ -78,7 +81,7 @@ export interface SellerContextType {
 
 export interface OrderContextType {
     orders: Order[];
-    addOrder: (order: Omit<Order, 'id' | 'createdAt'>) => void;
+    addOrder: (order: Omit<Order, 'id' | 'createdAt' | 'status'>) => void;
+    updateOrderStatus: (orderId: string, status: OrderStatus) => void;
 }
-
     

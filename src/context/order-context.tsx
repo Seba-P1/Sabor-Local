@@ -3,7 +3,7 @@
 
 import type { ReactNode } from "react";
 import { createContext, useState, useMemo, useCallback, useEffect } from "react";
-import type { Order, OrderContextType } from "@/types";
+import type { Order, OrderContextType, OrderStatus } from "@/types";
 
 const ORDERS_STORAGE_KEY = 'saborlocalrc-orders';
 
@@ -35,19 +35,29 @@ export const OrderProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [orders, isLoaded]);
 
-  const addOrder = useCallback((orderData: Omit<Order, 'id' | 'createdAt'>) => {
+  const addOrder = useCallback((orderData: Omit<Order, 'id' | 'createdAt' | 'status'>) => {
     const newOrder: Order = {
       ...orderData,
       id: new Date().getTime().toString(),
       createdAt: new Date().toISOString(),
+      status: 'pendiente',
     };
     setOrders((prevOrders) => [newOrder, ...prevOrders]);
+  }, []);
+
+  const updateOrderStatus = useCallback((orderId: string, status: OrderStatus) => {
+    setOrders(prevOrders => 
+      prevOrders.map(order => 
+        order.id === orderId ? { ...order, status } : order
+      )
+    );
   }, []);
 
   const value = useMemo(() => ({
     orders,
     addOrder,
-  }), [orders, addOrder]);
+    updateOrderStatus,
+  }), [orders, addOrder, updateOrderStatus]);
 
   return (
     <OrderContext.Provider value={value}>
@@ -55,5 +65,4 @@ export const OrderProvider = ({ children }: { children: ReactNode }) => {
     </OrderContext.Provider>
   );
 };
-
     
