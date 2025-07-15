@@ -1,0 +1,62 @@
+import Link from "next/link";
+import { UserAuthForm } from "@/components/user-auth-form";
+import { Flame } from "lucide-react";
+
+export default function LoginPage() {
+  return (
+    <div className="container relative min-h-screen flex-col items-center justify-center grid lg:max-w-none lg:grid-cols-2 lg:px-0">
+      <div className="relative hidden h-full flex-col bg-muted p-10 text-white dark:border-r lg:flex">
+        <div
+          className="absolute inset-0 bg-cover"
+          style={{
+            backgroundImage:
+              "url(https://placehold.co/1200x800.png)",
+          }}
+          data-ai-hint="food delivery"
+        />
+        <div className="relative z-20 flex items-center text-lg font-medium">
+          <Flame className="mr-2 h-8 w-8 text-primary" />
+          SaborLocalRC
+        </div>
+        <div className="relative z-20 mt-auto">
+          <blockquote className="space-y-2">
+            <p className="text-lg">
+              &ldquo;La mejor comida de la ciudad, a la puerta de tu casa. Rápido, fácil y delicioso.&rdquo;
+            </p>
+            <footer className="text-sm">El equipo de SaborLocalRC</footer>
+          </blockquote>
+        </div>
+      </div>
+      <div className="lg:p-8">
+        <div className="mx-auto flex w-full flex-col justify-center space-y-6 sm:w-[350px]">
+          <div className="flex flex-col space-y-2 text-center">
+            <h1 className="text-2xl font-semibold tracking-tight">
+              Bienvenido de nuevo
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              Ingresa tus datos para acceder a tu cuenta
+            </p>
+          </div>
+          <UserAuthForm />
+          <p className="px-8 text-center text-sm text-muted-foreground">
+            Al continuar, aceptas nuestros{" "}
+            <Link
+              href="/terminos"
+              className="underline underline-offset-4 hover:text-primary"
+            >
+              Términos de Servicio
+            </Link>{" "}
+            y{" "}
+            <Link
+              href="/privacidad"
+              className="underline underline-offset-4 hover:text-primary"
+            >
+              Política de Privacidad
+            </Link>
+            .
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}

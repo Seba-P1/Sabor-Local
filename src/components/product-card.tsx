@@ -1,0 +1,76 @@
+"use client";
+
+import Image from "next/image";
+import type { Product } from "@/types";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { useCart } from "@/hooks/use-cart";
+import { useToast } from "@/hooks/use-toast";
+import { ShoppingCart } from "lucide-react";
+import { useEffect, useState } from "react";
+
+interface ProductCardProps {
+  product: Product;
+}
+
+export function ProductCard({ product }: ProductCardProps) {
+  const { addToCart } = useCart();
+  const { toast } = useToast();
+  const [formattedPrice, setFormattedPrice] = useState("");
+
+  useEffect(() => {
+    // Format price on client to avoid hydration mismatch
+    setFormattedPrice(product.price.toLocaleString('es-AR', {
+      style: 'currency',
+      currency: 'ARS',
+      minimumFractionDigits: 0,
+    }));
+  }, [product.price]);
+
+
+  const handleAddToCart = () => {
+    addToCart(product);
+    toast({
+      title: "¡Agregado!",
+      description: `${product.name} fue agregado a tu carrito.`,
+    });
+  };
+
+  return (
+    <Card className="w-full flex flex-col overflow-hidden transition-all duration-300 hover:shadow-lg hover:-translate-y-1">
+      <CardHeader className="p-0">
+        <div className="relative aspect-[4/3] w-full">
+          <Image
+            src={product.image}
+            alt={product.name}
+            fill
+            className="object-cover"
+            data-ai-hint={product.dataAiHint}
+          />
+        </div>
+        <div className="p-4">
+          <CardTitle className="font-headline text-xl h-14 line-clamp-2">{product.name}</CardTitle>
+          <CardDescription className="pt-1 h-12 line-clamp-2">{product.description}</CardDescription>
+        </div>
+      </CardHeader>
+      <CardContent className="flex-grow p-4 pt-0">
+         <p className="text-2xl font-bold text-foreground">
+           {formattedPrice}
+        </p>
+      </CardContent>
+      <CardFooter className="p-4 pt-0">
+        <Button className="w-full" onClick={handleAddToCart}>
+          <ShoppingCart className="mr-2 h-5 w-5" />
+          Agregar al Carrito
+        </Button>
+      </CardFooter>
+    </Card>
+  );
+}
