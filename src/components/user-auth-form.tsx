@@ -73,10 +73,10 @@ export function UserAuthForm() {
         setError("Ya existe una cuenta con este email.");
         break;
       case 'auth/operation-not-allowed':
-        setError("El método de inicio de sesión no está habilitado en la consola de Firebase.");
+        setError("El método de inicio de sesión no está habilitado. Por favor, activa el proveedor (Email/Contraseña o Google) en la consola de Firebase.");
         break;
       case 'auth/configuration-not-found':
-        setError("Error de configuración. Asegúrate de haber establecido un 'Support Email' en la configuración de tu proyecto de Firebase.");
+        setError("Error de configuración para el login con Google. Asegúrate de haber establecido un 'Support Email' en la configuración de tu proyecto de Firebase.");
         break;
       default:
         setError(`Ocurrió un error. Por favor, intenta de nuevo. (Código: ${err.code})`);
@@ -127,16 +127,26 @@ export function UserAuthForm() {
     }
   };
 
-  if (!isClient || !auth?.app) {
+  if (!isClient) {
     return (
         <div className="grid gap-6">
             <div className="grid grid-cols-2 border rounded-md p-1">
                 <Skeleton className="h-8 w-full" />
                 <Skeleton className="h-8 w-full" />
             </div>
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-10 w-full" />
+            <div className="space-y-4 mt-4">
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-full" />
+            </div>
+            <div className="relative my-2">
+              <div className="absolute inset-0 flex items-center">
+                <Skeleton className="w-full h-px" />
+              </div>
+              <div className="relative flex justify-center text-xs uppercase">
+                <Skeleton className="h-4 w-20" />
+              </div>
+            </div>
             <Skeleton className="h-10 w-full" />
         </div>
     );
