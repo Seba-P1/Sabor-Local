@@ -39,6 +39,10 @@ export function Header() {
   const handleNavigateToSellerDashboard = () => {
     router.push('/dashboard/vendedor');
   };
+  
+  const handleNavigateToBuyerDashboard = () => {
+    router.push('/');
+  };
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -104,6 +108,10 @@ export function Header() {
                   </div>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
+                 <DropdownMenuItem onClick={handleNavigateToBuyerDashboard} className="cursor-pointer">
+                  <ShoppingCart className="mr-2 h-4 w-4" />
+                  <span>Ir al panel de comprador</span>
+                </DropdownMenuItem>
                 <DropdownMenuItem onClick={handleNavigateToSellerDashboard} className="cursor-pointer">
                   <Store className="mr-2 h-4 w-4" />
                   <span>Ir al panel de vendedor</span>
