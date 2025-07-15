@@ -98,7 +98,7 @@ export default function BuyerDashboardPage() {
     return <AuthLoader />;
   }
 
-  const buyerOrders = orders.filter(o => o.buyer.id === user.uid).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  const buyerOrders = orders.filter(o => o.buyer.id === user.uid && o.status && statusConfig[o.status]).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
   const onProfileSubmit: SubmitHandler<BuyerFormValues> = (data) => {
     if (currentBuyer) {
