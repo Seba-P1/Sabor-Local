@@ -30,6 +30,7 @@ const categoryIcons: { [key: string]: React.ElementType } = {
   "Bebidas": Beer,
   "Empanadas": Utensils,
   "Carnes": Utensils,
+  "Papas Fritas": Utensils,
   "Panadería": CakeSlice,
   "Sushi": Utensils,
   "default": Utensils
