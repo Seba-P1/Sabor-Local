@@ -102,10 +102,12 @@ export default function SellerDashboardPage() {
     return price.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0 });
   };
   
-  const handleResetForm = () => {
-    setShowForm(false); 
-    reset();
-    setImagePreview(null);
+  const handleToggleForm = () => {
+    if (showForm) {
+      reset();
+      setImagePreview(null);
+    }
+    setShowForm(!showForm);
   }
 
   return (
@@ -125,7 +127,7 @@ export default function SellerDashboardPage() {
                     </Link>
                 </div>
             </div>
-            <Button onClick={() => setShowForm(!showForm)}>
+            <Button onClick={handleToggleForm}>
                 <PlusCircle className="mr-2"/>
                 {showForm ? 'Cancelar' : 'Agregar Producto'}
             </Button>
@@ -213,7 +215,7 @@ export default function SellerDashboardPage() {
                   )}
 
                 <div className="flex justify-end gap-4">
-                    <Button type="button" variant="ghost" onClick={handleResetForm}>Cancelar</Button>
+                    <Button type="button" variant="ghost" onClick={handleToggleForm}>Cerrar</Button>
                     <Button type="submit">Agregar Producto</Button>
                 </div>
                 </form>
