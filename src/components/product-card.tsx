@@ -1,3 +1,4 @@
+
 "use client";
 
 import Image from "next/image";
@@ -62,7 +63,7 @@ export function ProductCard({ product }: ProductCardProps) {
       </CardHeader>
       <CardContent className="flex-grow p-4 pt-0">
          <p className="text-2xl font-bold text-foreground">
-           {formattedPrice}
+           {formattedPrice || <>&nbsp;</>}
         </p>
       </CardContent>
       <CardFooter className="p-4 pt-0">
