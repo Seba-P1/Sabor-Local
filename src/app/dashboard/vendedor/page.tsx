@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { useForm, type SubmitHandler, Controller } from "react-hook-form";
+import { useForm, type SubmitHandler, Controller, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useAuth } from "@/hooks/use-auth";
@@ -57,6 +57,11 @@ const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
 const PREDEFINED_CATEGORIES = ["Bebidas", "Carnes", "Combos", "Empanadas", "Hamburguesas", "Helados", "Panadería", "Papas Fritas", "Pizzas", "Postres", "Promociones", "Sándwiches", "Sushi"];
 
+const imageSchema = z.union([
+  z.string().url(),
+  z.any().refine(file => file instanceof File, "Debe ser un archivo.")
+]);
+
 const productSchema = z.object({
   name: z.string().min(3, "El nombre debe tener al menos 3 caracteres."),
   description: z.string().min(10, "La descripción debe tener al menos 10 caracteres."),
@@ -64,14 +69,7 @@ const productSchema = z.object({
   stock: z.coerce.number().int().min(0, "El stock no puede ser negativo."),
   category: z.string().min(1, "Debes seleccionar una categoría."),
   isActive: z.boolean().default(true),
-  image: z
-    .any()
-    .refine((files) => files?.length == 1, "La imagen es requerida.")
-    .refine((files) => files?.[0]?.size <= MAX_FILE_SIZE, `El tamaño máximo es de 5MB.`)
-    .refine(
-      (files) => ACCEPTED_IMAGE_TYPES.includes(files?.[0]?.type),
-      "Solo se aceptan formatos .jpg, .jpeg, .png y .webp."
-    ).optional().or(z.string()),
+  images: z.array(imageSchema).min(1, "Se requiere al menos una imagen."),
 });
 
 const sellerSchema = z.object({
@@ -117,7 +115,6 @@ export default function SellerDashboardPage() {
   const { getSellerById, updateSeller: updateSellerInContext, sellers } = useSellers();
   const { orders, updateOrderStatus } = useOrders();
   const [currentSeller, setCurrentSeller] = useState<Seller | null>(null);
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const avatarInputRef = useRef<HTMLInputElement>(null);
@@ -130,13 +127,18 @@ export default function SellerDashboardPage() {
     handleSubmit: handleProductSubmit,
     reset: resetProductForm,
     control: productControl,
-    setValue: setProductValue,
     formState: { errors: productErrors },
   } = useForm<ProductFormValues>({
     resolver: zodResolver(productSchema),
     defaultValues: {
         isActive: true,
+        images: []
     }
+  });
+
+  const { fields: imageFields, append: appendImage, remove: removeImage } = useFieldArray({
+    control: productControl,
+    name: "images"
   });
 
   const {
@@ -203,15 +205,18 @@ export default function SellerDashboardPage() {
 
   const onProductSubmit: SubmitHandler<ProductFormValues> = async (data) => {
     try {
-        let imageDataUrl = editingProduct?.image; 
-
-        if (data.image && typeof data.image !== 'string' && data.image[0]) {
-            const imageFile = data.image[0] as File;
-            imageDataUrl = await readFileAsDataURL(imageFile);
-        }
+        const imageDataUrls = await Promise.all(
+          data.images.map(image => {
+            if (typeof image === 'string') return image;
+            if (image instanceof File) return readFileAsDataURL(image);
+            return null;
+          })
+        );
         
-        if (!imageDataUrl) {
-            toast({ variant: 'destructive', title: "Error", description: "La imagen es obligatoria." });
+        const finalImages = imageDataUrls.filter((url): url is string => url !== null);
+
+        if (finalImages.length === 0) {
+            toast({ variant: 'destructive', title: "Error", description: "Debes subir al menos una imagen." });
             return;
         }
 
@@ -221,7 +226,7 @@ export default function SellerDashboardPage() {
             price: data.price,
             category: data.category,
             isActive: data.isActive,
-            image: imageDataUrl,
+            images: finalImages,
             stock: data.stock,
             dataAiHint: `${data.category} ${data.name}`.toLowerCase().substring(0, 20),
         };
@@ -234,8 +239,7 @@ export default function SellerDashboardPage() {
              toast({ title: "¡Producto agregado!", description: `${productData.name} ya está a la venta.` });
         }
       
-        resetProductForm({isActive: true});
-        setImagePreview(null);
+        resetProductForm({isActive: true, images: []});
         setEditingProduct(null);
         setIsFormOpen(false);
 
@@ -271,16 +275,13 @@ export default function SellerDashboardPage() {
   
   const handleEditProduct = (product: Product) => {
     setEditingProduct(product);
-    resetProductForm(product);
-    setProductValue("image", product.image);
-    setImagePreview(product.image);
+    resetProductForm({...product });
     setIsFormOpen(true);
   };
   
   const handleNewProductClick = () => {
     setEditingProduct(null);
-    resetProductForm({isActive: true});
-    setImagePreview(null);
+    resetProductForm({isActive: true, images: [], name: '', description: '', price: 0, stock: 0});
     setIsFormOpen(true);
   }
 
@@ -288,8 +289,7 @@ export default function SellerDashboardPage() {
     setIsFormOpen(false);
     setTimeout(() => {
       setEditingProduct(null);
-      resetProductForm({isActive: true});
-      setImagePreview(null);
+      resetProductForm({isActive: true, images: []});
     }, 300);
   }
   
@@ -371,55 +371,66 @@ export default function SellerDashboardPage() {
                                 {productErrors.stock && <p className="text-sm text-destructive">{productErrors.stock.message}</p>}
                             </div>
                             <div className="space-y-2">
-                                <Label htmlFor="image">Imagen</Label>
-                                <Controller
-                                    name="image"
-                                    control={productControl}
-                                    render={({ field }) => (
-                                        <>
-                                            <Button
-                                            type="button"
-                                            variant="outline"
-                                            className="w-full"
-                                            onClick={() => fileInputRef.current?.click()}
-                                            >
-                                                <Upload className="mr-2"/>
-                                                {imagePreview ? 'Cambiar imagen' : 'Seleccionar'}
-                                            </Button>
-                                            <Input
-                                                type="file"
-                                                className="hidden"
-                                                ref={fileInputRef}
-                                                onBlur={field.onBlur}
-                                                name={field.name}
-                                                onChange={(e) => {
-                                                    const files = e.target.files;
-                                                    field.onChange(files);
-                                                    if (files && files[0]) {
-                                                        const reader = new FileReader();
-                                                        reader.onload = (e) => setImagePreview(e.target?.result as string);
-                                                        reader.readAsDataURL(files[0]);
-                                                    } else {
-                                                        setImagePreview(editingProduct?.image || null);
-                                                    }
-                                                }}
-                                                accept="image/png, image/jpeg, image/webp"
-                                            />
-                                        </>
-                                    )}
-                                    />
-                                {productErrors.image && <p className="text-sm text-destructive">{productErrors.image.message as string}</p>}
+                                <Label htmlFor="images">Imágenes</Label>
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  className="w-full"
+                                  onClick={() => fileInputRef.current?.click()}
+                                >
+                                  <Upload className="mr-2"/>
+                                  Agregar imágenes
+                                </Button>
+                                <Input
+                                    type="file"
+                                    multiple
+                                    className="hidden"
+                                    ref={fileInputRef}
+                                    onChange={(e) => {
+                                      const files = Array.from(e.target.files || []);
+                                      files.forEach(file => {
+                                        if (file.size > MAX_FILE_SIZE) {
+                                          toast({ variant: 'destructive', title: "Archivo muy grande", description: `La imagen ${file.name} supera los 5MB.`});
+                                          return;
+                                        }
+                                        if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
+                                           toast({ variant: 'destructive', title: "Formato no válido", description: `La imagen ${file.name} no es un formato válido.`});
+                                          return;
+                                        }
+                                        appendImage(file);
+                                      });
+                                    }}
+                                    accept="image/png, image/jpeg, image/webp"
+                                />
+                                {productErrors.images && <p className="text-sm text-destructive">{productErrors.images.message}</p>}
                             </div>
                         </div>
                         
-                        {imagePreview && (
+                        {imageFields.length > 0 && (
                             <div className="space-y-2">
-                            <Label>Vista Previa</Label>
-                            <div className="relative w-full aspect-video rounded-md overflow-hidden border">
-                                <Image src={imagePreview} alt="Vista previa" fill className="object-cover" />
-                            </div>
+                                <Label>Vistas Previas</Label>
+                                <div className="grid grid-cols-3 gap-2">
+                                  {imageFields.map((field, index) => {
+                                    const previewUrl = typeof field.value === 'string' ? field.value : URL.createObjectURL(field.value);
+                                    return (
+                                      <div key={field.id} className="relative aspect-square rounded-md overflow-hidden border">
+                                        <Image src={previewUrl} alt={`Vista previa ${index + 1}`} fill className="object-cover" />
+                                        <Button
+                                          type="button"
+                                          variant="destructive"
+                                          size="icon"
+                                          className="absolute top-1 right-1 h-6 w-6"
+                                          onClick={() => removeImage(index)}
+                                        >
+                                          <Trash2 className="h-3 w-3" />
+                                        </Button>
+                                      </div>
+                                    )
+                                  })}
+                                </div>
                             </div>
                         )}
+
                         <div className="space-y-2 flex items-center justify-between rounded-lg border p-4">
                             <div className="space-y-0.5">
                                 <Label htmlFor="isActive">Producto Activo</Label>
@@ -677,7 +688,7 @@ export default function SellerDashboardPage() {
                     {sellerProducts.map((product) => (
                         <Card key={product.id} className="overflow-hidden flex flex-col">
                              <div className="relative aspect-video w-full">
-                                <Image src={product.image} alt={product.name} fill className="object-cover" />
+                                <Image src={product.images[0]} alt={product.name} fill className="object-cover" />
                                 <Badge className={cn("absolute top-2 right-2", product.isActive ? "bg-green-600" : "bg-gray-500")}>
                                     {product.isActive ? "Activo" : "Inactivo"}
                                 </Badge>

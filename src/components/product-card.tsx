@@ -58,7 +58,7 @@ export function ProductCard({ product }: ProductCardProps) {
     <Card className="w-full flex flex-col sm:flex-row overflow-hidden transition-all duration-300 hover:shadow-lg">
       <div className="relative h-48 sm:h-auto sm:w-48 flex-shrink-0">
         <Image
-          src={product.image}
+          src={product.images[0]}
           alt={product.name}
           fill
           className="object-cover"

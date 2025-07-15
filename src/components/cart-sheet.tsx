@@ -99,7 +99,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
             <div key={item.id} className="flex items-center space-x-4">
                 <div className="relative h-16 w-16 sm:h-20 sm:w-20 flex-shrink-0 overflow-hidden rounded-md">
                 <Image
-                    src={item.image}
+                    src={item.images[0]}
                     alt={item.name}
                     fill
                     className="object-cover"

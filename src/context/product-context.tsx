@@ -26,17 +26,18 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
     try {
       const storedProducts = localStorage.getItem(PRODUCTS_STORAGE_KEY);
       if (storedProducts) {
-        const parsedProducts = JSON.parse(storedProducts).map((p: Product) => ({
+        const parsedProducts = JSON.parse(storedProducts).map((p: any) => ({
           ...p,
+          images: p.images || (p.image ? [p.image] : []), // Compatibility for old data structure
           seller: getSellerById(p.seller.id) || p.seller 
         }));
         setProducts(parsedProducts);
       } else {
-        setProducts(initialProducts);
+        setProducts(initialProducts.map(p => ({...p, images: p.images || []})));
       }
     } catch (error) {
       console.error("Failed to access localStorage for products:", error);
-      setProducts(initialProducts);
+      setProducts(initialProducts.map(p => ({...p, images: p.images || []})));
     } finally {
       setIsLoaded(true);
     }
