@@ -15,7 +15,8 @@ export const AuthContext = createContext<AuthContextType>({
 });
 
 async function updateSession(idToken: string | null) {
-  await fetch('/api/auth/session', {
+  // No need to await this, let it run in the background
+  fetch('/api/auth/session', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ idToken }),
@@ -39,17 +40,22 @@ export const AuthProvider = ({
     }
 
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
-        setUser(firebaseUser);
-        const idToken = await firebaseUser?.getIdToken();
-        await updateSession(idToken ?? null);
+      setUser(firebaseUser);
+      const idToken = firebaseUser ? await firebaseUser.getIdToken() : null;
+      await updateSession(idToken);
+      
+      // Only set loading to false after the first auth state check completes
+      if (loading) {
         setLoading(false);
+      }
     });
 
     return () => unsubscribe();
-  }, []);
+  }, [loading]); // Added loading to dependency array
 
   const value = useMemo(() => ({ user, loading }), [user, loading]);
 
+  // Always show loader while auth state is being determined
   if (loading) {
     return <AuthLoader />;
   }

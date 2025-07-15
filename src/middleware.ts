@@ -1,30 +1,26 @@
+
 import type {NextRequest} from 'next/server';
 import {NextResponse} from 'next/server';
 
 export async function middleware(request: NextRequest) {
   const session = request.cookies.get('session');
-  const {pathname} = request.nextUrl;
 
-  // Permite el acceso a la página de login siempre
-  if (pathname.startsWith('/login')) {
-    return NextResponse.next();
+  // If there's a session cookie, add it to the request headers
+  // so it can be used by server-side logic (e.g., currentUser()).
+  if (session) {
+    const requestHeaders = new Headers(request.headers);
+    requestHeaders.set('Authorization', `Bearer ${session.value}`);
+    return NextResponse.next({
+      request: {
+        headers: requestHeaders,
+      },
+    });
   }
 
-  // Si no hay sesión, permite el acceso a la página principal para ver la pantalla de oportunidad.
-  // Cualquier otra ruta protegida sin sesión será manejada por la lógica de la página (e.g. `currentUser()`).
-  if (!session) {
-    return NextResponse.next();
-  }
-
-  // Si hay sesión, la añadimos a los headers para que esté disponible en los Server Components
-  const requestHeaders = new Headers(request.headers);
-  requestHeaders.set('Authorization', `Bearer ${session.value}`);
-
-  return NextResponse.next({
-    request: {
-      headers: requestHeaders,
-    },
-  });
+  // For all other cases, just continue without modifying headers.
+  // The logic inside pages/components will handle redirects or show
+  // appropriate content based on the presence (or absence) of a user.
+  return NextResponse.next();
 }
 
 export const config = {
