@@ -16,7 +16,6 @@ export const AuthContext = createContext<AuthContextType>({
 });
 
 async function updateSession(idToken: string | null) {
-  // No need to await this, let it run in the background
   fetch('/api/auth/session', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -32,13 +31,13 @@ export const AuthProvider = ({
     initialUser: User | null
 }) => {
   const [user, setUser] = useState<User | null>(initialUser);
-  const [loading, setLoading] = useState(true);
   const router = useRouter();
   const pathname = usePathname();
+  const [isAuthenticating, setIsAuthenticating] = useState(true);
 
   useEffect(() => {
     if (!auth) {
-      setLoading(false);
+      setIsAuthenticating(false);
       return;
     }
 
@@ -47,21 +46,20 @@ export const AuthProvider = ({
       const idToken = firebaseUser ? await firebaseUser.getIdToken() : null;
       await updateSession(idToken);
       
-      // If user logs in and they are on the login page, redirect to home
       if (firebaseUser && pathname === '/login') {
         router.push('/');
       }
 
-      setLoading(false);
+      setIsAuthenticating(false);
     });
 
     return () => unsubscribe();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const value = useMemo(() => ({ user, loading }), [user, loading]);
+  const value = useMemo(() => ({ user, loading: isAuthenticating }), [user, isAuthenticating]);
 
-  if (loading) {
+  if (isAuthenticating) {
     return <AuthLoader />;
   }
 
