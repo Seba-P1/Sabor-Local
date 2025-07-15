@@ -42,16 +42,10 @@ export const AuthProvider = ({
         setUser(firebaseUser);
         const idToken = await firebaseUser?.getIdToken();
         await updateSession(idToken ?? null);
-        
-        if (loading) {
-            setLoading(false);
-        }
+        setLoading(false);
     });
 
-    return () => {
-      unsubscribe();
-    };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    return () => unsubscribe();
   }, []);
 
   const value = useMemo(() => ({ user, loading }), [user, loading]);

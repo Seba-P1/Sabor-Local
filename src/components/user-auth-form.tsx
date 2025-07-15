@@ -14,11 +14,9 @@ import {
 import { auth } from "@/lib/firebase";
 import { useRouter } from "next/navigation";
 
-import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useToast } from "@/hooks/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
@@ -42,7 +40,6 @@ export function UserAuthForm() {
   const [error, setError] = React.useState<string | null>(null);
   const [isClient, setIsClient] = React.useState(false);
   const router = useRouter();
-  const { toast } = useToast();
 
   React.useEffect(() => {
     setIsClient(true);
@@ -65,21 +62,21 @@ export function UserAuthForm() {
   });
 
   const handleAuthError = (err: any) => {
+    console.error("Firebase Auth Error:", err.code, err.message);
     switch (err.code) {
       case "auth/user-not-found":
-        setError("No existe una cuenta con este email.");
-        break;
       case "auth/wrong-password":
-        setError("Contraseña incorrecta.");
+      case 'auth/invalid-credential':
+        setError("Email o contraseña incorrectos.");
         break;
       case "auth/email-already-in-use":
         setError("Ya existe una cuenta con este email.");
         break;
-      case 'auth/invalid-credential':
-        setError("Credenciales inválidas. Por favor, revisa tu email y contraseña.");
+      case 'auth/operation-not-allowed':
+        setError("La autenticación por este método no está habilitada. Revisa la configuración de Firebase.");
         break;
       default:
-        setError("Ocurrió un error. Por favor, intenta de nuevo.");
+        setError(`Ocurrió un error. Por favor, intenta de nuevo. (Código: ${err.code})`);
         break;
     }
   };
@@ -142,7 +139,7 @@ export function UserAuthForm() {
     );
   }
 
-  if (!auth) {
+  if (!auth?.app) {
     return (
       <Alert variant="destructive">
         <AlertCircle className="h-4 w-4" />
@@ -153,7 +150,7 @@ export function UserAuthForm() {
       </Alert>
     );
   }
-
+  
   return (
     <div className="grid gap-6">
        <Tabs defaultValue="login" className="w-full">
