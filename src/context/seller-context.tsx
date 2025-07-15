@@ -32,13 +32,13 @@ export const SellerProvider = ({ children }: { children: ReactNode }) => {
         setSellers(JSON.parse(storedSellers));
       } else {
         setSellers(initialSellers);
-        localStorage.setItem(SELLERS_STORAGE_KEY, JSON.stringify(initialSellers));
       }
     } catch (error) {
       console.error("Failed to access localStorage for sellers:", error);
       setSellers(initialSellers);
+    } finally {
+        setIsLoaded(true);
     }
-    setIsLoaded(true);
   }, []);
 
   useEffect(() => {

@@ -21,14 +21,15 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
     throw new Error("ProductProvider must be used within a SellerProvider");
   }
 
-  const { getSellerById, sellers } = sellerContext;
+  const { getSellerById } = sellerContext;
 
   useEffect(() => {
-    // Wait until sellers are loaded before loading products
-    if (sellers.length > 0) {
       try {
         const storedProducts = localStorage.getItem(PRODUCTS_STORAGE_KEY);
         if (storedProducts) {
+          // Note: Seller data might be stale here if sellers context updates.
+          // This is a limitation of this architecture. For a real app,
+          // a better state management or data fetching strategy would be needed.
           const parsedProducts = JSON.parse(storedProducts).map((p: Product) => ({
             ...p,
             seller: getSellerById(p.seller.id) || p.seller 
@@ -43,8 +44,7 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
       } finally {
         setIsLoaded(true);
       }
-    }
-  }, [getSellerById, sellers]);
+  }, [getSellerById]);
 
   useEffect(() => {
     if (isLoaded) {
@@ -93,7 +93,7 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
 
   return (
     <ProductContext.Provider value={value}>
-      {isLoaded || sellers.length === 0 ? children : null}
+      {isLoaded ? children : null}
     </ProductContext.Provider>
   );
 };
