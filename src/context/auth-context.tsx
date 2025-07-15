@@ -7,6 +7,7 @@ import type { User } from "firebase/auth";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 import type { AuthContextType } from "@/types";
+import { AuthLoader } from "@/components/auth-loader";
 
 export const AuthContext = createContext<AuthContextType>({
   user: null,
@@ -56,11 +57,7 @@ export const AuthProvider = ({
   const value = useMemo(() => ({ user, loading }), [user, loading]);
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center h-screen w-screen">
-        <div className="animate-spin rounded-full h-32 w-32 border-t-2 border-b-2 border-primary"></div>
-      </div>
-    );
+    return <AuthLoader />;
   }
 
   return (
