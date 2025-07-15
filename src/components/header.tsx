@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Flame, LogOut, Search, ShoppingCart, User as UserIcon, Store } from "lucide-react";
+import { Flame, LogOut, Search, ShoppingCart, User as UserIcon, Store, ClipboardList } from "lucide-react";
 import { signOut } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 import { useAuth } from "@/hooks/use-auth";
@@ -41,7 +41,7 @@ export function Header() {
   };
   
   const handleNavigateToBuyerDashboard = () => {
-    router.push('/');
+    router.push('/dashboard/comprador');
   };
 
   return (
@@ -109,12 +109,12 @@ export function Header() {
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                  <DropdownMenuItem onClick={handleNavigateToBuyerDashboard} className="cursor-pointer">
-                  <ShoppingCart className="mr-2 h-4 w-4" />
-                  <span>Ir al panel de comprador</span>
+                  <ClipboardList className="mr-2 h-4 w-4" />
+                  <span>Mis Pedidos</span>
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={handleNavigateToSellerDashboard} className="cursor-pointer">
                   <Store className="mr-2 h-4 w-4" />
-                  <span>Ir al panel de vendedor</span>
+                  <span>Panel de Vendedor</span>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={handleLogout} className="cursor-pointer">

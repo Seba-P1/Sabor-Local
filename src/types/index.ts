@@ -33,6 +33,7 @@ export interface Buyer {
     id: string;
     name: string;
     email: string;
+    phone: string;
 }
 
 export type OrderStatus = 'pendiente' | 'aceptado' | 'entregado' | 'cancelado';
@@ -84,4 +85,9 @@ export interface OrderContextType {
     addOrder: (order: Omit<Order, 'id' | 'createdAt' | 'status'>) => void;
     updateOrderStatus: (orderId: string, status: OrderStatus) => void;
 }
-    
+
+export interface BuyerContextType {
+  buyers: Buyer[];
+  getBuyerById: (id: string) => Buyer | null;
+  updateBuyer: (buyer: Buyer) => void;
+}

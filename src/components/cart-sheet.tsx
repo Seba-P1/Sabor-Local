@@ -27,12 +27,14 @@ import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 import Link from "next/link";
 import { useSellers } from "@/hooks/use-sellers";
 import type { Seller } from "@/types";
+import { useBuyers } from "@/hooks/use-buyers";
 
 type CartView = 'cart' | 'shipping' | 'confirmation';
 
 export function CartSheet({ children }: { children: ReactNode }) {
   const { cartItems, removeFromCart, updateQuantity, cartCount, totalPrice, clearCart, decreaseStock } = useCart();
   const { getSellerById } = useSellers();
+  const { getBuyerById } = useBuyers();
   const { addOrder } = useOrders();
   const { user } = useAuth();
   const { toast } = useToast();
@@ -50,12 +52,14 @@ export function CartSheet({ children }: { children: ReactNode }) {
         });
         return;
     }
+    const buyerInfo = getBuyerById(user.uid);
     
     addOrder({
       buyer: {
         id: user.uid,
         name: user.displayName || user.email || 'Comprador Anónimo',
-        email: user.email || 'No disponible'
+        email: user.email || 'No disponible',
+        phone: buyerInfo?.phone || ''
       },
       sellerId: cartItems[0].seller.id,
       items: cartItems,
@@ -223,7 +227,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
                             Puedes retirar tu pedido en: <br />
                             <span className="font-medium">{sellerInfo?.address ?? 'Dirección no disponible'}</span>
                             <br />
-                            Teléfono de contacto: <br />
+                            Teléfono de contacto del vendedor: <br />
                             <span className="font-medium">{sellerInfo?.phone ?? 'Teléfono no disponible'}</span>
                         </AlertDescription>
                     </Alert>
@@ -231,6 +235,11 @@ export function CartSheet({ children }: { children: ReactNode }) {
                 <p className="text-xs text-muted-foreground mt-4">
                     El vendedor se pondrá en contacto para coordinar.
                 </p>
+                 <Link href="/dashboard/comprador" className="mt-4">
+                    <Button variant="outline" onClick={() => setIsSheetOpen(false)}>
+                        Ver mis pedidos
+                    </Button>
+                </Link>
             </div>
             <Separator />
             <SheetFooter className="p-6">
@@ -284,4 +293,3 @@ export function CartSheet({ children }: { children: ReactNode }) {
     </Sheet>
   );
 }
-    

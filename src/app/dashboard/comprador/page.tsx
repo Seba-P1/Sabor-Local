@@ -1,0 +1,250 @@
+
+"use client";
+
+import { useState, useEffect } from 'react';
+import { useForm, type SubmitHandler } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import * as z from 'zod';
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
+
+import { useAuth } from '@/hooks/use-auth';
+import { useOrders } from '@/hooks/use-orders';
+import { useBuyers } from '@/hooks/use-buyers';
+import type { Order, OrderStatus, Buyer } from '@/types';
+import { useRouter } from 'next/navigation';
+
+import { Header } from '@/components/header';
+import { AuthLoader } from '@/components/auth-loader';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Separator } from '@/components/ui/separator';
+import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { useToast } from '@/hooks/use-toast';
+import { cn } from '@/lib/utils';
+import { Clock, CookingPot, CheckCircle, XCircle, Package, Store, Truck, ClipboardList, User as UserIcon, Phone } from 'lucide-react';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
+
+const buyerSchema = z.object({
+  name: z.string().min(3, "El nombre debe tener al menos 3 caracteres."),
+  phone: z.string().regex(/^[0-9-+\s()]*$/, "Número de teléfono inválido.").min(8, "El teléfono debe tener al menos 8 caracteres."),
+});
+
+type BuyerFormValues = z.infer<typeof buyerSchema>;
+
+const statusConfig: Record<OrderStatus, { label: string; icon: React.ElementType; color: string }> = {
+    pendiente: { label: 'Pendiente', icon: Clock, color: 'text-yellow-600 border-yellow-500 bg-yellow-50' },
+    aceptado: { label: 'Aceptado por el vendedor', icon: CookingPot, color: 'text-blue-600 border-blue-500 bg-blue-50' },
+    entregado: { label: 'Entregado', icon: CheckCircle, color: 'text-green-600 border-green-500 bg-green-50' },
+    cancelado: { label: 'Cancelado', icon: XCircle, color: 'text-red-600 border-red-500 bg-red-50' },
+};
+
+export default function BuyerDashboardPage() {
+  const { user, loading } = useAuth();
+  const router = useRouter();
+  const { orders, updateOrderStatus } = useOrders();
+  const { getBuyerById, updateBuyer } = useBuyers();
+  const { toast } = useToast();
+  const [currentBuyer, setCurrentBuyer] = useState<Buyer | null>(null);
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors }
+  } = useForm<BuyerFormValues>({
+    resolver: zodResolver(buyerSchema)
+  });
+
+  useEffect(() => {
+    if (user) {
+      const buyerData = getBuyerById(user.uid);
+      if (buyerData) {
+        setCurrentBuyer(buyerData);
+        reset(buyerData);
+      } else {
+        const newBuyer = {
+          id: user.uid,
+          name: user.displayName || 'Comprador Anónimo',
+          email: user.email || '',
+          phone: '',
+        };
+        updateBuyer(newBuyer);
+        setCurrentBuyer(newBuyer);
+        reset(newBuyer);
+      }
+    }
+  }, [user, getBuyerById, updateBuyer, reset]);
+
+  if (loading || !currentBuyer) {
+    return <AuthLoader />;
+  }
+
+  if (!user) {
+    router.push('/login?redirect=/dashboard/comprador');
+    return <AuthLoader />;
+  }
+
+  const buyerOrders = orders.filter(o => o.buyer.id === user.uid).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+  const onProfileSubmit: SubmitHandler<BuyerFormValues> = (data) => {
+    if (currentBuyer) {
+      const updatedBuyer = { ...currentBuyer, ...data };
+      updateBuyer(updatedBuyer);
+      setCurrentBuyer(updatedBuyer);
+      toast({ title: "Perfil actualizado", description: "Tu información se ha guardado." });
+    }
+  };
+
+  const formatPrice = (price: number) => {
+    return price.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0 });
+  };
+  
+  const formatDate = (dateString: string) => {
+    return format(new Date(dateString), "dd 'de' MMMM 'de' yyyy, HH:mm", { locale: es });
+  };
+
+  return (
+    <div className="flex flex-col min-h-screen bg-muted/20">
+      <Header />
+      <main className="flex-grow container mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <h1 className="text-3xl font-bold font-headline mb-8">Mi Panel</h1>
+
+        <Tabs defaultValue="orders" className="w-full">
+            <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="orders">Mis Pedidos</TabsTrigger>
+                <TabsTrigger value="profile">Mi Perfil</TabsTrigger>
+            </TabsList>
+            <TabsContent value="profile">
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Mi Perfil de Comprador</CardTitle>
+                        <CardDescription>Esta información se compartirá con el vendedor al realizar una compra para coordinar la entrega.</CardDescription>
+                    </CardHeader>
+                    <form onSubmit={handleSubmit(onProfileSubmit)}>
+                        <CardContent className="space-y-6">
+                            <div className="space-y-2">
+                                <Label htmlFor="buyerName">Tu Nombre</Label>
+                                <Input id="buyerName" {...register("name")} />
+                                {errors.name && <p className="text-sm text-destructive">{errors.name.message}</p>}
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="buyerPhone">Teléfono de contacto</Label>
+                                <Input id="buyerPhone" {...register("phone")} />
+                                {errors.phone && <p className="text-sm text-destructive">{errors.phone.message}</p>}
+                            </div>
+                        </CardContent>
+                        <CardFooter>
+                            <Button type="submit">Guardar Cambios</Button>
+                        </CardFooter>
+                    </form>
+                </Card>
+            </TabsContent>
+            <TabsContent value="orders">
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Historial de Pedidos</CardTitle>
+                        <CardDescription>Aquí puedes ver todos los pedidos que has realizado y su estado actual.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        {buyerOrders.length > 0 ? (
+                            <div className="space-y-6">
+                                {buyerOrders.map(order => {
+                                    const { icon: StatusIcon, label: statusLabel, color } = statusConfig[order.status];
+                                    return (
+                                        <Card key={order.id} className="p-4">
+                                            <div className="flex justify-between items-start flex-wrap gap-4">
+                                                <div>
+                                                    <p className="font-semibold text-lg">{formatPrice(order.totalPrice)}</p>
+                                                    <p className="text-sm text-muted-foreground">{formatDate(order.createdAt)}</p>
+                                                </div>
+                                                <div className="flex flex-col gap-2 items-end">
+                                                    <div className={cn("flex items-center gap-2 text-sm font-medium py-1 px-3 rounded-full border", color)}>
+                                                        <StatusIcon className="h-4 w-4" />
+                                                        <span>{statusLabel}</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <Separator className="my-4" />
+                                            
+                                            <div className="mb-4">
+                                                <h4 className="font-semibold flex items-center gap-2 mb-2"><Package/>Productos</h4>
+                                                <ul className="space-y-1 text-sm list-disc pl-5 text-muted-foreground">
+                                                    {order.items.map(item => (
+                                                        <li key={item.id}>{item.quantity}x {item.name} ({formatPrice(item.price)} c/u)</li>
+                                                    ))}
+                                                </ul>
+                                            </div>
+
+                                            <Separator className="my-4" />
+                                            
+                                            <div>
+                                                <h4 className="font-semibold flex items-center gap-2 mb-2">Detalles de Entrega</h4>
+                                                <div className="text-sm text-muted-foreground flex items-center gap-2">
+                                                   {order.shippingOption === 'delivery' ? <Truck /> : <Store />}
+                                                   <span>{order.shippingOption === 'delivery' ? `Envío a: ${order.deliveryAddress}` : 'Retira en local'}</span>
+                                                </div>
+                                            </div>
+                                            
+                                            {order.status === 'aceptado' && (
+                                            <>
+                                                <Separator className="my-4"/>
+                                                <div className="flex justify-end gap-2">
+                                                    <AlertDialog>
+                                                        <AlertDialogTrigger asChild>
+                                                            <Button size="sm" className="bg-green-600 hover:bg-green-700">
+                                                                <CheckCircle/> Marcar como Recibido
+                                                            </Button>
+                                                        </AlertDialogTrigger>
+                                                        <AlertDialogContent>
+                                                            <AlertDialogHeader>
+                                                                <AlertDialogTitle>¿Confirmar recepción?</AlertDialogTitle>
+                                                                <AlertDialogDescription>
+                                                                    Al confirmar, el vendedor será notificado de que has recibido tu pedido. Esta acción no se puede deshacer.
+                                                                </AlertDialogDescription>
+                                                            </AlertDialogHeader>
+                                                            <AlertDialogFooter>
+                                                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                                                <AlertDialogAction onClick={() => updateOrderStatus(order.id, 'entregado')}>
+                                                                    Sí, lo recibí
+                                                                </AlertDialogAction>
+                                                            </AlertDialogFooter>
+                                                        </AlertDialogContent>
+                                                    </AlertDialog>
+                                                </div>
+                                            </>
+                                            )}
+                                        </Card>
+                                    )
+                                })}
+                            </div>
+                        ) : (
+                            <Alert className="max-w-md mx-auto">
+                                <ClipboardList className="h-4 w-4" />
+                                <AlertTitle>¡Aún no tienes pedidos!</AlertTitle>
+                                <AlertDescription>
+                                    Explora los productos y haz tu primer pedido.
+                                </AlertDescription>
+                            </Alert>
+                        )}
+                    </CardContent>
+                </Card>
+            </TabsContent>
+        </Tabs>
+      </main>
+    </div>
+  );
+}

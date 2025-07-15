@@ -38,7 +38,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { PlusCircle, UtensilsCrossed, Upload, User as UserIcon, Trash2, Edit, ShoppingBag, Contact, Truck, Store, Package, Clock, CheckCircle, XCircle, CookingPot, Badge } from "lucide-react";
+import { PlusCircle, UtensilsCrossed, Upload, User as UserIcon, Trash2, Edit, ShoppingBag, Contact, Truck, Store, Package, Clock, CheckCircle, XCircle, CookingPot, Phone } from "lucide-react";
 import type { Product, Seller, Order, OrderStatus } from "@/types";
 import { useProducts } from "@/hooks/use-products";
 import { useSellers } from "@/hooks/use-sellers";
@@ -474,6 +474,12 @@ export default function SellerDashboardPage() {
                                                 <h4 className="font-semibold flex items-center gap-2 mb-2"><Contact/>Información del Cliente</h4>
                                                 <p className="text-sm"><strong>Nombre:</strong> {order.buyer.name}</p>
                                                 <p className="text-sm"><strong>Email:</strong> {order.buyer.email}</p>
+                                                 {order.buyer.phone && (
+                                                    <p className="text-sm flex items-center gap-1">
+                                                        <Phone className="h-3 w-3" />
+                                                        <strong>Teléfono:</strong> {order.buyer.phone}
+                                                    </p>
+                                                )}
                                                 {order.shippingOption === 'delivery' && (
                                                     <p className="text-sm"><strong>Dirección de envío:</strong> {order.deliveryAddress}</p>
                                                 )}
@@ -486,11 +492,6 @@ export default function SellerDashboardPage() {
                                                 {order.status === 'pendiente' && (
                                                     <Button onClick={() => updateOrderStatus(order.id, 'aceptado')} size="sm">
                                                         <CookingPot/>Aceptar Pedido
-                                                    </Button>
-                                                )}
-                                                {order.status === 'aceptado' && (
-                                                    <Button onClick={() => updateOrderStatus(order.id, 'entregado')} size="sm" className="bg-green-600 hover:bg-green-700">
-                                                        <CheckCircle/>Marcar como Entregado
                                                     </Button>
                                                 )}
                                                  <AlertDialog>
