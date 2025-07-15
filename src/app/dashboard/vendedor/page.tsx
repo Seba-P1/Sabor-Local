@@ -43,7 +43,7 @@ import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
-const PREDEFINED_CATEGORIES = ["Pizzas", "Hamburguesas", "Empanadas", "Sándwiches", "Sushi", "Helados", "Bebidas", "Postres"];
+const PREDEFINED_CATEGORIES = ["Bebidas", "Carnes", "Combos", "Empanadas", "Hamburguesas", "Helados", "Panadería", "Pizzas", "Postres", "Promociones", "Sándwiches", "Sushi"];
 
 const productSchema = z.object({
   name: z.string().min(3, "El nombre debe tener al menos 3 caracteres."),
@@ -348,3 +348,5 @@ export default function SellerDashboardPage() {
     </div>
   );
 }
+
+    
