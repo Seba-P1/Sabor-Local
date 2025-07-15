@@ -93,7 +93,6 @@ export function UserAuthForm() {
     setError(null);
     try {
       await signInWithEmailAndPassword(auth, data.email, data.password);
-      // No need to push, AuthProvider will handle the refresh
     } catch (err) {
       handleAuthError(err);
     } finally {
@@ -107,7 +106,6 @@ export function UserAuthForm() {
     setError(null);
     try {
       await createUserWithEmailAndPassword(auth, data.email, data.password);
-      // No need to push, AuthProvider will handle the refresh
     } catch (err) {
       handleAuthError(err);
     } finally {
@@ -122,7 +120,6 @@ export function UserAuthForm() {
     const provider = new GoogleAuthProvider();
     try {
       await signInWithPopup(auth, provider);
-      // No need to push, AuthProvider will handle the refresh
     } catch (err) {
       handleAuthError(err);
     } finally {
