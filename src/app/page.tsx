@@ -3,7 +3,6 @@ import { ProductCard } from "@/components/product-card";
 import { PantallaDeOportunidad } from "@/components/pantalla-de-oportunidad";
 import type { Product } from "@/types";
 import { Flame } from "lucide-react";
-import { auth } from "@/lib/firebase";
 import { currentUser } from "@/lib/auth/server";
 import { Button } from "@/components/ui/button";
 
