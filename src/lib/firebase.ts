@@ -2,25 +2,19 @@
 import { initializeApp, getApps, getApp, type FirebaseOptions } from "firebase/app";
 import { getAuth } from "firebase/auth";
 
-// TODO: Reemplaza estas variables de entorno con las de tu propio proyecto de Firebase.
-// Puedes encontrarlas en la configuración de tu proyecto en la consola de Firebase.
+// Estas son las credenciales de tu proyecto de Firebase.
 const firebaseConfig: FirebaseOptions = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+  apiKey: "AIzaSyBvPtxJmn3xUQSM8U8eIqA609MJ5IoL3pQ",
+  authDomain: "saborlocal-rc.firebaseapp.com",
+  projectId: "saborlocal-rc",
+  storageBucket: "saborlocal-rc.appspot.com",
+  messagingSenderId: "412374328078",
+  appId: "1:412374328078:web:c0f432d91a1aae4c456d5f",
+  measurementId: "G-55QQLENH2Q"
 };
 
-// Initialize Firebase only if all keys are provided
-const app =
-  !getApps().length && firebaseConfig.apiKey
-    ? initializeApp(firebaseConfig)
-    : getApps().length > 0
-    ? getApp()
-    : null;
-    
-const auth = app ? getAuth(app) : null;
+// Initialize Firebase
+const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
+const auth = getAuth(app);
 
 export { app, auth };
