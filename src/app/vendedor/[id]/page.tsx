@@ -20,7 +20,9 @@ export default function SellerProfilePage() {
   const sellerId = params.id as string;
 
   const seller = getSellerById(sellerId);
-  const sellerProducts = products.filter(p => p.seller.id === sellerId);
+  const sellerProducts = useMemo(() => {
+    return products.filter(p => p.seller.id === sellerId && p.isActive && p.stock > 0);
+  }, [products, sellerId]);
 
   const profileTitle = useMemo(() => {
     if (!seller) return 'Perfil de Vendedor';
@@ -76,7 +78,7 @@ export default function SellerProfilePage() {
                         ))}
                     </div>
                 ): (
-                    <p className="text-center text-muted-foreground py-10">Este vendedor aún no tiene productos publicados.</p>
+                    <p className="text-center text-muted-foreground py-10">Este vendedor no tiene productos disponibles en este momento.</p>
                 )}
             </section>
         </main>

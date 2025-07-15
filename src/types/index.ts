@@ -24,6 +24,7 @@ export interface Product {
   image: string;
   category: string;
   stock: number;
+  isActive: boolean;
   dataAiHint?: string;
   seller: Seller; 
 }

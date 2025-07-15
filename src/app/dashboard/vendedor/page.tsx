@@ -49,6 +49,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { useToast } from "@/hooks/use-toast";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
+import { Switch } from "@/components/ui/switch";
+import { Badge } from "@/components/ui/badge";
 
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
@@ -61,6 +63,7 @@ const productSchema = z.object({
   price: z.coerce.number().positive("El precio debe ser un número positivo."),
   stock: z.coerce.number().int().min(0, "El stock no puede ser negativo."),
   category: z.string().min(1, "Debes seleccionar una categoría."),
+  isActive: z.boolean().default(true),
   image: z
     .any()
     .refine((files) => files?.length == 1, "La imagen es requerida.")
@@ -131,6 +134,9 @@ export default function SellerDashboardPage() {
     formState: { errors: productErrors },
   } = useForm<ProductFormValues>({
     resolver: zodResolver(productSchema),
+    defaultValues: {
+        isActive: true,
+    }
   });
 
   const {
@@ -214,6 +220,7 @@ export default function SellerDashboardPage() {
             description: data.description,
             price: data.price,
             category: data.category,
+            isActive: data.isActive,
             image: imageDataUrl,
             stock: data.stock,
             dataAiHint: `${data.category} ${data.name}`.toLowerCase().substring(0, 20),
@@ -227,7 +234,7 @@ export default function SellerDashboardPage() {
              toast({ title: "¡Producto agregado!", description: `${productData.name} ya está a la venta.` });
         }
       
-        resetProductForm();
+        resetProductForm({isActive: true});
         setImagePreview(null);
         setEditingProduct(null);
         setIsFormOpen(false);
@@ -272,7 +279,7 @@ export default function SellerDashboardPage() {
   
   const handleNewProductClick = () => {
     setEditingProduct(null);
-    resetProductForm();
+    resetProductForm({isActive: true});
     setImagePreview(null);
     setIsFormOpen(true);
   }
@@ -281,7 +288,7 @@ export default function SellerDashboardPage() {
     setIsFormOpen(false);
     setTimeout(() => {
       setEditingProduct(null);
-      resetProductForm();
+      resetProductForm({isActive: true});
       setImagePreview(null);
     }, 300);
   }
@@ -320,24 +327,22 @@ export default function SellerDashboardPage() {
                         </DialogDescription>
                     </DialogHeader>
                     <div className="space-y-4 py-4 max-h-[70vh] overflow-y-auto pr-4">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div className="space-y-2">
+                        <div className="space-y-2">
                                 <Label htmlFor="name">Nombre del Producto</Label>
                                 <Input id="name" {...registerProduct("name")} />
                                 {productErrors.name && <p className="text-sm text-destructive">{productErrors.name.message}</p>}
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="price">Precio (ARS)</Label>
-                                <Input id="price" type="number" step="1" {...registerProduct("price")} />
-                                {productErrors.price && <p className="text-sm text-destructive">{productErrors.price.message}</p>}
-                            </div>
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="description">Descripción</Label>
                             <Textarea id="description" {...registerProduct("description")} />
                             {productErrors.description && <p className="text-sm text-destructive">{productErrors.description.message}</p>}
                         </div>
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div className="space-y-2">
+                                <Label htmlFor="price">Precio (ARS)</Label>
+                                <Input id="price" type="number" step="1" {...registerProduct("price")} />
+                                {productErrors.price && <p className="text-sm text-destructive">{productErrors.price.message}</p>}
+                            </div>
                             <div className="space-y-2">
                                 <Label htmlFor="category">Categoría</Label>
                                 <Controller
@@ -358,50 +363,52 @@ export default function SellerDashboardPage() {
                                 />
                                 {productErrors.category && <p className="text-sm text-destructive">{productErrors.category.message}</p>}
                             </div>
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div className="space-y-2">
                                 <Label htmlFor="stock">Stock disponible</Label>
                                 <Input id="stock" type="number" step="1" {...registerProduct("stock")} />
                                 {productErrors.stock && <p className="text-sm text-destructive">{productErrors.stock.message}</p>}
                             </div>
                             <div className="space-y-2">
-                            <Label htmlFor="image">Imagen</Label>
-                            <Controller
-                                name="image"
-                                control={productControl}
-                                render={({ field }) => (
-                                    <>
-                                        <Button
-                                        type="button"
-                                        variant="outline"
-                                        className="w-full"
-                                        onClick={() => fileInputRef.current?.click()}
-                                        >
-                                            <Upload className="mr-2"/>
-                                            {imagePreview ? 'Cambiar imagen' : 'Seleccionar'}
-                                        </Button>
-                                        <Input
-                                            type="file"
-                                            className="hidden"
-                                            ref={fileInputRef}
-                                            onBlur={field.onBlur}
-                                            name={field.name}
-                                            onChange={(e) => {
-                                                const files = e.target.files;
-                                                field.onChange(files);
-                                                if (files && files[0]) {
-                                                    const reader = new FileReader();
-                                                    reader.onload = (e) => setImagePreview(e.target?.result as string);
-                                                    reader.readAsDataURL(files[0]);
-                                                } else {
-                                                    setImagePreview(editingProduct?.image || null);
-                                                }
-                                            }}
-                                            accept="image/png, image/jpeg, image/webp"
-                                        />
-                                    </>
-                                )}
-                                />
-                            {productErrors.image && <p className="text-sm text-destructive">{productErrors.image.message as string}</p>}
+                                <Label htmlFor="image">Imagen</Label>
+                                <Controller
+                                    name="image"
+                                    control={productControl}
+                                    render={({ field }) => (
+                                        <>
+                                            <Button
+                                            type="button"
+                                            variant="outline"
+                                            className="w-full"
+                                            onClick={() => fileInputRef.current?.click()}
+                                            >
+                                                <Upload className="mr-2"/>
+                                                {imagePreview ? 'Cambiar imagen' : 'Seleccionar'}
+                                            </Button>
+                                            <Input
+                                                type="file"
+                                                className="hidden"
+                                                ref={fileInputRef}
+                                                onBlur={field.onBlur}
+                                                name={field.name}
+                                                onChange={(e) => {
+                                                    const files = e.target.files;
+                                                    field.onChange(files);
+                                                    if (files && files[0]) {
+                                                        const reader = new FileReader();
+                                                        reader.onload = (e) => setImagePreview(e.target?.result as string);
+                                                        reader.readAsDataURL(files[0]);
+                                                    } else {
+                                                        setImagePreview(editingProduct?.image || null);
+                                                    }
+                                                }}
+                                                accept="image/png, image/jpeg, image/webp"
+                                            />
+                                        </>
+                                    )}
+                                    />
+                                {productErrors.image && <p className="text-sm text-destructive">{productErrors.image.message as string}</p>}
                             </div>
                         </div>
                         
@@ -413,6 +420,25 @@ export default function SellerDashboardPage() {
                             </div>
                             </div>
                         )}
+                        <div className="space-y-2 flex items-center justify-between rounded-lg border p-4">
+                            <div className="space-y-0.5">
+                                <Label htmlFor="isActive">Producto Activo</Label>
+                                <p className="text-xs text-muted-foreground">
+                                    Si está activo, aparecerá en tu tienda. Desactívalo para ocultarlo.
+                                </p>
+                            </div>
+                             <Controller
+                                name="isActive"
+                                control={productControl}
+                                render={({ field }) => (
+                                    <Switch
+                                        id="isActive"
+                                        checked={field.value}
+                                        onCheckedChange={field.onChange}
+                                    />
+                                )}
+                            />
+                        </div>
                     </div>
                     <DialogFooter className="pt-4 border-t">
                         <Button type="button" variant="ghost" onClick={handleCloseDialog}>Cerrar</Button>
@@ -650,28 +676,30 @@ export default function SellerDashboardPage() {
                     <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-6">
                     {sellerProducts.map((product) => (
                         <Card key={product.id} className="overflow-hidden flex flex-col">
-                            <div className="relative aspect-video w-full">
+                             <div className="relative aspect-video w-full">
                                 <Image src={product.image} alt={product.name} fill className="object-cover" />
+                                <Badge className={cn("absolute top-2 right-2", product.isActive ? "bg-green-600" : "bg-gray-500")}>
+                                    {product.isActive ? "Activo" : "Inactivo"}
+                                </Badge>
                             </div>
-                            <CardHeader className="flex-grow p-4">
-                                <CardTitle className="truncate text-base">{product.name}</CardTitle>
-                                <CardDescription className="line-clamp-2 h-10 text-xs">{product.description}</CardDescription>
+                            <CardHeader className="flex-grow p-3">
+                                <CardTitle className="truncate text-sm font-bold">{product.name}</CardTitle>
                             </CardHeader>
-                            <CardContent className="p-4 pt-0">
+                            <CardContent className="p-3 pt-0">
                                 <div className="flex justify-between items-center">
-                                    <p className="text-lg font-bold">{formatPrice(product.price)}</p>
-                                    <p className="text-sm font-medium text-muted-foreground">Stock: {product.stock}</p>
+                                    <p className="text-base font-bold">{formatPrice(product.price)}</p>
+                                    <p className="text-xs font-medium text-muted-foreground">Stock: {product.stock}</p>
                                 </div>
                             </CardContent>
-                            <CardContent className="grid grid-cols-2 gap-2 p-4 pt-0">
+                            <CardFooter className="grid grid-cols-2 gap-2 p-3 pt-0">
                                 <Button variant="outline" size="sm" onClick={() => handleEditProduct(product)}>
-                                    <Edit className="mr-2 h-4 w-4" />
+                                    <Edit className="mr-2 h-3 w-3" />
                                     Editar
                                 </Button>
                                 <AlertDialog>
                                     <AlertDialogTrigger asChild>
                                         <Button variant="destructive" size="sm">
-                                            <Trash2 className="mr-2 h-4 w-4" />
+                                            <Trash2 className="mr-2 h-3 w-3" />
                                             Eliminar
                                         </Button>
                                     </AlertDialogTrigger>
@@ -690,7 +718,7 @@ export default function SellerDashboardPage() {
                                         </AlertDialogFooter>
                                     </AlertDialogContent>
                                 </AlertDialog>
-                            </CardContent>
+                            </CardFooter>
                         </Card>
                     ))}
                     </div>
@@ -709,5 +737,3 @@ export default function SellerDashboardPage() {
     </div>
   );
 }
-
-    
