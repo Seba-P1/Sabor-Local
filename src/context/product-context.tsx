@@ -3,7 +3,13 @@
 
 import type { ReactNode } from "react";
 import { createContext, useState, useMemo } from "react";
-import type { Product, ProductContextType } from "@/types";
+import type { Product, ProductContextType, Seller } from "@/types";
+
+const defaultSeller: Seller = {
+  id: 'seller-1',
+  name: 'Doña Elvira',
+  avatar: 'https://placehold.co/100x100.png'
+}
 
 const initialProducts: Product[] = [
     {
@@ -14,6 +20,7 @@ const initialProducts: Product[] = [
       image: "https://placehold.co/600x400.png",
       dataAiHint: "pizza mozzarella",
       category: "Pizzas",
+      seller: defaultSeller,
     },
     {
       id: "2",
@@ -23,6 +30,7 @@ const initialProducts: Product[] = [
       image: "https://placehold.co/600x400.png",
       dataAiHint: "cheeseburger bacon",
       category: "Hamburguesas",
+      seller: defaultSeller,
     },
     {
       id: "3",
@@ -32,6 +40,7 @@ const initialProducts: Product[] = [
       image: "https://placehold.co/600x400.png",
       dataAiHint: "empanadas meat",
       category: "Empanadas",
+      seller: defaultSeller,
     },
     {
       id: "4",
@@ -41,6 +50,7 @@ const initialProducts: Product[] = [
       image: "https://placehold.co/600x400.png",
       dataAiHint: "schnitzel sandwich",
       category: "Sándwiches",
+      seller: defaultSeller,
     },
      {
       id: "5",
@@ -50,6 +60,7 @@ const initialProducts: Product[] = [
       image: "https://placehold.co/600x400.png",
       dataAiHint: "sushi assortment",
       category: "Sushi",
+      seller: defaultSeller,
     },
     {
       id: "6",
@@ -59,6 +70,7 @@ const initialProducts: Product[] = [
       image: "https://placehold.co/600x400.png",
       dataAiHint: "ice cream",
       category: "Helados",
+      seller: defaultSeller,
     },
 ];
 
@@ -68,8 +80,13 @@ export const ProductContext = createContext<ProductContextType | undefined>(unde
 export const ProductProvider = ({ children }: { children: ReactNode }) => {
   const [products, setProducts] = useState<Product[]>(initialProducts);
 
-  const addProduct = (product: Product) => {
-    setProducts((prevProducts) => [product, ...prevProducts]);
+  const addProduct = (productData: Omit<Product, 'id' | 'seller'>, seller: Seller) => {
+    const newProduct: Product = {
+      ...productData,
+      id: new Date().getTime().toString(),
+      seller: seller,
+    };
+    setProducts((prevProducts) => [newProduct, ...prevProducts]);
   };
 
   const value = useMemo(() => ({

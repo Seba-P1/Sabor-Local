@@ -17,9 +17,11 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Header } from "@/components/header";
 import { AuthLoader } from "@/components/auth-loader";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
-import { PlusCircle, UtensilsCrossed, Upload } from "lucide-react";
-import type { Product } from "@/types";
+import { PlusCircle, UtensilsCrossed, Upload, User as UserIcon } from "lucide-react";
+import type { Product, Seller } from "@/types";
 import { useProducts } from "@/hooks/use-products";
+import Link from "next/link";
+import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
@@ -58,14 +60,30 @@ export default function SellerDashboardPage() {
   } = useForm<ProductFormValues>({
     resolver: zodResolver(productSchema),
   });
+  
+  if (loading) {
+    return <AuthLoader />;
+  }
+
+  if (!user) {
+    router.push("/login?redirect=/dashboard/vendedor");
+    return <AuthLoader />;
+  }
+  
+  const currentSeller: Seller = {
+    id: user.uid,
+    name: user.displayName || user.email || 'Vendedor Anónimo',
+    avatar: user.photoURL || `https://placehold.co/100x100.png`
+  };
+  
+  const sellerProducts = products.filter(p => p.seller.id === user.uid);
 
   const onSubmit: SubmitHandler<ProductFormValues> = async (data) => {
      const imageFile = data.image[0] as File;
      const reader = new FileReader();
      reader.readAsDataURL(imageFile);
      reader.onloadend = () => {
-        const newProduct: Product = {
-          id: new Date().getTime().toString(), // Simple unique ID
+        const newProductData = {
           name: data.name,
           description: data.description,
           price: data.price,
@@ -73,7 +91,7 @@ export default function SellerDashboardPage() {
           image: reader.result as string,
           dataAiHint: `${data.category} ${data.name}`.toLowerCase().substring(0,20),
         };
-        addProduct(newProduct);
+        addProduct(newProductData, currentSeller);
         reset();
         setShowForm(false);
         setImagePreview(null);
@@ -90,26 +108,28 @@ export default function SellerDashboardPage() {
     setImagePreview(null);
   }
 
-  if (loading) {
-    return <AuthLoader />;
-  }
-
-  if (!user) {
-    router.push("/login?redirect=/dashboard/vendedor");
-    return <AuthLoader />;
-  }
-
   return (
     <div className="flex flex-col min-h-screen bg-muted/20">
       <Header />
       <main className="flex-grow container mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="flex justify-between items-center mb-8">
-            <h1 className="text-3xl font-bold font-headline">Panel de Vendedor</h1>
+        <Card className="mb-8 p-6 flex items-center justify-between">
+            <div className="flex items-center gap-4">
+                <Avatar className="h-16 w-16">
+                    <AvatarImage src={currentSeller.avatar} alt={currentSeller.name} />
+                    <AvatarFallback><UserIcon /></AvatarFallback>
+                </Avatar>
+                <div>
+                    <h1 className="text-2xl font-bold font-headline">{currentSeller.name}</h1>
+                    <Link href={`/vendedor/${currentSeller.id}`} className="text-sm text-primary hover:underline">
+                        Ver perfil público
+                    </Link>
+                </div>
+            </div>
             <Button onClick={() => setShowForm(!showForm)}>
                 <PlusCircle className="mr-2"/>
                 {showForm ? 'Cancelar' : 'Agregar Producto'}
             </Button>
-        </div>
+        </Card>
 
         {showForm && (
             <Card className="mb-8">
@@ -202,9 +222,9 @@ export default function SellerDashboardPage() {
         )}
         
         <h2 className="text-2xl font-bold mb-6 font-headline">Mis Productos</h2>
-        {products.length > 0 ? (
+        {sellerProducts.length > 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {products.map((product) => (
+            {sellerProducts.map((product) => (
                 <Card key={product.id} className="overflow-hidden">
                     <div className="relative aspect-video w-full">
                         <Image src={product.image} alt={product.name} fill className="object-cover" />

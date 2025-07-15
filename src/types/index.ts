@@ -3,6 +3,12 @@ import type { User as FirebaseAdminUser } from "firebase-admin/auth";
 
 export type User = FirebaseUser | FirebaseAdminUser | null;
 
+export interface Seller {
+  id: string;
+  name: string;
+  avatar: string;
+}
+
 export interface Product {
   id: string;
   name: string;
@@ -11,6 +17,7 @@ export interface Product {
   image: string;
   category: string;
   dataAiHint?: string;
+  seller: Seller; // Product is now associated with a seller
 }
 
 export interface CartItem extends Product {
@@ -34,5 +41,5 @@ export interface CartContextType {
 
 export interface ProductContextType {
   products: Product[];
-  addProduct: (product: Product) => void;
+  addProduct: (product: Omit<Product, 'id' | 'seller'>, seller: Seller) => void;
 }

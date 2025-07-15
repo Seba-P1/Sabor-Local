@@ -14,8 +14,10 @@ import {
 } from "@/components/ui/card";
 import { useCart } from "@/hooks/use-cart";
 import { useToast } from "@/hooks/use-toast";
-import { ShoppingCart } from "lucide-react";
+import { ShoppingCart, User } from "lucide-react";
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import { Avatar, AvatarImage, AvatarFallback } from "./ui/avatar";
 
 interface ProductCardProps {
   product: Product;
@@ -62,9 +64,17 @@ export function ProductCard({ product }: ProductCardProps) {
         </div>
       </CardHeader>
       <CardContent className="flex-grow p-4 pt-0">
-         <p className="text-2xl font-bold text-foreground">
-           {formattedPrice || <>&nbsp;</>}
-        </p>
+        <div className="flex items-center justify-between">
+           <p className="text-2xl font-bold text-foreground">
+             {formattedPrice || <>&nbsp;</>}
+          </p>
+           <Link href={`/vendedor/${product.seller.id}`} className="group flex items-center gap-2" >
+              <Avatar className="h-8 w-8 transition-transform group-hover:scale-110">
+                  <AvatarImage src={product.seller.avatar} />
+                  <AvatarFallback><User /></AvatarFallback>
+              </Avatar>
+           </Link>
+        </div>
       </CardContent>
       <CardFooter className="p-4 pt-0">
         <Button className="w-full" onClick={handleAddToCart}>
