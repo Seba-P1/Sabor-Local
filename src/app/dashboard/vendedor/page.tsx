@@ -1,8 +1,8 @@
 
 "use client";
 
-import { useState } from "react";
-import { useForm, type SubmitHandler } from "react-hook-form";
+import { useState, useRef } from "react";
+import { useForm, type SubmitHandler, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useAuth } from "@/hooks/use-auth";
@@ -17,15 +17,25 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Header } from "@/components/header";
 import { AuthLoader } from "@/components/auth-loader";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
-import { PlusCircle, UtensilsCrossed } from "lucide-react";
+import { PlusCircle, UtensilsCrossed, Upload } from "lucide-react";
 import type { Product } from "@/types";
+
+const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
+const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
 
 const productSchema = z.object({
   name: z.string().min(3, "El nombre debe tener al menos 3 caracteres."),
   description: z.string().min(10, "La descripción debe tener al menos 10 caracteres."),
   price: z.coerce.number().positive("El precio debe ser un número positivo."),
-  image: z.string().url("Debes ingresar una URL de imagen válida."),
   category: z.string().min(3, "La categoría debe tener al menos 3 caracteres."),
+  image: z
+    .any()
+    .refine((files) => files?.length == 1, "La imagen es requerida.")
+    .refine((files) => files?.[0]?.size <= MAX_FILE_SIZE, `El tamaño máximo es de 5MB.`)
+    .refine(
+      (files) => ACCEPTED_IMAGE_TYPES.includes(files?.[0]?.type),
+      "Solo se aceptan formatos .jpg, .jpeg, .png y .webp."
+    ),
 });
 
 type ProductFormValues = z.infer<typeof productSchema>;
@@ -58,30 +68,49 @@ export default function SellerDashboardPage() {
   const router = useRouter();
   const [products, setProducts] = useState<Product[]>(sampleProducts);
   const [showForm, setShowForm] = useState(false);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const {
     register,
     handleSubmit,
     reset,
+    control,
     formState: { errors },
   } = useForm<ProductFormValues>({
     resolver: zodResolver(productSchema),
   });
 
-  const onSubmit: SubmitHandler<ProductFormValues> = (data) => {
-    const newProduct: Product = {
-      id: new Date().getTime().toString(), // Simple unique ID
-      ...data,
-      dataAiHint: `${data.category} ${data.name}`.toLowerCase().substring(0,20),
-    };
-    setProducts((prev) => [...prev, newProduct]);
-    reset();
-    setShowForm(false);
+  const onSubmit: SubmitHandler<ProductFormValues> = async (data) => {
+     const imageFile = data.image[0] as File;
+     const reader = new FileReader();
+     reader.readAsDataURL(imageFile);
+     reader.onloadend = () => {
+        const newProduct: Product = {
+          id: new Date().getTime().toString(), // Simple unique ID
+          name: data.name,
+          description: data.description,
+          price: data.price,
+          category: data.category,
+          image: reader.result as string,
+          dataAiHint: `${data.category} ${data.name}`.toLowerCase().substring(0,20),
+        };
+        setProducts((prev) => [...prev, newProduct]);
+        reset();
+        setShowForm(false);
+        setImagePreview(null);
+     }
   };
   
   const formatPrice = (price: number) => {
     return price.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0 });
   };
+  
+  const handleResetForm = () => {
+    setShowForm(false); 
+    reset();
+    setImagePreview(null);
+  }
 
   if (loading) {
     return <AuthLoader />;
@@ -135,15 +164,58 @@ export default function SellerDashboardPage() {
                         <Input id="category" {...register("category")} placeholder="Ej: Pizzas, Hamburguesas" />
                         {errors.category && <p className="text-sm text-destructive">{errors.category.message}</p>}
                     </div>
-                    <div className="space-y-2">
-                        <Label htmlFor="image">URL de la Imagen</Label>
-                        <Input id="image" {...register("image")} placeholder="https://placehold.co/600x400.png" />
-                        {errors.image && <p className="text-sm text-destructive">{errors.image.message}</p>}
+                     <div className="space-y-2">
+                      <Label htmlFor="image">Imagen del Producto</Label>
+                       <Controller
+                        name="image"
+                        control={control}
+                        render={({ field }) => (
+                            <>
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  onClick={() => fileInputRef.current?.click()}
+                                >
+                                    <Upload className="mr-2"/>
+                                    Seleccionar archivo
+                                </Button>
+                                <Input
+                                    type="file"
+                                    className="hidden"
+                                    ref={fileInputRef}
+                                    onBlur={field.onBlur}
+                                    name={field.name}
+                                    onChange={(e) => {
+                                        const files = e.target.files;
+                                        field.onChange(files);
+                                        if (files && files[0]) {
+                                            const reader = new FileReader();
+                                            reader.onload = (e) => setImagePreview(e.target?.result as string);
+                                            reader.readAsDataURL(files[0]);
+                                        } else {
+                                          setImagePreview(null);
+                                        }
+                                    }}
+                                    accept="image/png, image/jpeg, image/webp"
+                                />
+                            </>
+                        )}
+                        />
+                      {errors.image && <p className="text-sm text-destructive">{errors.image.message as string}</p>}
                     </div>
                 </div>
+                
+                 {imagePreview && (
+                    <div className="space-y-2">
+                      <Label>Vista Previa</Label>
+                      <div className="relative w-full max-w-sm h-48 rounded-md overflow-hidden border">
+                         <Image src={imagePreview} alt="Vista previa" layout="fill" objectFit="cover" />
+                      </div>
+                    </div>
+                  )}
 
                 <div className="flex justify-end gap-4">
-                    <Button type="button" variant="ghost" onClick={() => {setShowForm(false); reset();}}>Cancelar</Button>
+                    <Button type="button" variant="ghost" onClick={handleResetForm}>Cancelar</Button>
                     <Button type="submit">Agregar Producto</Button>
                 </div>
                 </form>
