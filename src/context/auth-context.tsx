@@ -3,6 +3,7 @@
 
 import type { ReactNode } from "react";
 import { createContext, useEffect, useState, useMemo } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import type { User } from "firebase/auth";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "@/lib/firebase";
@@ -32,6 +33,8 @@ export const AuthProvider = ({
 }) => {
   const [user, setUser] = useState<User | null>(initialUser);
   const [loading, setLoading] = useState(true);
+  const router = useRouter();
+  const pathname = usePathname();
 
   useEffect(() => {
     if (!auth) {
@@ -44,18 +47,22 @@ export const AuthProvider = ({
       const idToken = firebaseUser ? await firebaseUser.getIdToken() : null;
       await updateSession(idToken);
       
-      // Only set loading to false after the first auth state check completes
+      // If user logs in and they are on the login page, redirect to home
+      if (firebaseUser && pathname === '/login') {
+        router.push('/');
+      }
+
       if (loading) {
         setLoading(false);
       }
     });
 
     return () => unsubscribe();
-  }, [loading]); // Added loading to dependency array
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading]);
 
   const value = useMemo(() => ({ user, loading }), [user, loading]);
 
-  // Always show loader while auth state is being determined
   if (loading) {
     return <AuthLoader />;
   }
