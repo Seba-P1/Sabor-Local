@@ -65,7 +65,7 @@ export function UserAuthForm() {
   const handleAuthSuccess = () => {
     const redirectUrl = searchParams.get('redirect') || '/';
     router.push(redirectUrl);
-    router.refresh();
+    router.refresh(); // Crucial to force a re-render and update server components
   }
 
   const handleAuthError = (err: any) => {
