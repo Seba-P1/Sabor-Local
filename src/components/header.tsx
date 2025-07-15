@@ -27,13 +27,17 @@ export function Header() {
   const router = useRouter();
 
   const handleLogout = async () => {
-    await signOut(auth);
-    router.push("/");
+    try {
+      await signOut(auth);
+      // The useAuth hook will handle the redirect via router.refresh()
+    } catch (error) {
+      console.error("Error signing out: ", error);
+    }
   };
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="container mx-auto flex h-16 items-center space-x-4 px-4 sm:px-6 lg:px-8">
+      <div className="container mx-auto flex h-16 items-center space-x-2 sm:space-x-4 px-4">
         <Link href="/" className="flex items-center space-x-2">
           <Flame className="h-8 w-8 text-primary" />
           <span className="font-bold text-xl font-headline hidden sm:inline-block">
@@ -41,25 +45,25 @@ export function Header() {
           </span>
         </Link>
 
-        <div className="flex-1 flex justify-center px-4">
+        <div className="flex-1 flex justify-center px-2 sm:px-4">
           <div className="w-full max-w-md">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
               <Input
                 type="search"
-                placeholder="Buscar productos..."
+                placeholder="Buscar..."
                 className="w-full pl-10 h-10 rounded-full"
               />
             </div>
           </div>
         </div>
 
-        <div className="flex items-center space-x-4">
+        <div className="flex items-center space-x-2 sm:space-x-4">
           <CartSheet>
-             <Button variant="ghost" size="icon" className="relative">
+             <Button variant="ghost" size="icon" className="relative shrink-0">
                 <ShoppingCart className="h-6 w-6" />
                 {cartCount > 0 && (
-                    <Badge className="absolute -top-2 -right-2 h-6 w-6 rounded-full flex items-center justify-center p-0">
+                    <Badge className="absolute -top-2 -right-2 h-6 w-6 rounded-full flex items-center justify-center p-0 text-xs">
                     {cartCount}
                     </Badge>
                 )}
@@ -74,7 +78,7 @@ export function Header() {
           ) : user ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="relative h-9 w-9 rounded-full">
+                <Button variant="ghost" className="relative h-9 w-9 rounded-full shrink-0">
                     <Avatar className="h-9 w-9">
                         <AvatarImage src={user.photoURL ?? ""} alt={user.displayName ?? "Usuario"} />
                         <AvatarFallback>
@@ -86,10 +90,10 @@ export function Header() {
               <DropdownMenuContent className="w-56" align="end" forceMount>
                 <DropdownMenuLabel className="font-normal">
                   <div className="flex flex-col space-y-1">
-                    <p className="text-sm font-medium leading-none">
+                    <p className="text-sm font-medium leading-none truncate">
                       {user.displayName ?? 'Mi Cuenta'}
                     </p>
-                    <p className="text-xs leading-none text-muted-foreground">
+                    <p className="text-xs leading-none text-muted-foreground truncate">
                       {user.email}
                     </p>
                   </div>
@@ -102,7 +106,7 @@ export function Header() {
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (
-            <Button onClick={() => router.push("/login")}>
+            <Button onClick={() => router.push("/login")} className="hidden sm:inline-flex">
               Ingresar
             </Button>
           )}
