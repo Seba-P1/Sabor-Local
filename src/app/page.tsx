@@ -3,17 +3,74 @@ import { ProductCard } from "@/components/product-card";
 import { PantallaDeOportunidad } from "@/components/pantalla-de-oportunidad";
 import type { Product } from "@/types";
 import { Flame } from "lucide-react";
+import { auth } from "@/lib/firebase";
+import { currentUser } from "@/lib/auth/server";
+import { Button } from "@/components/ui/button";
 
-// Forzamos el estado vacío para la demostración. 
-// En un caso real, aquí iría la llamada a la base de datos.
-const products: Product[] = [];
+const sampleProducts: Product[] = [
+    {
+      id: "1",
+      name: "Pizza Muzzarella Grande",
+      description: "Clásica pizza de muzzarella con salsa de tomate casera y aceitunas verdes.",
+      price: 8500,
+      image: "https://placehold.co/600x400.png",
+      dataAiHint: "pizza mozzarella",
+      category: "Pizzas",
+    },
+    {
+      id: "2",
+      name: "Hamburguesa Doble Cheddar",
+      description: "Doble medallón de carne, doble cheddar, panceta y salsa especial.",
+      price: 7500,
+      image: "https://placehold.co/600x400.png",
+      dataAiHint: "cheeseburger bacon",
+      category: "Hamburguesas",
+    },
+    {
+      id: "3",
+      name: "Docena de Empanadas",
+      description: "Empanadas de carne cortada a cuchillo, jugosas y sabrosas.",
+      price: 9000,
+      image: "https://placehold.co/600x400.png",
+      dataAiHint: "empanadas meat",
+      category: "Empanadas",
+    },
+    {
+      id: "4",
+      name: "Sandwich de Milanesa Completo",
+      description: "Milanesa de ternera, lechuga, tomate, jamón, queso y huevo frito.",
+      price: 6800,
+      image: "https://placehold.co/600x400.png",
+      dataAiHint: "schnitzel sandwich",
+      category: "Sándwiches",
+    },
+     {
+      id: "5",
+      name: "Sushi - 20 Piezas Variadas",
+      description: "Selección del chef con 20 piezas de sushi fresco y rolls.",
+      price: 12500,
+      image: "https://placehold.co/600x400.png",
+      dataAiHint: "sushi assortment",
+      category: "Sushi",
+    },
+    {
+      id: "6",
+      name: "1/4 kg de Helado Artesanal",
+      description: "Dos sabores a elección del mejor helado artesanal.",
+      price: 3500,
+      image: "https://placehold.co/600x400.png",
+      dataAiHint: "ice cream",
+      category: "Helados",
+    },
+];
 
-// Lista actualizada de categorías
 const categories = ["Pizzas", "Hamburguesas", "Empanadas", "Sushi", "Ensaladas", "Postres", "Sándwiches", "Helados", "Panaderías"];
 
-export default function Home() {
-  // Si no hay productos, mostramos la pantalla de oportunidad.
-  if (products.length === 0) {
+export default async function Home() {
+  const user = await currentUser();
+
+  // Si el usuario no está logueado, mostramos la pantalla de oportunidad.
+  if (!user) {
     return (
       <div className="flex flex-col min-h-screen bg-background">
         <Header />
@@ -27,7 +84,7 @@ export default function Home() {
     );
   }
 
-  // Si hay productos, mostramos la grilla de productos.
+  // Si el usuario está logueado, mostramos los productos de ejemplo.
   return (
     <div className="flex flex-col min-h-screen bg-background">
       <Header />
@@ -48,7 +105,7 @@ export default function Home() {
         <section>
           <h2 className="text-3xl font-bold mb-8 font-headline">Nuestros Productos</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-6 gap-y-10">
-            {products.map((product) => (
+            {sampleProducts.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}
           </div>

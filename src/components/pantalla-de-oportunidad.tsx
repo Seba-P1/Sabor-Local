@@ -13,7 +13,7 @@ export function PantallaDeOportunidad() {
   return (
     <div className="text-center flex flex-col items-center justify-center min-h-[60vh] bg-muted/20 p-8 container mx-auto">
       <h1 className="text-4xl font-extrabold text-primary mb-4">
-        Encendiendo los Fogones...
+        Cocinando para vos...
       </h1>
       <p className="max-w-2xl text-lg text-muted-foreground mb-12">
         SaborLocalRC está naciendo. Muy pronto, aquí encontrarás las mejores
@@ -38,7 +38,7 @@ export function PantallaDeOportunidad() {
         </Button>
       </div>
       <p className="mt-8 text-sm text-muted-foreground">
-        ¿Solo quieres comprar? Vuelve a visitarnos pronto o {" "}
+        ¿Solo quieres comprar? Vuelve a visitarnos pronto o{" "}
         <button onClick={handleNavigateToLogin} className="text-primary hover:underline font-medium">
           regrístrate
         </button>
