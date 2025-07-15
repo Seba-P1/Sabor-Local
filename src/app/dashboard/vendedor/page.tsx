@@ -318,15 +318,15 @@ export default function SellerDashboardPage() {
         </Card>
 
         <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-            <DialogContent className="sm:max-w-[625px]" onInteractOutside={handleCloseDialog} onEscapeKeyDown={handleCloseDialog}>
-                 <form onSubmit={handleProductSubmit(onProductSubmit)}>
+            <DialogContent className="sm:max-w-lg" onInteractOutside={handleCloseDialog} onEscapeKeyDown={handleCloseDialog}>
+                 <form onSubmit={handleProductSubmit(onProductSubmit)} className="flex flex-col h-full overflow-hidden">
                     <DialogHeader>
                         <DialogTitle>{editingProduct ? 'Editar Producto' : 'Nuevo Producto'}</DialogTitle>
                         <DialogDescription>
                             {editingProduct ? 'Modifica los datos de tu producto.' : 'Completa los datos para agregar un nuevo producto a tu tienda.'}
                         </DialogDescription>
                     </DialogHeader>
-                    <div className="space-y-4 py-4 max-h-[70vh] overflow-y-auto pr-4">
+                    <div className="flex-grow overflow-y-auto py-4 pr-4 -mr-4 space-y-4">
                         <div className="space-y-2">
                                 <Label htmlFor="name">Nombre del Producto</Label>
                                 <Input id="name" {...registerProduct("name")} />
@@ -415,7 +415,7 @@ export default function SellerDashboardPage() {
                         {imagePreview && (
                             <div className="space-y-2">
                             <Label>Vista Previa</Label>
-                            <div className="relative w-full h-48 rounded-md overflow-hidden border">
+                            <div className="relative w-full aspect-video rounded-md overflow-hidden border">
                                 <Image src={imagePreview} alt="Vista previa" fill className="object-cover" />
                             </div>
                             </div>
@@ -440,7 +440,7 @@ export default function SellerDashboardPage() {
                             />
                         </div>
                     </div>
-                    <DialogFooter className="pt-4 border-t">
+                    <DialogFooter className="pt-4 border-t flex-shrink-0">
                         <Button type="button" variant="ghost" onClick={handleCloseDialog}>Cerrar</Button>
                         <Button type="submit">{editingProduct ? 'Guardar Cambios' : 'Agregar Producto'}</Button>
                     </DialogFooter>
