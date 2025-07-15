@@ -52,14 +52,12 @@ export const AuthProvider = ({
         router.push('/');
       }
 
-      if (loading) {
-        setLoading(false);
-      }
+      setLoading(false);
     });
 
     return () => unsubscribe();
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loading]);
+  }, []);
 
   const value = useMemo(() => ({ user, loading }), [user, loading]);
 
