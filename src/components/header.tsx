@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -27,6 +28,7 @@ export function Header() {
   const router = useRouter();
 
   const handleLogout = async () => {
+    if (!auth) return;
     try {
       await signOut(auth);
       // The useAuth hook will handle the redirect via router.refresh()
@@ -106,7 +108,7 @@ export function Header() {
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (
-            <Button onClick={() => router.push("/login")} className="hidden sm:inline-flex">
+             auth && <Button onClick={() => router.push("/login")} className="hidden sm:inline-flex">
               Ingresar
             </Button>
           )}

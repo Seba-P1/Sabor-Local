@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -75,6 +76,7 @@ export function UserAuthForm() {
   };
 
   const onLogin = async (data: LoginFormValues) => {
+    if (!auth) return;
     setIsLoading(true);
     setError(null);
     try {
@@ -88,6 +90,7 @@ export function UserAuthForm() {
   };
 
   const onRegister = async (data: RegisterFormValues) => {
+    if (!auth) return;
     setIsLoading(true);
     setError(null);
     try {
@@ -101,6 +104,7 @@ export function UserAuthForm() {
   };
   
   const handleGoogleSignIn = async () => {
+    if (!auth) return;
     setIsLoading(true);
     setError(null);
     const provider = new GoogleAuthProvider();
@@ -113,6 +117,18 @@ export function UserAuthForm() {
       setIsLoading(false);
     }
   };
+
+  if (!auth) {
+    return (
+      <Alert variant="destructive">
+        <AlertCircle className="h-4 w-4" />
+        <AlertTitle>Configuración de Firebase requerida</AlertTitle>
+        <AlertDescription>
+          La autenticación está deshabilitada. Por favor, configura tus credenciales de Firebase en las variables de entorno para continuar.
+        </AlertDescription>
+      </Alert>
+    );
+  }
 
   return (
     <div className="grid gap-6">

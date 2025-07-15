@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useContext, useEffect } from "react";
@@ -17,11 +18,11 @@ async function updateSession(idToken: string | null) {
     if (!res.ok) {
       // Si el servidor falla en crear la sesión, deslogueamos al usuario del cliente
       // para evitar un estado inconsistente.
-      await auth.signOut();
+      if(auth) await auth.signOut();
     }
   } catch (error) {
     console.error("Error updating session:", error);
-    await auth.signOut();
+    if(auth) await auth.signOut();
   }
 }
 
@@ -34,21 +35,23 @@ export const useAuth = () => {
   }
 
   useEffect(() => {
-    // Este listener se dispara al iniciar y cada vez que cambia el token del usuario (login/logout).
-    const unsubscribe = onIdTokenChanged(auth, async (user) => {
-      if (user) {
-        const idToken = await user.getIdToken();
-        await updateSession(idToken);
-      } else {
-        await updateSession(null);
-      }
-      // Forzamos un refresh del router para que los componentes de servidor
-      // re-evalúen el estado de autenticación.
-      router.refresh();
-    });
+    if (auth) {
+        // Este listener se dispara al iniciar y cada vez que cambia el token del usuario (login/logout).
+        const unsubscribe = onIdTokenChanged(auth, async (user) => {
+        if (user) {
+            const idToken = await user.getIdToken();
+            await updateSession(idToken);
+        } else {
+            await updateSession(null);
+        }
+        // Forzamos un refresh del router para que los componentes de servidor
+        // re-evalúen el estado de autenticación.
+        router.refresh();
+        });
 
-    // Limpiamos el listener cuando el componente se desmonta.
-    return () => unsubscribe();
+        // Limpiamos el listener cuando el componente se desmonta.
+        return () => unsubscribe();
+    }
   }, [router]);
 
   return context;
