@@ -103,11 +103,13 @@ export default function SellerDashboardPage() {
   };
   
   const handleToggleForm = () => {
-    if (showForm) {
-      reset();
-      setImagePreview(null);
-    }
-    setShowForm(!showForm);
+    setShowForm(prev => !prev);
+  }
+
+  const handleCloseForm = () => {
+    reset();
+    setImagePreview(null);
+    setShowForm(false);
   }
 
   return (
@@ -215,7 +217,7 @@ export default function SellerDashboardPage() {
                   )}
 
                 <div className="flex justify-end gap-4">
-                    <Button type="button" variant="ghost" onClick={handleToggleForm}>Cerrar</Button>
+                    <Button type="button" variant="ghost" onClick={handleCloseForm}>Cerrar</Button>
                     <Button type="submit">Agregar Producto</Button>
                 </div>
                 </form>
