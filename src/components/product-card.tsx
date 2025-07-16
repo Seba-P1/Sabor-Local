@@ -94,9 +94,7 @@ export function ProductCard({ product }: ProductCardProps) {
                     <span>+ {formattedShippingPrice} de envío</span>
                 </p>
             )}
-            {hasStock && product.stock > 0 && product.stock <= 5 && (
-              <p className="text-xs text-destructive font-medium mt-1">¡Quedan {product.stock}!</p>
-            )}
+            <p className="text-xs text-muted-foreground font-medium mt-1">Stock: {product.stock}</p>
           </div>
           <Button size="icon" className="rounded-full h-10 w-10 bg-red-500 hover:bg-red-600" onClick={handleAddToCart} disabled={!hasStock} aria-label="Agregar al carrito">
             {hasStock ? <Plus className="h-5 w-5" /> : <PackageX className="h-5 w-5" />}
