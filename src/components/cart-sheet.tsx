@@ -162,7 +162,8 @@ export function CartSheet({ children }: { children: ReactNode }) {
 
   const renderShippingView = () => (
     <>
-        <div className="p-4 sm:p-6 flex-1">
+      <ScrollArea className="flex-1">
+        <div className="p-4 sm:p-6">
             <h3 className="text-lg font-medium mb-4">Opciones de Entrega</h3>
             <RadioGroup value={shippingOption} onValueChange={(value) => setShippingOption(value as 'delivery' | 'pickup')} className="gap-4">
                 <Label htmlFor="delivery" className="flex items-center gap-4 rounded-md border p-4 cursor-pointer hover:bg-accent has-[[data-state=checked]]:border-primary">
@@ -216,20 +217,21 @@ export function CartSheet({ children }: { children: ReactNode }) {
             </div>
 
         </div>
-         <Separator />
-        <SheetFooter className="p-4 sm:p-6 flex-col-reverse sm:flex-row sm:justify-between gap-2">
-            <Button variant="ghost" onClick={() => setView('cart')} className="w-full sm:w-auto">
-                <ArrowLeft className="mr-2"/>
-                Volver
-            </Button>
-             <Button
-              onClick={handleCheckout}
-              disabled={shippingOption === 'delivery' && deliveryAddress.trim().length < 5}
-              className="w-full sm:w-auto"
-            >
-                Confirmar Pedido
-            </Button>
-        </SheetFooter>
+      </ScrollArea>
+      <Separator />
+      <SheetFooter className="p-4 sm:p-6 flex-col-reverse sm:flex-row sm:justify-between gap-2">
+          <Button variant="ghost" onClick={() => setView('cart')} className="w-full sm:w-auto">
+              <ArrowLeft className="mr-2"/>
+              Volver
+          </Button>
+           <Button
+            onClick={handleCheckout}
+            disabled={shippingOption === 'delivery' && deliveryAddress.trim().length < 5}
+            className="w-full sm:w-auto"
+          >
+              Confirmar Pedido
+          </Button>
+      </SheetFooter>
     </>
   );
 
