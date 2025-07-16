@@ -93,18 +93,18 @@ export function ProductCarouselCard({ product }: ProductCarouselCardProps) {
           <Link href={`/vendedor/${product.seller.id}`}>
             <h3 className="font-semibold text-sm leading-tight truncate">{product.name}</h3>
           </Link>
-           <div className="flex items-center justify-between text-xs text-muted-foreground mt-1">
+           <div className="flex items-start justify-between text-xs text-muted-foreground mt-1">
               <p className="font-bold text-sm text-foreground">{formattedPrice}</p>
-              <Link href={`/vendedor/${product.seller.id}`} className="hover:underline">
-                <p className="text-xs text-muted-foreground truncate">{product.seller.name}</p>
-              </Link>
-          </div>
-          <div className="flex items-center justify-between text-xs text-muted-foreground mt-1">
-            {hasStock ? (
-              <p className="font-medium">Stock: {product.stock}</p>
-            ) : (
-              <p className="font-medium text-destructive">Agotado</p>
-            )}
+              <div className="text-right">
+                <Link href={`/vendedor/${product.seller.id}`} className="hover:underline">
+                  <p className="text-xs text-muted-foreground truncate">{product.seller.name}</p>
+                </Link>
+                 {hasStock ? (
+                  <p className="text-xs font-medium">Stock: {product.stock}</p>
+                ) : (
+                  <p className="text-xs font-medium text-destructive">Agotado</p>
+                )}
+              </div>
           </div>
           {shippingInfo && (
               <div className="flex items-center gap-1 text-xs text-muted-foreground mt-1">
