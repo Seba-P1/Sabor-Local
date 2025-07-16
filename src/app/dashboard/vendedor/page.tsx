@@ -193,6 +193,7 @@ export default function SellerDashboardPage() {
   
   const sellerProducts = products.filter(p => p.seller.id === user.uid);
   const sellerOrders = orders.filter(o => o.sellerId === user.uid && o.status && statusConfig[o.status]).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  const pendingOrdersCount = sellerOrders.filter(o => o.status === 'pendiente').length;
 
   const readFileAsDataURL = (file: File): Promise<string> => {
     return new Promise((resolve, reject) => {
@@ -489,7 +490,14 @@ export default function SellerDashboardPage() {
         <Tabs defaultValue="products" className="w-full">
             <TabsList className="grid w-full grid-cols-3">
                 <TabsTrigger value="products">Productos</TabsTrigger>
-                <TabsTrigger value="sales">Ventas</TabsTrigger>
+                <TabsTrigger value="sales" className="relative">
+                    Ventas
+                    {pendingOrdersCount > 0 && (
+                        <Badge variant="destructive" className="absolute top-0 right-0 transform translate-x-1/2 -translate-y-1/2 h-5 w-5 rounded-full flex items-center justify-center p-0">
+                            {pendingOrdersCount}
+                        </Badge>
+                    )}
+                </TabsTrigger>
                 <TabsTrigger value="profile">Perfil</TabsTrigger>
             </TabsList>
             <TabsContent value="profile" className="mt-4">
@@ -730,14 +738,14 @@ export default function SellerDashboardPage() {
                                     </div>
                                 </div>
                                 <Button variant="ghost" size="sm" onClick={() => setIsEditingShipping(true)}>
-                                    <Edit className="mr-2" />
+                                    <Edit className="mr-2 h-4 w-4" />
                                     Editar
                                 </Button>
                             </div>
                         )}
                     </Card>
 
-                    <div className="flex-shrink-0">
+                    <div className="flex-shrink-0 flex items-center h-full">
                         <Button onClick={handleNewProductClick} className="w-full sm:w-auto">
                             <PlusCircle className="mr-2"/>
                             Agregar Producto
@@ -810,5 +818,3 @@ export default function SellerDashboardPage() {
     </div>
   );
 }
-
-    

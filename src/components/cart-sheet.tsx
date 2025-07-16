@@ -85,18 +85,19 @@ export function CartSheet({ children }: { children: ReactNode }) {
       totalPrice: finalTotalPrice,
       shippingOption: shippingOption,
       deliveryAddress: shippingOption === 'delivery' ? deliveryAddress : null,
+    }, () => {
+        toast({
+            title: "¡Nueva venta!",
+            description: `Has recibido un nuevo pedido de ${user.displayName || 'un cliente'}.`,
+        });
     });
     
     cartItems.forEach(item => {
         decreaseStock(item.id, item.quantity);
     });
     
-    toast({
-        title: "¡Gracias por tu compra!",
-        description: "Hemos procesado tu pedido. El vendedor se pondrá en contacto contigo."
-    });
-    clearCart();
     setView('confirmation');
+    clearCart();
   }
   
   const formatPrice = (price: number) => {

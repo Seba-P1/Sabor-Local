@@ -89,7 +89,7 @@ export interface SellerContextType {
 
 export interface OrderContextType {
     orders: Order[];
-    addOrder: (order: Omit<Order, 'id' | 'createdAt' | 'status'>) => void;
+    addOrder: (order: Omit<Order, 'id' | 'createdAt' | 'status'>, showToast?: () => void) => void;
     updateOrderStatus: (orderId: string, status: OrderStatus) => void;
 }
 

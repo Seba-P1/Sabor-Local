@@ -35,7 +35,7 @@ export const OrderProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [orders, isLoaded]);
 
-  const addOrder = useCallback((orderData: Omit<Order, 'id' | 'createdAt' | 'status'>) => {
+  const addOrder = useCallback((orderData: Omit<Order, 'id' | 'createdAt' | 'status'>, showToast?: () => void) => {
     const newOrder: Order = {
       ...orderData,
       id: new Date().getTime().toString(),
@@ -43,6 +43,9 @@ export const OrderProvider = ({ children }: { children: ReactNode }) => {
       status: 'pendiente',
     };
     setOrders((prevOrders) => [newOrder, ...prevOrders]);
+    if(showToast) {
+        showToast();
+    }
   }, []);
 
   const updateOrderStatus = useCallback((orderId: string, status: OrderStatus) => {
@@ -65,4 +68,3 @@ export const OrderProvider = ({ children }: { children: ReactNode }) => {
     </OrderContext.Provider>
   );
 };
-    
