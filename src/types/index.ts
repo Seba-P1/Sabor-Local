@@ -99,9 +99,7 @@ export interface BuyerContextType {
   updateBuyer: (buyer: Buyer) => void;
 }
 
-// Seller form might not always include avatar file
-export interface SellerFormValues extends Omit<Seller, 'id' | 'avatar'> {
+// Seller form might not always include all seller fields
+export type SellerFormValues = Partial<Omit<Seller, 'id'>> & {
     avatar?: FileList | string;
-}
-
-    
+};

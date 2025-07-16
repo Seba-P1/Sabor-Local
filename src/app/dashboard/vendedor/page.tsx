@@ -38,7 +38,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { PlusCircle, UtensilsCrossed, Upload, User as UserIcon, Trash2, Edit, ShoppingBag, Contact, Truck, Store, Package, Clock, CheckCircle, XCircle, CookingPot, Phone } from "lucide-react";
+import { PlusCircle, UtensilsCrossed, Upload, User as UserIcon, Trash2, Edit, ShoppingBag, Contact, Truck, Store, Package, Clock, CheckCircle, XCircle, CookingPot, Phone, Settings } from "lucide-react";
 import type { Product, Seller, Order, OrderStatus, SellerType } from "@/types";
 import { useProducts } from "@/hooks/use-products";
 import { useSellers } from "@/hooks/use-sellers";
@@ -328,7 +328,7 @@ export default function SellerDashboardPage() {
                             {editingProduct ? 'Modifica los datos de tu producto.' : 'Completa los datos para agregar un nuevo producto a tu tienda.'}
                         </DialogDescription>
                     </DialogHeader>
-                    <div className="flex-grow overflow-y-auto p-6 space-y-4">
+                    <div className="flex-grow overflow-y-auto px-6 space-y-4">
                         <div className="space-y-2">
                                 <Label htmlFor="name">Nombre del Producto</Label>
                                 <Input id="name" {...registerProduct("name")} />
@@ -560,7 +560,8 @@ export default function SellerDashboardPage() {
                             {sellerErrors.bio && <p className="text-sm text-destructive">{sellerErrors.bio.message}</p>}
                         </div>
                         <Separator />
-                        <h3 className="text-md font-medium">Información de Contacto y Entrega (Privada)</h3>
+                        <h3 className="text-md font-medium">Información de Contacto (Privada)</h3>
+                        <p className="text-sm text-muted-foreground -mt-2">Estos datos solo se comparten con el cliente después de una compra.</p>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div className="space-y-2">
                                 <Label htmlFor="sellerPhone">Teléfono de contacto (privado)</Label>
@@ -571,12 +572,6 @@ export default function SellerDashboardPage() {
                                 <Label htmlFor="sellerAddress">Dirección de retiro (privada)</Label>
                                 <Input id="sellerAddress" {...registerSeller("address")} />
                                 {sellerErrors.address && <p className="text-sm text-destructive">{sellerErrors.address.message}</p>}
-                            </div>
-                             <div className="space-y-2 md:col-span-2">
-                                <Label htmlFor="shippingPrice">Costo de Envío General (ARS)</Label>
-                                <Input id="shippingPrice" type="number" step="1" {...registerSeller("shippingPrice")} placeholder="Dejar en 0 para envío gratis o a acordar"/>
-                                {sellerErrors.shippingPrice && <p className="text-sm text-destructive">{sellerErrors.shippingPrice.message}</p>}
-                                <p className="text-xs text-muted-foreground">Esta tarifa se aplicará a todos los pedidos con envío a domicilio.</p>
                             </div>
                         </div>
                     </CardContent>
@@ -691,8 +686,28 @@ export default function SellerDashboardPage() {
                     </CardContent>
                 </Card>
             </TabsContent>
-            <TabsContent value="products" className="mt-4">
-                <div className="text-right mb-4">
+            <TabsContent value="products" className="mt-4 space-y-6">
+                <form onSubmit={handleSellerSubmit(onSellerSubmit)}>
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2"><Settings /> Configuraciones de la Tienda</CardTitle>
+                            <CardDescription>Define aquí las opciones generales para tus productos.</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                             <div className="space-y-2">
+                                <Label htmlFor="shippingPrice">Costo de Envío General (ARS)</Label>
+                                <Input id="shippingPrice" type="number" step="1" {...registerSeller("shippingPrice")} placeholder="Dejar en 0 para envío gratis o a acordar"/>
+                                {sellerErrors.shippingPrice && <p className="text-sm text-destructive">{sellerErrors.shippingPrice.message}</p>}
+                                <p className="text-xs text-muted-foreground">Esta tarifa se aplicará a todos los pedidos con envío a domicilio.</p>
+                            </div>
+                        </CardContent>
+                        <CardFooter>
+                             <Button type="submit" className="w-full sm:w-auto">Guardar Configuraciones</Button>
+                        </CardFooter>
+                    </Card>
+                </form>
+
+                <div className="text-right">
                     <Button onClick={handleNewProductClick} className="w-full sm:w-auto">
                         <PlusCircle className="mr-2"/>
                         Agregar Producto
@@ -764,5 +779,3 @@ export default function SellerDashboardPage() {
     </div>
   );
 }
-
-    
