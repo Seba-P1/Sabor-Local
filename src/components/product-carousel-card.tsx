@@ -11,6 +11,7 @@ import { useState, useEffect } from "react";
 import { Button } from "./ui/button";
 import { useCart } from "@/hooks/use-cart";
 import { useToast } from "@/hooks/use-toast";
+import { Badge } from "./ui/badge";
 
 interface ProductCarouselCardProps {
   product: Product;
@@ -31,7 +32,7 @@ export function ProductCarouselCard({ product }: ProductCarouselCardProps) {
     }));
     
     if (product.seller?.shippingPrice && product.seller.shippingPrice > 0) {
-       setShippingInfo(`+ ${product.seller.shippingPrice.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0 })} envío`);
+       setShippingInfo(`+ ${product.seller.shippingPrice.toLocaleString('es-AR', { style: 'currency', 'currency': 'ARS', minimumFractionDigits: 0 })} envío`);
     }
 
   }, [product.price, product.seller?.shippingPrice]);
@@ -39,11 +40,19 @@ export function ProductCarouselCard({ product }: ProductCarouselCardProps) {
   const handleAddToCart = (e: React.MouseEvent) => {
     e.stopPropagation(); 
     e.preventDefault();
-    addToCart(product);
-    toast({
-      title: "¡Agregado!",
-      description: `${product.name} fue agregado a tu carrito.`,
-    });
+    if (product.stock > 0) {
+      addToCart(product);
+      toast({
+        title: "¡Agregado!",
+        description: `${product.name} fue agregado a tu carrito.`,
+      });
+    } else {
+       toast({
+        variant: "destructive",
+        title: "Producto Agotado",
+        description: `${product.name} no está disponible en este momento.`,
+      });
+    }
   };
 
   const hasStock = product.stock > 0;
@@ -68,6 +77,9 @@ export function ProductCarouselCard({ product }: ProductCarouselCardProps) {
           >
             {hasStock ? <Plus className="h-4 w-4" /> : <PackageX className="h-4 w-4" />}
           </Button>
+           {!hasStock && (
+            <Badge variant="destructive" className="absolute bottom-2 left-2">AGOTADO</Badge>
+          )}
         </div>
       </Link>
       <div className="flex items-start gap-3">
@@ -86,6 +98,13 @@ export function ProductCarouselCard({ product }: ProductCarouselCardProps) {
               <Link href={`/vendedor/${product.seller.id}`} className="hover:underline">
                 <p className="text-xs text-muted-foreground truncate">{product.seller.name}</p>
               </Link>
+          </div>
+          <div className="flex items-center justify-between text-xs text-muted-foreground mt-1">
+            {hasStock ? (
+              <p className="font-medium">Stock: {product.stock}</p>
+            ) : (
+              <p className="font-medium text-destructive">Agotado</p>
+            )}
           </div>
           {shippingInfo && (
               <div className="flex items-center gap-1 text-xs text-muted-foreground mt-1">
