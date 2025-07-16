@@ -49,7 +49,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
     return getSellerById(sellerId);
   }
 
-  const sellerInfo = getSellerInfo();
+  const sellerInfo = useMemo(() => getSellerInfo(), [cartItems, getSellerById]);
   
   const shippingCost = useMemo(() => {
     if (shippingOption === 'delivery' && sellerInfo?.shippingPrice) {
@@ -323,5 +323,3 @@ export function CartSheet({ children }: { children: ReactNode }) {
     </Sheet>
   );
 }
-
-    
