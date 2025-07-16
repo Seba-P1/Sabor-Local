@@ -122,6 +122,7 @@ export default function SellerDashboardPage() {
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const { toast } = useToast();
+  const [isEditingShipping, setIsEditingShipping] = useState(false);
 
   const {
     register: registerProduct,
@@ -147,6 +148,7 @@ export default function SellerDashboardPage() {
     handleSubmit: handleSellerSubmit,
     reset: resetSellerForm,
     control: sellerControl,
+    setValue: setSellerValue,
     formState: { errors: sellerErrors }
   } = useForm<SellerFormValues>({
       resolver: zodResolver(sellerSchema),
@@ -159,6 +161,7 @@ export default function SellerDashboardPage() {
         setCurrentSeller(sellerData);
         resetSellerForm(sellerData);
         setAvatarPreview(sellerData.avatar);
+        setIsEditingShipping(!sellerData.shippingPrice && sellerData.shippingPrice !== 0);
       } else {
         const newSeller = {
           id: user.uid,
@@ -174,6 +177,7 @@ export default function SellerDashboardPage() {
         setCurrentSeller(newSeller);
         resetSellerForm(newSeller);
         setAvatarPreview(newSeller.avatar);
+        setIsEditingShipping(true);
       }
     }
   }, [user, sellers, getSellerById, resetSellerForm, updateSellerInContext]);
@@ -270,6 +274,20 @@ export default function SellerDashboardPage() {
         toast({ title: "Perfil actualizado", description: "Tu información de vendedor se ha guardado." });
     }
   };
+
+  const onShippingSubmit: SubmitHandler<{shippingPrice?: number}> = (data) => {
+     if (currentSeller) {
+        const updatedSeller = { 
+            ...currentSeller, 
+            shippingPrice: data.shippingPrice
+        };
+        updateSellerInContext(updatedSeller);
+        setCurrentSeller(updatedSeller);
+        setSellerValue("shippingPrice", data.shippingPrice);
+        setIsEditingShipping(false);
+        toast({ title: "Configuración guardada", description: "El costo de envío ha sido actualizado." });
+    }
+  };
   
   const formatPrice = (price: number) => {
     return price.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0 });
@@ -277,7 +295,7 @@ export default function SellerDashboardPage() {
   
   const handleEditProduct = (product: Product) => {
     setEditingProduct(product);
-    resetProductForm({...product });
+    resetProductForm({...product, images: product.images || [] });
     setIsFormOpen(true);
   };
   
@@ -479,7 +497,7 @@ export default function SellerDashboardPage() {
                 <Card>
                     <CardHeader>
                         <CardTitle>Perfil de Vendedor</CardTitle>
-                        <CardDescription>Esta información será pública para tus clientes, excepto los datos de contacto que solo se comparten tras una compra.</CardDescription>
+                        <CardDescription>Esta información será pública para tus clientes.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-6">
                         <div className="space-y-2">
@@ -687,25 +705,43 @@ export default function SellerDashboardPage() {
                 </Card>
             </TabsContent>
             <TabsContent value="products" className="mt-4 space-y-6">
-                <form onSubmit={handleSellerSubmit(onSellerSubmit)}>
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2"><Settings /> Configuraciones de la Tienda</CardTitle>
-                            <CardDescription>Define aquí las opciones generales para tus productos.</CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                             <div className="space-y-2">
-                                <Label htmlFor="shippingPrice">Costo de Envío General (ARS)</Label>
-                                <Input id="shippingPrice" type="number" step="1" {...registerSeller("shippingPrice")} placeholder="Dejar en 0 para envío gratis o a acordar"/>
-                                {sellerErrors.shippingPrice && <p className="text-sm text-destructive">{sellerErrors.shippingPrice.message}</p>}
-                                <p className="text-xs text-muted-foreground">Esta tarifa se aplicará a todos los pedidos con envío a domicilio.</p>
-                            </div>
-                        </CardContent>
-                        <CardFooter>
-                             <Button type="submit" className="w-full sm:w-auto">Guardar Configuraciones</Button>
-                        </CardFooter>
-                    </Card>
-                </form>
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2"><Settings /> Configuraciones de la Tienda</CardTitle>
+                        <CardDescription>Define aquí las opciones generales para tus productos.</CardDescription>
+                    </CardHeader>
+                    {isEditingShipping ? (
+                        <form onSubmit={handleSellerSubmit(onShippingSubmit)}>
+                            <CardContent>
+                                <div className="space-y-2">
+                                    <Label htmlFor="shippingPrice">Costo de Envío General (ARS)</Label>
+                                    <Input id="shippingPrice" type="number" step="1" {...registerSeller("shippingPrice")} placeholder="Dejar en 0 para envío gratis o a acordar"/>
+                                    {sellerErrors.shippingPrice && <p className="text-sm text-destructive">{sellerErrors.shippingPrice.message}</p>}
+                                    <p className="text-xs text-muted-foreground">Esta tarifa se aplicará a todos los pedidos con envío a domicilio.</p>
+                                </div>
+                            </CardContent>
+                            <CardFooter>
+                                <Button type="submit" className="w-full sm:w-auto">Guardar Configuración</Button>
+                            </CardFooter>
+                        </form>
+                    ) : (
+                        <>
+                            <CardContent>
+                                <div className="text-sm">
+                                    <p className="font-medium">Costo de envío actual:</p>
+                                    <p className="text-lg font-bold">{formatPrice(currentSeller.shippingPrice || 0)}</p>
+                                    <p className="text-xs text-muted-foreground">Esta tarifa se aplicará a todos los pedidos con envío a domicilio.</p>
+                                </div>
+                            </CardContent>
+                            <CardFooter>
+                                <Button variant="outline" onClick={() => setIsEditingShipping(true)}>
+                                    <Edit className="mr-2" />
+                                    Editar
+                                </Button>
+                            </CardFooter>
+                        </>
+                    )}
+                </Card>
 
                 <div className="text-right">
                     <Button onClick={handleNewProductClick} className="w-full sm:w-auto">
