@@ -14,6 +14,7 @@ export interface Seller {
   address: string;
   phone: string;
   bio: string;
+  shippingPrice?: number;
 }
 
 export interface Product {
@@ -102,3 +103,5 @@ export interface BuyerContextType {
 export interface SellerFormValues extends Omit<Seller, 'id' | 'avatar'> {
     avatar?: FileList | string;
 }
+
+    

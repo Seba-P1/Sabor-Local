@@ -80,6 +80,7 @@ const sellerSchema = z.object({
   bio: z.string().max(200, "La descripción no puede superar los 200 caracteres.").optional(),
   phone: z.string().regex(/^[0-9-+\s()]*$/, "Número de teléfono inválido.").optional(),
   address: z.string().min(10, "La dirección debe tener al menos 10 caracteres.").optional(),
+  shippingPrice: z.coerce.number().min(0, "El costo de envío no puede ser negativo.").optional(),
   avatar: z
     .any()
     .optional()
@@ -166,7 +167,8 @@ export default function SellerDashboardPage() {
           avatar: user.photoURL || `https://placehold.co/100x100.png`,
           bio: '',
           phone: '',
-          address: ''
+          address: '',
+          shippingPrice: 0,
         };
         updateSellerInContext(newSeller);
         setCurrentSeller(newSeller);
@@ -318,15 +320,15 @@ export default function SellerDashboardPage() {
         </Card>
 
         <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-            <DialogContent className="sm:max-w-lg p-0" onInteractOutside={handleCloseDialog} onEscapeKeyDown={handleCloseDialog}>
+            <DialogContent className="sm:max-w-lg" onInteractOutside={handleCloseDialog} onEscapeKeyDown={handleCloseDialog}>
                  <form onSubmit={handleProductSubmit(onProductSubmit)} className="flex flex-col h-full overflow-hidden">
-                    <DialogHeader className="p-6 pb-0">
+                    <DialogHeader>
                         <DialogTitle>{editingProduct ? 'Editar Producto' : 'Nuevo Producto'}</DialogTitle>
                         <DialogDescription>
                             {editingProduct ? 'Modifica los datos de tu producto.' : 'Completa los datos para agregar un nuevo producto a tu tienda.'}
                         </DialogDescription>
                     </DialogHeader>
-                    <div className="flex-grow overflow-y-auto py-4 px-6 space-y-4">
+                    <div className="flex-grow overflow-y-auto py-4 pr-1 space-y-4">
                         <div className="space-y-2">
                                 <Label htmlFor="name">Nombre del Producto</Label>
                                 <Input id="name" {...registerProduct("name")} />
@@ -457,7 +459,7 @@ export default function SellerDashboardPage() {
                             />
                         </div>
                     </div>
-                    <DialogFooter className="p-6 pt-4 border-t flex-shrink-0 bg-background">
+                    <DialogFooter className="border-t flex-shrink-0 bg-background">
                         <Button type="button" variant="ghost" onClick={handleCloseDialog}>Cerrar</Button>
                         <Button type="submit">{editingProduct ? 'Guardar Cambios' : 'Agregar Producto'}</Button>
                     </DialogFooter>
@@ -477,7 +479,7 @@ export default function SellerDashboardPage() {
                 <Card>
                     <CardHeader>
                         <CardTitle>Perfil de Vendedor</CardTitle>
-                        <CardDescription>Esta información será pública. El teléfono y dirección son privados.</CardDescription>
+                        <CardDescription>Esta información será pública para tus clientes.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-6">
                         <div className="space-y-2">
@@ -557,6 +559,8 @@ export default function SellerDashboardPage() {
                             <Textarea id="sellerBio" {...registerSeller("bio")} />
                             {sellerErrors.bio && <p className="text-sm text-destructive">{sellerErrors.bio.message}</p>}
                         </div>
+                        <Separator />
+                        <h3 className="text-md font-medium">Información de Contacto y Entrega</h3>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div className="space-y-2">
                                 <Label htmlFor="sellerPhone">Teléfono de contacto (privado)</Label>
@@ -567,6 +571,12 @@ export default function SellerDashboardPage() {
                                 <Label htmlFor="sellerAddress">Dirección de retiro (privada)</Label>
                                 <Input id="sellerAddress" {...registerSeller("address")} />
                                 {sellerErrors.address && <p className="text-sm text-destructive">{sellerErrors.address.message}</p>}
+                            </div>
+                             <div className="space-y-2 md:col-span-2">
+                                <Label htmlFor="shippingPrice">Costo de Envío General (ARS)</Label>
+                                <Input id="shippingPrice" type="number" step="1" {...registerSeller("shippingPrice")} placeholder="Dejar en 0 para envío gratis o a acordar"/>
+                                {sellerErrors.shippingPrice && <p className="text-sm text-destructive">{sellerErrors.shippingPrice.message}</p>}
+                                <p className="text-xs text-muted-foreground">Esta tarifa se aplicará a todos los pedidos con envío a domicilio.</p>
                             </div>
                         </div>
                     </CardContent>
@@ -754,3 +764,5 @@ export default function SellerDashboardPage() {
     </div>
   );
 }
+
+    

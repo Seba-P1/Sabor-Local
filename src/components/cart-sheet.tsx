@@ -20,7 +20,7 @@ import { Separator } from "@/components/ui/separator";
 import { Trash2, Truck, Store, ArrowLeft, PartyPopper } from "lucide-react";
 import type { ReactNode } from "react";
 import { useToast } from "@/hooks/use-toast";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { RadioGroup, RadioGroupItem } from "./ui/radio-group";
 import { Label } from "./ui/label";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
@@ -32,7 +32,7 @@ import { useBuyers } from "@/hooks/use-buyers";
 type CartView = 'cart' | 'shipping' | 'confirmation';
 
 export function CartSheet({ children }: { children: ReactNode }) {
-  const { cartItems, removeFromCart, updateQuantity, cartCount, totalPrice, clearCart, decreaseStock } = useCart();
+  const { cartItems, removeFromCart, updateQuantity, cartCount, totalPrice: subtotal, clearCart, decreaseStock } = useCart();
   const { getSellerById } = useSellers();
   const { getBuyerById } = useBuyers();
   const { addOrder } = useOrders();
@@ -42,6 +42,25 @@ export function CartSheet({ children }: { children: ReactNode }) {
   const [shippingOption, setShippingOption] = useState<'delivery' | 'pickup'>('delivery');
   const [deliveryAddress, setDeliveryAddress] = useState('');
   const [isSheetOpen, setIsSheetOpen] = useState(false);
+
+  const getSellerInfo = (): Seller | null => {
+    if (!cartItems || cartItems.length === 0) return null;
+    const sellerId = cartItems[0].seller.id;
+    return getSellerById(sellerId);
+  }
+
+  const sellerInfo = getSellerInfo();
+  
+  const shippingCost = useMemo(() => {
+    if (shippingOption === 'delivery' && sellerInfo?.shippingPrice) {
+      return sellerInfo.shippingPrice;
+    }
+    return 0;
+  }, [shippingOption, sellerInfo]);
+
+  const finalTotalPrice = useMemo(() => {
+    return subtotal + shippingCost;
+  }, [subtotal, shippingCost]);
 
   const handleCheckout = () => {
     if (!user || cartItems.length === 0) {
@@ -63,7 +82,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
       },
       sellerId: cartItems[0].seller.id,
       items: cartItems,
-      totalPrice: totalPrice,
+      totalPrice: finalTotalPrice,
       shippingOption: shippingOption,
       deliveryAddress: shippingOption === 'delivery' ? deliveryAddress : null,
     });
@@ -132,7 +151,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
         <SheetFooter className="p-4 sm:p-6 flex-col sm:flex-row sm:justify-between gap-4">
             <div className="text-lg font-semibold text-center sm:text-left">
                 <span>Total: </span>
-                <span>{formatPrice(totalPrice)}</span>
+                <span>{formatPrice(subtotal)}</span>
             </div>
             <Button className="w-full sm:w-auto" onClick={() => setView('shipping')} disabled={cartItems.length === 0}>
                 Continuar
@@ -151,7 +170,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
                     <Truck />
                     <div className="flex flex-col">
                         <span>Envío a domicilio</span>
-                        <span className="text-sm text-muted-foreground">Recibí tu pedido.</span>
+                        <span className="text-sm text-muted-foreground">Recibí tu pedido en tu puerta.</span>
                     </div>
                 </Label>
                  <Label htmlFor="pickup" className="flex items-center gap-4 rounded-md border p-4 cursor-pointer hover:bg-accent has-[[data-state=checked]]:border-primary">
@@ -159,7 +178,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
                     <Store />
                     <div className="flex flex-col">
                         <span>Retirar en el local</span>
-                        <span className="text-sm text-muted-foreground">Buscá tu pedido.</span>
+                        <span className="text-sm text-muted-foreground">Buscá tu pedido cuando esté listo.</span>
                     </div>
                 </Label>
             </RadioGroup>
@@ -179,6 +198,23 @@ export function CartSheet({ children }: { children: ReactNode }) {
                     </AlertDescription>
                 </Alert>
             )}
+
+            <Separator className="my-4"/>
+            <div className="space-y-2 text-sm">
+              <div className="flex justify-between">
+                <span>Subtotal</span>
+                <span>{formatPrice(subtotal)}</span>
+              </div>
+               <div className="flex justify-between">
+                <span>Envío</span>
+                <span>{formatPrice(shippingCost)}</span>
+              </div>
+              <div className="flex justify-between font-bold text-base">
+                <span>Total</span>
+                <span>{formatPrice(finalTotalPrice)}</span>
+              </div>
+            </div>
+
         </div>
          <Separator />
         <SheetFooter className="p-4 sm:p-6 flex-col-reverse sm:flex-row sm:justify-between gap-2">
@@ -191,20 +227,13 @@ export function CartSheet({ children }: { children: ReactNode }) {
               disabled={shippingOption === 'delivery' && deliveryAddress.trim().length < 5}
               className="w-full sm:w-auto"
             >
-                Confirmar y Pagar
+                Confirmar Pedido
             </Button>
         </SheetFooter>
     </>
   );
 
-  const getSellerInfo = (): Seller | null => {
-    if (!cartItems || cartItems.length === 0) return null;
-    const sellerId = cartItems[0].seller.id;
-    return getSellerById(sellerId);
-  }
-  
   const renderConfirmationView = () => {
-    const sellerInfo = getSellerInfo();
     return (
         <>
             <div className="p-4 sm:p-6 flex-1 flex flex-col items-center justify-center text-center">
@@ -294,3 +323,5 @@ export function CartSheet({ children }: { children: ReactNode }) {
     </Sheet>
   );
 }
+
+    

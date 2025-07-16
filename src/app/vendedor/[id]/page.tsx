@@ -7,7 +7,7 @@ import { useParams } from "next/navigation";
 import { Header } from "@/components/header";
 import { ProductCard } from "@/components/product-card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { User, MapPin, Phone } from "lucide-react";
+import { User, MapPin, Phone, Truck } from "lucide-react";
 import { AuthLoader } from "@/components/auth-loader";
 import { useMemo } from "react";
 import type { SellerType } from "@/types";
@@ -37,6 +37,14 @@ export default function SellerProfilePage() {
     }
   }, [seller]);
 
+  const shippingInfo = useMemo(() => {
+    if (!seller) return null;
+    if (seller.shippingPrice && seller.shippingPrice > 0) {
+      return `Envío: ${seller.shippingPrice.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0 })}`;
+    }
+    return 'Envío Gratis o a Acordar';
+  }, [seller]);
+
   if (!seller) {
     return <AuthLoader />;
   }
@@ -64,6 +72,12 @@ export default function SellerProfilePage() {
                             <Phone className="h-4 w-4" />
                             <span>{seller.phone}</span>
                         </div>
+                         {shippingInfo && (
+                            <div className="flex items-center gap-1.5 font-medium text-primary">
+                                <Truck className="h-4 w-4" />
+                                <span>{shippingInfo}</span>
+                            </div>
+                        )}
                     </div>
                   </div>
               </section>
@@ -88,3 +102,5 @@ export default function SellerProfilePage() {
     </div>
   )
 }
+
+    
