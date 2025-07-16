@@ -14,12 +14,17 @@ interface ProductCarouselCardProps {
 }
 
 export function ProductCarouselCard({ product }: ProductCarouselCardProps) {
-  const [rating, setRating] = useState('0.0');
+  const [formattedPrice, setFormattedPrice] = useState("");
 
   useEffect(() => {
-    // Generate random rating on client to avoid hydration mismatch
-    setRating((Math.random() * (4.8 - 4.2) + 4.2).toFixed(1));
-  }, []);
+    // Format price on client to avoid hydration mismatch
+    setFormattedPrice(product.price.toLocaleString('es-AR', {
+      style: 'currency',
+      currency: 'ARS',
+      minimumFractionDigits: 0,
+    }));
+  }, [product.price]);
+
 
   return (
     <Link href={`/vendedor/${product.seller.id}`} className="block group w-full">
@@ -39,13 +44,10 @@ export function ProductCarouselCard({ product }: ProductCarouselCardProps) {
             <AvatarFallback>{product.seller.name.charAt(0)}</AvatarFallback>
           </Avatar>
           <div className="flex-grow min-w-0">
-            <h3 className="font-semibold text-sm leading-tight truncate">{product.seller.name}</h3>
-            <div className="flex items-center justify-between text-xs text-muted-foreground mt-1">
-                <div className="flex items-center gap-1 text-amber-500">
-                  <Star className="h-4 w-4 fill-current" />
-                  <span className="font-semibold text-foreground">{rating}</span>
-              </div>
-              <p className="truncate">20-35 min</p>
+            <h3 className="font-semibold text-sm leading-tight truncate">{product.name}</h3>
+             <div className="flex items-center justify-between text-xs text-muted-foreground mt-1">
+                <p className="font-bold text-sm text-foreground">{formattedPrice}</p>
+                <p className="text-xs text-muted-foreground truncate">{product.seller.name}</p>
             </div>
           </div>
         </div>

@@ -54,11 +54,6 @@ function SellerCard({ seller }: { seller: Seller }) {
             <div>
               <h3 className="font-bold text-lg">{seller.name}</h3>
               <p className="text-sm text-muted-foreground capitalize">{seller.sellerType}</p>
-              <div className="flex items-center gap-1 text-sm text-yellow-500 mt-1">
-                <Star className="h-4 w-4 fill-current" />
-                <span className="font-bold text-foreground">4.7</span>
-                <span className="text-muted-foreground">(1.3k+)</span>
-              </div>
             </div>
             <div className="mt-4 flex justify-end">
               <Button size="sm" variant="destructive" className="bg-red-500 hover:bg-red-600">Ver productos</Button>
@@ -90,6 +85,23 @@ function CategoryButton({ category, selectedCategory, onClick }: { category: str
 const HomeSkeleton = () => (
     <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         <section className="mb-8 sm:mb-12">
+            <Skeleton className="h-8 w-64 mb-6" />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {[...Array(4)].map((_, i) => (
+                    <Card key={i} className="flex">
+                        <Skeleton className="h-32 w-32" />
+                        <div className="p-4 flex flex-col justify-between flex-grow space-y-2">
+                            <Skeleton className="h-6 w-3/4" />
+                            <Skeleton className="h-4 w-1/2" />
+                            <div className="flex justify-end pt-4">
+                                <Skeleton className="h-9 w-24" />
+                            </div>
+                        </div>
+                    </Card>
+                ))}
+            </div>
+        </section>
+        <section className="mb-8 sm:mb-12">
             <Skeleton className="h-8 w-48 mb-4" />
             <div className="flex space-x-4 pb-4">
                 {[...Array(6)].map((_, i) => (
@@ -102,21 +114,20 @@ const HomeSkeleton = () => (
         </section>
         <section>
             <Skeleton className="h-8 w-64 mb-6" />
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {[...Array(4)].map((_, i) => (
-                    <Card key={i} className="flex">
-                        <Skeleton className="h-32 w-32" />
-                        <div className="p-4 flex flex-col justify-between flex-grow space-y-2">
-                            <Skeleton className="h-6 w-3/4" />
-                            <Skeleton className="h-4 w-1/2" />
-                            <Skeleton className="h-4 w-1/3" />
-                            <div className="flex justify-end pt-4">
-                                <Skeleton className="h-9 w-24" />
+             <div className="flex space-x-4">
+                {[...Array(3)].map((_,i) => (
+                    <div key={i} className="w-full md:w-1/2 lg:w-1/3">
+                        <Skeleton className="aspect-video w-full mb-3 rounded-lg" />
+                        <div className="flex items-start gap-3">
+                            <Skeleton className="h-8 w-8 rounded-full" />
+                            <div className="flex-grow min-w-0 space-y-2">
+                                <Skeleton className="h-4 w-3/4" />
+                                <Skeleton className="h-4 w-1/2" />
                             </div>
                         </div>
-                    </Card>
+                    </div>
                 ))}
-            </div>
+             </div>
         </section>
     </div>
 );
@@ -170,6 +181,18 @@ export default function Home() {
           <HomeSkeleton />
         ) : (
           <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-12">
+
+            <section>
+              <h2 className="text-xl sm:text-2xl font-bold mb-6 sm:mb-8 font-headline">
+                {selectedCategory ? `${selectedCategory}` : 'Cocineros de Acá'}
+              </h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {uniqueSellersWithProducts.map((seller) => (
+                  <SellerCard key={seller.id} seller={seller} />
+                ))}
+              </div>
+            </section>
+            
             <section>
               <h2 className="text-xl sm:text-2xl font-bold mb-4 font-headline">
                 Categorías
@@ -193,7 +216,7 @@ export default function Home() {
                 <section>
                     <div className="relative">
                         <h2 className="text-xl sm:text-2xl font-bold mb-4 font-headline">
-                            Promos para compartir
+                           Productos en Stock
                         </h2>
                         <Carousel
                             opts={{
@@ -216,16 +239,6 @@ export default function Home() {
                 </section>
             )}
 
-            <section>
-              <h2 className="text-xl sm:text-2xl font-bold mb-6 sm:mb-8 font-headline">
-                {selectedCategory ? `${selectedCategory}` : 'Cocineros de Acá'}
-              </h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {uniqueSellersWithProducts.map((seller) => (
-                  <SellerCard key={seller.id} seller={seller} />
-                ))}
-              </div>
-            </section>
           </div>
         )}
       </main>
