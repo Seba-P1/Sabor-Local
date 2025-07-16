@@ -6,7 +6,7 @@ import Link from "next/link";
 import type { Product } from "@/types";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
-import { Star } from "lucide-react";
+import { Star, Truck } from "lucide-react";
 import { useState, useEffect } from "react";
 
 interface ProductCarouselCardProps {
@@ -15,6 +15,7 @@ interface ProductCarouselCardProps {
 
 export function ProductCarouselCard({ product }: ProductCarouselCardProps) {
   const [formattedPrice, setFormattedPrice] = useState("");
+  const [shippingInfo, setShippingInfo] = useState("");
 
   useEffect(() => {
     // Format price on client to avoid hydration mismatch
@@ -23,7 +24,12 @@ export function ProductCarouselCard({ product }: ProductCarouselCardProps) {
       currency: 'ARS',
       minimumFractionDigits: 0,
     }));
-  }, [product.price]);
+    
+    if (product.seller?.shippingPrice && product.seller.shippingPrice > 0) {
+       setShippingInfo(`+ ${product.seller.shippingPrice.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0 })} envío`);
+    }
+
+  }, [product.price, product.seller?.shippingPrice]);
 
 
   return (
@@ -49,6 +55,12 @@ export function ProductCarouselCard({ product }: ProductCarouselCardProps) {
                 <p className="font-bold text-sm text-foreground">{formattedPrice}</p>
                 <p className="text-xs text-muted-foreground truncate">{product.seller.name}</p>
             </div>
+            {shippingInfo && (
+                <div className="flex items-center gap-1 text-xs text-muted-foreground mt-1">
+                    <Truck className="h-3 w-3" />
+                    <span>{shippingInfo}</span>
+                </div>
+            )}
           </div>
         </div>
       </div>
