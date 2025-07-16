@@ -33,6 +33,7 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
         }));
         setProducts(parsedProducts);
       } else {
+        // Only set initial products if local storage is empty
         setProducts(initialProducts.map(p => ({...p, images: p.images || []})));
       }
     } catch (error) {
@@ -46,7 +47,10 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     if (isLoaded) {
       try {
-        localStorage.setItem(PRODUCTS_STORAGE_KEY, JSON.stringify(products));
+        // Avoid saving initial data if it's still there and unchanged.
+        if (products.length > 0 || localStorage.getItem(PRODUCTS_STORAGE_KEY) !== null) {
+          localStorage.setItem(PRODUCTS_STORAGE_KEY, JSON.stringify(products));
+        }
       } catch (error) {
         console.error("Failed to save products to localStorage:", error);
       }

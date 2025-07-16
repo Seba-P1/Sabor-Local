@@ -44,7 +44,10 @@ export const SellerProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     if (isLoaded) {
       try {
-        localStorage.setItem(SELLERS_STORAGE_KEY, JSON.stringify(sellers));
+        // Avoid saving initial data if it's still there and unchanged.
+        if (sellers.length > 0 || localStorage.getItem(SELLERS_STORAGE_KEY) !== null) {
+            localStorage.setItem(SELLERS_STORAGE_KEY, JSON.stringify(sellers));
+        }
       } catch (error) {
         console.error("Failed to save sellers to localStorage:", error);
       }

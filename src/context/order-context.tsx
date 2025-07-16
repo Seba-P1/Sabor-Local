@@ -28,7 +28,11 @@ export const OrderProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     if (isLoaded) {
       try {
-        localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(orders));
+        // Filter out completed/cancelled orders before saving to localStorage to save space
+        const activeOrders = orders.filter(
+          (order) => order.status !== 'entregado' && order.status !== 'cancelado'
+        );
+        localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(activeOrders));
       } catch (error) {
         console.error("Failed to save orders to localStorage:", error);
       }
