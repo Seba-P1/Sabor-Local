@@ -705,37 +705,35 @@ export default function SellerDashboardPage() {
                 </Card>
             </TabsContent>
             <TabsContent value="products" className="mt-4 space-y-6">
-                <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
-                    <Card className="flex-grow">
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2 text-base"><Truck /> Costo de Envío</CardTitle>
-                        </CardHeader>
+                <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
+                    <Card className="flex-grow w-full">
                         {isEditingShipping ? (
                             <form onSubmit={handleSellerSubmit(onShippingSubmit)}>
-                                <CardContent>
-                                    <div className="space-y-2">
-                                        <Label htmlFor="shippingPrice">Tarifa de envío (ARS)</Label>
-                                        <Input id="shippingPrice" type="number" step="1" {...registerSeller("shippingPrice")} placeholder="Dejar en 0 para envío gratis"/>
-                                        {sellerErrors.shippingPrice && <p className="text-sm text-destructive">{sellerErrors.shippingPrice.message}</p>}
+                                <CardContent className="p-3">
+                                    <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
+                                        <div className="flex-grow w-full">
+                                            <Label htmlFor="shippingPrice" className="sr-only">Tarifa de envío (ARS)</Label>
+                                            <Input id="shippingPrice" type="number" step="1" {...registerSeller("shippingPrice")} placeholder="Costo de envío (ARS)"/>
+                                            {sellerErrors.shippingPrice && <p className="text-sm text-destructive mt-1">{sellerErrors.shippingPrice.message}</p>}
+                                        </div>
+                                        <Button type="submit" size="sm" className="w-full sm:w-auto">Guardar</Button>
                                     </div>
                                 </CardContent>
-                                <CardFooter>
-                                    <Button type="submit" size="sm">Guardar</Button>
-                                </CardFooter>
                             </form>
                         ) : (
-                            <>
-                                <CardContent>
-                                    <p className="text-lg font-bold">{formatPrice(currentSeller.shippingPrice || 0)}</p>
-                                    <p className="text-xs text-muted-foreground">Esta tarifa se aplicará a los pedidos con envío a domicilio.</p>
-                                </CardContent>
-                                <CardFooter>
-                                    <Button variant="outline" size="sm" onClick={() => setIsEditingShipping(true)}>
-                                        <Edit className="mr-2" />
-                                        Editar
-                                    </Button>
-                                </CardFooter>
-                            </>
+                            <div className="flex items-center justify-between p-3">
+                                <div className="flex items-center gap-3">
+                                    <Truck className="text-muted-foreground" />
+                                    <div>
+                                        <p className="text-sm font-medium">Costo de Envío</p>
+                                        <p className="text-sm text-muted-foreground">{formatPrice(currentSeller.shippingPrice || 0)}</p>
+                                    </div>
+                                </div>
+                                <Button variant="ghost" size="sm" onClick={() => setIsEditingShipping(true)}>
+                                    <Edit className="mr-2" />
+                                    Editar
+                                </Button>
+                            </div>
                         )}
                     </Card>
 
@@ -812,3 +810,5 @@ export default function SellerDashboardPage() {
     </div>
   );
 }
+
+    
