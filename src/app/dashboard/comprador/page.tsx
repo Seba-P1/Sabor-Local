@@ -48,7 +48,7 @@ type BuyerFormValues = z.infer<typeof buyerSchema>;
 
 const statusConfig: Record<OrderStatus, { label: string; icon: React.ElementType; color: string }> = {
     pendiente: { label: 'Pendiente', icon: Clock, color: 'text-yellow-600 border-yellow-500 bg-yellow-50' },
-    aceptado: { label: 'Aceptado', icon: CookingPot, color: 'text-blue-600 border-blue-500 bg-blue-50' },
+    aceptado: { label: 'En Preparación', icon: CookingPot, color: 'text-blue-600 border-blue-500 bg-blue-50' },
     entregado: { label: 'Entregado', icon: CheckCircle, color: 'text-green-600 border-green-500 bg-green-50' },
     cancelado: { label: 'Cancelado', icon: XCircle, color: 'text-red-600 border-red-500 bg-red-50' },
 };
