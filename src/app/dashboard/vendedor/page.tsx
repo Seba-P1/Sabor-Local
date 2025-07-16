@@ -705,49 +705,46 @@ export default function SellerDashboardPage() {
                 </Card>
             </TabsContent>
             <TabsContent value="products" className="mt-4 space-y-6">
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2"><Settings /> Configuraciones de la Tienda</CardTitle>
-                        <CardDescription>Define aquí las opciones generales para tus productos.</CardDescription>
-                    </CardHeader>
-                    {isEditingShipping ? (
-                        <form onSubmit={handleSellerSubmit(onShippingSubmit)}>
-                            <CardContent>
-                                <div className="space-y-2">
-                                    <Label htmlFor="shippingPrice">Costo de Envío General (ARS)</Label>
-                                    <Input id="shippingPrice" type="number" step="1" {...registerSeller("shippingPrice")} placeholder="Dejar en 0 para envío gratis o a acordar"/>
-                                    {sellerErrors.shippingPrice && <p className="text-sm text-destructive">{sellerErrors.shippingPrice.message}</p>}
-                                    <p className="text-xs text-muted-foreground">Esta tarifa se aplicará a todos los pedidos con envío a domicilio.</p>
-                                </div>
-                            </CardContent>
-                            <CardFooter>
-                                <Button type="submit" className="w-full sm:w-auto">Guardar Configuración</Button>
-                            </CardFooter>
-                        </form>
-                    ) : (
-                        <>
-                            <CardContent>
-                                <div className="text-sm">
-                                    <p className="font-medium">Costo de envío actual:</p>
+                <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
+                    <Card className="flex-grow">
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2 text-base"><Truck /> Costo de Envío</CardTitle>
+                        </CardHeader>
+                        {isEditingShipping ? (
+                            <form onSubmit={handleSellerSubmit(onShippingSubmit)}>
+                                <CardContent>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="shippingPrice">Tarifa de envío (ARS)</Label>
+                                        <Input id="shippingPrice" type="number" step="1" {...registerSeller("shippingPrice")} placeholder="Dejar en 0 para envío gratis"/>
+                                        {sellerErrors.shippingPrice && <p className="text-sm text-destructive">{sellerErrors.shippingPrice.message}</p>}
+                                    </div>
+                                </CardContent>
+                                <CardFooter>
+                                    <Button type="submit" size="sm">Guardar</Button>
+                                </CardFooter>
+                            </form>
+                        ) : (
+                            <>
+                                <CardContent>
                                     <p className="text-lg font-bold">{formatPrice(currentSeller.shippingPrice || 0)}</p>
-                                    <p className="text-xs text-muted-foreground">Esta tarifa se aplicará a todos los pedidos con envío a domicilio.</p>
-                                </div>
-                            </CardContent>
-                            <CardFooter>
-                                <Button variant="outline" onClick={() => setIsEditingShipping(true)}>
-                                    <Edit className="mr-2" />
-                                    Editar
-                                </Button>
-                            </CardFooter>
-                        </>
-                    )}
-                </Card>
+                                    <p className="text-xs text-muted-foreground">Esta tarifa se aplicará a los pedidos con envío a domicilio.</p>
+                                </CardContent>
+                                <CardFooter>
+                                    <Button variant="outline" size="sm" onClick={() => setIsEditingShipping(true)}>
+                                        <Edit className="mr-2" />
+                                        Editar
+                                    </Button>
+                                </CardFooter>
+                            </>
+                        )}
+                    </Card>
 
-                <div className="text-right">
-                    <Button onClick={handleNewProductClick} className="w-full sm:w-auto">
-                        <PlusCircle className="mr-2"/>
-                        Agregar Producto
-                    </Button>
+                    <div className="flex-shrink-0">
+                        <Button onClick={handleNewProductClick} className="w-full sm:w-auto">
+                            <PlusCircle className="mr-2"/>
+                            Agregar Producto
+                        </Button>
+                    </div>
                 </div>
                 
                 {sellerProducts.length > 0 ? (
