@@ -11,7 +11,7 @@ import { es } from 'date-fns/locale';
 import { useAuth } from '@/hooks/use-auth';
 import { useOrders } from '@/hooks/use-orders';
 import { useBuyers } from '@/hooks/use-buyers';
-import type { Order, OrderStatus, Buyer } from '@/types';
+import type { Order, OrderStatus, Buyer, Seller } from '@/types';
 import { useRouter } from 'next/navigation';
 
 import { Header } from '@/components/header';
@@ -25,7 +25,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { Clock, CookingPot, CheckCircle, XCircle, Package, Store, Truck, ClipboardList, User as UserIcon, Phone } from 'lucide-react';
+import { Clock, CookingPot, CheckCircle, XCircle, Package, Store, Truck, ClipboardList, User as UserIcon, Phone, MapPin } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -37,6 +37,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import { useSellers } from '@/hooks/use-sellers';
 
 const buyerSchema = z.object({
   name: z.string().min(3, "El nombre debe tener al menos 3 caracteres."),
@@ -57,6 +58,7 @@ export default function BuyerDashboardPage() {
   const router = useRouter();
   const { orders, updateOrderStatus } = useOrders();
   const { getBuyerById, updateBuyer } = useBuyers();
+  const { getSellerById } = useSellers();
   const { toast } = useToast();
   const [currentBuyer, setCurrentBuyer] = useState<Buyer | null>(null);
 
@@ -172,6 +174,7 @@ export default function BuyerDashboardPage() {
                                 {buyerOrders.map(order => {
                                     if (!order.status || !statusConfig[order.status]) return null;
                                     const { icon: StatusIcon, label: statusLabel, color } = statusConfig[order.status];
+                                    const seller = getSellerById(order.sellerId);
                                     return (
                                         <Card key={order.id} className="p-4">
                                             <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
@@ -201,9 +204,23 @@ export default function BuyerDashboardPage() {
                                             
                                             <div>
                                                 <h4 className="font-semibold flex items-center gap-2 mb-2">Detalles de Entrega</h4>
-                                                <div className="text-sm text-muted-foreground flex items-center gap-2">
-                                                   {order.shippingOption === 'delivery' ? <Truck /> : <Store />}
-                                                   <span>{order.shippingOption === 'delivery' ? `Envío a: ${order.deliveryAddress}` : 'Retira en local'}</span>
+                                                <div className="text-sm text-muted-foreground space-y-1">
+                                                   <div className="flex items-center gap-2">
+                                                        {order.shippingOption === 'delivery' ? <Truck /> : <Store />}
+                                                        <span>{order.shippingOption === 'delivery' ? `Envío a: ${order.deliveryAddress}` : 'Retira en local'}</span>
+                                                   </div>
+                                                   {order.shippingOption === 'pickup' && seller && (
+                                                       <>
+                                                         <div className="flex items-center gap-2">
+                                                            <MapPin className="h-4 w-4"/>
+                                                            <span>{seller.address}</span>
+                                                         </div>
+                                                          <div className="flex items-center gap-2">
+                                                            <Phone className="h-4 w-4"/>
+                                                            <span>{seller.phone}</span>
+                                                         </div>
+                                                       </>
+                                                   )}
                                                 </div>
                                             </div>
                                             

@@ -328,7 +328,7 @@ export default function SellerDashboardPage() {
                             {editingProduct ? 'Modifica los datos de tu producto.' : 'Completa los datos para agregar un nuevo producto a tu tienda.'}
                         </DialogDescription>
                     </DialogHeader>
-                    <div className="flex-grow overflow-y-auto py-4 pr-1 space-y-4">
+                    <div className="flex-grow overflow-y-auto p-6 space-y-4">
                         <div className="space-y-2">
                                 <Label htmlFor="name">Nombre del Producto</Label>
                                 <Input id="name" {...registerProduct("name")} />
@@ -479,7 +479,7 @@ export default function SellerDashboardPage() {
                 <Card>
                     <CardHeader>
                         <CardTitle>Perfil de Vendedor</CardTitle>
-                        <CardDescription>Esta información será pública para tus clientes.</CardDescription>
+                        <CardDescription>Esta información será pública para tus clientes, excepto los datos de contacto que solo se comparten tras una compra.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-6">
                         <div className="space-y-2">
@@ -560,7 +560,7 @@ export default function SellerDashboardPage() {
                             {sellerErrors.bio && <p className="text-sm text-destructive">{sellerErrors.bio.message}</p>}
                         </div>
                         <Separator />
-                        <h3 className="text-md font-medium">Información de Contacto y Entrega</h3>
+                        <h3 className="text-md font-medium">Información de Contacto y Entrega (Privada)</h3>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div className="space-y-2">
                                 <Label htmlFor="sellerPhone">Teléfono de contacto (privado)</Label>

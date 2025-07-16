@@ -64,14 +64,6 @@ export default function SellerProfilePage() {
                     <h1 className="text-3xl sm:text-4xl font-bold font-headline">{seller.name}</h1>
                     <p className="text-muted-foreground mt-2 max-w-xl">{seller.bio || 'Explora todos los productos de este vendedor.'}</p>
                     <div className="flex flex-wrap justify-center sm:justify-start gap-x-4 gap-y-2 mt-3 text-sm text-muted-foreground">
-                        <div className="flex items-center gap-1.5">
-                            <MapPin className="h-4 w-4" />
-                            <span>{seller.address}</span>
-                        </div>
-                        <div className="flex items-center gap-1.5">
-                            <Phone className="h-4 w-4" />
-                            <span>{seller.phone}</span>
-                        </div>
                          {shippingInfo && (
                             <div className="flex items-center gap-1.5 font-medium text-primary">
                                 <Truck className="h-4 w-4" />
