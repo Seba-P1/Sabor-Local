@@ -6,14 +6,19 @@ import Link from "next/link";
 import type { Product } from "@/types";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
-import { Star, Truck } from "lucide-react";
+import { Star, Truck, Plus, PackageX } from "lucide-react";
 import { useState, useEffect } from "react";
+import { Button } from "./ui/button";
+import { useCart } from "@/hooks/use-cart";
+import { useToast } from "@/hooks/use-toast";
 
 interface ProductCarouselCardProps {
   product: Product;
 }
 
 export function ProductCarouselCard({ product }: ProductCarouselCardProps) {
+  const { addToCart } = useCart();
+  const { toast } = useToast();
   const [formattedPrice, setFormattedPrice] = useState("");
   const [shippingInfo, setShippingInfo] = useState("");
 
@@ -31,10 +36,21 @@ export function ProductCarouselCard({ product }: ProductCarouselCardProps) {
 
   }, [product.price, product.seller?.shippingPrice]);
 
+  const handleAddToCart = (e: React.MouseEvent) => {
+    e.stopPropagation(); 
+    e.preventDefault();
+    addToCart(product);
+    toast({
+      title: "¡Agregado!",
+      description: `${product.name} fue agregado a tu carrito.`,
+    });
+  };
+
+  const hasStock = product.stock > 0;
 
   return (
-    <Link href={`/vendedor/${product.seller.id}`} className="block group w-full">
-      <div className="overflow-hidden">
+    <div className="overflow-hidden group">
+      <Link href={`/vendedor/${product.seller.id}`} className="block w-full">
         <div className="relative aspect-video w-full mb-3 rounded-lg overflow-hidden">
           <Image
             src={product.images[0]}
@@ -43,27 +59,42 @@ export function ProductCarouselCard({ product }: ProductCarouselCardProps) {
             className="object-cover transition-transform duration-300 group-hover:scale-110"
             data-ai-hint={product.dataAiHint}
           />
+           <Button 
+            size="icon" 
+            className="absolute top-2 right-2 rounded-full h-8 w-8 bg-red-500 hover:bg-red-600 opacity-0 group-hover:opacity-100 transition-opacity" 
+            onClick={handleAddToCart} 
+            disabled={!hasStock} 
+            aria-label="Agregar al carrito"
+          >
+            {hasStock ? <Plus className="h-4 w-4" /> : <PackageX className="h-4 w-4" />}
+          </Button>
         </div>
-        <div className="flex items-start gap-3">
-          <Avatar className="h-8 w-8 border flex-shrink-0">
+      </Link>
+      <div className="flex items-start gap-3">
+        <Avatar className="h-8 w-8 border flex-shrink-0">
+          <Link href={`/vendedor/${product.seller.id}`}>
             <AvatarImage src={product.seller.avatar} alt={product.seller.name} />
             <AvatarFallback>{product.seller.name.charAt(0)}</AvatarFallback>
-          </Avatar>
-          <div className="flex-grow min-w-0">
+          </Link>
+        </Avatar>
+        <div className="flex-grow min-w-0">
+          <Link href={`/vendedor/${product.seller.id}`}>
             <h3 className="font-semibold text-sm leading-tight truncate">{product.name}</h3>
-             <div className="flex items-center justify-between text-xs text-muted-foreground mt-1">
-                <p className="font-bold text-sm text-foreground">{formattedPrice}</p>
+          </Link>
+           <div className="flex items-center justify-between text-xs text-muted-foreground mt-1">
+              <p className="font-bold text-sm text-foreground">{formattedPrice}</p>
+              <Link href={`/vendedor/${product.seller.id}`} className="hover:underline">
                 <p className="text-xs text-muted-foreground truncate">{product.seller.name}</p>
-            </div>
-            {shippingInfo && (
-                <div className="flex items-center gap-1 text-xs text-muted-foreground mt-1">
-                    <Truck className="h-3 w-3" />
-                    <span>{shippingInfo}</span>
-                </div>
-            )}
+              </Link>
           </div>
+          {shippingInfo && (
+              <div className="flex items-center gap-1 text-xs text-muted-foreground mt-1">
+                  <Truck className="h-3 w-3" />
+                  <span>{shippingInfo}</span>
+              </div>
+          )}
         </div>
       </div>
-    </Link>
+    </div>
   );
 }
