@@ -38,7 +38,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
   const { cartItems, removeFromCart, updateQuantity, cartCount, totalPrice: subtotal } = useCart();
   const { getSellerById } = useSellers();
   const { getBuyerById } = useBuyers();
-  const { addOrder } = useOrders();
+  const { addOrder, getOrderById } = useOrders();
   const { user } = useAuth();
   const { toast } = useToast();
   const { getProductById } = useProducts();
@@ -58,7 +58,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
     if (publicKey) {
       initMercadoPago(publicKey, { locale: 'es-AR' });
     } else {
-      console.error("Mercado Pago public key is not configured.");
+      console.error("La clave pública de Mercado Pago no está configurada.");
     }
   }, []);
 
@@ -84,11 +84,11 @@ export function CartSheet({ children }: { children: ReactNode }) {
   }, [subtotal, shippingCost]);
 
   const handleGoToPayment = async () => {
-    if (!user || cartItems.length === 0 || !sellerInfo) {
+    if (!user || cartItems.length === 0 || !sellerInfo || finalTotalPrice <= 0) {
         toast({
             variant: 'destructive',
             title: "Error",
-            description: "No se puede procesar el pedido. Revisa tu carrito y sesión."
+            description: "No se puede procesar el pedido. Revisa tu carrito, sesión y el total."
         });
         return;
     }
@@ -96,7 +96,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
     
     try {
       const buyerInfo = getBuyerById(user.uid);
-      const newOrderId = new Date().getTime().toString();
+      const newOrderId = `order_${new Date().getTime()}`;
       setOrderId(newOrderId);
       
       const response = await fetch('/api/mercadopago/create-preference', {
@@ -121,6 +121,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
         const orderItems: OrderItem[] = cartItems.map(item => ({
             id: item.id,
             quantity: item.quantity,
+            price: item.price
         }));
 
         addOrder({
@@ -145,7 +146,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
         throw new Error('No se pudo obtener la preferencia de pago.');
       }
     } catch (error: any) {
-        console.error("Error creating Mercado Pago preference:", error);
+        console.error("Error al crear preferencia de Mercado Pago:", error);
         toast({
             variant: 'destructive',
             title: 'Error al iniciar el pago',
@@ -173,7 +174,8 @@ export function CartSheet({ children }: { children: ReactNode }) {
   
   const handlePaymentSubmit = async (params: { payment_id: string, status: string }) => {
       if (orderId) {
-        // The redirection is handled by MercadoPago's auto_return
+        // La redirección es manejada por el `auto_return` de la preferencia.
+        // `payment-status` page se encargará del resto.
       } else {
         toast({ variant: 'destructive', title: 'Error', description: 'No se pudo encontrar el ID del pedido.' });
         handleSheetOpenChange(false);
@@ -322,24 +324,26 @@ export function CartSheet({ children }: { children: ReactNode }) {
   );
 
   const renderPaymentView = () => (
-    <div className="p-4 sm:p-6">
+    <div className="p-4 sm:p-6 flex-grow flex flex-col">
         <h3 className="text-lg font-medium mb-1">Completa tu pago</h3>
         <p className="text-sm text-muted-foreground mb-4">Total: {formatPrice(finalTotalPrice)}</p>
-        {isProcessing && <div className="flex justify-center items-center h-32"><Loader2 className="animate-spin text-primary"/></div>}
-        {preferenceId && !isProcessing && (
-            <Payment
-                initialization={{
-                    amount: finalTotalPrice,
-                    preferenceId: preferenceId,
-                }}
-                customization={{
-                    paymentMethods: {
-                        maxInstallments: 1
-                    }
-                }}
-                onSubmit={handlePaymentSubmit}
-            />
-        )}
+        <div className="flex-grow flex items-center justify-center">
+            {isProcessing && <Loader2 className="animate-spin text-primary h-8 w-8"/>}
+            {preferenceId && !isProcessing && (
+                <Payment
+                    initialization={{
+                        amount: finalTotalPrice,
+                        preferenceId: preferenceId,
+                    }}
+                    customization={{
+                        paymentMethods: {
+                            maxInstallments: 1
+                        }
+                    }}
+                    onSubmit={handlePaymentSubmit}
+                />
+            )}
+        </div>
     </div>
   );
 

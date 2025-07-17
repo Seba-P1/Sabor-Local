@@ -14,7 +14,7 @@ export async function POST(req: NextRequest) {
     const { orderId, price, title, payerEmail } = body;
 
     if (!orderId || !price || !title || !payerEmail) {
-        return NextResponse.json({ message: 'Missing required fields' }, { status: 400 });
+        return NextResponse.json({ message: 'Faltan campos obligatorios' }, { status: 400 });
     }
     
     const preference = new Preference(client);
@@ -34,9 +34,9 @@ export async function POST(req: NextRequest) {
             email: payerEmail,
         },
         back_urls: {
-            success: `${process.env.NEXT_PUBLIC_BASE_URL}/payment-status`,
-            failure: `${process.env.NEXT_PUBLIC_BASE_URL}/payment-status`,
-            pending: `${process.env.NEXT_PUBLIC_BASE_URL}/payment-status`,
+            success: `${process.env.NEXT_PUBLIC_BASE_URL}/payment-status?status=success&order_id=${orderId}`,
+            failure: `${process.env.NEXT_PUBLIC_BASE_URL}/payment-status?status=failure&order_id=${orderId}`,
+            pending: `${process.env.NEXT_PUBLIC_BASE_URL}/payment-status?status=pending&order_id=${orderId}`,
         },
         auto_return: 'approved' as 'approved',
         notification_url: `${process.env.NEXT_PUBLIC_BASE_URL}/api/mercadopago/webhook`,
@@ -48,9 +48,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ id: result.id });
 
   } catch (error: any) {
-    console.error('Error creating Mercado Pago preference:', error.cause ?? error.message);
-    const errorMessage = error.cause?.message || error.message || 'Internal Server Error';
-    return NextResponse.json({ message: 'Internal Server Error', error: errorMessage }, { status: 500 });
+    console.error('Error al crear preferencia de Mercado Pago:', error.cause ?? error.message);
+    const errorMessage = error.cause?.message || error.message || 'Error interno del servidor';
+    return NextResponse.json({ message: 'Error interno del servidor', error: errorMessage }, { status: 500 });
   }
 }
-
