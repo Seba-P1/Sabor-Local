@@ -56,7 +56,12 @@ function CategoryButton({ category, selectedCategory, onClick }: { category: str
   return (
     <Button
         variant={isSelected ? "default" : "outline"}
-        className={cn("rounded-full px-4 py-2 text-sm", isSelected ? "bg-primary text-primary-foreground" : "bg-card text-card-foreground")}
+        className={cn(
+            "rounded-full px-6 py-2 text-sm font-medium shadow-md transition-all duration-200 hover:shadow-lg hover:-translate-y-1",
+            isSelected 
+                ? "bg-primary text-primary-foreground" 
+                : "bg-card text-card-foreground"
+        )}
         onClick={() => onClick(isSelected ? null : category)}
     >
         {category}
