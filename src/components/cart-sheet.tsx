@@ -20,7 +20,7 @@ import { Separator } from "@/components/ui/separator";
 import { Trash2, Truck, Store, ArrowLeft, Loader2, ShoppingCart } from "lucide-react";
 import type { ReactNode } from "react";
 import { useToast } from "@/hooks/use-toast";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { RadioGroup, RadioGroupItem } from "./ui/radio-group";
 import { Label } from "./ui/label";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
@@ -46,12 +46,14 @@ export function CartSheet({ children }: { children: ReactNode }) {
   const [isProcessing, setIsProcessing] = useState(false);
   const [preferenceId, setPreferenceId] = useState<string | null>(null);
 
-  const publicKey = process.env.NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY;
-  if (publicKey) {
-    initMercadoPago(publicKey, { locale: 'es-AR' });
-  } else {
-    console.error("Mercado Pago public key is not configured.");
-  }
+  useEffect(() => {
+    const publicKey = process.env.NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY;
+    if (publicKey) {
+      initMercadoPago(publicKey, { locale: 'es-AR' });
+    } else {
+      console.error("Mercado Pago public key is not configured.");
+    }
+  }, []);
 
   const getSellerInfo = (): Seller | null => {
     if (!cartItems || cartItems.length === 0) return null;
