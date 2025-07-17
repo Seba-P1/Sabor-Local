@@ -18,7 +18,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     throw new Error("CartProvider must be used within a ProductProvider");
   }
 
-  const { decreaseStock: decreaseProductStock } = productContext;
+  const { decreaseStock: decreaseProductStock, getProductById } = productContext;
 
   useEffect(() => {
     // This could be used to load cart from localStorage in the future
@@ -27,13 +27,16 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   const addToCart = (product: Product) => {
     setCartItems((prevItems) => {
       // Check if adding this item would be from a different seller
-      if (prevItems.length > 0 && prevItems[0].seller.id !== product.seller.id) {
-          toast({
-              variant: 'destructive',
-              title: "Carrito de otro vendedor",
-              description: "Solo puedes agregar productos de un mismo vendedor a la vez. Por favor, vacía tu carrito actual para continuar."
-          });
-          return prevItems;
+      if (prevItems.length > 0) {
+        const firstItemProduct = getProductById(prevItems[0].id);
+        if (firstItemProduct && firstItemProduct.seller.id !== product.seller.id) {
+            toast({
+                variant: 'destructive',
+                title: "Carrito de otro vendedor",
+                description: "Solo puedes agregar productos de un mismo vendedor a la vez. Por favor, vacía tu carrito actual para continuar."
+            });
+            return prevItems;
+        }
       }
       
       const existingItem = prevItems.find((item) => item.id === product.id);
@@ -54,7 +57,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         }
       }
        if (product.stock > 0) {
-        return [...prevItems, { ...product, quantity: 1 }];
+        return [...prevItems, { id: product.id, quantity: 1, price: product.price }];
       } else {
         toast({
             variant: 'destructive',
@@ -73,16 +76,16 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const updateQuantity = (productId: string, quantity: number) => {
-    const itemInCart = cartItems.find(item => item.id === productId);
-    if (!itemInCart) return;
+    const product = getProductById(productId);
+    if (!product) return;
 
-    if (quantity > itemInCart.stock) {
+    if (quantity > product.stock) {
         toast({
             variant: 'destructive',
             title: "Stock insuficiente",
-            description: `Solo quedan ${itemInCart.stock} unidades de ${itemInCart.name}.`
+            description: `Solo quedan ${product.stock} unidades de ${product.name}.`
         })
-        quantity = itemInCart.stock;
+        quantity = product.stock;
     }
 
     if (quantity <= 0) {

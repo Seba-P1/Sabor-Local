@@ -25,9 +25,12 @@ import { RadioGroup, RadioGroupItem } from "./ui/radio-group";
 import { Label } from "./ui/label";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 import { useSellers } from "@/hooks/use-sellers";
-import type { Seller, OrderItem } from "@/types";
+import type { Seller, OrderItem, Product } from "@/types";
 import { useBuyers } from "@/hooks/use-buyers";
 import { initMercadoPago, Payment } from "@mercadopago/sdk-react";
+import { useProducts } from "@/hooks/use-products";
+import { useRouter } from "next/navigation";
+
 
 type CartView = 'cart' | 'shipping' | 'payment';
 
@@ -38,6 +41,8 @@ export function CartSheet({ children }: { children: ReactNode }) {
   const { addOrder } = useOrders();
   const { user } = useAuth();
   const { toast } = useToast();
+  const { getProductById } = useProducts();
+  const router = useRouter();
 
   const [view, setView] = useState<CartView>('cart');
   const [shippingOption, setShippingOption] = useState<'delivery' | 'pickup'>('delivery');
@@ -45,6 +50,8 @@ export function CartSheet({ children }: { children: ReactNode }) {
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [preferenceId, setPreferenceId] = useState<string | null>(null);
+  const [orderId, setOrderId] = useState<string | null>(null);
+
 
   useEffect(() => {
     const publicKey = process.env.NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY;
@@ -57,11 +64,13 @@ export function CartSheet({ children }: { children: ReactNode }) {
 
   const getSellerInfo = (): Seller | null => {
     if (!cartItems || cartItems.length === 0) return null;
-    const sellerId = cartItems[0].seller.id;
-    return getSellerById(sellerId);
+    const firstItem = cartItems[0];
+    const product = getProductById(firstItem.id);
+    if (!product) return null;
+    return getSellerById(product.seller.id);
   }
 
-  const sellerInfo = useMemo(() => getSellerInfo(), [cartItems, getSellerById]);
+  const sellerInfo = useMemo(() => getSellerInfo(), [cartItems, getSellerById, getProductById]);
   
   const shippingCost = useMemo(() => {
     if (shippingOption === 'delivery' && sellerInfo?.shippingPrice) {
@@ -75,11 +84,11 @@ export function CartSheet({ children }: { children: ReactNode }) {
   }, [subtotal, shippingCost]);
 
   const handleGoToPayment = async () => {
-    if (!user || cartItems.length === 0) {
+    if (!user || cartItems.length === 0 || !sellerInfo) {
         toast({
             variant: 'destructive',
             title: "Error",
-            description: "No se puede procesar el pedido."
+            description: "No se puede procesar el pedido. Revisa tu carrito y sesión."
         });
         return;
     }
@@ -87,19 +96,20 @@ export function CartSheet({ children }: { children: ReactNode }) {
     
     try {
       const buyerInfo = getBuyerById(user.uid);
-      const orderId = new Date().getTime().toString();
+      const newOrderId = new Date().getTime().toString();
+      setOrderId(newOrderId);
       
       const response = await fetch('/api/mercadopago/create-preference', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          orderId: orderId,
-          title: `Pedido a ${sellerInfo?.name}`,
+          orderId: newOrderId,
+          title: `Pedido a ${sellerInfo.name}`,
           price: finalTotalPrice,
           payerEmail: user.email,
         }),
       });
-
+      
       if (!response.ok) {
         const errorData = await response.json();
         throw new Error(errorData.message || 'Error del servidor al crear preferencia.');
@@ -112,18 +122,17 @@ export function CartSheet({ children }: { children: ReactNode }) {
             id: item.id,
             quantity: item.quantity,
             price: item.price,
-            name: item.name,
         }));
 
         addOrder({
-          id: orderId,
+          id: newOrderId,
           buyer: {
             id: user.uid,
             name: user.displayName || user.email || 'Comprador Anónimo',
             email: user.email || 'No disponible',
             phone: buyerInfo?.phone || ''
           },
-          sellerId: cartItems[0].seller.id,
+          sellerId: sellerInfo.id,
           items: orderItems,
           totalPrice: finalTotalPrice,
           shippingOption: shippingOption,
@@ -158,45 +167,67 @@ export function CartSheet({ children }: { children: ReactNode }) {
       setTimeout(() => {
         setView('cart');
         setPreferenceId(null);
+        setOrderId(null);
       }, 300);
     }
   }
+  
+  const handlePaymentSubmit = async (params: { payment_id: string, status: string }) => {
+      if (orderId) {
+        router.push(`/payment-status?status=${params.status === 'approved' ? 'success' : 'failure'}&order_id=${orderId}`);
+      } else {
+        toast({ variant: 'destructive', title: 'Error', description: 'No se pudo encontrar el ID del pedido.' });
+      }
+      handleSheetOpenChange(false);
+  };
 
-  const renderCartView = () => (
+
+  const renderCartView = () => {
+     if (!cartItems || cartItems.length === 0) return null;
+     const firstProduct = getProductById(cartItems[0].id);
+
+     if (!firstProduct) {
+      return <div className="p-4 text-center text-muted-foreground">Error al cargar productos del carrito.</div>;
+     }
+
+     return (
      <>
         <ScrollArea className="flex-1">
             <div className="flex flex-col gap-6 p-4 sm:p-6">
-            {cartItems.map((item) => (
-            <div key={item.id} className="flex items-center space-x-4">
-                <div className="relative h-16 w-16 sm:h-20 sm:w-20 flex-shrink-0 overflow-hidden rounded-md">
-                <Image
-                    src={item.images[0]}
-                    alt={item.name}
-                    fill
-                    className="object-cover"
-                    data-ai-hint={item.dataAiHint}
-                />
-                </div>
-                <div className="flex flex-1 flex-col gap-1 self-start">
-                <span className="font-medium line-clamp-1">{item.name}</span>
-                <span className="text-sm text-muted-foreground">{formatPrice(item.price)}</span>
-                <div className="flex items-center space-x-2">
-                    <Input
-                        type="number"
-                        min="1"
-                        max={item.stock}
-                        value={item.quantity}
-                        onChange={(e) => updateQuantity(item.id, Number(e.target.value))}
-                        className="h-8 w-16"
-                    />
-                    <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => removeFromCart(item.id)}>
-                        <Trash2 className="h-4 w-4" />
-                        <span className="sr-only">Remove</span>
-                    </Button>
-                </div>
-                </div>
-            </div>
-            ))}
+            {cartItems.map((item) => {
+              const product = getProductById(item.id);
+              if (!product) return null;
+            return (
+              <div key={item.id} className="flex items-center space-x-4">
+                  <div className="relative h-16 w-16 sm:h-20 sm:w-20 flex-shrink-0 overflow-hidden rounded-md">
+                  <Image
+                      src={product.images[0]}
+                      alt={product.name}
+                      fill
+                      className="object-cover"
+                      data-ai-hint={product.dataAiHint}
+                  />
+                  </div>
+                  <div className="flex flex-1 flex-col gap-1 self-start">
+                  <span className="font-medium line-clamp-1">{product.name}</span>
+                  <span className="text-sm text-muted-foreground">{formatPrice(product.price)}</span>
+                  <div className="flex items-center space-x-2">
+                      <Input
+                          type="number"
+                          min="1"
+                          max={product.stock}
+                          value={item.quantity}
+                          onChange={(e) => updateQuantity(item.id, Number(e.target.value))}
+                          className="h-8 w-16"
+                      />
+                      <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => removeFromCart(item.id)}>
+                          <Trash2 className="h-4 w-4" />
+                          <span className="sr-only">Remove</span>
+                      </Button>
+                  </div>
+                  </div>
+              </div>
+            )})}
             </div>
         </ScrollArea>
         <Separator />
@@ -210,7 +241,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
             </Button>
         </SheetFooter>
     </>
-  );
+  )};
 
   const renderShippingView = () => (
     <>
@@ -303,7 +334,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
                         maxInstallments: 1
                     }
                 }}
-                onSubmit={async (param) => console.log(param)}
+                onSubmit={handlePaymentSubmit}
             />
         )}
     </div>

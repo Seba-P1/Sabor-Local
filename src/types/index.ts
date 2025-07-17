@@ -30,15 +30,16 @@ export interface Product {
   seller: Seller; 
 }
 
-export interface CartItem extends Product {
+export interface CartItem {
+  id: string;
   quantity: number;
+  price: number;
 }
 
 export interface OrderItem {
   id: string;
   quantity: number;
   price: number; // Storing price at time of order
-  name: string; // Storing name at time of order
 }
 
 
