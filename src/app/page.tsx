@@ -148,37 +148,45 @@ export default function Home() {
 
   const filteredProducts = useMemo(() => {
     const query = searchQuery?.toLowerCase() || '';
-    let categoryFiltered = activeProducts;
+    let results = activeProducts;
 
+    // 1. Filter by selected category first
     if (selectedCategory) {
-        categoryFiltered = categoryFiltered.filter(p => p.category === selectedCategory);
-    }
-    
-    if (!query) {
-        return categoryFiltered;
+      results = results.filter(p => p.category === selectedCategory);
     }
 
-    const searchCategories = query === 'postres' ? ['postres', 'helados'] : [query];
-
-    return categoryFiltered.filter(p => {
+    // 2. Then, filter by search query
+    if (query) {
+      const searchCategories = query === 'postres' ? ['postres', 'helados'] : [query];
+      results = results.filter(p => {
+        const productName = p.name.toLowerCase();
+        const sellerName = p.seller.name.toLowerCase();
+        const categoryName = p.category.toLowerCase();
+        
         return (
-            p.name.toLowerCase().includes(query) ||
-            p.seller.name.toLowerCase().includes(query) ||
-            searchCategories.includes(p.category.toLowerCase())
+          productName.includes(query) ||
+          sellerName.includes(query) ||
+          searchCategories.includes(categoryName)
         );
-    });
+      });
+    }
+
+    return results;
   }, [activeProducts, selectedCategory, searchQuery]);
 
   const uniqueSellersWithProducts = useMemo(() => {
     if (!sellers || !products) return [];
     
+    // Get seller IDs from the already filtered products
     const productSellerIds = new Set(filteredProducts.map(p => p.seller.id));
     
+    // Return sellers that have products in the filtered list
     return sellers.filter(seller => productSellerIds.has(seller.id));
-  }, [sellers, products, filteredProducts]);
+  }, [sellers, filteredProducts, products]);
 
   const categories = useMemo(() => {
     if (!products) return [];
+    // Get categories from all active products, not just filtered ones
     const cats = new Set(products.filter(p => p.isActive).map(p => p.category));
     return Array.from(cats).sort();
   }, [products]);
@@ -277,10 +285,12 @@ export default function Home() {
             ) : (
                  <div className="text-center py-10">
                     <p className="text-muted-foreground">
-                        {searchQuery ? `No se encontraron resultados para "${searchQuery}"` : "No hay productos disponibles."}
+                        No se encontraron productos que coincidan con tu búsqueda.
                     </p>
-                    {selectedCategory && (
-                        <Button variant="link" onClick={() => setSelectedCategory(null)}>Ver todas las categorías</Button>
+                    {(selectedCategory || searchQuery) && (
+                        <Button variant="link" onClick={() => {
+                            setSelectedCategory(null);
+                        }}>Limpiar filtros</Button>
                     )}
                  </div>
             )}
