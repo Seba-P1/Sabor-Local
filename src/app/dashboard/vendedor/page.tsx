@@ -112,7 +112,7 @@ const SELLER_TYPES: {value: SellerType, label: string}[] = [
 export default function SellerDashboardPage() {
   const { user, loading } = useAuth();
   const router = useRouter();
-  const { products, addProduct, removeProduct, updateProduct } = useProducts();
+  const { products, addProduct, removeProduct, updateProduct, getProductById } = useProducts();
   const { getSellerById, updateSeller: updateSellerInContext, sellers } = useSellers();
   const { orders, updateOrderStatus } = useOrders();
   const [currentSeller, setCurrentSeller] = useState<Seller | null>(null);
@@ -824,3 +824,5 @@ export default function SellerDashboardPage() {
     </div>
   );
 }
+
+    

@@ -38,6 +38,7 @@ export interface CartItem {
 
 export interface OrderItem {
   id: string;
+  name: string; // Product name at time of order
   quantity: number;
   price: number; // Storing price at time of order
 }
@@ -103,7 +104,7 @@ export interface SellerContextType {
 
 export interface OrderContextType {
     orders: Order[];
-    addOrder: (order: Omit<Order, 'createdAt'>) => void;
+    addOrder: (order: Omit<Order, 'createdAt' | 'items'> & { items: { id: string, quantity: number, price: number }[] }) => void;
     updateOrderStatus: (orderId: string, status: OrderStatus) => void;
     updateOrderPaymentStatus: (orderId: string, paymentStatus: PaymentStatus, showToast?: () => void) => void;
     getOrderById: (id: string) => Order | null;
@@ -120,3 +121,5 @@ export interface BuyerContextType {
 export type SellerFormValues = Partial<Omit<Seller, 'id'>> & {
     avatar?: FileList | string;
 };
+
+    

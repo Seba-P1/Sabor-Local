@@ -121,7 +121,8 @@ export function CartSheet({ children }: { children: ReactNode }) {
         const orderItems: OrderItem[] = cartItems.map(item => ({
             id: item.id,
             quantity: item.quantity,
-            price: item.price
+            price: item.price,
+            name: getProductById(item.id)?.name || 'Producto no encontrado'
         }));
 
         addOrder({
@@ -172,14 +173,10 @@ export function CartSheet({ children }: { children: ReactNode }) {
     }
   }
   
-  const handlePaymentSubmit = async (params: { payment_id: string, status: string }) => {
-      if (orderId) {
-        // La redirección es manejada por el `auto_return` de la preferencia.
-        // `payment-status` page se encargará del resto.
-      } else {
-        toast({ variant: 'destructive', title: 'Error', description: 'No se pudo encontrar el ID del pedido.' });
-        handleSheetOpenChange(false);
-      }
+  const handlePaymentSubmit = (params: any) => {
+      // Esta función es llamada por el SDK con los datos del pago.
+      // La redirección es manejada por el `auto_return` de la preferencia.
+      // La página `/payment-status` se encargará de actualizar el estado final.
   };
 
 
@@ -313,7 +310,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
           </Button>
            <Button
             onClick={handleGoToPayment}
-            disabled={(shippingOption === 'delivery' && deliveryAddress.trim().length < 5) || isProcessing}
+            disabled={(shippingOption === 'delivery' && deliveryAddress.trim().length < 5) || isProcessing || finalTotalPrice <= 0}
             className="w-full sm:w-auto"
           >
               {isProcessing && <Loader2 className="mr-2 animate-spin"/>}
@@ -386,3 +383,5 @@ export function CartSheet({ children }: { children: ReactNode }) {
     </Sheet>
   );
 }
+
+    

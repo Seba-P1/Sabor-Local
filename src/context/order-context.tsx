@@ -2,9 +2,10 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { createContext, useState, useMemo, useCallback, useEffect } from "react";
-import type { Order, OrderContextType, OrderStatus, PaymentStatus } from "@/types";
+import { createContext, useState, useMemo, useCallback, useEffect, useContext } from "react";
+import type { Order, OrderContextType, OrderStatus, PaymentStatus, OrderItem } from "@/types";
 import { useToast } from "@/hooks/use-toast";
+import { ProductContext } from "./product-context";
 
 const ORDERS_STORAGE_KEY = 'saborlocalrc-orders';
 
@@ -14,6 +15,7 @@ export const OrderProvider = ({ children }: { children: ReactNode }) => {
   const [orders, setOrders] = useState<Order[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
   const { toast } = useToast();
+  const productContext = useContext(ProductContext);
 
   useEffect(() => {
     try {
@@ -38,8 +40,25 @@ export const OrderProvider = ({ children }: { children: ReactNode }) => {
   }, [orders, isLoaded]);
 
   const addOrder = useCallback((orderData: Omit<Order, 'createdAt'>) => {
+    if (!productContext) {
+      console.error("Product context is not available");
+      return;
+    }
+    const { getProductById } = productContext;
+
+    const detailedItems: OrderItem[] = orderData.items.map(item => {
+        const product = getProductById(item.id);
+        return {
+          id: item.id,
+          name: product?.name || 'Producto no encontrado',
+          price: item.price,
+          quantity: item.quantity,
+        }
+    });
+
     const newOrder: Order = {
       ...orderData,
+      items: detailedItems,
       createdAt: new Date().toISOString(),
     };
     setOrders((prevOrders) => {
@@ -49,7 +68,7 @@ export const OrderProvider = ({ children }: { children: ReactNode }) => {
         }
         return [newOrder, ...prevOrders];
     });
-  }, []);
+  }, [productContext]);
 
   const updateOrderStatus = useCallback((orderId: string, status: OrderStatus) => {
     setOrders(prevOrders => 
@@ -65,8 +84,6 @@ export const OrderProvider = ({ children }: { children: ReactNode }) => {
               if (order.id === orderId) {
                   const updatedOrder = { ...order, paymentStatus };
                   if (paymentStatus === 'approved') {
-                      // Status is updated on success, but not to 'aceptado' immediately.
-                      // This will be handled by the seller in their dashboard.
                       if(showToast) showToast();
                   }
                   return updatedOrder;
@@ -96,3 +113,5 @@ export const OrderProvider = ({ children }: { children: ReactNode }) => {
     </OrderContext.Provider>
   );
 };
+
+    
