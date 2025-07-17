@@ -139,15 +139,24 @@ export default function Home() {
   const { sellers, isLoaded: sellersLoaded } = useSellers();
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
+  const activeProducts = useMemo(() => {
+    return products
+      .filter(p => p.isActive && p.stock > 0)
+      .filter(p => !selectedCategory || p.category === selectedCategory);
+  }, [products, selectedCategory]);
+
   const uniqueSellersWithProducts = useMemo(() => {
     if (!sellers || !products) return [];
-    const productSellerIds = new Set(products.filter(p => p.isActive).map(p => p.seller.id));
+    
+    const productSellerIds = new Set(
+      products
+        .filter(p => p.isActive)
+        .filter(p => !selectedCategory || p.category === selectedCategory)
+        .map(p => p.seller.id)
+    );
+    
     return sellers.filter(seller => productSellerIds.has(seller.id));
-  }, [sellers, products]);
-
-  const activeProducts = useMemo(() => {
-    return products.filter(p => p.isActive && p.stock > 0);
-  }, [products]);
+  }, [sellers, products, selectedCategory]);
 
   const categories = useMemo(() => {
     if (!products) return [];
@@ -184,7 +193,7 @@ export default function Home() {
 
             <section>
               <h2 className="text-xl sm:text-2xl font-bold mb-6 sm:mb-8 font-headline">
-                {selectedCategory ? `${selectedCategory}` : 'Cocineros de Acá'}
+                {selectedCategory ? `Vendedores de ${selectedCategory}` : 'Cocineros de Acá'}
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {uniqueSellersWithProducts.map((seller) => (
@@ -216,12 +225,11 @@ export default function Home() {
                 <section>
                     <div className="relative">
                         <h2 className="text-xl sm:text-2xl font-bold mb-4 font-headline">
-                           Productos en Stock
+                           {selectedCategory ? `${selectedCategory} en Stock` : 'Productos en Stock'}
                         </h2>
                         <Carousel
                             opts={{
                                 align: "start",
-                                loop: true,
                             }}
                             className="w-full"
                         >
