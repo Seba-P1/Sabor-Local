@@ -24,29 +24,31 @@ import { cn } from "@/lib/utils";
 
 function SellerCard({ seller }: { seller: Seller }) {
   return (
-    <Link href={`/vendedor/${seller.id}`} className="group block">
-      <Card className="overflow-hidden transition-all duration-300 hover:shadow-xl">
-        <div className="flex">
-          <div className="relative h-32 w-32 flex-shrink-0">
-            <Image
-              src={seller.avatar}
-              alt={seller.name}
-              fill
-              className="object-cover"
-            />
-          </div>
-          <div className="p-4 flex flex-col justify-between flex-grow">
-            <div>
-              <h3 className="font-bold text-lg">{seller.name}</h3>
-              <p className="text-sm text-muted-foreground capitalize">{seller.sellerType}</p>
+    <div className="w-full sm:w-[400px] flex-shrink-0">
+      <Link href={`/vendedor/${seller.id}`} className="group block">
+        <Card className="overflow-hidden transition-all duration-300 hover:shadow-xl">
+          <div className="flex">
+            <div className="relative h-32 w-32 flex-shrink-0">
+              <Image
+                src={seller.avatar}
+                alt={seller.name}
+                fill
+                className="object-cover"
+              />
             </div>
-            <div className="mt-4 flex justify-end">
-              <Button size="sm" variant="destructive" className="bg-red-500 hover:bg-red-600">Ver productos</Button>
+            <div className="p-4 flex flex-col justify-between flex-grow">
+              <div>
+                <h3 className="font-bold text-lg">{seller.name}</h3>
+                <p className="text-sm text-muted-foreground capitalize">{seller.sellerType}</p>
+              </div>
+              <div className="mt-4 flex justify-end">
+                <Button size="sm" variant="destructive" className="bg-red-500 hover:bg-red-600">Ver productos</Button>
+              </div>
             </div>
           </div>
-        </div>
-      </Card>
-    </Link>
+        </Card>
+      </Link>
+    </div>
   );
 }
 
@@ -209,14 +211,17 @@ export default function Home() {
 
             {uniqueSellersWithProducts.length > 0 && !selectedCategory && !searchQuery && (
                 <section>
-                  <h2 className="text-xl sm:text-2xl font-bold mb-6 sm:mb-8 font-headline">
-                    Cocineros de Acá
-                  </h2>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    {uniqueSellersWithProducts.map((seller) => (
-                      <SellerCard key={seller.id} seller={seller} />
-                    ))}
-                  </div>
+                    <h2 className="text-xl sm:text-2xl font-bold mb-6 sm:mb-8 font-headline">
+                        Cocineros de Acá
+                    </h2>
+                    <ScrollArea>
+                        <div className="flex space-x-6 pb-4">
+                            {uniqueSellersWithProducts.map((seller) => (
+                                <SellerCard key={seller.id} seller={seller} />
+                            ))}
+                        </div>
+                        <ScrollBar orientation="horizontal" />
+                    </ScrollArea>
                 </section>
             )}
             
