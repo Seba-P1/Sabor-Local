@@ -174,7 +174,8 @@ export function CartSheet({ children }: { children: ReactNode }) {
   
   const handlePaymentSubmit = async (params: { payment_id: string, status: string }) => {
       if (orderId) {
-        router.push(`/payment-status?status=${params.status === 'approved' ? 'success' : 'failure'}&order_id=${orderId}`);
+        const paymentStatus = params.status === 'approved' ? 'success' : 'failure';
+        router.push(`/payment-status?status=${paymentStatus}&order_id=${orderId}`);
       } else {
         toast({ variant: 'destructive', title: 'Error', description: 'No se pudo encontrar el ID del pedido.' });
       }
@@ -323,7 +324,8 @@ export function CartSheet({ children }: { children: ReactNode }) {
     <div className="p-4 sm:p-6">
         <h3 className="text-lg font-medium mb-1">Completa tu pago</h3>
         <p className="text-sm text-muted-foreground mb-4">Total: {formatPrice(finalTotalPrice)}</p>
-        {preferenceId && (
+        {isProcessing && <div className="flex justify-center items-center h-32"><Loader2 className="animate-spin text-primary"/></div>}
+        {preferenceId && !isProcessing && (
             <Payment
                 initialization={{
                     amount: finalTotalPrice,
@@ -379,3 +381,4 @@ export function CartSheet({ children }: { children: ReactNode }) {
     </Sheet>
   );
 }
+

@@ -34,12 +34,12 @@ export async function POST(req: NextRequest) {
             email: payerEmail,
         },
         back_urls: {
-            success: `${process.env.NEXT_PUBLIC_BASE_URL}/payment-status?status=success&order_id=${orderId}`,
-            failure: `${process.env.NEXT_PUBLIC_BASE_URL}/payment-status?status=failure&order_id=${orderId}`,
-            pending: `${process.env.NEXT_PUBLIC_BASE_URL}/payment-status?status=pending&order_id=${orderId}`,
+            success: `${process.env.NEXT_PUBLIC_BASE_URL}/payment-status`,
+            failure: `${process.env.NEXT_PUBLIC_BASE_URL}/payment-status`,
+            pending: `${process.env.NEXT_PUBLIC_BASE_URL}/payment-status`,
         },
         auto_return: 'approved' as 'approved',
-        notification_url: `${process.env.NEXT_PUBLIC_BASE_URL}/api/mercadopago/webhook?source_news=webhooks`,
+        notification_url: `${process.env.NEXT_PUBLIC_BASE_URL}/api/mercadopago/webhook`,
         external_reference: orderId,
     };
 
@@ -53,3 +53,4 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ message: 'Internal Server Error', error: errorMessage }, { status: 500 });
   }
 }
+
