@@ -19,7 +19,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 import { ProductCarouselCard } from "@/components/product-carousel-card";
 import { PREDEFINED_CATEGORIES } from "@/lib/constants";
-import { CategoryIcon } from "@/components/category-icon";
+import { cn } from "@/lib/utils";
 
 
 function SellerCard({ seller }: { seller: Seller }) {
@@ -54,15 +54,13 @@ function CategoryButton({ category, selectedCategory, onClick }: { category: str
   const isSelected = selectedCategory === category;
 
   return (
-    <div className="flex flex-col items-center justify-start w-24 gap-2 shrink-0 group">
-      <div 
+    <Button
+        variant={isSelected ? "default" : "outline"}
+        className={cn("rounded-full px-4 py-2 text-sm", isSelected ? "bg-primary text-primary-foreground" : "bg-card text-card-foreground")}
         onClick={() => onClick(isSelected ? null : category)}
-        className="relative p-0 rounded-full flex items-center justify-center transition-all duration-300 cursor-pointer"
-      >
-        <CategoryIcon category={category} className={`h-16 w-16 transition-transform duration-300 group-hover:scale-110 group-hover:shadow-xl rounded-full ${isSelected ? 'ring-4 ring-primary ring-offset-2 ring-offset-background' : ''}`} />
-      </div>
-      <span className="text-xs font-medium text-center truncate w-full">{category}</span>
-    </div>
+    >
+        {category}
+    </Button>
   );
 }
 
@@ -91,8 +89,7 @@ const HomeSkeleton = () => (
             <div className="flex space-x-4 pb-4">
                 {[...Array(6)].map((_, i) => (
                     <div key={i} className="flex flex-col items-center gap-2">
-                        <Skeleton className="h-24 w-24 rounded-full" />
-                        <Skeleton className="h-4 w-16" />
+                        <Skeleton className="h-10 w-24 rounded-full" />
                     </div>
                 ))}
             </div>
@@ -223,7 +220,7 @@ export default function Home() {
                 Categorías
               </h2>
               <ScrollArea>
-                <div className="flex space-x-4 py-4">
+                <div className="flex items-center space-x-4 py-4">
                   {categories.map((category) => (
                     <CategoryButton
                       key={category}
