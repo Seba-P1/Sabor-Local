@@ -42,6 +42,7 @@ export interface Buyer {
 }
 
 export type OrderStatus = 'pendiente' | 'aceptado' | 'entregado' | 'cancelado';
+export type PaymentStatus = 'pending' | 'approved' | 'rejected';
 
 export interface Order {
     id: string;
@@ -53,6 +54,7 @@ export interface Order {
     deliveryAddress: string | null;
     createdAt: string;
     status: OrderStatus;
+    paymentStatus: PaymentStatus;
 }
 
 export interface AuthContextType {
@@ -91,8 +93,11 @@ export interface SellerContextType {
 
 export interface OrderContextType {
     orders: Order[];
-    addOrder: (order: Omit<Order, 'id' | 'createdAt' | 'status'>, showToast?: () => void) => void;
+    addOrder: (order: Omit<Order, 'createdAt'>) => void;
     updateOrderStatus: (orderId: string, status: OrderStatus) => void;
+    updateOrderPaymentStatus: (orderId: string, paymentStatus: PaymentStatus, showToast?: () => void) => void;
+    getOrderById: (id: string) => Order | null;
+    isLoaded: boolean;
 }
 
 export interface BuyerContextType {
@@ -105,3 +110,5 @@ export interface BuyerContextType {
 export type SellerFormValues = Partial<Omit<Seller, 'id'>> & {
     avatar?: FileList | string;
 };
+
+    

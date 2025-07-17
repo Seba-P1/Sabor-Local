@@ -3,7 +3,11 @@
 
 import type { ReactNode } from "react";
 import { createContext, useState, useMemo, useCallback, useEffect } from "react";
-import type { Order, OrderContextType, OrderStatus } from "@/types";
+import type { Order, OrderContextType, OrderStatus, PaymentStatus } from "@/types";
+import { useToast } from "@/hooks/use-toast";
+import { useCart } from "@/hooks/use-cart";
+import { useSellers } from "@/hooks/use-sellers";
+
 
 const ORDERS_STORAGE_KEY = 'saborlocalrc-orders';
 
@@ -12,6 +16,7 @@ export const OrderContext = createContext<OrderContextType | undefined>(undefine
 export const OrderProvider = ({ children }: { children: ReactNode }) => {
   const [orders, setOrders] = useState<Order[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
+  const { toast } = useToast();
 
   useEffect(() => {
     try {
@@ -28,28 +33,25 @@ export const OrderProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     if (isLoaded) {
       try {
-        // Filter out completed/cancelled orders before saving to localStorage to save space
-        const activeOrders = orders.filter(
-          (order) => order.status !== 'entregado' && order.status !== 'cancelado'
-        );
-        localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(activeOrders));
+        localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(orders));
       } catch (error) {
         console.error("Failed to save orders to localStorage:", error);
       }
     }
   }, [orders, isLoaded]);
 
-  const addOrder = useCallback((orderData: Omit<Order, 'id' | 'createdAt' | 'status'>, showToast?: () => void) => {
+  const addOrder = useCallback((orderData: Omit<Order, 'createdAt'>) => {
     const newOrder: Order = {
       ...orderData,
-      id: new Date().getTime().toString(),
       createdAt: new Date().toISOString(),
-      status: 'pendiente',
     };
-    setOrders((prevOrders) => [newOrder, ...prevOrders]);
-    if(showToast) {
-        showToast();
-    }
+    setOrders((prevOrders) => {
+        const existingOrder = prevOrders.find(o => o.id === newOrder.id);
+        if (existingOrder) {
+            return prevOrders; // Avoid duplicates
+        }
+        return [newOrder, ...prevOrders];
+    });
   }, []);
 
   const updateOrderStatus = useCallback((orderId: string, status: OrderStatus) => {
@@ -60,15 +62,41 @@ export const OrderProvider = ({ children }: { children: ReactNode }) => {
     );
   }, []);
 
+  const updateOrderPaymentStatus = useCallback((orderId: string, paymentStatus: PaymentStatus, showToast?: () => void) => {
+      setOrders(prevOrders => {
+          const updatedOrders = prevOrders.map(order => {
+              if (order.id === orderId) {
+                  const updatedOrder = { ...order, paymentStatus };
+                  if (paymentStatus === 'approved') {
+                      updatedOrder.status = 'aceptado';
+                      if(showToast) showToast();
+                  }
+                  return updatedOrder;
+              }
+              return order;
+          });
+          return updatedOrders;
+      });
+  }, []);
+
+  const getOrderById = useCallback((id: string): Order | null => {
+    return orders.find(o => o.id === id) || null;
+  }, [orders]);
+
   const value = useMemo(() => ({
     orders,
     addOrder,
     updateOrderStatus,
-  }), [orders, addOrder, updateOrderStatus]);
+    updateOrderPaymentStatus,
+    getOrderById,
+    isLoaded,
+  }), [orders, addOrder, updateOrderStatus, updateOrderPaymentStatus, getOrderById, isLoaded]);
 
   return (
     <OrderContext.Provider value={value}>
-      {isLoaded ? children : null}
+      {children}
     </OrderContext.Provider>
   );
 };
+
+    

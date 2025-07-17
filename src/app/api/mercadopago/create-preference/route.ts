@@ -1,0 +1,55 @@
+
+import { NextRequest, NextResponse } from 'next/server';
+import { MercadoPagoConfig, Preference } from 'mercadopago';
+
+// Inicializa el cliente de Mercado Pago. 
+// ¡Asegúrate de tener MERCADOPAGO_ACCESS_TOKEN en tus variables de entorno!
+const client = new MercadoPagoConfig({ 
+    accessToken: process.env.MERCADOPAGO_ACCESS_TOKEN!,
+});
+
+export async function POST(req: NextRequest) {
+  try {
+    const body = await req.json();
+    const { orderId, price, title, payerEmail } = body;
+
+    if (!orderId || !price || !title || !payerEmail) {
+        return NextResponse.json({ message: 'Missing required fields' }, { status: 400 });
+    }
+    
+    const preference = new Preference(client);
+
+    const result = await preference.create({
+      body: {
+        items: [
+          {
+            id: orderId,
+            title: title,
+            quantity: 1,
+            unit_price: Number(price),
+            currency_id: 'ARS',
+          },
+        ],
+        payer: {
+            email: payerEmail,
+        },
+        back_urls: {
+            success: `${process.env.NEXT_PUBLIC_BASE_URL}/payment-status?status=success&order_id=${orderId}`,
+            failure: `${process.env.NEXT_PUBLIC_BASE_URL}/payment-status?status=failure&order_id=${orderId}`,
+            pending: `${process.env.NEXT_PUBLIC_BASE_URL}/payment-status?status=pending&order_id=${orderId}`,
+        },
+        auto_return: 'approved',
+        notification_url: `${process.env.NEXT_PUBLIC_BASE_URL}/api/mercadopago/webhook`,
+        external_reference: orderId,
+      },
+    });
+
+    return NextResponse.json({ id: result.id, init_point: result.init_point });
+
+  } catch (error: any) {
+    console.error('Error creating Mercado Pago preference:', error);
+    return NextResponse.json({ message: 'Internal Server Error', error: error.message }, { status: 500 });
+  }
+}
+
+    

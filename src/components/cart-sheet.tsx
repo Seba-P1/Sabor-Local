@@ -17,7 +17,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { Separator } from "@/components/ui/separator";
-import { Trash2, Truck, Store, ArrowLeft, PartyPopper } from "lucide-react";
+import { Trash2, Truck, Store, ArrowLeft, PartyPopper, Loader2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useMemo } from "react";
@@ -28,6 +28,7 @@ import Link from "next/link";
 import { useSellers } from "@/hooks/use-sellers";
 import type { Seller } from "@/types";
 import { useBuyers } from "@/hooks/use-buyers";
+import { useRouter } from "next/navigation";
 
 type CartView = 'cart' | 'shipping' | 'confirmation';
 
@@ -38,10 +39,12 @@ export function CartSheet({ children }: { children: ReactNode }) {
   const { addOrder } = useOrders();
   const { user } = useAuth();
   const { toast } = useToast();
+  const router = useRouter();
   const [view, setView] = useState<CartView>('cart');
   const [shippingOption, setShippingOption] = useState<'delivery' | 'pickup'>('delivery');
   const [deliveryAddress, setDeliveryAddress] = useState('');
   const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
 
   const getSellerInfo = (): Seller | null => {
     if (!cartItems || cartItems.length === 0) return null;
@@ -62,7 +65,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
     return subtotal + shippingCost;
   }, [subtotal, shippingCost]);
 
-  const handleCheckout = () => {
+  const handleCheckout = async () => {
     if (!user || cartItems.length === 0) {
         toast({
             variant: 'destructive',
@@ -71,9 +74,13 @@ export function CartSheet({ children }: { children: ReactNode }) {
         });
         return;
     }
+    setIsProcessing(true);
     const buyerInfo = getBuyerById(user.uid);
     
+    // 1. Create order in 'pending' state
+    const orderId = new Date().getTime().toString();
     addOrder({
+      id: orderId,
       buyer: {
         id: user.uid,
         name: user.displayName || user.email || 'Comprador Anónimo',
@@ -85,19 +92,42 @@ export function CartSheet({ children }: { children: ReactNode }) {
       totalPrice: finalTotalPrice,
       shippingOption: shippingOption,
       deliveryAddress: shippingOption === 'delivery' ? deliveryAddress : null,
-    }, () => {
+      status: 'pendiente',
+      paymentStatus: 'pending'
+    });
+    
+    try {
+      // 2. Create Mercado Pago preference
+      const response = await fetch('/api/mercadopago/create-preference', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          orderId: orderId,
+          title: `Pedido en SaborLocal a ${sellerInfo?.name}`,
+          price: finalTotalPrice,
+          payerEmail: user.email,
+        }),
+      });
+
+      const preference = await response.json();
+
+      if (preference.init_point) {
+        // 3. Redirect user to Mercado Pago
+        router.push(preference.init_point);
+      } else {
+        throw new Error('No se pudo obtener el link de pago.');
+      }
+    } catch (error) {
+        console.error("Error creating Mercado Pago preference:", error);
         toast({
-            title: "¡Nueva venta!",
-            description: `Has recibido un nuevo pedido de ${user.displayName || 'un cliente'}.`,
+            variant: 'destructive',
+            title: 'Error al procesar el pago',
+            description: 'Hubo un problema al conectar con Mercado Pago. Por favor, intenta de nuevo.'
         });
-    });
-    
-    cartItems.forEach(item => {
-        decreaseStock(item.id, item.quantity);
-    });
-    
-    setView('confirmation');
-    clearCart();
+        // Here you might want to revert the order or mark it as failed
+    } finally {
+        setIsProcessing(false);
+    }
   }
   
   const formatPrice = (price: number) => {
@@ -106,7 +136,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
 
   const handleSheetOpenChange = (open: boolean) => {
     setIsSheetOpen(open);
-    if (!open) {
+    if (!open && view === 'confirmation') {
       setTimeout(() => setView('cart'), 300);
     }
   }
@@ -221,16 +251,17 @@ export function CartSheet({ children }: { children: ReactNode }) {
       </ScrollArea>
       <Separator />
       <SheetFooter className="p-4 sm:p-6 flex-col-reverse sm:flex-row sm:justify-between gap-2">
-          <Button variant="ghost" onClick={() => setView('cart')} className="w-full sm:w-auto">
+          <Button variant="ghost" onClick={() => setView('cart')} className="w-full sm:w-auto" disabled={isProcessing}>
               <ArrowLeft className="mr-2"/>
               Volver
           </Button>
            <Button
             onClick={handleCheckout}
-            disabled={shippingOption === 'delivery' && deliveryAddress.trim().length < 5}
+            disabled={(shippingOption === 'delivery' && deliveryAddress.trim().length < 5) || isProcessing}
             className="w-full sm:w-auto"
           >
-              Confirmar Pedido
+              {isProcessing && <Loader2 className="mr-2 animate-spin"/>}
+              Ir a Pagar
           </Button>
       </SheetFooter>
     </>
@@ -302,6 +333,8 @@ export function CartSheet({ children }: { children: ReactNode }) {
         case 'shipping':
             return renderShippingView();
         case 'confirmation':
+            // Confirmation view is no longer needed here, as user is redirected.
+            // But we keep it for now in case of direct access.
             return renderConfirmationView();
         case 'cart':
         default:
@@ -326,3 +359,5 @@ export function CartSheet({ children }: { children: ReactNode }) {
     </Sheet>
   );
 }
+
+    
