@@ -55,7 +55,7 @@ import { Badge } from "@/components/ui/badge";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
-const PREDEFINED_CATEGORIES = ["Bebidas", "Carnes", "Combos", "Empanadas", "Hamburguesas", "Helados", "Panadería", "Papas Fritas", "Pizzas", "Postres", "Promociones", "Sándwiches", "Sushi"];
+const PREDEFINED_CATEGORIES = ["Bebidas", "Carnes", "Combos", "Desayunos", "Empanadas", "Hamburguesas", "Helados", "Panadería", "Pastas", "Papas Fritas", "Picadas", "Pizzas", "Postres", "Promociones", "Sándwiches", "Sushi"];
 
 const imageSchema = z.union([
   z.string().url(),
@@ -375,7 +375,7 @@ export default function SellerDashboardPage() {
                                                 <SelectValue placeholder="Selecciona una categoría" />
                                             </SelectTrigger>
                                             <SelectContent>
-                                                {PREDEFINED_CATEGORIES.map(cat => (
+                                                {PREDEFINED_CATEGORIES.sort().map(cat => (
                                                     <SelectItem key={cat} value={cat}>{cat}</SelectItem>
                                                 ))}
                                             </SelectContent>

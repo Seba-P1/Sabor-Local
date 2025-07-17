@@ -11,6 +11,8 @@ import type { AuthContextType } from "@/types";
 export const AuthContext = createContext<AuthContextType>({
   user: null,
   loading: true,
+  searchQuery: '',
+  setSearchQuery: () => {},
 });
 
 async function updateSession(idToken: string | null) {
@@ -30,6 +32,7 @@ export const AuthProvider = ({
 }) => {
   const [user, setUser] = useState<User | null>(initialUser);
   const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
@@ -42,7 +45,7 @@ export const AuthProvider = ({
     return () => unsubscribe();
   }, []);
 
-  const value = useMemo(() => ({ user, loading }), [user, loading]);
+  const value = useMemo(() => ({ user, loading, searchQuery, setSearchQuery }), [user, loading, searchQuery]);
 
   return (
     <AuthContext.Provider value={value}>

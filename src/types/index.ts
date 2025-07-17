@@ -58,6 +58,8 @@ export interface Order {
 export interface AuthContextType {
   user: User | null;
   loading: boolean;
+  searchQuery?: string;
+  setSearchQuery?: (query: string) => void;
 }
 
 export interface CartContextType {

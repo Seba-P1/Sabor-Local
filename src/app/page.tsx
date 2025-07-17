@@ -16,7 +16,7 @@ import { useMemo, useState, useEffect } from "react";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import Image from "next/image";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Pizza, IceCream, Sandwich, CakeSlice, ShoppingBasket, Beer, Star, Tag, Utensils } from "lucide-react";
+import { Pizza, IceCream, Sandwich, CakeSlice, ShoppingBasket, Beer, Star, Tag, Utensils, Coffee } from "lucide-react";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 import { ProductCarouselCard } from "@/components/product-carousel-card";
 
@@ -34,6 +34,9 @@ const categoryIcons: { [key: string]: React.ElementType } = {
   "Papas Fritas": Utensils,
   "Panadería": CakeSlice,
   "Sushi": Utensils,
+  "Pastas": Utensils,
+  "Picadas": Utensils,
+  "Desayunos": Coffee,
   "default": Utensils
 };
 
@@ -134,34 +137,38 @@ const HomeSkeleton = () => (
 
 
 export default function Home() {
-  const { user, loading } = useAuth();
+  const { user, loading, searchQuery } = useAuth();
   const { products, isLoaded: productsLoaded } = useProducts();
   const { sellers, isLoaded: sellersLoaded } = useSellers();
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
-  const activeProducts = useMemo(() => {
+  const filteredProducts = useMemo(() => {
     return products
       .filter(p => p.isActive && p.stock > 0)
-      .filter(p => !selectedCategory || p.category === selectedCategory);
-  }, [products, selectedCategory]);
+      .filter(p => !selectedCategory || p.category === selectedCategory)
+      .filter(p => {
+        if (!searchQuery) return true;
+        const query = searchQuery.toLowerCase();
+        return (
+          p.name.toLowerCase().includes(query) ||
+          p.category.toLowerCase().includes(query) ||
+          p.seller.name.toLowerCase().includes(query)
+        );
+      });
+  }, [products, selectedCategory, searchQuery]);
 
   const uniqueSellersWithProducts = useMemo(() => {
     if (!sellers || !products) return [];
     
-    const productSellerIds = new Set(
-      products
-        .filter(p => p.isActive)
-        .filter(p => !selectedCategory || p.category === selectedCategory)
-        .map(p => p.seller.id)
-    );
+    const productSellerIds = new Set(filteredProducts.map(p => p.seller.id));
     
     return sellers.filter(seller => productSellerIds.has(seller.id));
-  }, [sellers, products, selectedCategory]);
+  }, [sellers, products, filteredProducts]);
 
   const categories = useMemo(() => {
     if (!products) return [];
     const cats = new Set(products.filter(p => p.isActive).map(p => p.category));
-    return Array.from(cats);
+    return Array.from(cats).sort();
   }, [products]);
 
   if (loading) {
@@ -191,16 +198,18 @@ export default function Home() {
         ) : (
           <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-12">
 
-            <section>
-              <h2 className="text-xl sm:text-2xl font-bold mb-6 sm:mb-8 font-headline">
-                {selectedCategory ? `Vendedores de ${selectedCategory}` : 'Cocineros de Acá'}
-              </h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {uniqueSellersWithProducts.map((seller) => (
-                  <SellerCard key={seller.id} seller={seller} />
-                ))}
-              </div>
-            </section>
+            {uniqueSellersWithProducts.length > 0 && (
+                <section>
+                  <h2 className="text-xl sm:text-2xl font-bold mb-6 sm:mb-8 font-headline">
+                    {selectedCategory ? `Vendedores de ${selectedCategory}` : (searchQuery ? `Resultados para "${searchQuery}"` : 'Cocineros de Acá')}
+                  </h2>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    {uniqueSellersWithProducts.map((seller) => (
+                      <SellerCard key={seller.id} seller={seller} />
+                    ))}
+                  </div>
+                </section>
+            )}
             
             <section>
               <h2 className="text-xl sm:text-2xl font-bold mb-4 font-headline">
@@ -221,11 +230,11 @@ export default function Home() {
               </ScrollArea>
             </section>
 
-            {activeProducts.length > 0 && (
+            {filteredProducts.length > 0 ? (
                 <section>
                     <div className="relative">
                         <h2 className="text-xl sm:text-2xl font-bold mb-4 font-headline">
-                           {selectedCategory ? `${selectedCategory} en Stock` : 'Productos en Stock'}
+                           {selectedCategory ? `${selectedCategory} en Stock` : (searchQuery ? `Productos encontrados` : 'Productos en Stock')}
                         </h2>
                         <Carousel
                             opts={{
@@ -234,7 +243,7 @@ export default function Home() {
                             className="w-full"
                         >
                             <CarouselContent>
-                                {activeProducts.map((product) => (
+                                {filteredProducts.map((product) => (
                                     <CarouselItem key={product.id} className="md:basis-1/2 lg:basis-1/3">
                                         <ProductCarouselCard product={product} />
                                     </CarouselItem>
@@ -245,6 +254,15 @@ export default function Home() {
                         </Carousel>
                     </div>
                 </section>
+            ) : (
+                 <div className="text-center py-10">
+                    <p className="text-muted-foreground">
+                        {searchQuery ? `No se encontraron resultados para "${searchQuery}"` : "No hay productos disponibles en esta categoría."}
+                    </p>
+                    {searchQuery && (
+                        <Button variant="link" onClick={() => setSelectedCategory(null)}>Limpiar búsqueda</Button>
+                    )}
+                 </div>
             )}
 
           </div>

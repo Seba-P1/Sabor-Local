@@ -23,7 +23,7 @@ import { Badge } from "@/components/ui/badge";
 import { CartSheet } from "./cart-sheet";
 
 export function Header() {
-  const { user, loading } = useAuth();
+  const { user, loading, setSearchQuery, searchQuery } = useAuth();
   const { cartCount } = useCart();
   const router = useRouter();
 
@@ -62,6 +62,8 @@ export function Header() {
                 type="search"
                 placeholder="Buscar locales o productos..."
                 className="w-full pl-10 h-10 rounded-full bg-muted border-transparent focus:bg-white focus:border-border"
+                value={searchQuery || ''}
+                onChange={(e) => setSearchQuery && setSearchQuery(e.target.value)}
               />
             </div>
         </div>
