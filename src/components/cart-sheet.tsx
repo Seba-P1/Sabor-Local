@@ -121,7 +121,6 @@ export function CartSheet({ children }: { children: ReactNode }) {
         const orderItems: OrderItem[] = cartItems.map(item => ({
             id: item.id,
             quantity: item.quantity,
-            price: item.price,
         }));
 
         addOrder({
@@ -174,12 +173,11 @@ export function CartSheet({ children }: { children: ReactNode }) {
   
   const handlePaymentSubmit = async (params: { payment_id: string, status: string }) => {
       if (orderId) {
-        const paymentStatus = params.status === 'approved' ? 'success' : 'failure';
-        router.push(`/payment-status?status=${paymentStatus}&order_id=${orderId}`);
+        // The redirection is handled by MercadoPago's auto_return
       } else {
         toast({ variant: 'destructive', title: 'Error', description: 'No se pudo encontrar el ID del pedido.' });
+        handleSheetOpenChange(false);
       }
-      handleSheetOpenChange(false);
   };
 
 
@@ -190,6 +188,9 @@ export function CartSheet({ children }: { children: ReactNode }) {
      if (!firstProduct) {
       return <div className="p-4 text-center text-muted-foreground">Error al cargar productos del carrito.</div>;
      }
+     
+     const currentProduct = getProductById(firstProduct.id);
+     const currentSeller = currentProduct ? getSellerById(currentProduct.seller.id) : null;
 
      return (
      <>
@@ -381,4 +382,3 @@ export function CartSheet({ children }: { children: ReactNode }) {
     </Sheet>
   );
 }
-
