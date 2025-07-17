@@ -16,30 +16,11 @@ import { useMemo, useState, useEffect } from "react";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import Image from "next/image";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Pizza, IceCream, Sandwich, CakeSlice, ShoppingBasket, Beer, Star, Tag, Utensils, Coffee } from "lucide-react";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 import { ProductCarouselCard } from "@/components/product-carousel-card";
 import { PREDEFINED_CATEGORIES } from "@/lib/constants";
+import { CategoryIcon } from "@/components/category-icon";
 
-const categoryIcons: { [key: string]: React.ElementType } = {
-  "Pizzas": Pizza,
-  "Hamburguesas": Utensils,
-  "Helados": IceCream,
-  "Sándwiches": Sandwich,
-  "Postres": CakeSlice,
-  "Promociones": Tag,
-  "Combos": ShoppingBasket,
-  "Bebidas": Beer,
-  "Empanadas": Utensils,
-  "Carnes": Utensils,
-  "Papas Fritas": Utensils,
-  "Panadería": CakeSlice,
-  "Sushi": Utensils,
-  "Pastas": Utensils,
-  "Picadas": Utensils,
-  "Desayunos": Coffee,
-  "default": Utensils
-};
 
 function SellerCard({ seller }: { seller: Seller }) {
   return (
@@ -70,16 +51,15 @@ function SellerCard({ seller }: { seller: Seller }) {
 }
 
 function CategoryButton({ category, selectedCategory, onClick }: { category: string, selectedCategory: string | null, onClick: (category: string | null) => void }) {
-  const Icon = categoryIcons[category] || categoryIcons.default;
   const isSelected = selectedCategory === category;
   return (
     <Button
       variant={isSelected ? "secondary" : "ghost"}
       onClick={() => onClick(isSelected ? null : category)}
-      className="flex flex-col items-center justify-center h-24 w-24 p-2 gap-2 rounded-lg shrink-0"
+      className="flex flex-col items-center justify-center h-28 w-28 p-2 gap-2 rounded-lg shrink-0"
     >
-      <div className={`flex items-center justify-center h-12 w-12 rounded-full transition-all duration-300 group-hover:shadow-lg group-hover:scale-110 ${isSelected ? 'bg-primary/20' : 'bg-muted'}`}>
-        <Icon className={`h-6 w-6 transition-colors ${isSelected ? 'text-primary' : 'text-foreground'}`} />
+      <div className={`flex items-center justify-center h-16 w-16 rounded-full transition-all duration-300 group-hover:shadow-lg group-hover:scale-110 ${isSelected ? 'bg-primary/20' : 'bg-muted'}`}>
+        <CategoryIcon category={category} className="h-10 w-10 transition-transform duration-300 group-hover:scale-110" />
       </div>
       <span className="text-xs font-medium truncate">{category}</span>
     </Button>
@@ -168,7 +148,7 @@ export default function Home() {
         return (
           productName.includes(query) ||
           sellerName.includes(query) ||
-          searchCategories.includes(categoryName)
+          searchCategories.some(sc => categoryName.includes(sc))
         );
       });
     }
@@ -192,7 +172,7 @@ export default function Home() {
   
   const productSectionTitle = useMemo(() => {
     if (searchQuery) return `Resultados para "${searchQuery}"`;
-    if (selectedCategory) return `${selectedCategory} en Stock`;
+    if (selectedCategory) return `${selectedCategory}`;
     return 'Productos en Stock';
   }, [searchQuery, selectedCategory]);
 
