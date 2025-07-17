@@ -19,7 +19,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 import { ProductCarouselCard } from "@/components/product-carousel-card";
 import { PREDEFINED_CATEGORIES } from "@/lib/constants";
-import { CategoryIcon } from "@/components/category-icon";
 
 
 function SellerCard({ seller }: { seller: Seller }) {
@@ -50,18 +49,45 @@ function SellerCard({ seller }: { seller: Seller }) {
   );
 }
 
+const categoryImages: Record<string, { src: string; hint: string }> = {
+  "Pizzas": { src: "https://placehold.co/100x100.png", hint: "3d pizza" },
+  "Hamburguesas": { src: "https://placehold.co/100x100.png", hint: "3d hamburger" },
+  "Helados": { src: "https://placehold.co/100x100.png", hint: "3d ice cream" },
+  "Sándwiches": { src: "https://placehold.co/100x100.png", hint: "3d sandwich" },
+  "Postres": { src: "https://placehold.co/100x100.png", hint: "3d cake" },
+  "Panadería": { src: "https://placehold.co/100x100.png", hint: "3d bread" },
+  "Promociones": { src: "https://placehold.co/100x100.png", hint: "3d percent tag" },
+  "Combos": { src: "https://placehold.co/100x100.png", hint: "3d food combo" },
+  "Bebidas": { src: "https://placehold.co/100x100.png", hint: "3d soda cup" },
+  "Empanadas": { src: "https://placehold.co/100x100.png", hint: "3d empanada" },
+  "Carnes": { src: "https://placehold.co/100x100.png", hint: "3d steak" },
+  "Papas Fritas": { src: "https://placehold.co/100x100.png", hint: "3d french fries" },
+  "Sushi": { src: "https://placehold.co/100x100.png", hint: "3d sushi roll" },
+  "Pastas": { src: "https://placehold.co/100x100.png", hint: "3d pasta bowl" },
+  "Picadas": { src: "https://placehold.co/100x100.png", hint: "3d cheese board" },
+  "Desayunos": { src: "https://placehold.co/100x100.png", hint: "3d coffee croissant" },
+  "Default": { src: "https://placehold.co/100x100.png", hint: "3d food plate" },
+};
+
+
 function CategoryButton({ category, selectedCategory, onClick }: { category: string, selectedCategory: string | null, onClick: (category: string | null) => void }) {
   const isSelected = selectedCategory === category;
+  const { src, hint } = categoryImages[category] || categoryImages["Default"];
+
   return (
     <div className="flex flex-col items-center justify-center w-28 gap-2 shrink-0">
       <Button
         variant={isSelected ? "secondary" : "ghost"}
         onClick={() => onClick(isSelected ? null : category)}
-        className="h-24 w-24 p-2 rounded-full flex items-center justify-center"
+        className="h-24 w-24 p-2 rounded-full flex items-center justify-center transition-all duration-300 hover:shadow-lg"
       >
-        <CategoryIcon 
-          category={category} 
-          className={`h-20 w-20 transition-all duration-300 group-hover:scale-110 ${isSelected ? 'opacity-100' : 'opacity-90 group-hover:opacity-100'}`} 
+        <Image
+          src={src}
+          alt={category}
+          width={80}
+          height={80}
+          className="rounded-full object-cover transition-transform duration-300 group-hover:scale-110"
+          data-ai-hint={hint}
         />
       </Button>
       <span className="text-xs font-medium text-center truncate w-full">{category}</span>
@@ -93,7 +119,7 @@ const HomeSkeleton = () => (
             <div className="flex space-x-4 pb-4">
                 {[...Array(6)].map((_, i) => (
                     <div key={i} className="flex flex-col items-center gap-2">
-                        <Skeleton className="h-16 w-16 rounded-full" />
+                        <Skeleton className="h-24 w-24 rounded-full" />
                         <Skeleton className="h-4 w-16" />
                     </div>
                 ))}
