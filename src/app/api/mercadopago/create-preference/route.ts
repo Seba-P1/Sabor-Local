@@ -30,6 +30,7 @@ export async function POST(req: NextRequest) {
             currency_id: 'ARS',
           },
         ],
+        purpose: 'wallet_purchase',
         payer: {
             email: payerEmail,
         },
@@ -39,12 +40,12 @@ export async function POST(req: NextRequest) {
             pending: `${process.env.NEXT_PUBLIC_BASE_URL}/payment-status?status=pending&order_id=${orderId}`,
         },
         auto_return: 'approved',
-        notification_url: `${process.env.NEXT_PUBLIC_BASE_URL}/api/mercadopago/webhook`,
+        notification_url: `${process.env.NEXT_PUBLIC_BASE_URL}/api/mercadopago/webhook?source_news=webhooks`,
         external_reference: orderId,
       },
     });
 
-    return NextResponse.json({ id: result.id, init_point: result.init_point });
+    return NextResponse.json({ id: result.id });
 
   } catch (error: any) {
     console.error('Error creating Mercado Pago preference:', error);
