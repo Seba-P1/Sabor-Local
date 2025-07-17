@@ -100,6 +100,11 @@ export function CartSheet({ children }: { children: ReactNode }) {
         }),
       });
 
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Error del servidor al crear preferencia.');
+      }
+      
       const preference = await response.json();
 
       if (preference.id) {
@@ -124,12 +129,12 @@ export function CartSheet({ children }: { children: ReactNode }) {
       } else {
         throw new Error('No se pudo obtener la preferencia de pago.');
       }
-    } catch (error) {
+    } catch (error: any) {
         console.error("Error creating Mercado Pago preference:", error);
         toast({
             variant: 'destructive',
             title: 'Error al iniciar el pago',
-            description: 'Hubo un problema al conectar con Mercado Pago. Por favor, intenta de nuevo.'
+            description: error.message || 'Hubo un problema al conectar con Mercado Pago. Por favor, intenta de nuevo.'
         });
     } finally {
         setIsProcessing(false);
