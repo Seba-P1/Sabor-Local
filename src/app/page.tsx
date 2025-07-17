@@ -58,9 +58,10 @@ function CategoryButton({ category, selectedCategory, onClick }: { category: str
       onClick={() => onClick(isSelected ? null : category)}
       className="flex flex-col items-center justify-center h-28 w-28 p-2 gap-2 rounded-lg shrink-0"
     >
-      <div className={`flex items-center justify-center h-16 w-16 rounded-full transition-all duration-300 group-hover:shadow-lg group-hover:scale-110 ${isSelected ? 'bg-primary/20' : 'bg-muted'}`}>
-        <CategoryIcon category={category} className="h-10 w-10 transition-transform duration-300 group-hover:scale-110" />
-      </div>
+      <CategoryIcon 
+        category={category} 
+        className={`h-20 w-20 transition-all duration-300 group-hover:scale-110 ${isSelected ? 'opacity-100' : 'opacity-90 group-hover:opacity-100'}`} 
+      />
       <span className="text-xs font-medium truncate">{category}</span>
     </Button>
   );
