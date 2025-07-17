@@ -75,21 +75,20 @@ function CategoryButton({ category, selectedCategory, onClick }: { category: str
   const { src, hint } = categoryImages[category] || categoryImages["Default"];
 
   return (
-    <div className="flex flex-col items-center justify-start w-24 gap-2 shrink-0 group">
-      <Button
-        variant={isSelected ? "secondary" : "ghost"}
+    <div className="flex flex-col items-center justify-start w-24 gap-2 shrink-0">
+      <div 
         onClick={() => onClick(isSelected ? null : category)}
-        className="h-24 w-24 p-0 rounded-full flex items-center justify-center transition-all duration-300 hover:shadow-lg focus:ring-primary overflow-hidden"
+        className={`relative h-24 w-24 p-0 rounded-full flex items-center justify-center transition-all duration-300 cursor-pointer group hover:shadow-xl ${isSelected ? 'ring-4 ring-primary ring-offset-2 ring-offset-background' : 'ring-1 ring-border'}`}
       >
         <Image
           src={src}
           alt={category}
           width={96}
           height={96}
-          className="object-cover w-full h-full transition-transform duration-300 group-hover:scale-110"
+          className="object-contain w-full h-full transition-transform duration-300 group-hover:scale-110"
           data-ai-hint={hint}
         />
-      </Button>
+      </div>
       <span className="text-xs font-medium text-center truncate w-full">{category}</span>
     </div>
   );
