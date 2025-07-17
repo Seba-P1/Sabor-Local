@@ -53,17 +53,19 @@ function SellerCard({ seller }: { seller: Seller }) {
 function CategoryButton({ category, selectedCategory, onClick }: { category: string, selectedCategory: string | null, onClick: (category: string | null) => void }) {
   const isSelected = selectedCategory === category;
   return (
-    <Button
-      variant={isSelected ? "secondary" : "ghost"}
-      onClick={() => onClick(isSelected ? null : category)}
-      className="flex flex-col items-center justify-center h-28 w-28 p-2 gap-2 rounded-lg shrink-0"
-    >
-      <CategoryIcon 
-        category={category} 
-        className={`h-20 w-20 transition-all duration-300 group-hover:scale-110 ${isSelected ? 'opacity-100' : 'opacity-90 group-hover:opacity-100'}`} 
-      />
-      <span className="text-xs font-medium truncate">{category}</span>
-    </Button>
+    <div className="flex flex-col items-center justify-center w-28 gap-2 shrink-0">
+      <Button
+        variant={isSelected ? "secondary" : "ghost"}
+        onClick={() => onClick(isSelected ? null : category)}
+        className="h-24 w-24 p-2 rounded-full flex items-center justify-center"
+      >
+        <CategoryIcon 
+          category={category} 
+          className={`h-20 w-20 transition-all duration-300 group-hover:scale-110 ${isSelected ? 'opacity-100' : 'opacity-90 group-hover:opacity-100'}`} 
+        />
+      </Button>
+      <span className="text-xs font-medium text-center truncate w-full">{category}</span>
+    </div>
   );
 }
 
