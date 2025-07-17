@@ -193,7 +193,7 @@ export default function SellerDashboardPage() {
   
   const sellerProducts = products.filter(p => p.seller.id === user.uid);
   const sellerOrders = orders.filter(o => o.sellerId === user.uid && o.status && statusConfig[o.status]).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-  const pendingOrdersCount = sellerOrders.filter(o => o.status === 'pendiente').length;
+  const pendingOrdersCount = sellerOrders.filter(o => o.status === 'pendiente' && o.paymentStatus === 'approved').length;
 
   const readFileAsDataURL = (file: File): Promise<string> => {
     return new Promise((resolve, reject) => {
@@ -619,6 +619,7 @@ export default function SellerDashboardPage() {
                                 {sellerOrders.map(order => {
                                     if (!order.status || !statusConfig[order.status]) return null;
                                     const { icon: StatusIcon, label: statusLabel, color: statusColor } = statusConfig[order.status];
+                                    const isPaid = order.paymentStatus === 'approved';
                                     return (
                                         <Card key={order.id} className="p-4">
                                             <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
@@ -669,14 +670,14 @@ export default function SellerDashboardPage() {
                                             <>
                                             <Separator className="my-4"/>
                                             <div className="flex flex-col sm:flex-row justify-end gap-2">
-                                                {order.status === 'pendiente' && (
+                                                {order.status === 'pendiente' && isPaid && (
                                                     <Button onClick={() => updateOrderStatus(order.id, 'aceptado')} size="sm" className="w-full sm:w-auto">
                                                         <CookingPot/>Aceptar Pedido
                                                     </Button>
                                                 )}
                                                  <AlertDialog>
                                                     <AlertDialogTrigger asChild>
-                                                         <Button variant="destructive" size="sm" className="w-full sm:w-auto"><XCircle/>Cancelar</Button>
+                                                         <Button variant="destructive" size="sm" className="w-full sm:w-auto" disabled={!isPaid && order.status === 'pendiente'}><XCircle/>Cancelar</Button>
                                                     </AlertDialogTrigger>
                                                     <AlertDialogContent>
                                                         <AlertDialogHeader>

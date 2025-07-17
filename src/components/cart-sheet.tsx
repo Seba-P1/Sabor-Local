@@ -25,7 +25,7 @@ import { RadioGroup, RadioGroupItem } from "./ui/radio-group";
 import { Label } from "./ui/label";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 import { useSellers } from "@/hooks/use-sellers";
-import type { Seller } from "@/types";
+import type { Seller, OrderItem } from "@/types";
 import { useBuyers } from "@/hooks/use-buyers";
 import { initMercadoPago, Payment } from "@mercadopago/sdk-react";
 
@@ -108,6 +108,13 @@ export function CartSheet({ children }: { children: ReactNode }) {
       const preference = await response.json();
 
       if (preference.id) {
+        const orderItems: OrderItem[] = cartItems.map(item => ({
+            id: item.id,
+            quantity: item.quantity,
+            price: item.price,
+            name: item.name,
+        }));
+
         addOrder({
           id: orderId,
           buyer: {
@@ -117,7 +124,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
             phone: buyerInfo?.phone || ''
           },
           sellerId: cartItems[0].seller.id,
-          items: cartItems,
+          items: orderItems,
           totalPrice: finalTotalPrice,
           shippingOption: shippingOption,
           deliveryAddress: shippingOption === 'delivery' ? deliveryAddress : null,

@@ -5,9 +5,6 @@ import type { ReactNode } from "react";
 import { createContext, useState, useMemo, useCallback, useEffect } from "react";
 import type { Order, OrderContextType, OrderStatus, PaymentStatus } from "@/types";
 import { useToast } from "@/hooks/use-toast";
-import { useCart } from "@/hooks/use-cart";
-import { useSellers } from "@/hooks/use-sellers";
-
 
 const ORDERS_STORAGE_KEY = 'saborlocalrc-orders';
 
@@ -68,7 +65,8 @@ export const OrderProvider = ({ children }: { children: ReactNode }) => {
               if (order.id === orderId) {
                   const updatedOrder = { ...order, paymentStatus };
                   if (paymentStatus === 'approved') {
-                      updatedOrder.status = 'aceptado';
+                      // Status is updated on success, but not to 'aceptado' immediately.
+                      // This will be handled by the seller in their dashboard.
                       if(showToast) showToast();
                   }
                   return updatedOrder;
@@ -98,5 +96,3 @@ export const OrderProvider = ({ children }: { children: ReactNode }) => {
     </OrderContext.Provider>
   );
 };
-
-    

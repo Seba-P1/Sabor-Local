@@ -83,6 +83,10 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
       )
     );
   }, []);
+  
+  const getProductById = useCallback((id: string): Product | null => {
+      return products.find(p => p.id === id) || null;
+  }, [products]);
 
   const value = useMemo(() => ({
     products,
@@ -90,8 +94,9 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
     removeProduct,
     updateProduct,
     decreaseStock,
+    getProductById,
     isLoaded
-  }), [products, addProduct, removeProduct, updateProduct, decreaseStock, isLoaded]);
+  }), [products, addProduct, removeProduct, updateProduct, decreaseStock, getProductById, isLoaded]);
 
   return (
     <ProductContext.Provider value={value}>

@@ -34,6 +34,14 @@ export interface CartItem extends Product {
   quantity: number;
 }
 
+export interface OrderItem {
+  id: string;
+  quantity: number;
+  price: number; // Storing price at time of order
+  name: string; // Storing name at time of order
+}
+
+
 export interface Buyer {
     id: string;
     name: string;
@@ -48,7 +56,7 @@ export interface Order {
     id: string;
     buyer: Buyer;
     sellerId: string;
-    items: CartItem[];
+    items: OrderItem[];
     totalPrice: number;
     shippingOption: 'delivery' | 'pickup';
     deliveryAddress: string | null;
@@ -81,6 +89,7 @@ export interface ProductContextType {
   removeProduct: (productId: string) => void;
   updateProduct: (product: Product) => void;
   decreaseStock: (productId: string, quantity: number) => void;
+  getProductById: (id: string) => Product | null;
   isLoaded: boolean;
 }
 
@@ -110,5 +119,3 @@ export interface BuyerContextType {
 export type SellerFormValues = Partial<Omit<Seller, 'id'>> & {
     avatar?: FileList | string;
 };
-
-    

@@ -101,12 +101,7 @@ export default function BuyerDashboardPage() {
   }
 
   const buyerOrders = orders
-    .filter(o => 
-        o.buyer.id === user.uid && 
-        o.status && 
-        (o.status === 'pendiente' || o.status === 'aceptado') &&
-        statusConfig[o.status]
-    )
+    .filter(o => o.buyer.id === user.uid)
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
   const onProfileSubmit: SubmitHandler<BuyerFormValues> = (data) => {
@@ -165,8 +160,8 @@ export default function BuyerDashboardPage() {
             <TabsContent value="orders" className="mt-4">
                 <Card>
                     <CardHeader>
-                        <CardTitle>Pedidos en Curso</CardTitle>
-                        <CardDescription>Aquí puedes ver los pedidos que están pendientes de ser entregados.</CardDescription>
+                        <CardTitle>Historial de Pedidos</CardTitle>
+                        <CardDescription>Aquí puedes ver todos tus pedidos, tanto los activos como los finalizados.</CardDescription>
                     </CardHeader>
                     <CardContent>
                         {buyerOrders.length > 0 ? (
@@ -259,7 +254,7 @@ export default function BuyerDashboardPage() {
                         ) : (
                             <Alert className="max-w-md mx-auto">
                                 <ClipboardList className="h-4 w-4" />
-                                <AlertTitle>¡No tienes pedidos en curso!</AlertTitle>
+                                <AlertTitle>¡No tienes pedidos!</AlertTitle>
                                 <AlertDescription>
                                     Cuando realices una compra, aparecerá aquí. Explora los productos y haz tu primer pedido.
                                 </AlertDescription>
