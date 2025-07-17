@@ -18,193 +18,193 @@ export function CategoryIcon({ category, className }: CategoryIconProps) {
         case 'Pizzas':
             return (
                 <svg {...commonProps}>
-                    <path fill="#FFC107" d="M50,95C25.2,95,5,74.8,5,50S25.2,5,50,5s45,20.2,45,45S74.8,95,50,95z"/>
-                    <path fill="#E65100" d="M67.3,83.1c-4.4,2.9-9.8,4.7-15.6,4.8c-1,0-2-0.1-3-0.2c-0.1,0-0.2,0-0.3,0c-0.1,0-0.2,0-0.2,0 c-11.4-0.9-21.1-7.3-25.9-16.8L22,70.5c4.6,8.1,13.1,13.5,22.6,13.5c1.6,0,3.1-0.2,4.6-0.5L67.3,83.1z"/>
-                    <path fill="#FFECB3" d="M22.5,70.7l23.1-26.6c-0.1-0.2-0.2-0.3-0.2-0.5c-0.9-4-1-8.1,0-12.1c0.1-0.2,0.1-0.4,0.2-0.6L22,23.3 C14.2,32.2,9.8,44,11.5,56.7C12.1,62.2,16.4,67.6,22.5,70.7z"/>
-                    <path fill="#F44336" d="M78.6,23.5L52.9,29c-0.1,0.2-0.2,0.4-0.2,0.6c-1,4-0.9,8.1,0,12.1c0.1,0.2,0.2,0.3,0.2,0.5l26.2,5.5 c4.9-10.2,3.3-22.1-4.1-30.1C76.4,26.2,77.5,24.8,78.6,23.5z"/>
-                    <path fill="#FFE082" d="M50.6,11.3L45,34.4c0.1,0.2,0.2,0.3,0.2,0.5c0.9,4,1,8.1,0,12.1c-0.1,0.2-0.1,0.4-0.2,0.6l7.8,20.8 c10.3-2.6,17.8-10.3,20-20.9C81.8,33.1,69.2,16.2,50.6,11.3z"/>
-                    <circle fill="#C62828" cx="37.5" cy="40.5" r="5"/>
-                    <circle fill="#C62828" cx="62" cy="42.2" r="6"/>
-                    <circle fill="#C62828" cx="49.8" cy="63.5" r="4"/>
+                    <circle cx="50" cy="50" r="45" fill="#FFD15C"/>
+                    <path d="M50 5 L50 50 L85.3 64.7 A45 45 0 0 0 50 5 Z" fill="#F44336"/>
+                    <path d="M50 50 L14.7 64.7 A45 45 0 0 0 50 95 L50 50 Z" fill="#FF5722"/>
+                    <path d="M50 50 L85.3 64.7 A45 45 0 0 1 50 95 L50 50 Z" fill="#FF9800"/>
+                    <circle cx="60" cy="30" r="5" fill="#FFFDE7"/>
+                    <circle cx="35" cy="35" r="6" fill="#FFFDE7"/>
+                    <circle cx="70" cy="55" r="4" fill="#FFFDE7"/>
                 </svg>
             );
         case 'Hamburguesas':
             return (
                 <svg {...commonProps}>
-                    <path fill="#FFC107" d="M50,95C25.2,95,5,74.8,5,50S25.2,5,50,5s45,20.2,45,45S74.8,95,50,95z"/>
-                    <path fill="#D4A121" d="M75,34c-6.2,0-11.8-1.8-16.5-5H41.5C36.8,33.2,31.2,34,25,34s-11.8-1.8-16.5-5h0 c-0.6,3.2-1,6.5-1,10c0,13.8,11.2,25,25,25s25-11.2,25-25C57.5,39.5,57.1,36.2,56.5,34H75z"/>
-                    <path fill="#F57C00" d="M25,34c6.2,0,11.8-1.8,16.5-5h17.1c4.7,3.2,10.3,5,16.5,5c-2.3-5.6-6.4-10.2-11.5-13H36.5C31.4,23.8,27.3,28.4,25,34z"/>
-                    <path fill="#C62828" d="M25,64c-8.3,0-15-6.7-15-15c0-1.2,0.2-2.4,0.4-3.5C14.2,51.6,20.2,57,28,59v5H25z"/>
-                    <rect x="20" y="52" width="60" height="7" fill="#8D6E63"/>
-                    <path fill="#689F38" d="M22,48h56c-0.7-2.6-1.6-5.1-2.9-7.4c-1.3-2.3-3-4.4-4.9-6.1L22,48z"/>
-                    <path fill="#FFEE58" d="M22,48h56v-7H22V48z"/>
+                    <rect x="20" y="25" width="60" height="12" rx="6" fill="#D4A121"/>
+                    <rect x="22" y="37" width="56" height="8" rx="4" fill="#8D6E63"/>
+                    <rect x="24" y="45" width="52" height="6" rx="3" fill="#689F38"/>
+                    <rect x="24" y="51" width="52" height="6" rx="3" fill="#F57C00"/>
+                    <rect x="20" y="57" width="60" height="12" rx="6" fill="#D4A121"/>
+                    <circle cx="35" cy="31" r="1.5" fill="#FFF9C4"/>
+                    <circle cx="45" cy="31" r="1.5" fill="#FFF9C4"/>
+                    <circle cx="55" cy="31" r="1.5" fill="#FFF9C4"/>
+                    <circle cx="65" cy="31" r="1.5" fill="#FFF9C4"/>
                 </svg>
             );
         case 'Helados':
             return (
                 <svg {...commonProps}>
-                    <path fill="#FFC107" d="M50,95C25.2,95,5,74.8,5,50S25.2,5,50,5s45,20.2,45,45S74.8,95,50,95z"/>
-                    <path fill="#D2691E" d="M65.7,85.2L50,57.5L34.3,85.2c4.7,2.8,10.1,4.4,15.7,4.4S61,88,65.7,85.2z"/>
-                    <path fill="#F8BBD0" d="M50,10.4c-11.8,0-21.7,7.2-25.8,17.4c-1,2.5-1.6,5.2-1.6,8c0,14.8,12,26.8,26.8,26.8 s26.8-12,26.8-26.8c0-2.8-0.5-5.5-1.5-8C71.7,17.5,61.8,10.4,50,10.4z"/>
-                    <path fill="#F06292" d="M50,10.4c-9.5,0-17.7,4.8-22.1,12c-1.8,3-2.9,6.4-2.9,10.1c0,12.2,9.9,22.1,22.1,22.1 c12.2,0,22.1-9.9,22.1-22.1c0-3.7-1.1-7.1-2.9-10.1C67.7,15.1,59.5,10.4,50,10.4z"/>
-                    <path fill="#F48FB1" d="M50,10.4c-5.7,0-10.7,2-14.3,5.1c-1.2,1-2.3,2.2-3.2,3.4c-2.3,3.1-3.6,6.8-3.6,10.8 c0,9.9,8.1,18,18,18s18-8.1,18-18c0-4-1.3-7.7-3.6-10.8c-0.9-1.2-2-2.4-3.2-3.4C60.7,12.4,55.7,10.4,50,10.4z"/>
+                    <path d="M30 85 L50 40 L70 85 Z" fill="#CD853F"/>
+                    <path d="M50,10 C30,10 25,30 50,50 C75,30 70,10 50,10 Z" fill="#F8BBD0"/>
+                    <path d="M50,15 C35,15 30,30 50,45 C70,30 65,15 50,15 Z" fill="#F06292"/>
+                    <path d="M50,20 C40,20 35,30 50,40 C65,30 60,20 50,20 Z" fill="#EC407A"/>
                 </svg>
             );
         case 'Sándwiches':
             return (
                 <svg {...commonProps}>
-                    <path fill="#FFC107" d="M50,95C25.2,95,5,74.8,5,50S25.2,5,50,5s45,20.2,45,45S74.8,95,50,95z"/>
-                    <path fill="#FFD54F" d="M80 60 H 20 L 25 40 H 75 Z" />
-                    <path fill="#FBC02D" d="M75 40 H 25 L 20 30 H 80 Z" />
-                    <path fill="#689F38" d="M72 53 H 28 V 47 H 72 V 53 Z"/>
-                    <path fill="#E53935" d="M70 47 H 30 V 41 H 70 V 47 Z"/>
-                    <path fill="#FB8C00" d="M68 41 H 32 V 35 H 68 V 41 Z"/>
+                    <path d="M15 40 H 85 L 75 70 H 25 Z" fill="#FFD54F"/>
+                    <path d="M25 70 H 75 L 80 60 H 20 Z" fill="#FBC02D"/>
+                    <path d="M28 60 H 72 V 55 H 28 Z" fill="#E53935"/>
+                    <path d="M28 55 H 72 V 50 H 28 Z" fill="#FB8C00"/>
+                    <path d="M28 50 H 72 V 45 H 28 Z" fill="#689F38"/>
                 </svg>
             );
         case 'Postres':
             return (
                 <svg {...commonProps}>
-                    <path fill="#FFC107" d="M50,95C25.2,95,5,74.8,5,50S25.2,5,50,5s45,20.2,45,45S74.8,95,50,95z"/>
-                    <path fill="#8D6E63" d="M25 75 H 75 V 50 C 75 45 70 40 65 40 H 35 C 30 40 25 45 25 50 V 75 Z"/>
-                    <path fill="#AFB42B" d="M25 60 H 75 V 55 H 25 Z"/>
-                    <path fill="#F48FB1" d="M25 55 H 75 V 50 C 75 45 70 40 65 40 H 35 C 30 40 25 45 25 50 V 55 Z" />
-                    <path fill="#E91E63" d="M30 40 A 20 20 0 0 1 70 40 A 20 20 0 0 1 30 40"/>
-                    <path fill="#F06292" d="M35 40 A 15 15 0 0 1 65 40 A 15 15 0 0 1 35 40"/>
-                    <path fill="#D81B60" d="M50 25 A 5 5 0 0 1 55 30 L 50 30 Z"/>
+                    <path d="M20 80 H 80 V 50 C 80 40 70 30 60 30 H 40 C 30 30 20 40 20 50 Z" fill="#8D6E63"/>
+                    <path d="M22 55 H 78 V 45 H 22 Z" fill="#F5F5F5"/>
+                    <path d="M22 55 H 78 C 78 65 70 75 60 75 H 40 C 30 75 22 65 22 55" fill="#D7CCC8" opacity="0.5"/>
+                    <path d="M45,20 a5,5 0 1,1 10,0 a5,5 0 1,1 -10,0" fill="#E53935"/>
                 </svg>
             );
         case 'Panadería':
             return (
                 <svg {...commonProps}>
-                    <path fill="#FFC107" d="M50,95C25.2,95,5,74.8,5,50S25.2,5,50,5s45,20.2,45,45S74.8,95,50,95z"/>
-                    <path fill="#D2691E" d="M78,65c-4.9-1.2-8.5-5.6-8.5-10.8c0-6.1-4.9-11-11-11H41.5c-6.1,0-11,4.9-11,11 c0,5.2-3.6,9.6-8.5,10.8c-2.4,0.6-4.9,0.9-7.5,0.9c0,12.4,10.1,22.5,22.5,22.5h26C80.4,88.4,88,80.8,88,71.3 C84.8,69.2,81.4,66.9,78,65z"/>
-                    <path fill="#FFB74D" d="M72.9,35.1c-2.9-4.3-7.5-7.1-12.7-7.1H39.8c-5.2,0-9.8,2.8-12.7,7.1C21.7,40,19.9,46.8,22,53.2 c1.1,3.4,3.2,6.3,6,8.4V59c0-6.1,4.9-11,11-11h18c6.1,0,11,4.9,11,11v2.6c2.8-2.1,4.9-5,6-8.4C79.1,46.8,78.3,40,72.9,35.1z"/>
-                    <path fill="#FFE0B2" d="M36,48c-3.3,0-6-2.7-6-6s2.7-6,6-6h28c3.3,0,6,2.7,6,6s-2.7,6-6,6H36z"/>
+                    <path d="M20,60 C-10,60 20,20 50,30 C 80,20 110,60 80,60 C 80,80 20,80 20,60 Z" fill="#D2691E"/>
+                    <path d="M30 45 L 40 55" stroke="#A1887F" strokeWidth="4" strokeLinecap="round"/>
+                    <path d="M45 42 L 55 52" stroke="#A1887F" strokeWidth="4" strokeLinecap="round"/>
+                    <path d="M60 45 L 70 55" stroke="#A1887F" strokeWidth="4" strokeLinecap="round"/>
                 </svg>
             );
         case 'Promociones':
             return (
                 <svg {...commonProps}>
-                    <path fill="#4CAF50" d="M50,95C25.2,95,5,74.8,5,50S25.2,5,50,5s45,20.2,45,45S74.8,95,50,95z"/>
-                    <path fill="#FFEB3B" d="M50 10 L 60 35 H 85 L 65 50 L 75 75 L 50 60 L 25 75 L 35 50 L 15 35 H 40 Z"/>
-                    <path fill="#FFF" d="M50,54c-7.7,0-14-6.3-14-14s6.3-14,14-14s14,6.3,14,14S57.7,54,50,54z M50,30 c-5.5,0-10,4.5-10,10s4.5,10,10,10s10-4.5,10-10S55.5,30,50,30z"/>
-                    <circle cx="45" cy="35" r="3" fill="#FFF"/>
-                    <circle cx="55" cy="45" r="3" fill="#FFF"/>
-                    <line x1="43" y1="47" x2="57" y2="33" stroke="#FFF" strokeWidth="4"/>
+                    <circle cx="50" cy="50" r="45" fill="#4CAF50"/>
+                    <path d="M50 10 L 60 35 H 85 L 65 50 L 75 75 L 50 60 L 25 75 L 35 50 L 15 35 H 40 Z" fill="#FFEB3B"/>
                 </svg>
             );
         case 'Combos':
             return (
                 <svg {...commonProps}>
-                    <path fill="#2196F3" d="M50,95C25.2,95,5,74.8,5,50S25.2,5,50,5s45,20.2,45,45S74.8,95,50,95z"/>
-                    <path fill="#FFCA28" d="M35 75 H 20 l 5 -15 H 40 z"/>
-                    <path fill="#FFF" d="M22 60 L 25 40 h 3 l -3 20z M28 60 L 31 40 h 3 l -3 20z M34 60 L 37 40 h 3 l -3 20z" />
-                    <path fill="#B71C1C" d="M68 60 v 15 H 48 V 60 H 68 M 73 55 H 43 v 25 h 30 V 55 Z"/>
-                    <path fill="#fff" d="M48 60 h 20 v -5 h -20 z"/>
-                    <path fill="#FFEB3B" d="M48 55 h 20 v -5 h -20 z"/>
-                    <path fill="#6D4C41" d="M48 50 h 20 v -5 h -20 z"/>
-                    <path fill="#D7CCC8" d="M48 45 h 20 v -5 h -20 z"/>
+                    <rect x="15" y="45" width="40" height="40" rx="5" fill="#FFCA28"/>
+                    <rect x="22" y="52" width="6" height="26" fill="#FFE082"/>
+                    <rect x="32" y="52" width="6" height="26" fill="#FFE082"/>
+                    <path d="M50 20 H 85 V 70 H 50 L 60 45 Z" fill="#E53935"/>
+                    <path d="M55 25 H 80 V 35 H 55 Z" fill="#FFF"/>
+                    <path d="M55 40 H 80 V 50 H 55 Z" fill="#FFEB3B"/>
+                    <path d="M55 55 H 80 V 65 H 55 Z" fill="#8D6E63"/>
                 </svg>
             );
         case 'Bebidas':
             return (
                 <svg {...commonProps}>
-                    <path fill="#F44336" d="M50,95C25.2,95,5,74.8,5,50S25.2,5,50,5s45,20.2,45,45S74.8,95,50,95z"/>
-                    <path fill="#E57373" d="M30 85 H 70 L 65 30 H 35 Z"/>
-                    <rect x="30" y="20" width="40" height="10" fill="#fff" rx="2" />
-                    <path fill="#FFF176" d="M35 80 H 65 V 50 H 35 Z" />
-                    <path fill="#FFF59D" d="M35 65 H 65 V 50 H 35 Z" />
-                    <path d="M55 20 L 60 10" stroke="#fff" strokeWidth="4" strokeLinecap="round"/>
+                    <path d="M30 85 H 70 L 65 30 H 35 Z" fill="#81D4FA"/>
+                    <rect x="30" y="20" width="40" height="10" fill="#B0BEC5" rx="2" />
+                    <path d="M40 75 Q 50 65 60 75" stroke="#FFF" strokeWidth="4" fill="none"/>
+                    <path d="M38 65 Q 50 55 62 65" stroke="#FFF" strokeWidth="4" fill="none"/>
+                    <path d="M55 20 L 60 10" stroke="#FFF" strokeWidth="4" strokeLinecap="round"/>
                 </svg>
             );
         case 'Empanadas':
              return (
                 <svg {...commonProps}>
-                    <path fill="#FFC107" d="M50,95C25.2,95,5,74.8,5,50S25.2,5,50,5s45,20.2,45,45S74.8,95,50,95z"/>
-                    <path fill="#FFB74D" d="M20 65 C 40 35, 60 35, 80 65 L 20 65 Z"/>
-                    <path fill="#FB8C00" d="M20 65 C 30 50, 40 45, 50 45 C 60 45, 70 50, 80 65 L 20 65 Z"/>
-                    <path d="M22 65 C 28 60, 28 60, 34 65" stroke="#A1887F" strokeWidth="3" fill="none" strokeLinecap="round"/>
-                    <path d="M34 65 C 40 60, 40 60, 46 65" stroke="#A1887F" strokeWidth="3" fill="none" strokeLinecap="round"/>
-                    <path d="M46 65 C 52 60, 52 60, 58 65" stroke="#A1887F" strokeWidth="3" fill="none" strokeLinecap="round"/>
-                    <path d="M58 65 C 64 60, 64 60, 70 65" stroke="#A1887F" strokeWidth="3" fill="none" strokeLinecap="round"/>
-                    <path d="M70 65 C 76 60, 76 60, 78 65" stroke="#A1887F" strokeWidth="3" fill="none" strokeLinecap="round"/>
+                    <path d="M15 65 C 40 25, 60 25, 85 65 A 40 40 0 0 1 15 65" fill="#FFB74D"/>
+                    <path d="M22 65 C 28 60, 28 60, 34 65 M34 65 C 40 60, 40 60, 46 65 M46 65 C 52 60, 52 60, 58 65 M58 65 C 64 60, 64 60, 70 65 M70 65 C 76 60, 76 60, 82 65" stroke="#A1887F" strokeWidth="3" fill="none" strokeLinecap="round"/>
                 </svg>
             );
         case 'Carnes':
             return (
                 <svg {...commonProps}>
-                    <path fill="#B71C1C" d="M50,95C25.2,95,5,74.8,5,50S25.2,5,50,5s45,20.2,45,45S74.8,95,50,95z"/>
-                    <path fill="#FFCDD2" d="M50 25 C 25 30, 25 70, 50 75 C 75 70, 75 30, 50 25 Z"/>
-                    <path fill="#EF9A9A" d="M50 30 C 30 35, 30 65, 50 70 C 70 65, 70 35, 50 30 Z"/>
-                    <path fill="#E57373" d="M50 35 C 35 40, 35 60, 50 65 C 65 60, 65 40, 50 35 Z"/>
-                    <path fill="#FFF" d="M50 42 C 40 45, 40 55, 50 58 C 60 55, 60 45, 50 42 Z"/>
+                    <path d="M20 40 C 20 20, 80 20, 80 40 C 90 70, 70 90, 50 85 C 30 90, 10 70, 20 40" fill="#B71C1C"/>
+                    <path d="M35 45 C 25 55, 35 75, 50 75 C 65 75, 75 55, 65 45 C 50 30, 50 30, 35 45" fill="#FFF"/>
                 </svg>
             );
         case 'Papas Fritas':
             return (
                 <svg {...commonProps}>
-                    <path fill="#FFC107" d="M50,95C25.2,95,5,74.8,5,50S25.2,5,50,5s45,20.2,45,45S74.8,95,50,95z"/>
-                    <path fill="#D32F2F" d="M30 80 L 40 40 H 60 L 70 80 Z"/>
-                    <path fill="#E53935" d="M32 80 L 42 42 H 58 L 68 80 Z"/>
-                    <path fill="#FFEB3B" stroke="#FBC02D" strokeWidth="2" d="M42 45 L 45 25 h 4 l -3 20 z"/>
-                    <path fill="#FFEB3B" stroke="#FBC02D" strokeWidth="2" d="M48 45 L 50 30 h 4 l -2 15 z"/>
-                    <path fill="#FFEB3B" stroke="#FBC02D" strokeWidth="2" d="M54 45 L 55 25 h 4 l -1 20 z"/>
-                    <path fill="#FFEB3B" stroke="#FBC02D" strokeWidth="2" d="M60 45 L 58 30 h 4 l 2 15 z"/>
+                    <path d="M25 85 L 35 35 H 65 L 75 85 Z" fill="#D32F2F"/>
+                    <path d="M27 85 L 37 37 H 63 L 73 85 Z" fill="#E53935"/>
+                    <rect x="40" y="20" width="6" height="20" rx="3" fill="#FFEB3B" transform="rotate(-10 43 30)"/>
+                    <rect x="48" y="18" width="6" height="22" rx="3" fill="#FFEB3B" transform="rotate(-5 51 29)"/>
+                    <rect x="56" y="20" width="6" height="20" rx="3" fill="#FFEB3B" transform="rotate(5 59 30)"/>
+                    <rect x="62" y="22" width="6" height="18" rx="3" fill="#FFEB3B" transform="rotate(10 65 31)"/>
                 </svg>
             );
         case 'Sushi':
              return (
                 <svg {...commonProps}>
-                    <path fill="#3F51B5" d="M50,95C25.2,95,5,74.8,5,50S25.2,5,50,5s45,20.2,45,45S74.8,95,50,95z"/>
-                    <circle cx="35" cy="45" r="20" fill="#263238"/>
-                    <circle cx="35" cy="45" r="16" fill="#FFF"/>
-                    <circle cx="35" cy="45" r="8" fill="#FF7043"/>
-                    <path fill="#4CAF50" d="M35 37 A 8 8 0 0 0 27 45 A 8 8 0 0 0 35 53 Z"/>
-                    <circle cx="65" cy="65" r="20" fill="#263238"/>
-                    <circle cx="65"cy="65" r="16" fill="#FFF"/>
-                    <circle cx="65" cy="65" r="8" fill="#66BB6A"/>
-                    <path fill="#FFA726" d="M65 57 A 8 8 0 0 0 57 65 A 8 8 0 0 0 65 73 Z"/>
+                    <circle cx="50" cy="50" r="45" fill="#455A64"/>
+                    <g transform="rotate(45 50 50)">
+                        <rect x="20" y="46" width="60" height="8" rx="4" fill="#37474F"/>
+                        <rect x="20" y="46" width="60" height="8" rx="4" fill="#37474F" transform="rotate(90 50 50)"/>
+                    </g>
+                    <circle cx="35" cy="35" r="18" fill="#263238"/>
+                    <circle cx="35" cy="35" r="14" fill="#FFF"/>
+                    <circle cx="35" cy="35" r="7" fill="#FF7043"/>
+                    
+                    <circle cx="65" cy="65" r="18" fill="#263238"/>
+                    <circle cx="65" cy="65" r="14" fill="#FFF"/>
+                    <circle cx="65" cy="65" r="7" fill="#66BB6A"/>
                 </svg>
             );
         case 'Pastas':
             return (
                 <svg {...commonProps}>
-                    <path fill="#FFC107" d="M50,95C25.2,95,5,74.8,5,50S25.2,5,50,5s45,20.2,45,45S74.8,95,50,95z"/>
-                    <path fill="#FFF" d="M20,80 a30,30 0 0,1 60,0 H20z"/>
-                    <path fill="#F44336" d="M25,80 a25,25 0 0,1 50,0 H25z"/>
-                    <path fill="#FFEB3B" stroke="#FBC02D" strokeWidth="3" d="M30 60 C 40 50, 60 50, 70 60"/>
-                    <path fill="#FFEB3B" stroke="#FBC02D" strokeWidth="3" d="M35 65 C 45 55, 55 55, 65 65"/>
-                    <path fill="#FFEB3B" stroke="#FBC02D" strokeWidth="3" d="M40 70 C 48 62, 52 62, 60 70"/>
-                    <path fill="#FFEB3B" stroke="#FBC02D" strokeWidth="3" d="M45 75 C 50 70, 50 70, 55 75"/>
-                    <path fill="#4CAF50" d="M48 45 h4 v -10 h -4z m -8 -5 h 20 v 4 h -20z"/>
+                    <path d="M15,85 a40,40 0 0,1 70,0 H15z" fill="#FFF"/>
+                    <path d="M20,85 a35,35 0 0,1 60,0 H20z" fill="#F5F5F5"/>
+                    <path d="M30 65 C 40 55, 60 55, 70 65" stroke="#FFEB3B" strokeWidth="5" fill="none" strokeLinecap="round"/>
+                    <path d="M35 70 C 45 60, 55 60, 65 70" stroke="#FBC02D" strokeWidth="5" fill="none" strokeLinecap="round"/>
+                    <path d="M40 75 C 48 67, 52 67, 60 75" stroke="#FFEB3B" strokeWidth="5" fill="none" strokeLinecap="round"/>
+                    <circle cx="50" cy="50" r="8" fill="#D32F2F"/>
+                    <path d="M45 40 L 55 40 L 52 20 Z" fill="#4CAF50"/>
                 </svg>
             );
         case 'Picadas':
              return (
                 <svg {...commonProps}>
-                    <path fill="#607D8B" d="M50,95C25.2,95,5,74.8,5,50S25.2,5,50,5s45,20.2,45,45S74.8,95,50,95z"/>
-                    <path fill="#AF8768" d="M15 75 H 85 L 80 35 H 20 Z"/>
-                    <path fill="#C7A689" d="M20 35 H 80 L 75 25 H 25 Z"/>
-                    <circle cx="35" cy="50" r="8" fill="#FDD835"/>
-                    <circle cx="65" cy="60" r="10" fill="#C62828"/>
-                    <rect x="50" y="45" width="12" height="20" fill="#D7CCC8" rx="3"/>
-                    <path d="M70 40 L 75 30" stroke="#000" strokeOpacity="0.2" strokeWidth="2"/>
+                    <rect x="15" y="25" width="70" height="50" rx="8" fill="#AF8768"/>
+                    <circle cx="35" cy="45" r="10" fill="#FDD835"/>
+                    <circle cx="65" cy="60" r="12" fill="#C62828"/>
+                    <rect x="50" y="40" width="12" height="25" fill="#D7CCC8" rx="3" transform="rotate(15 56 52.5)"/>
+                    <rect x="30" y="58" width="25" height="10" fill="#4CAF50" rx="3"/>
                 </svg>
             );
         case 'Desayunos':
             return (
-                 <svg {...commonProps}>
-                    <path fill="#FF9800" d="M50,95C25.2,95,5,74.8,5,50S25.2,5,50,5s45,20.2,45,45S74.8,95,50,95z"/>
-                    <path fill="#fff" d="M25 75 H 75 V 50 C 75 40, 70 35, 60 35 H 40 C 30 35, 25 40, 25 50 Z"/>
-                    <path fill="#6D4C41" d="M30 65 H 70 V 50 H 30 Z"/>
-                    <path fill="#8D6E63" d="M30 60 H 70 V 50 H 30 Z"/>
-                    <path d="M75 50 a5,5 0 0,1 5,5 a5,5 0 0,1 -5,5" fill="#fff" stroke="#D32F2F" strokeWidth="2"/>
+                <svg {...commonProps}>
+                    <path d="M20 75 H 80 V 45 C 80 35 75 30 65 30 H 35 C 25 30 20 35 20 45 Z" fill="#FFF"/>
+                    <path d="M25 70 H 75 V 40 H 25 Z" fill="#6D4C41"/>
+                    <path d="M78 45 a8,8 0 0,1 8,8 a8,8 0 0,1 -8,8" fill="#FFF" stroke="#BDBDBD" strokeWidth="2"/>
+                    <path d="M40 20 Q 50 10 60 20 T 40 20" stroke="#F5F5F5" strokeWidth="4" fill="none"/>
+                    <path d="M45 25 Q 50 18 55 25 T 45 25" stroke="#F5F5F5" strokeWidth="3" fill="none"/>
+                </svg>
+            );
+        case 'Vegano':
+            return (
+                <svg {...commonProps}>
+                    <circle cx="50" cy="50" r="45" fill="#4CAF50"/>
+                    <path d="M50 15 C 80 25, 85 50, 50 50 C 15 50, 20 25, 50 15 Z" fill="#AED581"/>
+                    <path d="M50 50 C 85 50, 80 75, 50 85 C 20 75, 15 50, 50 50 Z" fill="#8BC34A"/>
+                    <path d="M50 35 L50 80" stroke="#FFF" strokeWidth="5" strokeLinecap="round"/>
+                </svg>
+            );
+        case 'Sin Tacc':
+            return (
+                <svg {...commonProps}>
+                    <circle cx="50" cy="50" r="45" fill="#81D4FA"/>
+                    <path d="M40 20 C 45 40, 45 60, 40 80" stroke="#FBC02D" strokeWidth="8" fill="none" strokeLinecap="round"/>
+                    <path d="M38 25 C 43 45, 43 65, 38 75" stroke="#FFE082" strokeWidth="4" fill="none" strokeLinecap="round"/>
+                    <path d="M40 20 a10 10 0 0 1 5 5" stroke="#FBC02D" strokeWidth="8" fill="none" strokeLinecap="round"/>
+                    <path d="M40 80 a10 10 0 0 0 5 -5" stroke="#FBC02D" strokeWidth="8" fill="none" strokeLinecap="round"/>
+                    <line x1="25" y1="75" x2="75" y2="25" stroke="#D32F2F" strokeWidth="10" strokeLinecap="round"/>
                 </svg>
             );
         default:
              return (
                 <svg {...commonProps}>
-                    <circle cx="50" cy="50" r="45" fill="#9E9E9E" />
+                    <circle cx="50" cy="50" r="45" fill="#BDBDBD" />
                     <g transform="translate(25, 25) scale(0.5)">
                        <Utensils className="w-full h-full text-white" strokeWidth="1.5" />
                     </g>

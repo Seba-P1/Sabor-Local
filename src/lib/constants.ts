@@ -15,5 +15,7 @@ export const PREDEFINED_CATEGORIES = [
     "Postres", 
     "Promociones", 
     "Sándwiches", 
-    "Sushi"
+    "Sin Tacc",
+    "Sushi",
+    "Vegano"
 ];
