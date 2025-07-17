@@ -54,10 +54,10 @@ function CategoryButton({ category, selectedCategory, onClick }: { category: str
   const isSelected = selectedCategory === category;
 
   return (
-    <div className="flex flex-col items-center justify-start w-24 gap-2 shrink-0">
+    <div className="flex flex-col items-center justify-start w-24 gap-2 shrink-0 group">
       <div 
         onClick={() => onClick(isSelected ? null : category)}
-        className="relative p-0 rounded-full flex items-center justify-center transition-all duration-300 cursor-pointer group"
+        className="relative p-0 rounded-full flex items-center justify-center transition-all duration-300 cursor-pointer"
       >
         <CategoryIcon category={category} className={`h-16 w-16 transition-transform duration-300 group-hover:scale-110 group-hover:shadow-xl rounded-full ${isSelected ? 'ring-4 ring-primary ring-offset-2 ring-offset-background' : ''}`} />
       </div>
@@ -223,7 +223,7 @@ export default function Home() {
                 Categorías
               </h2>
               <ScrollArea>
-                <div className="flex space-x-4 pb-4">
+                <div className="flex space-x-4 py-4">
                   {categories.map((category) => (
                     <CategoryButton
                       key={category}
