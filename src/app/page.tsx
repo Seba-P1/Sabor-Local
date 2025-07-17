@@ -147,7 +147,6 @@ export default function Home() {
   }, [products]);
 
   const filteredProducts = useMemo(() => {
-    const query = searchQuery?.toLowerCase() || '';
     let results = activeProducts;
 
     // 1. Filter by selected category first
@@ -156,8 +155,10 @@ export default function Home() {
     }
 
     // 2. Then, filter by search query
+    const query = searchQuery?.toLowerCase().trim() || '';
     if (query) {
-      const searchCategories = query === 'postres' ? ['postres', 'helados'] : [query];
+      const searchCategories = query === 'postres' ? ['postres', 'helados', 'panadería'] : [query];
+      
       results = results.filter(p => {
         const productName = p.name.toLowerCase();
         const sellerName = p.seller.name.toLowerCase();
@@ -173,7 +174,7 @@ export default function Home() {
 
     return results;
   }, [activeProducts, selectedCategory, searchQuery]);
-
+  
   const uniqueSellersWithProducts = useMemo(() => {
     if (!sellers || !products) return [];
     
@@ -185,11 +186,10 @@ export default function Home() {
   }, [sellers, filteredProducts, products]);
 
   const categories = useMemo(() => {
-    if (!products) return [];
-    // Get categories from all active products, not just filtered ones
-    const cats = new Set(products.filter(p => p.isActive).map(p => p.category));
+    if (!activeProducts) return [];
+    const cats = new Set(activeProducts.map(p => p.category));
     return Array.from(cats).sort();
-  }, [products]);
+  }, [activeProducts]);
   
   const productSectionTitle = useMemo(() => {
     if (searchQuery) return `Resultados para "${searchQuery}"`;
@@ -285,7 +285,7 @@ export default function Home() {
             ) : (
                  <div className="text-center py-10">
                     <p className="text-muted-foreground">
-                        No se encontraron productos que coincidan con tu búsqueda.
+                        No se encontraron productos que coincidan.
                     </p>
                     {(selectedCategory || searchQuery) && (
                         <Button variant="link" onClick={() => {
