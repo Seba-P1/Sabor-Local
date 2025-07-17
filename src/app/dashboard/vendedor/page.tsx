@@ -51,11 +51,11 @@ import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
+import { PREDEFINED_CATEGORIES } from "@/lib/constants";
 
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
-const PREDEFINED_CATEGORIES = ["Bebidas", "Carnes", "Combos", "Desayunos", "Empanadas", "Hamburguesas", "Helados", "Panadería", "Pastas", "Papas Fritas", "Picadas", "Pizzas", "Postres", "Promociones", "Sándwiches", "Sushi"];
 
 const imageSchema = z.union([
   z.string().url(),

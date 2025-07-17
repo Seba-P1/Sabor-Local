@@ -19,6 +19,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Pizza, IceCream, Sandwich, CakeSlice, ShoppingBasket, Beer, Star, Tag, Utensils, Coffee } from "lucide-react";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 import { ProductCarouselCard } from "@/components/product-carousel-card";
+import { PREDEFINED_CATEGORIES } from "@/lib/constants";
 
 const categoryIcons: { [key: string]: React.ElementType } = {
   "Pizzas": Pizza,
@@ -137,7 +138,7 @@ const HomeSkeleton = () => (
 
 
 export default function Home() {
-  const { user, loading, searchQuery } = useAuth();
+  const { user, loading, searchQuery, setSearchQuery } = useAuth();
   const { products, isLoaded: productsLoaded } = useProducts();
   const { sellers, isLoaded: sellersLoaded } = useSellers();
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
@@ -186,10 +187,8 @@ export default function Home() {
   }, [sellers, filteredProducts, products]);
 
   const categories = useMemo(() => {
-    if (!activeProducts) return [];
-    const cats = new Set(activeProducts.map(p => p.category));
-    return Array.from(cats).sort();
-  }, [activeProducts]);
+    return [...PREDEFINED_CATEGORIES].sort();
+  }, []);
   
   const productSectionTitle = useMemo(() => {
     if (searchQuery) return `Resultados para "${searchQuery}"`;
@@ -225,7 +224,7 @@ export default function Home() {
         ) : (
           <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-12">
 
-            {uniqueSellersWithProducts.length > 0 && (
+            {uniqueSellersWithProducts.length > 0 && !selectedCategory && !searchQuery && (
                 <section>
                   <h2 className="text-xl sm:text-2xl font-bold mb-6 sm:mb-8 font-headline">
                     Cocineros de Acá
@@ -249,7 +248,10 @@ export default function Home() {
                         <CategoryButton
                           category={category}
                           selectedCategory={selectedCategory}
-                          onClick={setSelectedCategory}
+                          onClick={(cat) => {
+                            setSelectedCategory(cat);
+                            if (setSearchQuery) setSearchQuery('');
+                          }}
                         />
                     </div>
                   ))}
@@ -290,6 +292,7 @@ export default function Home() {
                     {(selectedCategory || searchQuery) && (
                         <Button variant="link" onClick={() => {
                             setSelectedCategory(null);
+                            if (setSearchQuery) setSearchQuery('');
                         }}>Limpiar filtros</Button>
                     )}
                  </div>
