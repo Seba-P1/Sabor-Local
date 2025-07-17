@@ -75,18 +75,18 @@ function CategoryButton({ category, selectedCategory, onClick }: { category: str
   const { src, hint } = categoryImages[category] || categoryImages["Default"];
 
   return (
-    <div className="flex flex-col items-center justify-center w-28 gap-2 shrink-0">
+    <div className="flex flex-col items-center justify-start w-24 gap-2 shrink-0 group">
       <Button
         variant={isSelected ? "secondary" : "ghost"}
         onClick={() => onClick(isSelected ? null : category)}
-        className="h-24 w-24 p-0 rounded-full flex items-center justify-center transition-all duration-300 hover:shadow-lg bg-transparent"
+        className="h-24 w-24 p-0 rounded-full flex items-center justify-center transition-all duration-300 hover:shadow-lg focus:ring-primary overflow-hidden"
       >
         <Image
           src={src}
           alt={category}
           width={96}
           height={96}
-          className="rounded-full object-cover transition-transform duration-300 group-hover:scale-110"
+          className="object-cover w-full h-full transition-transform duration-300 group-hover:scale-110"
           data-ai-hint={hint}
         />
       </Button>
@@ -253,16 +253,15 @@ export default function Home() {
               <ScrollArea>
                 <div className="flex space-x-4 pb-4">
                   {categories.map((category) => (
-                    <div key={category} className="group">
-                        <CategoryButton
-                          category={category}
-                          selectedCategory={selectedCategory}
-                          onClick={(cat) => {
-                            setSelectedCategory(cat);
-                            if (setSearchQuery) setSearchQuery('');
-                          }}
-                        />
-                    </div>
+                    <CategoryButton
+                      key={category}
+                      category={category}
+                      selectedCategory={selectedCategory}
+                      onClick={(cat) => {
+                        setSelectedCategory(cat);
+                        if (setSearchQuery) setSearchQuery('');
+                      }}
+                    />
                   ))}
                 </div>
                 <ScrollBar orientation="horizontal" />
