@@ -1,4 +1,5 @@
 
+"use client"
 import { Utensils } from 'lucide-react';
 
 interface CategoryIconProps {
@@ -19,12 +20,10 @@ export function CategoryIcon({ category, className }: CategoryIconProps) {
             return (
                 <svg {...commonProps}>
                     <circle cx="50" cy="50" r="50" fill="#F44336"/>
-                    <g transform="translate(18, 15) scale(0.65)">
-                        <path fill="#FFC107" d="M99.3,24.2l-39.6,4.6c-0.6,0.1-1.2,0.1-1.8,0.1c-13.8,0-25-11.2-25-25c0-0.4,0-0.9,0.1-1.3L42.2,0L0,42.2 l2.5,47.1C4.4,95.6,9.4,100,15.1,100h0.2c4.4,0,8.4-2.8,10-6.9l8.6-21.7c1.4-3.5,4.3-6.1,7.9-6.9l36.5-8.5 c3.6-0.8,6.3-4,6.3-7.7V29.5C84.5,26.8,82.4,24.6,79.8,24.3L99.3,24.2z"/>
-                        <circle fill="#D32F2F" cx="65" cy="15" r="7"/>
-                        <circle fill="#4CAF50" cx="75" cy="40" r="5"/>
-                        <circle fill="#333" cx="45" cy="45" r="4"/>
-                        <path fill="#FFF" d="M57.8,3.3C57.5,1.4,55.9,0,54,0c-0.1,0-0.1,0-0.2,0c-13.8,0-25,11.2-25,25c0,0.6,0,1.1,0.1,1.7l-4.1,36.5 C24,66,26.2,68,28.8,68c2.3,0,4.3-1.6,4.8-3.8l3.7-16.5c0,0,0,0,0,0c0.1-0.3,0.2-0.6,0.2-0.9c0-5.5,4.5-10,10-10 c0.2,0,0.3,0,0.5,0l16.5-3.7C67.4,32.4,69,30.1,68.4,27.5L57.8,3.3z"/>
+                    <g transform="translate(25, 20) scale(0.6)">
+                        <path fill="#FFF" d="M50,0C46.8,0,44,2.8,44,6V44L6,6C2.8,6,0,8.8,0,12V88c0,3.2,2.8,6,6,6H50V56c0-3.2,2.8-6,6-6h38c3.2,0,6-2.8,6-6V6 C100,2.8,97.2,0,94,0H50z M78,44H56c-1.1,0-2-0.9-2-2V21c10.4,2.7,18.7,11,21.4,21.4C75.4,43.1,76.9,44,78,44z"/>
+                        <circle fill="#F44336" cx="62" cy="28" r="5"/>
+                        <circle fill="#F44336" cx="75" cy="15" r="4"/>
                     </g>
                 </svg>
             );
@@ -42,17 +41,17 @@ export function CategoryIcon({ category, className }: CategoryIconProps) {
                 </svg>
             );
         case 'Helados':
-            return (
+             return (
                 <svg {...commonProps}>
                     <circle cx="50" cy="50" r="50" fill="#E91E63"/>
-                    <g transform="translate(30, 12) scale(0.8)">
-                        <path fill="#FFF" d="m16,52.4c-1.5-1-2.9-2.2-4.1-3.6L0,63.9V100h50V71.2L16,52.4z"/>
-                        <path fill="#FFF" d="M44.7,0C34.9,0,26.8,5.7,21.8,14.2c-2.4,4.1-3.8,8.8-3.8,13.8c0,14.9,12.1,27,27,27s27-12.1,27-27 C72,13.3,59.6,0,44.7,0z"/>
+                    <g transform="translate(35, 15) scale(0.7)">
+                        <path d="M16.5,85 C16.5,85 41.5,85 41.5,85 C49.5,85 50.5,78.5 41.5,71.5 L29,61.5 L16.5,71.5 C7.5,78.5 8.5,85 16.5,85 Z" fill="#FFF"/>
+                        <path d="M29,61.5 C29,48.5 44.5,41.5 41.5,21.5 C43,1.5 15,1.5 16.5,21.5 C13.5,41.5 29,48.5 29,61.5 Z" fill="#FFF"/>
                     </g>
                 </svg>
             );
         case 'Sándwiches':
-            return (
+             return (
                 <svg {...commonProps}>
                     <circle cx="50" cy="50" r="50" fill="#4CAF50"/>
                     <g transform="translate(18, 25) scale(0.7)">
@@ -70,7 +69,7 @@ export function CategoryIcon({ category, className }: CategoryIconProps) {
             return (
                 <svg {...commonProps}>
                     <circle cx="50" cy="50" r="50" fill="#673AB7"/>
-                    <g transform="translate(15, 20) scale(0.65)">
+                    <g transform="translate(20, 25) scale(0.6)">
                         <path fill="#FFF" d="M96.7,33.4c-3.5-3.1-8.3-3.7-12.4-1.5L50,13.1L15.7,31.9c-4.1-2.2-9-1.5-12.4,1.5C-2.3,38.9-0.8,47,4.8,50.8 L50,77.6l45.2-26.8C100.8,47,102.3,38.9,96.7,33.4z"/>
                         <path fill="rgba(255,255,255,0.7)" d="M50,77.6V13.1l34.3,18.8c-0.2,0.1-0.4,0.2-0.5,0.3L50,51.8v22.2L4.8,50.8 c3.2-2.3,3.9-6.8,1.6-10l0,0L50,77.6z"/>
                         <path fill="#F44336" d="M72.5,0C66.7,0,62,4.7,62,10.5S66.7,21,72.5,21S83,16.3,83,10.5S78.3,0,72.5,0z"/>
@@ -128,9 +127,9 @@ export function CategoryIcon({ category, className }: CategoryIconProps) {
              return (
                 <svg {...commonProps}>
                     <circle cx="50" cy="50" r="50" fill="#FFC107"/>
-                    <g fill="#FFF" transform="translate(15,25) scale(0.7)">
-                      <path d="M85,50C85,27.9,67.1,10,45,10S5,27.9,5,50H85z"/>
-                      <path d="M11,50c1.1-5,4.3-5.6,7.5-3.1s4.3,6.2,7.5,3.1s4.3-5.6,7.5-3.1s4.3,6.2,7.5,3.1s4.3-5.6,7.5-3.1 s4.3,6.2,7.5,3.1s4.3-5.6,7.5-3.1s4.3,6.2,7.5,3.1" stroke="#FFC107" stroke-width="4" fill="none" stroke-linecap="round"/>
+                    <g transform="translate(15,25) scale(0.7)">
+                      <path fill="#FFF" d="M85,50C85,27.9,67.1,10,45,10S5,27.9,5,50H85z"/>
+                      <path d="M11,50c1.1-5,4.3-5.6,7.5-3.1s4.3,6.2,7.5,3.1s4.3-5.6,7.5-3.1s4.3,6.2,7.5,3.1s4.3-5.6,7.5-3.1 s4.3,6.2,7.5,3.1s4.3-5.6,7.5-3.1s4.3,6.2,7.5,3.1" stroke="#FFC107" strokeWidth="4" fill="none" strokeLinecap="round"/>
                     </g>
                 </svg>
             );
@@ -174,9 +173,9 @@ export function CategoryIcon({ category, className }: CategoryIconProps) {
                     <circle cx="50" cy="50" r="50" fill="#8BC34A"/>
                      <g transform="translate(15,20) scale(0.7)">
                         <path fill="#FFF" d="M50,80C22.4,80,0,65,0,45C0,25,22.4,10,50,10c27.6,0,50,15,50,35C100,65,77.6,80,50,80z" />
-                        <path stroke-width="5" stroke-linecap="round" stroke="#FFEB3B" fill="none" d="M25,45 C35,25,65,25,75,45" />
-                        <path stroke-width="5" stroke-linecap="round" stroke="#FFEB3B" fill="none" d="M28,55 C38,35,62,35,72,55" />
-                        <path stroke-width="5" stroke-linecap="round" stroke="#FFEB3B" fill="none" d="M35,65 C45,45,55,45,65,65" />
+                        <path strokeWidth="5" strokeLinecap="round" stroke="#FFEB3B" fill="none" d="M25,45 C35,25,65,25,75,45" />
+                        <path strokeWidth="5" strokeLinecap="round" stroke="#FFEB3B" fill="none" d="M28,55 C38,35,62,35,72,55" />
+                        <path strokeWidth="5" strokeLinecap="round" stroke="#FFEB3B" fill="none" d="M35,65 C45,45,55,45,65,65" />
                         <circle cx="50" cy="25" r="7" fill="#F44336"/>
                     </g>
                 </svg>
@@ -240,3 +239,5 @@ export function CategoryIcon({ category, className }: CategoryIconProps) {
             );
     }
 }
+
+    
