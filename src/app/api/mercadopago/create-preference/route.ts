@@ -19,16 +19,15 @@ export async function POST(req: NextRequest) {
     
     const preference = new Preference(client);
 
-    const result = await preference.create({
-      body: {
+    const preferenceBody = {
         items: [
-          {
-            id: orderId,
-            title: title,
-            quantity: 1,
-            unit_price: Number(price),
-            currency_id: 'ARS',
-          },
+            {
+                id: orderId,
+                title: title,
+                quantity: 1,
+                unit_price: Number(price),
+                currency_id: 'ARS',
+            },
         ],
         purpose: 'wallet_purchase',
         payer: {
@@ -39,16 +38,18 @@ export async function POST(req: NextRequest) {
             failure: `${process.env.NEXT_PUBLIC_BASE_URL}/payment-status?status=failure&order_id=${orderId}`,
             pending: `${process.env.NEXT_PUBLIC_BASE_URL}/payment-status?status=pending&order_id=${orderId}`,
         },
-        auto_return: 'approved',
+        auto_return: 'approved' as 'approved',
         notification_url: `${process.env.NEXT_PUBLIC_BASE_URL}/api/mercadopago/webhook?source_news=webhooks`,
         external_reference: orderId,
-      },
-    });
+    };
+
+    const result = await preference.create({ body: preferenceBody });
 
     return NextResponse.json({ id: result.id });
 
   } catch (error: any) {
-    console.error('Error creating Mercado Pago preference:', error);
-    return NextResponse.json({ message: 'Internal Server Error', error: error.message }, { status: 500 });
+    console.error('Error creating Mercado Pago preference:', error.cause ?? error.message);
+    const errorMessage = error.cause?.message || error.message || 'Internal Server Error';
+    return NextResponse.json({ message: 'Internal Server Error', error: errorMessage }, { status: 500 });
   }
 }
