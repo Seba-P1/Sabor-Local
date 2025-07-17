@@ -77,8 +77,8 @@ function CategoryButton({ category, selectedCategory, onClick }: { category: str
       onClick={() => onClick(isSelected ? null : category)}
       className="flex flex-col items-center justify-center h-24 w-24 p-2 gap-2 rounded-lg shrink-0"
     >
-      <div className={`flex items-center justify-center h-12 w-12 rounded-full ${isSelected ? 'bg-primary/20' : 'bg-muted'}`}>
-        <Icon className={`h-6 w-6 ${isSelected ? 'text-primary' : 'text-foreground'}`} />
+      <div className={`flex items-center justify-center h-12 w-12 rounded-full transition-all duration-300 group-hover:shadow-lg group-hover:scale-110 ${isSelected ? 'bg-primary/20' : 'bg-muted'}`}>
+        <Icon className={`h-6 w-6 transition-colors ${isSelected ? 'text-primary' : 'text-foreground'}`} />
       </div>
       <span className="text-xs font-medium truncate">{category}</span>
     </Button>
@@ -142,20 +142,32 @@ export default function Home() {
   const { sellers, isLoaded: sellersLoaded } = useSellers();
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
+  const activeProducts = useMemo(() => {
+    return products.filter(p => p.isActive && p.stock > 0);
+  }, [products]);
+
   const filteredProducts = useMemo(() => {
-    return products
-      .filter(p => p.isActive && p.stock > 0)
-      .filter(p => !selectedCategory || p.category === selectedCategory)
-      .filter(p => {
-        if (!searchQuery) return true;
-        const query = searchQuery.toLowerCase();
+    const query = searchQuery?.toLowerCase() || '';
+    let categoryFiltered = activeProducts;
+
+    if (selectedCategory) {
+        categoryFiltered = categoryFiltered.filter(p => p.category === selectedCategory);
+    }
+    
+    if (!query) {
+        return categoryFiltered;
+    }
+
+    const searchCategories = query === 'postres' ? ['postres', 'helados'] : [query];
+
+    return categoryFiltered.filter(p => {
         return (
-          p.name.toLowerCase().includes(query) ||
-          p.category.toLowerCase().includes(query) ||
-          p.seller.name.toLowerCase().includes(query)
+            p.name.toLowerCase().includes(query) ||
+            p.seller.name.toLowerCase().includes(query) ||
+            searchCategories.includes(p.category.toLowerCase())
         );
-      });
-  }, [products, selectedCategory, searchQuery]);
+    });
+  }, [activeProducts, selectedCategory, searchQuery]);
 
   const uniqueSellersWithProducts = useMemo(() => {
     if (!sellers || !products) return [];
@@ -170,6 +182,13 @@ export default function Home() {
     const cats = new Set(products.filter(p => p.isActive).map(p => p.category));
     return Array.from(cats).sort();
   }, [products]);
+  
+  const productSectionTitle = useMemo(() => {
+    if (searchQuery) return `Resultados para "${searchQuery}"`;
+    if (selectedCategory) return `${selectedCategory} en Stock`;
+    return 'Productos en Stock';
+  }, [searchQuery, selectedCategory]);
+
 
   if (loading) {
       return <AuthLoader />;
@@ -201,7 +220,7 @@ export default function Home() {
             {uniqueSellersWithProducts.length > 0 && (
                 <section>
                   <h2 className="text-xl sm:text-2xl font-bold mb-6 sm:mb-8 font-headline">
-                    {selectedCategory ? `Vendedores de ${selectedCategory}` : (searchQuery ? `Resultados para "${searchQuery}"` : 'Cocineros de Acá')}
+                    Cocineros de Acá
                   </h2>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     {uniqueSellersWithProducts.map((seller) => (
@@ -218,12 +237,13 @@ export default function Home() {
               <ScrollArea>
                 <div className="flex space-x-4 pb-4">
                   {categories.map((category) => (
-                    <CategoryButton
-                      key={category}
-                      category={category}
-                      selectedCategory={selectedCategory}
-                      onClick={setSelectedCategory}
-                    />
+                    <div key={category} className="group">
+                        <CategoryButton
+                          category={category}
+                          selectedCategory={selectedCategory}
+                          onClick={setSelectedCategory}
+                        />
+                    </div>
                   ))}
                 </div>
                 <ScrollBar orientation="horizontal" />
@@ -234,7 +254,7 @@ export default function Home() {
                 <section>
                     <div className="relative">
                         <h2 className="text-xl sm:text-2xl font-bold mb-4 font-headline">
-                           {selectedCategory ? `${selectedCategory} en Stock` : (searchQuery ? `Productos encontrados` : 'Productos en Stock')}
+                           {productSectionTitle}
                         </h2>
                         <Carousel
                             opts={{
@@ -257,10 +277,10 @@ export default function Home() {
             ) : (
                  <div className="text-center py-10">
                     <p className="text-muted-foreground">
-                        {searchQuery ? `No se encontraron resultados para "${searchQuery}"` : "No hay productos disponibles en esta categoría."}
+                        {searchQuery ? `No se encontraron resultados para "${searchQuery}"` : "No hay productos disponibles."}
                     </p>
-                    {searchQuery && (
-                        <Button variant="link" onClick={() => setSelectedCategory(null)}>Limpiar búsqueda</Button>
+                    {selectedCategory && (
+                        <Button variant="link" onClick={() => setSelectedCategory(null)}>Ver todas las categorías</Button>
                     )}
                  </div>
             )}
