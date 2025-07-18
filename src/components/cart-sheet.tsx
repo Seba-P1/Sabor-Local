@@ -27,7 +27,7 @@ import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 import { useSellers } from "@/hooks/use-sellers";
 import type { Seller, OrderItem, Product } from "@/types";
 import { useBuyers } from "@/hooks/use-buyers";
-import { initMercadoPago, Payment } from "@mercadopago/sdk-react";
+import { Payment } from "@mercadopago/sdk-react";
 import { useProducts } from "@/hooks/use-products";
 import { useRouter } from "next/navigation";
 
@@ -51,15 +51,6 @@ export function CartSheet({ children }: { children: ReactNode }) {
   const [isProcessing, setIsProcessing] = useState(false);
   const [preferenceId, setPreferenceId] = useState<string | null>(null);
   const [orderId, setOrderId] = useState<string | null>(null);
-
-  useEffect(() => {
-    const publicKey = process.env.NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY;
-    if (publicKey) {
-      initMercadoPago(publicKey, { locale: 'es-AR' });
-    } else {
-      console.error("La clave pública de Mercado Pago no está configurada.");
-    }
-  }, []);
 
   const getSellerInfo = (): Seller | null => {
     if (!cartItems || cartItems.length === 0) return null;
@@ -109,18 +100,16 @@ export function CartSheet({ children }: { children: ReactNode }) {
         }),
       });
       
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || 'Error del servidor al crear preferencia.');
-      }
-      
-      const preference = await response.json();
+      const data = await response.json();
 
-      if (preference.id) {
-        const orderItems: Omit<OrderItem, 'name'>[] = cartItems.map(item => ({
+      if (!response.ok) {
+        throw new Error(data.message || 'Error del servidor al crear preferencia.');
+      }
+
+      if (data.id) {
+        const orderItems: Omit<OrderItem, 'name'|'price'>[] = cartItems.map(item => ({
             id: item.id,
             quantity: item.quantity,
-            price: item.price,
         }));
 
         addOrder({
@@ -139,13 +128,13 @@ export function CartSheet({ children }: { children: ReactNode }) {
           status: 'pendiente',
           paymentStatus: 'pending'
         });
-        setPreferenceId(preference.id);
+        setPreferenceId(data.id);
         setView('payment');
       } else {
         throw new Error('No se pudo obtener la preferencia de pago.');
       }
     } catch (error: any) {
-        console.error("Error al crear preferencia de Mercado Pago:", error);
+        console.error("Error creating Mercado Pago preference:", error);
         toast({
             variant: 'destructive',
             title: 'Error al iniciar el pago',
@@ -319,7 +308,13 @@ export function CartSheet({ children }: { children: ReactNode }) {
 
   const renderPaymentView = () => (
     <div className="p-4 sm:p-6 flex-grow flex flex-col">
-        <h3 className="text-lg font-medium mb-1">Completa tu pago</h3>
+        <div className="flex items-center justify-between mb-4">
+            <h3 className="text-lg font-medium">Completa tu pago</h3>
+            <Button variant="ghost" size="sm" onClick={() => setView('shipping')} disabled={isProcessing}>
+                <ArrowLeft className="mr-2"/>
+                Volver
+            </Button>
+        </div>
         <p className="text-sm text-muted-foreground mb-4">Total: {formatPrice(finalTotalPrice)}</p>
         <div className="flex-grow flex items-center justify-center">
             {isProcessing && <Loader2 className="animate-spin text-primary h-8 w-8"/>}
@@ -372,7 +367,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
           <SheetTitle>
             {view === 'cart' && `Carrito (${cartCount})`}
             {view === 'shipping' && 'Detalles de Entrega'}
-            {view === 'payment' && 'Realizar Pago'}
+            {view === 'payment' && ''}
           </SheetTitle>
         </SheetHeader>
         

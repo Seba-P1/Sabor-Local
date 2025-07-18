@@ -43,7 +43,11 @@ export async function POST(req: NextRequest) {
         external_reference: orderId,
     };
 
+    console.log("Creando preferencia con el body:", JSON.stringify(preferenceBody, null, 2));
+
     const result = await preference.create({ body: preferenceBody });
+    
+    console.log("Preferencia creada con éxito. ID:", result.id);
 
     return NextResponse.json({ id: result.id });
 
