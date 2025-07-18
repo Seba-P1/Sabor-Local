@@ -25,7 +25,7 @@ import Image from "next/image";
 
 export function Header() {
   const { user, loading, setSearchQuery, searchQuery } = useAuth();
-  const { clearCart, cartCount } = useCart();
+  const { cartCount, clearCart } = useCart();
   const router = useRouter();
 
   const handleLogout = async () => {
@@ -53,13 +53,18 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background shadow-sm">
-      <div className="container mx-auto flex h-20 items-center">
-        <Link href="/" className="flex items-center space-x-2 mr-6">
-          <Image src="/logo.png" alt="SaborLocalRC" width={180} height={40} className="object-contain" />
-        </Link>
+      <div className="container mx-auto flex h-20 items-center justify-between gap-6">
+        
+        {/* Logo Section */}
+        <div className="flex-shrink-0">
+          <Link href="/" className="flex items-center">
+            <Image src="/logo.png" alt="SaborLocalRC Logo" width={150} height={40} className="object-contain" />
+          </Link>
+        </div>
 
-        <div className="flex-1">
-           <div className="relative w-full max-w-lg">
+        {/* Search Bar Section */}
+        <div className="flex-1 w-full max-w-xl">
+           <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
               <Input
                 type="search"
@@ -71,7 +76,8 @@ export function Header() {
             </div>
         </div>
 
-        <div className="flex items-center space-x-2 sm:space-x-4 ml-4">
+        {/* Actions Section */}
+        <div className="flex flex-shrink-0 items-center justify-end space-x-2 sm:space-x-4">
           <CartSheet>
              <Button variant="ghost" size="icon" className="relative shrink-0">
                 <ShoppingCart className="h-6 w-6" />
@@ -103,45 +109,37 @@ export function Header() {
               <DropdownMenuContent className="w-56" align="end" forceMount>
                 <DropdownMenuLabel className="font-normal">
                   <div className="flex flex-col space-y-1">
-                    <p className="text-sm font-medium leading-none truncate">
-                      {user.displayName ?? 'Mi Cuenta'}
+                    <p className="text-sm font-medium leading-none">
+                      {user.displayName ?? "Usuario"}
                     </p>
-                    <p className="text-xs leading-none text-muted-foreground truncate">
+                    <p className="text-xs leading-none text-muted-foreground">
                       {user.email}
                     </p>
                   </div>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                 <DropdownMenuItem onClick={() => router.push('/')} className="cursor-pointer">
-                    <ShoppingCart className="mr-2 h-4 w-4" />
-                    <span>Ir a Comprar</span>
-                 </DropdownMenuItem>
-                 <DropdownMenuItem onClick={handleNavigateToBuyerDashboard} className="cursor-pointer">
-                  <ClipboardList className="mr-2 h-4 w-4" />
-                  <span>Mis Pedidos</span>
+                <DropdownMenuItem onClick={handleNavigateToBuyerDashboard}>
+                    <ClipboardList/> Mis Compras
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleNavigateToSellerDashboard} className="cursor-pointer">
-                  <Store className="mr-2 h-4 w-4" />
-                  <span>Panel de Vendedor</span>
+                <DropdownMenuItem onClick={handleNavigateToSellerDashboard}>
+                    <Store/> Panel de Vendedor
                 </DropdownMenuItem>
-                 <DropdownMenuItem onClick={handleNavigateToDeliveryDashboard} className="cursor-pointer">
-                  <Bike className="mr-2 h-4 w-4" />
-                  <span>Panel de Repartidor</span>
+                 <DropdownMenuItem onClick={handleNavigateToDeliveryDashboard}>
+                    <Bike/> Panel de Repartidor
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => router.push('/legal')}>
+                    <HelpCircle/> Centro de Ayuda
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                 <DropdownMenuItem onClick={() => router.push('/legal')} className="cursor-pointer">
-                    <HelpCircle className="mr-2 h-4 w-4" />
-                    <span>Centro de Ayuda</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleLogout} className="cursor-pointer text-red-500 focus:text-red-500">
-                  <LogOut className="mr-2 h-4 w-4" />
-                  <span>Cerrar sesión</span>
+                <DropdownMenuItem onClick={handleLogout}>
+                  <LogOut/>
+                  Cerrar sesión
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (
-             auth && <Button onClick={() => router.push("/login")} size="sm" variant="ghost">
-              Ingresar
+            <Button onClick={() => router.push("/login")}>
+                Ingresar
             </Button>
           )}
         </div>
