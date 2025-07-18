@@ -73,6 +73,29 @@ export interface Order {
     paymentStatus: PaymentStatus;
 }
 
+export interface DeliveryPerson {
+    id: string;
+    name: string;
+    phone: string;
+    email: string;
+    avatar: string;
+    isAvailable: boolean;
+}
+
+export type ShippingAlertStatus = 'pending' | 'accepted' | 'completed' | 'cancelled';
+
+export interface ShippingAlert {
+    id: string;
+    orderId: string;
+    seller: Seller;
+    deliveryPersonId: string | null;
+    deliveryAddress: string;
+    items: OrderItem[];
+    total: number;
+    status: ShippingAlertStatus;
+    createdAt: string;
+}
+
 export interface AuthContextType {
   user: User | null;
   loading: boolean;
@@ -121,6 +144,21 @@ export interface BuyerContextType {
   buyers: Buyer[];
   getBuyerById: (id: string) => Buyer | null;
   updateBuyer: (buyer: Buyer) => void;
+}
+
+export interface DeliveryPersonContextType {
+    deliveryPersons: DeliveryPerson[];
+    getDeliveryPersonById: (id: string) => DeliveryPerson | null;
+    updateDeliveryPerson: (person: DeliveryPerson) => void;
+    setAvailability: (id: string, isAvailable: boolean) => void;
+    isLoaded: boolean;
+}
+
+export interface ShippingAlertContextType {
+    shippingAlerts: ShippingAlert[];
+    createShippingAlert: (data: Omit<ShippingAlert, 'id' | 'status' | 'createdAt' | 'deliveryPersonId'>) => void;
+    acceptShippingAlert: (alertId: string, deliveryPersonId: string) => void;
+    isLoaded: boolean;
 }
 
 // Seller form might not always include all seller fields

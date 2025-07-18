@@ -38,8 +38,8 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { PlusCircle, UtensilsCrossed, Upload, User as UserIcon, Trash2, Edit, ShoppingBag, Contact, Truck, Store, Package, Clock, CheckCircle, XCircle, CookingPot, Phone, Settings, Link as LinkIcon, CheckCircle2 } from "lucide-react";
-import type { Product, Seller, Order, OrderStatus, SellerType } from "@/types";
+import { PlusCircle, UtensilsCrossed, Upload, User as UserIcon, Trash2, Edit, ShoppingBag, Contact, Truck, Store, Package, Clock, CheckCircle, XCircle, CookingPot, Phone, Settings, Link as LinkIcon, CheckCircle2, Send, Bell, UserCheck } from "lucide-react";
+import type { Product, Seller, Order, OrderStatus, SellerType, ShippingAlert } from "@/types";
 import { useProducts } from "@/hooks/use-products";
 import { useSellers } from "@/hooks/use-sellers";
 import { useOrders } from "@/hooks/use-orders";
@@ -52,7 +52,8 @@ import { cn } from "@/lib/utils";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { PREDEFINED_CATEGORIES } from "@/lib/constants";
-
+import { useShippingAlerts } from "@/hooks/use-shipping-alerts";
+import { useDeliveryPersons } from "@/hooks/use-delivery-persons";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
@@ -115,7 +116,9 @@ export default function SellerDashboardPage() {
   const searchParams = useSearchParams();
   const { products, addProduct, removeProduct, updateProduct, getProductById } = useProducts();
   const { getSellerById, updateSeller: updateSellerInContext, sellers } = useSellers();
-  const { orders, updateOrderStatus, getOrderById } = useOrders();
+  const { orders, updateOrderStatus } = useOrders();
+  const { shippingAlerts, createShippingAlert } = useShippingAlerts();
+  const { getDeliveryPersonById } = useDeliveryPersons();
   const [currentSeller, setCurrentSeller] = useState<Seller | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -183,7 +186,6 @@ export default function SellerDashboardPage() {
     }
   }, [user, sellers, getSellerById, resetSellerForm, updateSellerInContext]);
 
-    // Handle OAuth callback status
   useEffect(() => {
     const mpStatus = searchParams.get('mp_status');
     if (mpStatus) {
@@ -200,7 +202,6 @@ export default function SellerDashboardPage() {
           variant: "destructive"
         });
       }
-      // Clean URL
       router.replace('/dashboard/vendedor', undefined);
     }
   }, [searchParams, router, toast]);
@@ -215,14 +216,21 @@ export default function SellerDashboardPage() {
   }
   
   const sellerProducts = products.filter(p => p.seller.id === user.uid);
-  const sellerOrders = orders.filter(o => o.sellerId === user.uid && o.status && statusConfig[o.status]).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  const sellerOrders = orders
+    .filter(o => o.sellerId === user.uid && o.status && statusConfig[o.status])
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+  const ordersReadyForShipping = sellerOrders.filter(
+    o => o.status === 'aceptado' && o.shippingOption === 'delivery' && !shippingAlerts.some(sa => sa.orderId === o.id)
+  );
+
   const pendingOrdersCount = sellerOrders.filter(o => o.status === 'pendiente' && o.paymentStatus === 'approved').length;
 
   const handleMercadoPagoConnect = () => {
     if (!user) return;
     const clientId = process.env.NEXT_PUBLIC_MERCADOPAGO_CLIENT_ID;
     const redirectUri = `${process.env.NEXT_PUBLIC_BASE_URL}/api/mercadopago/oauth/callback`;
-    const state = user.uid; // Usamos el UID del vendedor como state para identificarlo en el callback
+    const state = user.uid;
     const oauthUrl = `https://auth.mercadopago.com.ar/authorization?client_id=${clientId}&response_type=code&platform_id=mp&state=${state}&redirect_uri=${redirectUri}`;
     router.push(oauthUrl);
   };
@@ -350,6 +358,20 @@ export default function SellerDashboardPage() {
     return format(new Date(dateString), "dd 'de' MMMM 'de' yyyy, HH:mm", { locale: es });
   };
 
+  const handleCreateAlert = (order: Order) => {
+    if (!currentSeller) return;
+    createShippingAlert({
+        orderId: order.id,
+        seller: currentSeller,
+        deliveryAddress: order.deliveryAddress!,
+        items: order.items,
+        total: order.totalPrice
+    });
+    toast({
+        title: "Alerta de envío creada",
+        description: "Los repartidores disponibles han sido notificados."
+    });
+  }
 
   return (
     <div className="flex flex-col min-h-screen bg-muted/20">
@@ -455,7 +477,7 @@ export default function SellerDashboardPage() {
                                     }}
                                     accept="image/png, image/jpeg, image/webp"
                                 />
-                                {productErrors.images && <p className="text-sm text-destructive">{productErrors.images.message}</p>}
+                                {productErrors.images && <p className="text-sm text-destructive">{productErrors.images.message as string}</p>}
                             </div>
                         </div>
                         
@@ -520,7 +542,7 @@ export default function SellerDashboardPage() {
 
 
         <Tabs defaultValue="products" className="w-full">
-            <TabsList className="grid w-full grid-cols-3">
+            <TabsList className="grid w-full grid-cols-4">
                 <TabsTrigger value="products">Productos</TabsTrigger>
                 <TabsTrigger value="sales" className="relative">
                     Ventas
@@ -530,6 +552,7 @@ export default function SellerDashboardPage() {
                         </Badge>
                     )}
                 </TabsTrigger>
+                <TabsTrigger value="shipping">Envíos</TabsTrigger>
                 <TabsTrigger value="profile">Perfil</TabsTrigger>
             </TabsList>
             <TabsContent value="profile" className="mt-4">
@@ -777,6 +800,70 @@ export default function SellerDashboardPage() {
                                 </AlertDescription>
                             </Alert>
                         )}
+                    </CardContent>
+                </Card>
+            </TabsContent>
+            <TabsContent value="shipping" className="mt-4">
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Gestión de Envíos</CardTitle>
+                        <CardDescription>Crea alertas para los pedidos listos para enviar y gestiona los envíos en curso.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                        <div>
+                            <h3 className="font-semibold mb-2">Pedidos Listos para Enviar</h3>
+                            {ordersReadyForShipping.length > 0 ? (
+                                <div className="space-y-4">
+                                {ordersReadyForShipping.map(order => (
+                                    <Card key={order.id} className="p-4 flex flex-col sm:flex-row justify-between items-start gap-4">
+                                        <div>
+                                            <p className="font-semibold">Pedido para: {order.buyer.name}</p>
+                                            <p className="text-sm text-muted-foreground">Dirección: {order.deliveryAddress}</p>
+                                            <p className="text-sm text-muted-foreground">Total: {formatPrice(order.totalPrice)}</p>
+                                        </div>
+                                        <Button size="sm" onClick={() => handleCreateAlert(order)}>
+                                            <Send className="mr-2"/>
+                                            Crear Alerta de Envío
+                                        </Button>
+                                    </Card>
+                                ))}
+                                </div>
+                            ) : (
+                                <p className="text-sm text-muted-foreground">No tienes pedidos de delivery listos para enviar.</p>
+                            )}
+                        </div>
+                        <Separator />
+                        <div>
+                            <h3 className="font-semibold mb-2">Alertas de Envío Activas</h3>
+                            {shippingAlerts.filter(a => a.seller.id === currentSeller.id).length > 0 ? (
+                                <div className="space-y-4">
+                                    {shippingAlerts.filter(a => a.seller.id === currentSeller.id).map(alert => {
+                                        const deliveryPerson = alert.deliveryPersonId ? getDeliveryPersonById(alert.deliveryPersonId) : null;
+                                        return (
+                                            <Card key={alert.id} className="p-4">
+                                                <p className="font-semibold">Destino: {alert.deliveryAddress}</p>
+                                                <p className="text-sm text-muted-foreground">Total: {formatPrice(alert.total)}</p>
+                                                <Separator className="my-2" />
+                                                {alert.status === 'pending' && (
+                                                    <Badge variant="secondary" className="flex items-center gap-2"><Bell/>Buscando repartidor...</Badge>
+                                                )}
+                                                {alert.status === 'accepted' && deliveryPerson && (
+                                                    <div className="flex items-center gap-2 text-green-600">
+                                                        <UserCheck />
+                                                        <div>
+                                                            <p className="font-semibold">Repartidor asignado: {deliveryPerson.name}</p>
+                                                            <p className="text-sm">Teléfono: {deliveryPerson.phone}</p>
+                                                        </div>
+                                                    </div>
+                                                )}
+                                            </Card>
+                                        )
+                                    })}
+                                </div>
+                            ) : (
+                                <p className="text-sm text-muted-foreground">No tienes alertas de envío activas.</p>
+                            )}
+                        </div>
                     </CardContent>
                 </Card>
             </TabsContent>

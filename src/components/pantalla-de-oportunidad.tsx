@@ -3,7 +3,7 @@
 
 import { useRouter } from "next/navigation";
 import { Button } from "./ui/button";
-import { UtensilsCrossed, ShoppingBag } from "lucide-react";
+import { UtensilsCrossed, ShoppingBag, Bike } from "lucide-react";
 
 export function PantallaDeOportunidad() {
   const router = useRouter();
@@ -21,7 +21,7 @@ export function PantallaDeOportunidad() {
         <p className="text-lg sm:text-xl text-muted-foreground mb-12">
           Conectamos a los cocineros locales con los amantes de la buena comida.
         </p>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
           <div 
             className="group p-8 border rounded-xl hover:bg-card hover:shadow-2xl transition-all duration-300 cursor-pointer flex flex-col items-center"
             onClick={() => handleNavigate('/')}
@@ -50,6 +50,21 @@ export function PantallaDeOportunidad() {
             </p>
             <Button size="lg" className="w-full font-bold">
               Empezar a Vender
+            </Button>
+          </div>
+          <div 
+            className="group p-8 border rounded-xl hover:bg-card hover:shadow-2xl transition-all duration-300 cursor-pointer flex flex-col items-center"
+            onClick={() => handleNavigate('/dashboard/repartidor')}
+          >
+            <Bike className="h-12 w-12 text-primary mb-4 transition-transform group-hover:scale-110" />
+            <h2 className="text-2xl font-bold font-headline mb-2">
+              Soy Repartidor
+            </h2>
+            <p className="text-muted-foreground mb-6">
+              Ganá dinero en tu tiempo libre entregando pedidos.
+            </p>
+            <Button size="lg" className="w-full font-bold">
+              Unirme al equipo
             </Button>
           </div>
         </div>

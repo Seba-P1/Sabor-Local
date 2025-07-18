@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Flame, LogOut, Search, ShoppingCart, User as UserIcon, Store, ClipboardList } from "lucide-react";
+import { Flame, LogOut, Search, ShoppingCart, User as UserIcon, Store, ClipboardList, Bike } from "lucide-react";
 import { signOut } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 import { useAuth } from "@/hooks/use-auth";
@@ -24,27 +24,31 @@ import { CartSheet } from "./cart-sheet";
 
 export function Header() {
   const { user, loading, setSearchQuery, searchQuery } = useAuth();
-  const { cartCount, clearCart } = useCart();
+  const { clearCart } = useCart();
   const router = useRouter();
 
   const handleLogout = async () => {
     if (!auth) return;
     try {
-      clearCart();
       await signOut(auth);
+      clearCart();
       router.push('/login');
     } catch (error) {
       console.error("Error signing out: ", error);
     }
   };
-
-  const handleNavigateToSellerDashboard = () => {
-    router.push('/dashboard/vendedor');
-  };
   
   const handleNavigateToBuyerDashboard = () => {
     router.push('/dashboard/comprador');
   };
+
+  const handleNavigateToSellerDashboard = () => {
+    router.push('/dashboard/vendedor');
+  };
+
+  const handleNavigateToDeliveryDashboard = () => {
+    router.push('/dashboard/repartidor');
+  }
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -121,6 +125,10 @@ export function Header() {
                 <DropdownMenuItem onClick={handleNavigateToSellerDashboard} className="cursor-pointer">
                   <Store className="mr-2 h-4 w-4" />
                   <span>Panel de Vendedor</span>
+                </DropdownMenuItem>
+                 <DropdownMenuItem onClick={handleNavigateToDeliveryDashboard} className="cursor-pointer">
+                  <Bike className="mr-2 h-4 w-4" />
+                  <span>Panel de Repartidor</span>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={handleLogout} className="cursor-pointer text-red-500 focus:text-red-500">

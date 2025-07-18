@@ -8,6 +8,8 @@ import { Toaster } from '@/components/ui/toaster';
 import './globals.css';
 import { currentUser } from '@/lib/auth/server';
 import { BuyerProvider } from '@/context/buyer-context';
+import { DeliveryPersonProvider } from '@/context/delivery-person-context';
+import { ShippingAlertProvider } from '@/context/shipping-alert-context';
 
 export const metadata: Metadata = {
   title: 'SaborLocalRC',
@@ -32,14 +34,18 @@ export default async function RootLayout({
         <AuthProvider initialUser={user || null}>
           <BuyerProvider>
             <SellerProvider>
-              <ProductProvider>
-                <OrderProvider>
-                  <CartProvider>
-                    {children}
-                    <Toaster />
-                  </CartProvider>
-                </OrderProvider>
-              </ProductProvider>
+              <DeliveryPersonProvider>
+                <ProductProvider>
+                  <OrderProvider>
+                    <ShippingAlertProvider>
+                      <CartProvider>
+                        {children}
+                        <Toaster />
+                      </CartProvider>
+                    </ShippingAlertProvider>
+                  </OrderProvider>
+                </ProductProvider>
+              </DeliveryPersonProvider>
             </SellerProvider>
           </BuyerProvider>
         </AuthProvider>
