@@ -41,14 +41,14 @@ export default function LoginPage() {
           <p className="px-8 text-center text-sm text-muted-foreground">
             Al continuar, aceptas nuestros{" "}
             <Link
-              href="/terminos"
+              href="/legal/terminos"
               className="underline underline-offset-4 hover:text-primary"
             >
               Términos de Servicio
             </Link>{" "}
             y{" "}
             <Link
-              href="/privacidad"
+              href="/legal/privacidad"
               className="underline underline-offset-4 hover:text-primary"
             >
               Política de Privacidad

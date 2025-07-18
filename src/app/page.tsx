@@ -199,9 +199,6 @@ export default function Home() {
         <main className="flex-grow">
           <PantallaDeOportunidad />
         </main>
-        <footer className="bg-muted/50 text-muted-foreground text-center p-6">
-          <p>&copy; 2024 SaborLocalRC. Todos los derechos reservados.</p>
-        </footer>
       </div>
     );
   }
@@ -294,9 +291,6 @@ export default function Home() {
           </div>
         )}
       </main>
-      <footer className="bg-muted/50 text-muted-foreground text-center p-6 mt-12">
-        <p>&copy; 2024 SaborLocalRC. Todos los derechos reservados.</p>
-      </footer>
     </div>
   );
 }
