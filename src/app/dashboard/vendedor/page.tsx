@@ -6,7 +6,7 @@ import { useForm, type SubmitHandler, Controller, useFieldArray } from "react-ho
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useAuth } from "@/hooks/use-auth";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
@@ -38,7 +38,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { PlusCircle, UtensilsCrossed, Upload, User as UserIcon, Trash2, Edit, ShoppingBag, Contact, Truck, Store, Package, Clock, CheckCircle, XCircle, CookingPot, Phone, Settings } from "lucide-react";
+import { PlusCircle, UtensilsCrossed, Upload, User as UserIcon, Trash2, Edit, ShoppingBag, Contact, Truck, Store, Package, Clock, CheckCircle, XCircle, CookingPot, Phone, Settings, Link as LinkIcon, CheckCircle2 } from "lucide-react";
 import type { Product, Seller, Order, OrderStatus, SellerType } from "@/types";
 import { useProducts } from "@/hooks/use-products";
 import { useSellers } from "@/hooks/use-sellers";
@@ -112,6 +112,7 @@ const SELLER_TYPES: {value: SellerType, label: string}[] = [
 export default function SellerDashboardPage() {
   const { user, loading } = useAuth();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { products, addProduct, removeProduct, updateProduct, getProductById } = useProducts();
   const { getSellerById, updateSeller: updateSellerInContext, sellers } = useSellers();
   const { orders, updateOrderStatus, getOrderById } = useOrders();
@@ -182,6 +183,28 @@ export default function SellerDashboardPage() {
     }
   }, [user, sellers, getSellerById, resetSellerForm, updateSellerInContext]);
 
+    // Handle OAuth callback status
+  useEffect(() => {
+    const mpStatus = searchParams.get('mp_status');
+    if (mpStatus) {
+      if (mpStatus === 'connected') {
+        toast({
+          title: "¡Cuenta conectada!",
+          description: "Tu cuenta de Mercado Pago se ha vinculado correctamente.",
+          variant: "default"
+        });
+      } else {
+        toast({
+          title: "Error de conexión",
+          description: "No se pudo conectar tu cuenta de Mercado Pago. Por favor, intenta de nuevo.",
+          variant: "destructive"
+        });
+      }
+      // Clean URL
+      router.replace('/dashboard/vendedor', undefined);
+    }
+  }, [searchParams, router, toast]);
+
   if (loading || !currentSeller) {
     return <AuthLoader />;
   }
@@ -194,6 +217,15 @@ export default function SellerDashboardPage() {
   const sellerProducts = products.filter(p => p.seller.id === user.uid);
   const sellerOrders = orders.filter(o => o.sellerId === user.uid && o.status && statusConfig[o.status]).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   const pendingOrdersCount = sellerOrders.filter(o => o.status === 'pendiente' && o.paymentStatus === 'approved').length;
+
+  const handleMercadoPagoConnect = () => {
+    if (!user) return;
+    const clientId = process.env.NEXT_PUBLIC_MERCADOPAGO_CLIENT_ID;
+    const redirectUri = `${process.env.NEXT_PUBLIC_BASE_URL}/api/mercadopago/oauth/callback`;
+    const state = user.uid; // Usamos el UID del vendedor como state para identificarlo en el callback
+    const oauthUrl = `https://auth.mercadopago.com.ar/authorization?client_id=${clientId}&response_type=code&platform_id=mp&state=${state}&redirect_uri=${redirectUri}`;
+    router.push(oauthUrl);
+  };
 
   const readFileAsDataURL = (file: File): Promise<string> => {
     return new Promise((resolve, reject) => {
@@ -593,6 +625,29 @@ export default function SellerDashboardPage() {
                             <Textarea id="sellerBio" {...registerSeller("bio")} />
                             {sellerErrors.bio && <p className="text-sm text-destructive">{sellerErrors.bio.message}</p>}
                         </div>
+
+                        <Separator />
+                        <h3 className="text-md font-medium">Conexión con Mercado Pago</h3>
+                        <Card>
+                            <CardContent className="p-4">
+                                {currentSeller.mp_access_token ? (
+                                    <div className="flex items-center text-green-600">
+                                        <CheckCircle2 className="mr-2"/>
+                                        <p className="font-medium">Tu cuenta de Mercado Pago está conectada.</p>
+                                    </div>
+                                ) : (
+                                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                                        <p className="text-sm text-muted-foreground">Conecta tu cuenta de Mercado Pago para recibir los pagos de tus ventas directamente.</p>
+                                        <Button onClick={handleMercadoPagoConnect} className="w-full sm:w-auto">
+                                            <LinkIcon className="mr-2"/>
+                                            Conectar Mercado Pago
+                                        </Button>
+                                    </div>
+                                )}
+                            </CardContent>
+                        </Card>
+
+
                         <Separator />
                         <h3 className="text-md font-medium">Información de Contacto (Privada)</h3>
                         <p className="text-sm text-muted-foreground -mt-2">Estos datos solo se comparten con el cliente después de una compra.</p>
@@ -836,5 +891,3 @@ export default function SellerDashboardPage() {
     </div>
   );
 }
-
-    

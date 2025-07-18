@@ -15,6 +15,12 @@ export interface Seller {
   phone: string;
   bio: string;
   shippingPrice?: number;
+  // Campos para la integración con Mercado Pago OAuth
+  mp_access_token?: string;
+  mp_refresh_token?: string;
+  mp_user_id?: number;
+  mp_expires_in?: number;
+  mp_connected_at?: string;
 }
 
 export interface Product {
@@ -121,5 +127,3 @@ export interface BuyerContextType {
 export type SellerFormValues = Partial<Omit<Seller, 'id'>> & {
     avatar?: FileList | string;
 };
-
-    

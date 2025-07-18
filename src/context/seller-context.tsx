@@ -3,19 +3,9 @@
 
 import type { ReactNode } from "react";
 import { createContext, useState, useMemo, useCallback, useEffect } from "react";
-import type { Seller, SellerContextType, SellerType } from "@/types";
+import type { Seller, SellerContextType } from "@/types";
+import { initialSellersData } from "@/lib/data/sellers";
 
-const defaultSeller: Seller = {
-  id: 'seller-1',
-  name: 'Doña Elvira',
-  sellerType: 'cocinera',
-  avatar: 'https://placehold.co/100x100.png',
-  address: 'Av. Siempre Viva 742, Springfield',
-  phone: '11-2233-4455',
-  bio: 'Las mejores empanadas caseras de la ciudad, con recetas de la abuela.'
-};
-
-const initialSellers: Seller[] = [defaultSeller];
 
 const SELLERS_STORAGE_KEY = 'saborlocalrc-sellers';
 
@@ -31,11 +21,11 @@ export const SellerProvider = ({ children }: { children: ReactNode }) => {
       if (storedSellers) {
         setSellers(JSON.parse(storedSellers));
       } else {
-        setSellers(initialSellers);
+        setSellers(initialSellersData);
       }
     } catch (error) {
       console.error("Failed to access localStorage for sellers:", error);
-      setSellers(initialSellers);
+      setSellers(initialSellersData);
     } finally {
         setIsLoaded(true);
     }
