@@ -5,25 +5,28 @@ import { ShieldCheck } from "lucide-react";
 export default function PrivacidadPage() {
     return (
         <LegalPageLayout title="Política de Privacidad y Seguridad" icon={<ShieldCheck className="h-8 w-8" />}>
-            <p className="lead">En SaborLocal-RC, la protección de tu privacidad y la seguridad de tus datos son nuestra máxima prioridad. Esta política detalla cómo recopilamos, usamos y protegemos tu información.</p>
+            <p className="lead">En SaborLocal-RC, la protección de tu privacidad y la seguridad de tus datos son nuestra máxima prioridad. Esta política detalla cómo recopilamos, usamos, protegemos y, en ciertos casos, compartimos tu información cuando utilizas nuestra aplicación.</p>
 
             <div className="space-y-6 mt-8">
                 <div>
                     <h4 className="font-semibold text-lg">1. Datos Personales que Recopilamos</h4>
+                    <p className="text-muted-foreground mt-2">Al registrarte y utilizar SaborLocal-RC, podemos recopilar la siguiente información personal:</p>
                     <ul className="list-disc list-inside text-muted-foreground mt-2 space-y-1">
                         <li><strong>Información de Registro:</strong> Nombre, email, número de teléfono.</li>
-                        <li><strong>Información de Perfil:</strong> Dirección de envío o comercial.</li>
+                        <li><strong>Información de Perfil:</strong> Dirección de envío/ubicación (para compradores), dirección comercial (para vendedores).</li>
                         <li><strong>Datos de Transacción:</strong> Detalles de pedidos (no almacenamos datos de tarjetas, son gestionados por Mercado Pago).</li>
                         <li><strong>Datos de Uso y Técnicos:</strong> Interacciones con la app, tipo de dispositivo, etc., para mejorar el servicio.</li>
                     </ul>
                 </div>
                 <div>
                     <h4 className="font-semibold text-lg">2. Cómo Usamos tus Datos</h4>
+                     <p className="text-muted-foreground mt-2">Utilizamos la información recopilada para:</p>
                     <ul className="list-disc list-inside text-muted-foreground mt-2 space-y-1">
                         <li><strong>Operación de la Aplicación:</strong> Para procesar pedidos y facilitar la comunicación.</li>
                         <li><strong>Mejora de la Experiencia:</strong> Para personalizar el contenido y optimizar la app.</li>
                         <li><strong>Seguridad:</strong> Para proteger la plataforma de fraudes.</li>
                         <li><strong>Comunicación:</strong> Para enviarte notificaciones relevantes sobre tus pedidos y la app.</li>
+                         <li><strong>Cumplimiento Legal:</strong> Para cumplir con nuestras obligaciones legales y regulatorias.</li>
                     </ul>
                 </div>
                 <div>

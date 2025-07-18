@@ -5,20 +5,20 @@ import { CreditCard } from "lucide-react";
 export default function PagosPage() {
     return (
         <LegalPageLayout title="Gestión de Pagos y Cobros con Mercado Pago" icon={<CreditCard className="h-8 w-8" />}>
-            <p className="lead">En SaborLocal-RC, hemos elegido Mercado Pago como nuestro aliado exclusivo para la gestión de todos los pagos y cobros. Esta integración garantiza la seguridad, transparencia y eficiencia en cada transacción.</p>
+            <p className="lead">En SaborLocal-RC, hemos elegido Mercado Pago como nuestro aliado exclusivo para la gestión de todos los pagos y cobros. Esta integración garantiza la seguridad, transparencia y eficiencia en cada transacción, ofreciéndote múltiples medios de pago y la confianza de una plataforma líder en la región.</p>
             
             <div className="space-y-6 mt-8">
                 <div>
                     <h4 className="font-semibold text-lg">1. Seguridad y Medios de Pago</h4>
-                    <p className="text-muted-foreground mt-1">Todos los pagos se procesan a través de la pasarela segura de Mercado Pago. Tu información financiera está protegida por los protocolos más avanzados. Se aceptan tarjetas de crédito, débito y saldo en cuenta.</p>
+                    <p className="text-muted-foreground mt-1">Todos los pagos realizados en SaborLocal-RC se procesan íntegramente a través de la pasarela segura de Mercado Pago. Tu información financiera está protegida por los protocolos de seguridad más avanzados. Mercado Pago acepta una amplia variedad de medios de pago, incluyendo tarjetas de crédito, débito, y saldo en cuenta.</p>
                 </div>
                 <div>
                     <h4 className="font-semibold text-lg">2. Conexión de Cuentas para Vendedores</h4>
-                    <p className="text-muted-foreground mt-1">Es obligatorio que los vendedores conecten su cuenta de Mercado Pago desde su perfil para poder publicar y vender productos. Una vez vinculada, los cobros se acreditan directamente en su cuenta.</p>
+                    <p className="text-muted-foreground mt-1">Para poder publicar y vender tus productos, es obligatorio que conectes tu cuenta de Mercado Pago a tu perfil de vendedor. Este proceso es sencillo y se realiza desde la sección "Perfil" dentro de tu panel. Una vez vinculada, tus cobros se acreditarán directamente en tu cuenta.</p>
                 </div>
                 <div>
                     <h4 className="font-semibold text-lg">3. Pagos Directos a Vendedores</h4>
-                    <p className="text-muted-foreground mt-1">Los compradores realizan los pagos directamente al vendedor a través de la infraestructura de Mercado Pago. SaborLocal-RC actúa como facilitador de la conexión, pero no interviene ni retiene fondos de las transacciones.</p>
+                    <p className="text-muted-foreground mt-1">Es fundamental entender que los compradores realizan los pagos directamente al vendedor a través de la infraestructura de Mercado Pago. SaborLocal-RC actúa como facilitador de la conexión, pero no interviene ni retiene fondos de las transacciones.</p>
                 </div>
                 <div>
                     <h4 className="font-semibold text-lg">4. Política de Comisiones</h4>
