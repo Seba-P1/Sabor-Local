@@ -11,7 +11,7 @@ import { es } from 'date-fns/locale';
 import { useAuth } from '@/hooks/use-auth';
 import { useOrders } from '@/hooks/use-orders';
 import { useBuyers } from '@/hooks/use-buyers';
-import type { Order, OrderStatus, Buyer, Seller } from '@/types';
+import type { Order, OrderStatus, Buyer, Seller, Rating } from '@/types';
 import { useRouter } from 'next/navigation';
 
 import { Header } from '@/components/header';
@@ -25,7 +25,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { Clock, CookingPot, CheckCircle, XCircle, Package, Store, Truck, ClipboardList, User as UserIcon, Phone, MapPin, Star } from 'lucide-react';
+import { Clock, CookingPot, CheckCircle, XCircle, Package, Store, Truck, ClipboardList, User as UserIcon, Phone, MapPin, Star, MessageSquareQuote } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -39,7 +39,8 @@ import {
 } from "@/components/ui/alert-dialog"
 import { useSellers } from '@/hooks/use-sellers';
 import { useDeliveryPersons } from '@/hooks/use-delivery-persons';
-
+import { useRatings } from '@/hooks/use-ratings';
+import { Textarea } from '@/components/ui/textarea';
 
 const buyerSchema = z.object({
   name: z.string().min(3, "El nombre debe tener al menos 3 caracteres."),
@@ -55,35 +56,46 @@ const statusConfig: Record<OrderStatus, { label: string; icon: React.ElementType
     cancelado: { label: 'Cancelado', icon: XCircle, color: 'text-red-600 border-red-500 bg-red-50' },
 };
 
-function DeliveryRating({ order }: { order: Order }) {
-    const { getDeliveryPersonById, addRating } = useDeliveryPersons();
-    const { setDeliveryAsRated } = useOrders();
+function GeneralRating({ order, roleToRate, onRated }: { order: Order, roleToRate: 'seller' | 'buyer' | 'delivery', onRated: () => void }) {
+    const { addRating } = useRatings();
+    const { user } = useAuth();
+    const { getSellerById } = useSellers();
+    const { getBuyerById } = useBuyers();
     const [hoverRating, setHoverRating] = useState(0);
     const [currentRating, setCurrentRating] = useState(0);
+    const [comment, setComment] = useState('');
 
-    if (!order.deliveryPersonId) return null;
+    const ratedUser = roleToRate === 'seller' ? getSellerById(order.sellerId) : getBuyerById(order.buyer.id);
+    const ratedRole = roleToRate === 'seller' ? 'vendedor' : 'comprador';
 
-    const deliveryPerson = getDeliveryPersonById(order.deliveryPersonId);
+    const handleRating = () => {
+        if (!ratedUser || !user || currentRating === 0) return;
+        
+        addRating({
+            orderId: order.id,
+            ratedByUserId: user.uid,
+            ratedUserId: ratedUser.id,
+            roleOfRatedUser: roleToRate,
+            score: currentRating,
+            comment: comment
+        });
 
-    const handleRating = (rating: number) => {
-        if (!deliveryPerson) return;
-        addRating(deliveryPerson.id, rating);
-        setDeliveryAsRated(order.id);
+        onRated();
     }
     
     return (
         <Card className="bg-blue-50 border-blue-200 p-4 mt-4">
             <CardHeader className="p-0 pb-2">
-                <CardTitle className="text-base">¡Valora la entrega!</CardTitle>
-                <CardDescription className="text-sm">Califica el servicio de {deliveryPerson?.name || 'tu repartidor'}.</CardDescription>
+                <CardTitle className="text-base">¡Valora al {ratedRole}!</CardTitle>
+                <CardDescription className="text-sm">Califica tu experiencia con {ratedUser?.name || `el ${ratedRole}`}.</CardDescription>
             </CardHeader>
-            <CardContent className="p-0 flex flex-col sm:flex-row items-center justify-between">
-                <div className="flex items-center gap-1 my-2">
+            <CardContent className="p-0 flex flex-col gap-4">
+                <div className="flex items-center gap-1 my-2 self-center">
                     {[1, 2, 3, 4, 5].map((star) => (
                         <Star
                             key={star}
                             className={cn(
-                                "h-6 w-6 cursor-pointer",
+                                "h-8 w-8 cursor-pointer",
                                 (hoverRating >= star || currentRating >= star) 
                                     ? 'text-yellow-500 fill-yellow-400' 
                                     : 'text-gray-300'
@@ -94,11 +106,17 @@ function DeliveryRating({ order }: { order: Order }) {
                         />
                     ))}
                 </div>
+                <Textarea 
+                    placeholder="Deja un comentario (opcional)..."
+                    value={comment}
+                    onChange={(e) => setComment(e.target.value)}
+                    maxLength={250}
+                    className="bg-white"
+                />
                 <Button 
                     size="sm" 
                     disabled={currentRating === 0} 
-                    onClick={() => handleRating(currentRating)}
-                    className="w-full sm:w-auto"
+                    onClick={handleRating}
                 >
                     Enviar Calificación
                 </Button>
@@ -107,14 +125,17 @@ function DeliveryRating({ order }: { order: Order }) {
     )
 }
 
+
 export default function BuyerDashboardPage() {
   const { user, loading } = useAuth();
   const router = useRouter();
-  const { orders, updateOrderStatus } = useOrders();
+  const { orders, updateOrderStatus, setSellerAsRated } = useOrders();
   const { getBuyerById, updateBuyer } = useBuyers();
   const { getSellerById } = useSellers();
+  const { getRatingsForUser } = useRatings();
   const { toast } = useToast();
   const [currentBuyer, setCurrentBuyer] = useState<Buyer | null>(null);
+  const [buyerRatings, setBuyerRatings] = useState<Rating[]>([]);
 
   const {
     register,
@@ -130,6 +151,7 @@ export default function BuyerDashboardPage() {
       const buyerData = getBuyerById(user.uid);
       if (buyerData) {
         setCurrentBuyer(buyerData);
+        setBuyerRatings(getRatingsForUser(user.uid));
         reset(buyerData);
       } else {
         const newBuyer = {
@@ -137,13 +159,14 @@ export default function BuyerDashboardPage() {
           name: user.displayName || 'Comprador Anónimo',
           email: user.email || '',
           phone: '',
+          reputation: { average: 0, count: 0 }
         };
         updateBuyer(newBuyer);
         setCurrentBuyer(newBuyer);
         reset(newBuyer);
       }
     }
-  }, [user, getBuyerById, updateBuyer, reset]);
+  }, [user, getBuyerById, updateBuyer, reset, getRatingsForUser]);
 
   if (loading || !currentBuyer) {
     return <AuthLoader />;
@@ -194,7 +217,7 @@ export default function BuyerDashboardPage() {
                     </CardHeader>
                     <form onSubmit={handleSubmit(onProfileSubmit)}>
                         <CardContent className="space-y-6">
-                            <div className="space-y-2">
+                             <div className="space-y-2">
                                 <Label htmlFor="buyerName">Tu Nombre</Label>
                                 <Input id="buyerName" {...register("name")} />
                                 {errors.name && <p className="text-sm text-destructive">{errors.name.message}</p>}
@@ -203,6 +226,34 @@ export default function BuyerDashboardPage() {
                                 <Label htmlFor="buyerPhone">Teléfono de contacto</Label>
                                 <Input id="buyerPhone" {...register("phone")} />
                                 {errors.phone && <p className="text-sm text-destructive">{errors.phone.message}</p>}
+                            </div>
+                             <Separator />
+                            <div>
+                                <h3 className="text-lg font-semibold">Mi Reputación</h3>
+                                 <div className="flex items-center gap-2 text-muted-foreground mt-2">
+                                    <Star className="h-5 w-5 text-yellow-500 fill-yellow-500" />
+                                    <span className="font-bold text-lg">{currentBuyer.reputation?.average.toFixed(1) ?? 'N/A'}</span>
+                                    <span className="text-sm">({currentBuyer.reputation?.count ?? 0} calificaciones)</span>
+                                </div>
+                            </div>
+                             <div>
+                                <h4 className="font-semibold mb-2">Comentarios Recibidos:</h4>
+                                {buyerRatings.length > 0 ? (
+                                    <div className="space-y-4">
+                                        {buyerRatings.slice(0, 5).map(rating => (
+                                            <Card key={rating.id} className="p-3 bg-muted/50">
+                                                <div className="flex items-center gap-2 mb-1">
+                                                    {[...Array(5)].map((_, i) => (
+                                                        <Star key={i} className={cn("h-4 w-4", i < rating.score ? "text-yellow-500 fill-yellow-500" : "text-gray-300")} />
+                                                    ))}
+                                                </div>
+                                                <blockquote className="italic text-sm text-foreground">"{rating.comment}"</blockquote>
+                                            </Card>
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <p className="text-sm text-muted-foreground">Aún no has recibido comentarios.</p>
+                                )}
                             </div>
                         </CardContent>
                         <CardFooter>
@@ -302,8 +353,8 @@ export default function BuyerDashboardPage() {
                                             </>
                                             )}
 
-                                            {order.status === 'entregado' && order.shippingOption === 'delivery' && !order.isDeliveryRated && (
-                                                <DeliveryRating order={order} />
+                                            {order.status === 'entregado' && !order.isSellerRated && (
+                                                <GeneralRating order={order} roleToRate="seller" onRated={() => setSellerAsRated(order.id)} />
                                             )}
                                         </Card>
                                     )

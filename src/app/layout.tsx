@@ -10,6 +10,7 @@ import { currentUser } from '@/lib/auth/server';
 import { BuyerProvider } from '@/context/buyer-context';
 import { DeliveryPersonProvider } from '@/context/delivery-person-context';
 import { ShippingAlertProvider } from '@/context/shipping-alert-context';
+import { RatingProvider } from '@/context/rating-context';
 
 export const metadata: Metadata = {
   title: 'SaborLocalRC',
@@ -38,10 +39,12 @@ export default async function RootLayout({
                 <ProductProvider>
                   <OrderProvider>
                     <ShippingAlertProvider>
-                      <CartProvider>
-                        {children}
-                        <Toaster />
-                      </CartProvider>
+                      <RatingProvider>
+                        <CartProvider>
+                          {children}
+                          <Toaster />
+                        </CartProvider>
+                      </RatingProvider>
                     </ShippingAlertProvider>
                   </OrderProvider>
                 </ProductProvider>

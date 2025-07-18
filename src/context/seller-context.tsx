@@ -58,12 +58,33 @@ export const SellerProvider = ({ children }: { children: ReactNode }) => {
     });
   }, []);
 
+  const addSellerRating = useCallback((sellerId: string, newRating: number) => {
+    setSellers(prev => 
+      prev.map(seller => {
+        if (seller.id === sellerId) {
+          const currentReputation = seller.reputation || { average: 0, count: 0 };
+          const newCount = currentReputation.count + 1;
+          const newAverage = ((currentReputation.average * currentReputation.count) + newRating) / newCount;
+          return {
+            ...seller,
+            reputation: {
+              average: newAverage,
+              count: newCount
+            }
+          };
+        }
+        return seller;
+      })
+    );
+  }, []);
+
   const value = useMemo(() => ({
     sellers,
     getSellerById,
     updateSeller,
+    addSellerRating,
     isLoaded
-  }), [sellers, getSellerById, updateSeller, isLoaded]);
+  }), [sellers, getSellerById, updateSeller, addSellerRating, isLoaded]);
 
   return (
     <SellerContext.Provider value={value}>

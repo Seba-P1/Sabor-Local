@@ -106,6 +106,22 @@ export const OrderProvider = ({ children }: { children: ReactNode }) => {
     );
   }, []);
 
+  const setSellerAsRated = useCallback((orderId: string) => {
+    setOrders(prevOrders => 
+      prevOrders.map(order => 
+        order.id === orderId ? { ...order, isSellerRated: true } : order
+      )
+    );
+  }, []);
+  
+  const setBuyerAsRated = useCallback((orderId: string) => {
+    setOrders(prevOrders => 
+      prevOrders.map(order => 
+        order.id === orderId ? { ...order, isBuyerRated: true } : order
+      )
+    );
+  }, []);
+
   const value = useMemo(() => ({
     orders,
     addOrder,
@@ -113,8 +129,10 @@ export const OrderProvider = ({ children }: { children: ReactNode }) => {
     updateOrderPaymentStatus,
     getOrderById,
     setDeliveryAsRated,
+    setSellerAsRated,
+    setBuyerAsRated,
     isLoaded,
-  }), [orders, addOrder, updateOrderStatus, updateOrderPaymentStatus, getOrderById, setDeliveryAsRated, isLoaded]);
+  }), [orders, addOrder, updateOrderStatus, updateOrderPaymentStatus, getOrderById, setDeliveryAsRated, setSellerAsRated, setBuyerAsRated, isLoaded]);
 
   return (
     <OrderContext.Provider value={value}>

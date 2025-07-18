@@ -38,8 +38,8 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { PlusCircle, UtensilsCrossed, Upload, User as UserIcon, Trash2, Edit, ShoppingBag, Contact, Truck, Store, Package, Clock, CheckCircle, XCircle, CookingPot, Phone, Settings, Link as LinkIcon, CheckCircle2, Send, Bell, UserCheck } from "lucide-react";
-import type { Product, Seller, Order, OrderStatus, SellerType, ShippingAlert } from "@/types";
+import { PlusCircle, UtensilsCrossed, Upload, User as UserIcon, Trash2, Edit, ShoppingBag, Contact, Truck, Store, Package, Clock, CheckCircle, XCircle, CookingPot, Phone, Settings, Link as LinkIcon, CheckCircle2, Send, Bell, UserCheck, Star, MessageSquareQuote } from "lucide-react";
+import type { Product, Seller, Order, OrderStatus, SellerType, ShippingAlert, Rating } from "@/types";
 import { useProducts } from "@/hooks/use-products";
 import { useSellers } from "@/hooks/use-sellers";
 import { useOrders } from "@/hooks/use-orders";
@@ -54,6 +54,9 @@ import { Badge } from "@/components/ui/badge";
 import { PREDEFINED_CATEGORIES } from "@/lib/constants";
 import { useShippingAlerts } from "@/hooks/use-shipping-alerts";
 import { useDeliveryPersons } from "@/hooks/use-delivery-persons";
+import { useRatings } from "@/hooks/use-ratings";
+import { useBuyers } from "@/hooks/use-buyers";
+
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
@@ -110,16 +113,87 @@ const SELLER_TYPES: {value: SellerType, label: string}[] = [
     { value: 'local', label: 'Local de Comida' }
 ];
 
+function GeneralRating({ order, roleToRate, onRated }: { order: Order, roleToRate: 'seller' | 'buyer', onRated: () => void }) {
+    const { addRating } = useRatings();
+    const { user } = useAuth();
+    const { getSellerById } = useSellers();
+    const { getBuyerById } = useBuyers();
+    const [hoverRating, setHoverRating] = useState(0);
+    const [currentRating, setCurrentRating] = useState(0);
+    const [comment, setComment] = useState('');
+
+    const ratedUser = roleToRate === 'seller' ? getSellerById(order.sellerId) : getBuyerById(order.buyer.id);
+    const ratedRole = roleToRate === 'seller' ? 'vendedor' : 'comprador';
+
+    const handleRating = () => {
+        if (!ratedUser || !user || currentRating === 0) return;
+        
+        addRating({
+            orderId: order.id,
+            ratedByUserId: user.uid,
+            ratedUserId: ratedUser.id,
+            roleOfRatedUser: roleToRate,
+            score: currentRating,
+            comment: comment
+        });
+
+        onRated();
+    }
+    
+    return (
+        <Card className="bg-blue-50 border-blue-200 p-4 mt-4">
+            <CardHeader className="p-0 pb-2">
+                <CardTitle className="text-base">¡Valora al {ratedRole}!</CardTitle>
+                <CardDescription className="text-sm">Califica tu experiencia con {ratedUser?.name || `el ${ratedRole}`}.</CardDescription>
+            </CardHeader>
+            <CardContent className="p-0 flex flex-col gap-4">
+                <div className="flex items-center gap-1 my-2 self-center">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                        <Star
+                            key={star}
+                            className={cn(
+                                "h-8 w-8 cursor-pointer",
+                                (hoverRating >= star || currentRating >= star) 
+                                    ? 'text-yellow-500 fill-yellow-400' 
+                                    : 'text-gray-300'
+                            )}
+                            onMouseEnter={() => setHoverRating(star)}
+                            onMouseLeave={() => setHoverRating(0)}
+                            onClick={() => setCurrentRating(star)}
+                        />
+                    ))}
+                </div>
+                <Textarea 
+                    placeholder="Deja un comentario (opcional)..."
+                    value={comment}
+                    onChange={(e) => setComment(e.target.value)}
+                    maxLength={250}
+                    className="bg-white"
+                />
+                <Button 
+                    size="sm" 
+                    disabled={currentRating === 0} 
+                    onClick={handleRating}
+                >
+                    Enviar Calificación
+                </Button>
+            </CardContent>
+        </Card>
+    )
+}
+
 export default function SellerDashboardPage() {
   const { user, loading } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { products, addProduct, removeProduct, updateProduct, getProductById } = useProducts();
   const { getSellerById, updateSeller: updateSellerInContext, sellers } = useSellers();
-  const { orders, updateOrderStatus } = useOrders();
+  const { orders, updateOrderStatus, setBuyerAsRated } = useOrders();
   const { shippingAlerts, createShippingAlert } = useShippingAlerts();
   const { getDeliveryPersonById } = useDeliveryPersons();
+  const { getRatingsForUser } = useRatings();
   const [currentSeller, setCurrentSeller] = useState<Seller | null>(null);
+  const [sellerRatings, setSellerRatings] = useState<Rating[]>([]);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const avatarInputRef = useRef<HTMLInputElement>(null);
@@ -163,6 +237,7 @@ export default function SellerDashboardPage() {
       const sellerData = getSellerById(user.uid);
       if (sellerData) {
         setCurrentSeller(sellerData);
+        setSellerRatings(getRatingsForUser(user.uid));
         resetSellerForm(sellerData);
         setAvatarPreview(sellerData.avatar);
         setIsEditingShipping(!sellerData.shippingPrice && sellerData.shippingPrice !== 0);
@@ -176,6 +251,7 @@ export default function SellerDashboardPage() {
           phone: '',
           address: '',
           shippingPrice: 0,
+          reputation: { average: 0, count: 0 }
         };
         updateSellerInContext(newSeller);
         setCurrentSeller(newSeller);
@@ -184,7 +260,7 @@ export default function SellerDashboardPage() {
         setIsEditingShipping(true);
       }
     }
-  }, [user, sellers, getSellerById, resetSellerForm, updateSellerInContext]);
+  }, [user, sellers, getSellerById, resetSellerForm, updateSellerInContext, getRatingsForUser]);
 
   useEffect(() => {
     const mpStatus = searchParams.get('mp_status');
@@ -650,6 +726,32 @@ export default function SellerDashboardPage() {
                         </div>
 
                         <Separator />
+                        <h3 className="text-lg font-semibold">Reputación</h3>
+                         <div className="flex items-center gap-2 text-muted-foreground mt-2">
+                            <Star className="h-5 w-5 text-yellow-500 fill-yellow-500" />
+                            <span className="font-bold text-lg">{currentSeller.reputation?.average.toFixed(1) ?? 'N/A'}</span>
+                            <span className="text-sm">({currentSeller.reputation?.count ?? 0} calificaciones)</span>
+                        </div>
+                        <h4 className="font-semibold mt-4 mb-2">Comentarios Recibidos:</h4>
+                        {sellerRatings.length > 0 ? (
+                            <div className="space-y-4 max-h-60 overflow-y-auto pr-2">
+                                {sellerRatings.map(rating => (
+                                    <Card key={rating.id} className="p-3 bg-muted/50">
+                                        <div className="flex items-center gap-2 mb-1">
+                                            {[...Array(5)].map((_, i) => (
+                                                <Star key={i} className={cn("h-4 w-4", i < rating.score ? "text-yellow-500 fill-yellow-500" : "text-gray-300")} />
+                                            ))}
+                                        </div>
+                                        <blockquote className="italic text-sm text-foreground">"{rating.comment}"</blockquote>
+                                    </Card>
+                                ))}
+                            </div>
+                        ) : (
+                            <p className="text-sm text-muted-foreground">Aún no has recibido comentarios.</p>
+                        )}
+
+
+                        <Separator />
                         <h3 className="text-md font-medium">Conexión con Mercado Pago</h3>
                         <Card>
                             <CardContent className="p-4">
@@ -786,6 +888,9 @@ export default function SellerDashboardPage() {
                                                 </AlertDialog>
                                             </div>
                                             </>
+                                            )}
+                                             {order.status === 'entregado' && !order.isBuyerRated && (
+                                                <GeneralRating order={order} roleToRate="buyer" onRated={() => setBuyerAsRated(order.id)} />
                                             )}
                                         </Card>
                                     )

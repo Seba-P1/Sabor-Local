@@ -6,6 +6,11 @@ export type User = FirebaseUser | FirebaseAdminUser | null;
 
 export type SellerType = 'cocinero' | 'cocinera' | 'restaurante' | 'bar' | 'local';
 
+export interface Reputation {
+    average: number;
+    count: number;
+}
+
 export interface Seller {
   id: string;
   name: string;
@@ -15,6 +20,7 @@ export interface Seller {
   phone: string;
   bio: string;
   shippingPrice?: number;
+  reputation?: Reputation;
   // Campos para la integración con Mercado Pago OAuth
   mp_access_token?: string;
   mp_refresh_token?: string;
@@ -55,6 +61,7 @@ export interface Buyer {
     name: string;
     email: string;
     phone: string;
+    reputation?: Reputation;
 }
 
 export type OrderStatus = 'pendiente' | 'aceptado' | 'entregado' | 'cancelado';
@@ -73,6 +80,8 @@ export interface Order {
     paymentStatus: PaymentStatus;
     deliveryPersonId?: string | null;
     isDeliveryRated?: boolean;
+    isSellerRated?: boolean;
+    isBuyerRated?: boolean;
 }
 
 export interface DeliveryPerson {
@@ -82,10 +91,7 @@ export interface DeliveryPerson {
     email: string;
     avatar: string;
     isAvailable: boolean;
-    rating?: {
-        average: number;
-        count: number;
-    };
+    rating?: Reputation;
 }
 
 export type ShippingAlertStatus = 'pending' | 'accepted' | 'completed' | 'cancelled';
@@ -99,6 +105,17 @@ export interface ShippingAlert {
     items: OrderItem[];
     total: number;
     status: ShippingAlertStatus;
+    createdAt: string;
+}
+
+export interface Rating {
+    id: string;
+    orderId: string;
+    ratedByUserId: string;
+    ratedUserId: string;
+    roleOfRatedUser: 'seller' | 'buyer';
+    score: number;
+    comment: string;
     createdAt: string;
 }
 
@@ -134,6 +151,7 @@ export interface SellerContextType {
   sellers: Seller[];
   getSellerById: (id: string) => Seller | null;
   updateSeller: (seller: Seller) => void;
+  addSellerRating: (sellerId: string, newRating: number) => void;
   isLoaded: boolean;
 }
 
@@ -144,6 +162,8 @@ export interface OrderContextType {
     updateOrderPaymentStatus: (orderId: string, paymentStatus: PaymentStatus, showToast?: () => void) => void;
     getOrderById: (id: string) => Order | null;
     setDeliveryAsRated: (orderId: string) => void;
+    setSellerAsRated: (orderId: string) => void;
+    setBuyerAsRated: (orderId: string) => void;
     isLoaded: boolean;
 }
 
@@ -151,6 +171,7 @@ export interface BuyerContextType {
   buyers: Buyer[];
   getBuyerById: (id: string) => Buyer | null;
   updateBuyer: (buyer: Buyer) => void;
+  addBuyerRating: (buyerId: string, newRating: number) => void;
 }
 
 export interface DeliveryPersonContextType {
@@ -169,6 +190,13 @@ export interface ShippingAlertContextType {
     updateShippingAlertStatus: (alertId: string, status: ShippingAlertStatus) => void;
     isLoaded: boolean;
 }
+
+export interface RatingContextType {
+    ratings: Rating[];
+    addRating: (ratingData: Omit<Rating, 'id' | 'createdAt'>) => void;
+    getRatingsForUser: (userId: string) => Rating[];
+}
+
 
 // Seller form might not always include all seller fields
 export type SellerFormValues = Partial<Omit<Seller, 'id'>> & {

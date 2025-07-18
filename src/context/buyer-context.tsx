@@ -49,11 +49,32 @@ export const BuyerProvider = ({ children }: { children: ReactNode }) => {
     });
   }, []);
 
+  const addBuyerRating = useCallback((buyerId: string, newRating: number) => {
+    setBuyers(prev => 
+      prev.map(buyer => {
+        if (buyer.id === buyerId) {
+          const currentReputation = buyer.reputation || { average: 0, count: 0 };
+          const newCount = currentReputation.count + 1;
+          const newAverage = ((currentReputation.average * currentReputation.count) + newRating) / newCount;
+          return {
+            ...buyer,
+            reputation: {
+              average: newAverage,
+              count: newCount
+            }
+          };
+        }
+        return buyer;
+      })
+    );
+  }, []);
+
   const value = useMemo(() => ({
     buyers,
     getBuyerById,
     updateBuyer,
-  }), [buyers, getBuyerById, updateBuyer]);
+    addBuyerRating
+  }), [buyers, getBuyerById, updateBuyer, addBuyerRating]);
 
   return (
     <BuyerContext.Provider value={value}>
