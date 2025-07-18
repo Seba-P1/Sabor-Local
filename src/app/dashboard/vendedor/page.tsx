@@ -114,7 +114,7 @@ export default function SellerDashboardPage() {
   const router = useRouter();
   const { products, addProduct, removeProduct, updateProduct, getProductById } = useProducts();
   const { getSellerById, updateSeller: updateSellerInContext, sellers } = useSellers();
-  const { orders, updateOrderStatus } = useOrders();
+  const { orders, updateOrderStatus, getOrderById } = useOrders();
   const [currentSeller, setCurrentSeller] = useState<Seller | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -538,11 +538,19 @@ export default function SellerDashboardPage() {
                                                     name={field.name}
                                                     onChange={(e) => {
                                                         const files = e.target.files;
-                                                        field.onChange(files);
                                                         if (files && files[0]) {
+                                                            const file = files[0];
+                                                            field.onChange([file]);
                                                             const reader = new FileReader();
-                                                            reader.onload = (e) => setAvatarPreview(e.target?.result as string);
-                                                            reader.readAsDataURL(files[0]);
+                                                            reader.onload = (event) => {
+                                                                if (event.target?.result) {
+                                                                    setAvatarPreview(event.target.result as string);
+                                                                }
+                                                            };
+                                                            reader.readAsDataURL(file);
+                                                        } else {
+                                                           field.onChange(null);
+                                                           setAvatarPreview(currentSeller?.avatar || null);
                                                         }
                                                     }}
                                                     accept="image/png, image/jpeg, image/webp"
@@ -643,9 +651,13 @@ export default function SellerDashboardPage() {
                                             <div className="mb-4">
                                                 <h4 className="font-semibold flex items-center gap-2 mb-2"><Package/>Productos</h4>
                                                 <ul className="space-y-1 text-sm list-disc pl-5 text-muted-foreground">
-                                                    {order.items.map(item => (
-                                                        <li key={item.id}>{item.quantity}x {item.name} ({formatPrice(item.price)} c/u)</li>
-                                                    ))}
+                                                    {order.items.map(item => {
+                                                         const product = getProductById(item.id);
+                                                         if (!product) return <li key={item.id}>{item.quantity}x Producto no disponible</li>;
+                                                         return (
+                                                            <li key={item.id}>{item.quantity}x {product.name} ({formatPrice(product.price)} c/u)</li>
+                                                        )
+                                                    })}
                                                 </ul>
                                             </div>
 
