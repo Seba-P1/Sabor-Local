@@ -332,7 +332,10 @@ export function CartSheet({ children }: { children: ReactNode }) {
                     }}
                     customization={{
                         paymentMethods: {
-                            maxInstallments: 1
+                            creditCard: 'all',
+                            debitCard: 'all',
+                            ticket: 'all',
+                            mercadoPago: 'all',
                         }
                     }}
                     onSubmit={handlePaymentSubmit}
