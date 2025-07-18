@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Flame, LogOut, Search, ShoppingCart, User as UserIcon, Store, ClipboardList, Bike } from "lucide-react";
+import { Flame, LogOut, Search, ShoppingCart, User as UserIcon, Store, ClipboardList, Bike, HelpCircle } from "lucide-react";
 import { signOut } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 import { useAuth } from "@/hooks/use-auth";
@@ -131,6 +131,10 @@ export function Header() {
                   <span>Panel de Repartidor</span>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
+                 <DropdownMenuItem onClick={() => router.push('/legal')} className="cursor-pointer">
+                    <HelpCircle className="mr-2 h-4 w-4" />
+                    <span>Centro de Ayuda</span>
+                </DropdownMenuItem>
                 <DropdownMenuItem onClick={handleLogout} className="cursor-pointer text-red-500 focus:text-red-500">
                   <LogOut className="mr-2 h-4 w-4" />
                   <span>Cerrar sesión</span>
