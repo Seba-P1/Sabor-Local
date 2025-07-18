@@ -9,11 +9,7 @@ import { Toaster } from '@/components/ui/toaster';
 import './globals.css';
 import { currentUser } from '@/lib/auth/server';
 import { BuyerProvider } from '@/context/buyer-context';
-import { initMercadoPago } from '@mercadopago/sdk-react';
 
-// Inicialización del SDK de Mercado Pago con la Public Key de prueba.
-// Esto se hace una sola vez en el layout principal de la aplicación.
-initMercadoPago(process.env.NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY!);
 
 export const metadata: Metadata = {
   title: 'SaborLocalRC',

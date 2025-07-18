@@ -27,7 +27,7 @@ import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 import { useSellers } from "@/hooks/use-sellers";
 import type { Seller, OrderItem, Product } from "@/types";
 import { useBuyers } from "@/hooks/use-buyers";
-import { Payment } from "@mercadopago/sdk-react";
+import { initMercadoPago, Payment } from "@mercadopago/sdk-react";
 import { useProducts } from "@/hooks/use-products";
 import { useRouter } from "next/navigation";
 
@@ -51,6 +51,11 @@ export function CartSheet({ children }: { children: ReactNode }) {
   const [isProcessing, setIsProcessing] = useState(false);
   const [preferenceId, setPreferenceId] = useState<string | null>(null);
   const [orderId, setOrderId] = useState<string | null>(null);
+
+  useEffect(() => {
+    // Inicializar el SDK de Mercado Pago de forma segura en el cliente.
+    initMercadoPago('TEST-f1fd591e-6407-46ac-b991-26e2b0da396a');
+  }, []);
 
   const getSellerInfo = (): Seller | null => {
     if (!cartItems || cartItems.length === 0) return null;
