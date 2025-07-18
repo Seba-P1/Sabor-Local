@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Flame, LogOut, Search, ShoppingCart, User as UserIcon, Store, ClipboardList, Bike, HelpCircle } from "lucide-react";
+import { LogOut, Search, ShoppingCart, User as UserIcon, Store, ClipboardList, Bike, HelpCircle } from "lucide-react";
 import { signOut } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 import { useAuth } from "@/hooks/use-auth";
@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
 import { CartSheet } from "./cart-sheet";
+import Image from "next/image";
 
 export function Header() {
   const { user, loading, setSearchQuery, searchQuery } = useAuth();
@@ -54,10 +55,7 @@ export function Header() {
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container mx-auto flex h-16 items-center">
         <Link href="/" className="flex items-center space-x-2 mr-6">
-          <Flame className="h-8 w-8 text-red-500" />
-          <span className="font-bold text-xl font-headline hidden sm:inline-block">
-            SaborLocalRC
-          </span>
+          <Image src="/logo.png" alt="SaborLocalRC Logo" width={140} height={40} className="object-contain" />
         </Link>
 
         <div className="flex-1">

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { UserAuthForm } from "@/components/user-auth-form";
-import { Flame } from "lucide-react";
+import Image from "next/image";
 
 export default function LoginPage() {
   return (
@@ -15,8 +15,7 @@ export default function LoginPage() {
           data-ai-hint="food delivery"
         />
         <div className="relative z-20 flex items-center text-lg font-medium">
-          <Flame className="mr-2 h-8 w-8 text-primary" />
-          SaborLocalRC
+          <Image src="/logo.png" alt="SaborLocalRC Logo" width={180} height={40} />
         </div>
         <div className="relative z-20 mt-auto">
           <blockquote className="space-y-2">
