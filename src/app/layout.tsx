@@ -1,4 +1,3 @@
-"use client"; 
 import type { Metadata } from 'next';
 import { AuthProvider } from '@/context/auth-context';
 import { CartProvider } from '@/context/cart-context';
@@ -9,12 +8,6 @@ import { Toaster } from '@/components/ui/toaster';
 import './globals.css';
 import { currentUser } from '@/lib/auth/server';
 import { BuyerProvider } from '@/context/buyer-context';
-import { initMercadoPago } from '@mercadopago/sdk-react';
-
-// ▼▼▼ AQUÍ VA LA INICIALIZACIÓN ▼▼▼
-// Reemplaza con tu Public Key de PRUEBA.
-initMercadoPago('TEST-f1fd591e-6407-46ac-b991-26e2b0da396a');
-
 
 export const metadata: Metadata = {
   title: 'SaborLocalRC',

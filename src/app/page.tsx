@@ -20,8 +20,7 @@ import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious
 import { ProductCarouselCard } from "@/components/product-carousel-card";
 import { PREDEFINED_CATEGORIES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
-
-
+import { initMercadoPago } from '@mercadopago/sdk-react';
 
 
 function SellerCard({ seller }: { seller: Seller }) {
@@ -129,6 +128,11 @@ export default function Home() {
   const { products, isLoaded: productsLoaded } = useProducts();
   const { sellers, isLoaded: sellersLoaded } = useSellers();
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+
+  useEffect(() => {
+    // Reemplaza con tu Public Key de PRUEBA.
+    initMercadoPago('TEST-f1fd591e-6407-46ac-b991-26e2b0da396a');
+  }, []);
 
   const activeProducts = useMemo(() => {
     return products.filter(p => p.isActive && p.stock > 0);
