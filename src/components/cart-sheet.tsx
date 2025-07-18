@@ -53,7 +53,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
   const [orderId, setOrderId] = useState<string | null>(null);
 
   useEffect(() => {
-    // Reemplaza con tu Public Key de PRUEBA.
+    // La clave pública de prueba se inicializa aquí.
     initMercadoPago('TEST-f1fd591e-6407-46ac-b991-26e2b0da396a');
   }, []);
 
@@ -309,16 +309,19 @@ export function CartSheet({ children }: { children: ReactNode }) {
   );
 
   const renderPaymentView = () => (
-    <div className="p-4 sm:p-6 flex-grow flex flex-col">
-        <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-medium">Completa tu pago</h3>
-            <Button variant="ghost" size="sm" onClick={() => setView('shipping')} disabled={isProcessing}>
-                <ArrowLeft className="mr-2"/>
-                Volver
-            </Button>
-        </div>
-        <p className="text-sm text-muted-foreground mb-4">Total: {formatPrice(finalTotalPrice)}</p>
-        <div className="flex-grow flex items-center justify-center">
+    <>
+      <div className="p-4 sm:p-6 flex-shrink-0">
+          <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-medium">Completa tu pago</h3>
+              <Button variant="ghost" size="sm" onClick={() => setView('shipping')} disabled={isProcessing}>
+                  <ArrowLeft className="mr-2"/>
+                  Volver
+              </Button>
+          </div>
+          <p className="text-sm text-muted-foreground">Total: {formatPrice(finalTotalPrice)}</p>
+      </div>
+      <ScrollArea className="flex-1">
+        <div className="px-4 sm:px-6 flex items-center justify-center">
             {isProcessing && <Loader2 className="animate-spin text-primary h-8 w-8"/>}
             {preferenceId && !isProcessing && user && (
                 <Payment
@@ -345,7 +348,8 @@ export function CartSheet({ children }: { children: ReactNode }) {
                 />
             )}
         </div>
-    </div>
+      </ScrollArea>
+    </>
   );
 
   const renderContent = () => {
@@ -387,5 +391,3 @@ export function CartSheet({ children }: { children: ReactNode }) {
     </Sheet>
   );
 }
-
-    
