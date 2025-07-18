@@ -169,6 +169,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
       // Esta función es llamada por el SDK con los datos del pago.
       // La redirección es manejada por el `auto_return` de la preferencia.
       // La página `/payment-status` se encargará de actualizar el estado final.
+      console.log('Payment submitted:', params);
   };
 
   const renderCartView = () => {
@@ -336,6 +337,9 @@ export function CartSheet({ children }: { children: ReactNode }) {
                         }
                     }}
                     onSubmit={handlePaymentSubmit}
+                    onError={(error) => {
+                      console.error('Error en Payment Brick:', error);
+                    }}
                 />
             )}
         </div>
