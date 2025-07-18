@@ -55,13 +55,34 @@ export const DeliveryPersonProvider = ({ children }: { children: ReactNode }) =>
     );
   }, []);
 
+  const addRating = useCallback((id: string, newRating: number) => {
+    setDeliveryPersons(prev => 
+      prev.map(dp => {
+        if (dp.id === id) {
+          const currentRating = dp.rating || { average: 0, count: 0 };
+          const newCount = currentRating.count + 1;
+          const newAverage = ((currentRating.average * currentRating.count) + newRating) / newCount;
+          return {
+            ...dp,
+            rating: {
+              average: newAverage,
+              count: newCount
+            }
+          };
+        }
+        return dp;
+      })
+    );
+  }, []);
+
   const value = useMemo(() => ({
     deliveryPersons,
     getDeliveryPersonById,
     updateDeliveryPerson,
     setAvailability,
+    addRating,
     isLoaded,
-  }), [deliveryPersons, getDeliveryPersonById, updateDeliveryPerson, setAvailability, isLoaded]);
+  }), [deliveryPersons, getDeliveryPersonById, updateDeliveryPerson, setAvailability, addRating, isLoaded]);
 
   return (
     <DeliveryPersonContext.Provider value={value}>

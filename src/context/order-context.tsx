@@ -70,10 +70,10 @@ export const OrderProvider = ({ children }: { children: ReactNode }) => {
     });
   }, [productContext]);
 
-  const updateOrderStatus = useCallback((orderId: string, status: OrderStatus) => {
+  const updateOrderStatus = useCallback((orderId: string, status: OrderStatus, deliveryPersonId?: string | null) => {
     setOrders(prevOrders => 
       prevOrders.map(order => 
-        order.id === orderId ? { ...order, status } : order
+        order.id === orderId ? { ...order, status, deliveryPersonId: deliveryPersonId !== undefined ? deliveryPersonId : order.deliveryPersonId } : order
       )
     );
   }, []);
@@ -98,14 +98,23 @@ export const OrderProvider = ({ children }: { children: ReactNode }) => {
     return orders.find(o => o.id === id) || null;
   }, [orders]);
 
+  const setDeliveryAsRated = useCallback((orderId: string) => {
+    setOrders(prevOrders => 
+      prevOrders.map(order => 
+        order.id === orderId ? { ...order, isDeliveryRated: true } : order
+      )
+    );
+  }, []);
+
   const value = useMemo(() => ({
     orders,
     addOrder,
     updateOrderStatus,
     updateOrderPaymentStatus,
     getOrderById,
+    setDeliveryAsRated,
     isLoaded,
-  }), [orders, addOrder, updateOrderStatus, updateOrderPaymentStatus, getOrderById, isLoaded]);
+  }), [orders, addOrder, updateOrderStatus, updateOrderPaymentStatus, getOrderById, setDeliveryAsRated, isLoaded]);
 
   return (
     <OrderContext.Provider value={value}>
@@ -113,5 +122,3 @@ export const OrderProvider = ({ children }: { children: ReactNode }) => {
     </OrderContext.Provider>
   );
 };
-
-    

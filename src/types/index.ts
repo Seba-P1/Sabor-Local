@@ -71,6 +71,8 @@ export interface Order {
     createdAt: string;
     status: OrderStatus;
     paymentStatus: PaymentStatus;
+    deliveryPersonId?: string | null;
+    isDeliveryRated?: boolean;
 }
 
 export interface DeliveryPerson {
@@ -80,6 +82,10 @@ export interface DeliveryPerson {
     email: string;
     avatar: string;
     isAvailable: boolean;
+    rating?: {
+        average: number;
+        count: number;
+    };
 }
 
 export type ShippingAlertStatus = 'pending' | 'accepted' | 'completed' | 'cancelled';
@@ -134,9 +140,10 @@ export interface SellerContextType {
 export interface OrderContextType {
     orders: Order[];
     addOrder: (order: Omit<Order, 'createdAt' | 'items'> & { items: { id: string, quantity: number, price: number }[] }) => void;
-    updateOrderStatus: (orderId: string, status: OrderStatus) => void;
+    updateOrderStatus: (orderId: string, status: OrderStatus, deliveryPersonId?: string | null) => void;
     updateOrderPaymentStatus: (orderId: string, paymentStatus: PaymentStatus, showToast?: () => void) => void;
     getOrderById: (id: string) => Order | null;
+    setDeliveryAsRated: (orderId: string) => void;
     isLoaded: boolean;
 }
 
@@ -151,6 +158,7 @@ export interface DeliveryPersonContextType {
     getDeliveryPersonById: (id: string) => DeliveryPerson | null;
     updateDeliveryPerson: (person: DeliveryPerson) => void;
     setAvailability: (id: string, isAvailable: boolean) => void;
+    addRating: (id: string, newRating: number) => void;
     isLoaded: boolean;
 }
 
@@ -158,6 +166,7 @@ export interface ShippingAlertContextType {
     shippingAlerts: ShippingAlert[];
     createShippingAlert: (data: Omit<ShippingAlert, 'id' | 'status' | 'createdAt' | 'deliveryPersonId'>) => void;
     acceptShippingAlert: (alertId: string, deliveryPersonId: string) => void;
+    updateShippingAlertStatus: (alertId: string, status: ShippingAlertStatus) => void;
     isLoaded: boolean;
 }
 

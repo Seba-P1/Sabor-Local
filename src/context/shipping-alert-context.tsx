@@ -2,8 +2,9 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { createContext, useState, useMemo, useCallback, useEffect } from "react";
-import type { ShippingAlert, ShippingAlertContextType, Seller } from "@/types";
+import { createContext, useState, useMemo, useCallback, useEffect, useContext } from "react";
+import type { ShippingAlert, ShippingAlertContextType, Seller, Order, ShippingAlertStatus } from "@/types";
+import { OrderContext } from "./order-context";
 
 const SHIPPING_ALERTS_STORAGE_KEY = 'saborlocalrc-shipping-alerts';
 
@@ -12,6 +13,7 @@ export const ShippingAlertContext = createContext<ShippingAlertContextType | und
 export const ShippingAlertProvider = ({ children }: { children: ReactNode }) => {
   const [shippingAlerts, setShippingAlerts] = useState<ShippingAlert[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
+  const orderContext = useContext(OrderContext);
 
   useEffect(() => {
     try {
@@ -36,6 +38,7 @@ export const ShippingAlertProvider = ({ children }: { children: ReactNode }) => 
   }, [shippingAlerts, isLoaded]);
 
   const createShippingAlert = useCallback((data: Omit<ShippingAlert, 'id' | 'status' | 'createdAt' | 'deliveryPersonId'>) => {
+    if (!orderContext) return;
     const newAlert: ShippingAlert = {
       ...data,
       id: `alert_${new Date().getTime()}`,
@@ -44,12 +47,28 @@ export const ShippingAlertProvider = ({ children }: { children: ReactNode }) => 
       deliveryPersonId: null,
     };
     setShippingAlerts(prev => [newAlert, ...prev]);
-  }, []);
+  }, [orderContext]);
 
   const acceptShippingAlert = useCallback((alertId: string, deliveryPersonId: string) => {
+    if (!orderContext) return;
+    const { updateOrderStatus } = orderContext;
+    
+    setShippingAlerts(prev =>
+      prev.map(alert => {
+        if (alert.id === alertId) {
+          // Associate delivery person with the order as well
+          updateOrderStatus(alert.orderId, 'aceptado', deliveryPersonId);
+          return { ...alert, status: 'accepted', deliveryPersonId };
+        }
+        return alert;
+      })
+    );
+  }, [orderContext]);
+
+  const updateShippingAlertStatus = useCallback((alertId: string, status: ShippingAlertStatus) => {
     setShippingAlerts(prev =>
       prev.map(alert =>
-        alert.id === alertId ? { ...alert, status: 'accepted', deliveryPersonId } : alert
+        alert.id === alertId ? { ...alert, status } : alert
       )
     );
   }, []);
@@ -58,8 +77,9 @@ export const ShippingAlertProvider = ({ children }: { children: ReactNode }) => 
     shippingAlerts,
     createShippingAlert,
     acceptShippingAlert,
+    updateShippingAlertStatus,
     isLoaded,
-  }), [shippingAlerts, createShippingAlert, acceptShippingAlert, isLoaded]);
+  }), [shippingAlerts, createShippingAlert, acceptShippingAlert, updateShippingAlertStatus, isLoaded]);
 
   return (
     <ShippingAlertContext.Provider value={value}>

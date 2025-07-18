@@ -25,7 +25,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { Clock, CookingPot, CheckCircle, XCircle, Package, Store, Truck, ClipboardList, User as UserIcon, Phone, MapPin } from 'lucide-react';
+import { Clock, CookingPot, CheckCircle, XCircle, Package, Store, Truck, ClipboardList, User as UserIcon, Phone, MapPin, Star } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -38,6 +38,8 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { useSellers } from '@/hooks/use-sellers';
+import { useDeliveryPersons } from '@/hooks/use-delivery-persons';
+
 
 const buyerSchema = z.object({
   name: z.string().min(3, "El nombre debe tener al menos 3 caracteres."),
@@ -52,6 +54,58 @@ const statusConfig: Record<OrderStatus, { label: string; icon: React.ElementType
     entregado: { label: 'Entregado', icon: CheckCircle, color: 'text-green-600 border-green-500 bg-green-50' },
     cancelado: { label: 'Cancelado', icon: XCircle, color: 'text-red-600 border-red-500 bg-red-50' },
 };
+
+function DeliveryRating({ order }: { order: Order }) {
+    const { getDeliveryPersonById, addRating } = useDeliveryPersons();
+    const { setDeliveryAsRated } = useOrders();
+    const [hoverRating, setHoverRating] = useState(0);
+    const [currentRating, setCurrentRating] = useState(0);
+
+    if (!order.deliveryPersonId) return null;
+
+    const deliveryPerson = getDeliveryPersonById(order.deliveryPersonId);
+
+    const handleRating = (rating: number) => {
+        if (!deliveryPerson) return;
+        addRating(deliveryPerson.id, rating);
+        setDeliveryAsRated(order.id);
+    }
+    
+    return (
+        <Card className="bg-blue-50 border-blue-200 p-4 mt-4">
+            <CardHeader className="p-0 pb-2">
+                <CardTitle className="text-base">¡Valora la entrega!</CardTitle>
+                <CardDescription className="text-sm">Califica el servicio de {deliveryPerson?.name || 'tu repartidor'}.</CardDescription>
+            </CardHeader>
+            <CardContent className="p-0 flex flex-col sm:flex-row items-center justify-between">
+                <div className="flex items-center gap-1 my-2">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                        <Star
+                            key={star}
+                            className={cn(
+                                "h-6 w-6 cursor-pointer",
+                                (hoverRating >= star || currentRating >= star) 
+                                    ? 'text-yellow-500 fill-yellow-400' 
+                                    : 'text-gray-300'
+                            )}
+                            onMouseEnter={() => setHoverRating(star)}
+                            onMouseLeave={() => setHoverRating(0)}
+                            onClick={() => setCurrentRating(star)}
+                        />
+                    ))}
+                </div>
+                <Button 
+                    size="sm" 
+                    disabled={currentRating === 0} 
+                    onClick={() => handleRating(currentRating)}
+                    className="w-full sm:w-auto"
+                >
+                    Enviar Calificación
+                </Button>
+            </CardContent>
+        </Card>
+    )
+}
 
 export default function BuyerDashboardPage() {
   const { user, loading } = useAuth();
@@ -247,6 +301,10 @@ export default function BuyerDashboardPage() {
                                                 </div>
                                             </>
                                             )}
+
+                                            {order.status === 'entregado' && order.shippingOption === 'delivery' && !order.isDeliveryRated && (
+                                                <DeliveryRating order={order} />
+                                            )}
                                         </Card>
                                     )
                                 })}
@@ -268,5 +326,3 @@ export default function BuyerDashboardPage() {
     </div>
   );
 }
-
-    

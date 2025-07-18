@@ -25,7 +25,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { Phone, MapPin, Package, Bell, Bike, User, CheckCircle, Clock } from 'lucide-react';
+import { Phone, MapPin, Package, Bell, Bike, User, CheckCircle, Clock, Star } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
@@ -39,6 +39,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import { useOrders } from '@/hooks/use-orders';
 
 const deliveryPersonSchema = z.object({
   name: z.string().min(3, "El nombre debe tener al menos 3 caracteres."),
@@ -51,8 +52,9 @@ type DeliveryPersonFormValues = z.infer<typeof deliveryPersonSchema>;
 export default function DeliveryPersonDashboardPage() {
   const { user, loading } = useAuth();
   const router = useRouter();
-  const { shippingAlerts, acceptShippingAlert } = useShippingAlerts();
+  const { shippingAlerts, acceptShippingAlert, updateShippingAlertStatus } = useShippingAlerts();
   const { getDeliveryPersonById, updateDeliveryPerson, setAvailability } = useDeliveryPersons();
+  const { updateOrderStatus } = useOrders();
   const { toast } = useToast();
   const [currentPerson, setCurrentPerson] = useState<DeliveryPerson | null>(null);
 
@@ -80,6 +82,7 @@ export default function DeliveryPersonDashboardPage() {
           phone: '',
           avatar: user.photoURL || `https://placehold.co/100x100.png`,
           isAvailable: false,
+          rating: { average: 0, count: 0 }
         };
         updateDeliveryPerson(newPerson);
         setCurrentPerson(newPerson);
@@ -116,6 +119,15 @@ export default function DeliveryPersonDashboardPage() {
     }
   }
 
+  const handleMarkAsDelivered = (alert: ShippingAlert) => {
+    updateOrderStatus(alert.orderId, 'entregado', alert.deliveryPersonId);
+    updateShippingAlertStatus(alert.id, 'completed');
+    toast({
+        title: "¡Entrega completada!",
+        description: "Se ha notificado al comprador para que valore tu servicio."
+    })
+  }
+
   const formatPrice = (price: number) => {
     return price.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0 });
   };
@@ -137,7 +149,14 @@ export default function DeliveryPersonDashboardPage() {
                     <AvatarImage src={currentPerson.avatar} alt={currentPerson.name} className="object-cover" />
                     <AvatarFallback><User /></AvatarFallback>
                 </Avatar>
-                <h1 className="text-xl sm:text-2xl font-bold font-headline">{currentPerson.name}</h1>
+                <div>
+                  <h1 className="text-xl sm:text-2xl font-bold font-headline">{currentPerson.name}</h1>
+                  <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                    <Star className="h-4 w-4 text-yellow-500 fill-yellow-500" />
+                    <span className="font-bold">{currentPerson.rating?.average.toFixed(1) ?? 'N/A'}</span>
+                    <span>({currentPerson.rating?.count ?? 0} valoraciones)</span>
+                  </div>
+                </div>
             </div>
             <div className="flex items-center space-x-2">
                 <Label htmlFor="availability-switch" className={cn("font-medium", currentPerson.isAvailable ? "text-green-600" : "text-red-600")}>
@@ -286,6 +305,12 @@ export default function DeliveryPersonDashboardPage() {
                                                 <div className="flex items-center gap-2"><MapPin/> {alert.deliveryAddress}</div>
                                                 <div className="flex items-center gap-2 font-bold text-foreground"><Package/> {formatPrice(alert.total)}</div>
                                             </div>
+                                       </div>
+                                       <Separator className="my-3"/>
+                                       <div className="flex justify-end">
+                                            <Button size="sm" className="bg-green-600 hover:bg-green-700" onClick={() => handleMarkAsDelivered(alert)}>
+                                                <CheckCircle className="mr-2"/>Marcar como Entregado
+                                            </Button>
                                        </div>
                                    </Card>
                                ))}
