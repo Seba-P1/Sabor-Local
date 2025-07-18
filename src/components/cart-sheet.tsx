@@ -53,7 +53,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
   const [orderId, setOrderId] = useState<string | null>(null);
 
   useEffect(() => {
-    // Inicializar el SDK de Mercado Pago de forma segura en el cliente.
+    // Reemplaza con tu Public Key de PRUEBA.
     initMercadoPago('TEST-f1fd591e-6407-46ac-b991-26e2b0da396a');
   }, []);
 
@@ -107,37 +107,33 @@ export function CartSheet({ children }: { children: ReactNode }) {
       
       const data = await response.json();
 
-      if (!response.ok) {
+      if (!response.ok || !data.id) {
         throw new Error(data.message || 'Error del servidor al crear preferencia.');
       }
+      
+      const orderItems: Omit<OrderItem, 'name'|'price'>[] = cartItems.map(item => ({
+          id: item.id,
+          quantity: item.quantity,
+      }));
 
-      if (data.id) {
-        const orderItems: Omit<OrderItem, 'name'|'price'>[] = cartItems.map(item => ({
-            id: item.id,
-            quantity: item.quantity,
-        }));
-
-        addOrder({
-          id: newOrderId,
-          buyer: {
-            id: user.uid,
-            name: user.displayName || user.email || 'Comprador Anónimo',
-            email: user.email || 'No disponible',
-            phone: buyerInfo?.phone || ''
-          },
-          sellerId: sellerInfo.id,
-          items: orderItems,
-          totalPrice: finalTotalPrice,
-          shippingOption: shippingOption,
-          deliveryAddress: shippingOption === 'delivery' ? deliveryAddress : null,
-          status: 'pendiente',
-          paymentStatus: 'pending'
-        });
-        setPreferenceId(data.id);
-        setView('payment');
-      } else {
-        throw new Error('No se pudo obtener la preferencia de pago.');
-      }
+      addOrder({
+        id: newOrderId,
+        buyer: {
+          id: user.uid,
+          name: user.displayName || user.email || 'Comprador Anónimo',
+          email: user.email || 'No disponible',
+          phone: buyerInfo?.phone || ''
+        },
+        sellerId: sellerInfo.id,
+        items: orderItems,
+        totalPrice: finalTotalPrice,
+        shippingOption: shippingOption,
+        deliveryAddress: shippingOption === 'delivery' ? deliveryAddress : null,
+        status: 'pendiente',
+        paymentStatus: 'pending'
+      });
+      setPreferenceId(data.id);
+      setView('payment');
     } catch (error: any) {
         console.error("Error creating Mercado Pago preference:", error);
         toast({
@@ -324,12 +320,15 @@ export function CartSheet({ children }: { children: ReactNode }) {
         <p className="text-sm text-muted-foreground mb-4">Total: {formatPrice(finalTotalPrice)}</p>
         <div className="flex-grow flex items-center justify-center">
             {isProcessing && <Loader2 className="animate-spin text-primary h-8 w-8"/>}
-            {preferenceId && !isProcessing && (
+            {preferenceId && !isProcessing && user && (
                 <Payment
                     key={preferenceId}
                     initialization={{
                         amount: finalTotalPrice,
                         preferenceId: preferenceId,
+                        payer: {
+                          email: user.email || '',
+                        }
                     }}
                     customization={{
                         paymentMethods: {
@@ -338,7 +337,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
                     }}
                     onSubmit={handlePaymentSubmit}
                     onError={(error) => {
-                      console.error('Error en Payment Brick:', error);
+                      console.error('Error en Payment Brick:', JSON.stringify(error, null, 2));
                     }}
                 />
             )}
@@ -385,3 +384,5 @@ export function CartSheet({ children }: { children: ReactNode }) {
     </Sheet>
   );
 }
+
+    
