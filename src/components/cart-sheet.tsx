@@ -38,7 +38,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
   const { cartItems, removeFromCart, updateQuantity, cartCount, totalPrice: subtotal } = useCart();
   const { getSellerById } = useSellers();
   const { getBuyerById } = useBuyers();
-  const { addOrder, getOrderById } = useOrders();
+  const { addOrder } = useOrders();
   const { user } = useAuth();
   const { toast } = useToast();
   const { getProductById } = useProducts();
@@ -51,7 +51,6 @@ export function CartSheet({ children }: { children: ReactNode }) {
   const [isProcessing, setIsProcessing] = useState(false);
   const [preferenceId, setPreferenceId] = useState<string | null>(null);
   const [orderId, setOrderId] = useState<string | null>(null);
-
 
   useEffect(() => {
     const publicKey = process.env.NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY;
@@ -118,11 +117,10 @@ export function CartSheet({ children }: { children: ReactNode }) {
       const preference = await response.json();
 
       if (preference.id) {
-        const orderItems: OrderItem[] = cartItems.map(item => ({
+        const orderItems: Omit<OrderItem, 'name'>[] = cartItems.map(item => ({
             id: item.id,
             quantity: item.quantity,
             price: item.price,
-            name: getProductById(item.id)?.name || 'Producto no encontrado'
         }));
 
         addOrder({
@@ -178,7 +176,6 @@ export function CartSheet({ children }: { children: ReactNode }) {
       // La redirección es manejada por el `auto_return` de la preferencia.
       // La página `/payment-status` se encargará de actualizar el estado final.
   };
-
 
   const renderCartView = () => {
      if (!cartItems || cartItems.length === 0) return null;
@@ -328,6 +325,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
             {isProcessing && <Loader2 className="animate-spin text-primary h-8 w-8"/>}
             {preferenceId && !isProcessing && (
                 <Payment
+                    key={preferenceId}
                     initialization={{
                         amount: finalTotalPrice,
                         preferenceId: preferenceId,
@@ -383,5 +381,3 @@ export function CartSheet({ children }: { children: ReactNode }) {
     </Sheet>
   );
 }
-
-    

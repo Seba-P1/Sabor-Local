@@ -22,6 +22,8 @@ import { PREDEFINED_CATEGORIES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
 
+
+
 function SellerCard({ seller }: { seller: Seller }) {
   return (
     <div className="w-full sm:w-[400px] flex-shrink-0">

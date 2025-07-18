@@ -9,6 +9,9 @@ import { Toaster } from '@/components/ui/toaster';
 import './globals.css';
 import { currentUser } from '@/lib/auth/server';
 import { BuyerProvider } from '@/context/buyer-context';
+import { initMercadoPago } from '@mercadopago/sdk-react';
+
+initMercadoPago('TEST-f1fd591e-6407-46ac-b991-26e2b0da396a');
 
 export const metadata: Metadata = {
   title: 'SaborLocalRC',
