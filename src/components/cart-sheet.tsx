@@ -101,7 +101,6 @@ export function CartSheet({ children }: { children: ReactNode }) {
           orderId: newOrderId,
           title: `Pedido a ${sellerInfo.name}`,
           price: finalTotalPrice,
-          payerEmail: "test_user_123456@testuser.com",
         }),
       });
       

@@ -11,10 +11,10 @@ const client = new MercadoPagoConfig({
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { orderId, price, title, payerEmail } = body;
+    const { orderId, price, title } = body;
 
-    if (!orderId || !price || !title || !payerEmail) {
-        return NextResponse.json({ message: 'Faltan campos obligatorios' }, { status: 400 });
+    if (!orderId || !price || !title) {
+        return NextResponse.json({ message: 'Faltan campos obligatorios: orderId, price, title' }, { status: 400 });
     }
     
     const preference = new Preference(client);
@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
         ],
         purpose: 'wallet_purchase',
         payer: {
-            email: payerEmail,
+            email: 'test_user_123456@testuser.com', // Se usa un comprador de prueba para el sandbox
         },
         back_urls: {
             success: `${process.env.NEXT_PUBLIC_BASE_URL}/payment-status?status=success&order_id=${orderId}`,
