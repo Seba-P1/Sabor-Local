@@ -6,12 +6,14 @@ import { createContext, useState, useEffect, useMemo, useContext } from "react";
 import type { Product, CartItem, CartContextType } from "@/types";
 import { ProductContext } from "./product-context";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/use-auth";
 
 export const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export const CartProvider = ({ children }: { children: ReactNode }) => {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const productContext = useContext(ProductContext);
+  const { user } = useAuth();
   const { toast } = useToast();
 
   if (!productContext) {
@@ -21,8 +23,9 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   const { decreaseStock: decreaseProductStock, getProductById } = productContext;
 
   useEffect(() => {
-    // This could be used to load cart from localStorage in the future
-  }, []);
+    // Si el usuario cambia (login/logout), limpiar el carrito.
+    clearCart();
+  }, [user]);
 
   const addToCart = (product: Product) => {
     setCartItems((prevItems) => {
