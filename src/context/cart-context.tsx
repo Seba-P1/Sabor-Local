@@ -22,11 +22,6 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
 
   const { decreaseStock: decreaseProductStock, getProductById } = productContext;
 
-  useEffect(() => {
-    // Si el usuario cambia (login/logout), limpiar el carrito.
-    clearCart();
-  }, [user]);
-
   const addToCart = (product: Product) => {
     setCartItems((prevItems) => {
       // Check if adding this item would be from a different seller

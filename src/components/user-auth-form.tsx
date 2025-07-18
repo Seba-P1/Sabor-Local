@@ -13,6 +13,7 @@ import {
 } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useCart } from "@/hooks/use-cart";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -41,6 +42,7 @@ export function UserAuthForm() {
   const [isClient, setIsClient] = React.useState(false);
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { clearCart } = useCart();
 
   React.useEffect(() => {
     setIsClient(true);
@@ -63,6 +65,7 @@ export function UserAuthForm() {
   });
 
   const handleAuthSuccess = () => {
+    clearCart();
     const redirectUrl = searchParams.get('redirect') || '/';
     router.push(redirectUrl);
     router.refresh(); // Crucial to force a re-render and update server components

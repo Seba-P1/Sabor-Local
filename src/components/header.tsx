@@ -24,12 +24,13 @@ import { CartSheet } from "./cart-sheet";
 
 export function Header() {
   const { user, loading, setSearchQuery, searchQuery } = useAuth();
-  const { cartCount } = useCart();
+  const { cartCount, clearCart } = useCart();
   const router = useRouter();
 
   const handleLogout = async () => {
     if (!auth) return;
     try {
+      clearCart();
       await signOut(auth);
       router.push('/login');
     } catch (error) {
