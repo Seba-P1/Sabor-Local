@@ -61,6 +61,7 @@ function CategoryButton({ category, selectedCategory, onClick }: { category: str
         variant={isSelected ? "default" : "outline"}
         className={cn(
             "rounded-full px-6 py-2 text-sm font-medium shadow-md transition-all duration-200 hover:shadow-lg hover:-translate-y-1",
+            "dark:shadow-[0_4px_14px_0_rgb(255,255,255,0.10)]", // Sombra clara para modo oscuro
             isSelected 
                 ? "bg-primary text-primary-foreground" 
                 : "bg-card text-card-foreground"
