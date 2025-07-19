@@ -4,8 +4,9 @@ import { updateSeller, getSellerById, initialSellersData } from '@/lib/data/sell
 
 // Simulación de una base de datos en memoria para el contexto del servidor.
 let sellers = initialSellersData;
-const findSeller = (id: string) => getSellerById(sellers, id);
-const saveSeller = (seller: any) => {
+
+const findSellerOnServer = (id: string) => getSellerById(sellers, id);
+const saveSellerOnServer = (seller: any) => {
     sellers = updateSeller(sellers, seller);
 };
 
@@ -49,7 +50,7 @@ export async function GET(req: NextRequest) {
         console.log(`[OAuth Success] Token obtenido para vendedor ${sellerId}:`, tokenData);
 
         // Buscar al vendedor existente para actualizarlo
-        const seller = findSeller(sellerId);
+        const seller = findSellerOnServer(sellerId);
         if (!seller) {
             throw new Error(`Vendedor con ID ${sellerId} no encontrado.`);
         }
@@ -65,7 +66,7 @@ export async function GET(req: NextRequest) {
         };
 
         // Guardar los datos del vendedor en nuestra "base de datos"
-        saveSeller(updatedSeller);
+        saveSellerOnServer(updatedSeller);
         console.log(`[OAuth] Vendedor ${sellerId} actualizado y guardado.`);
 
         // Redirigir al panel del vendedor con un mensaje de éxito
