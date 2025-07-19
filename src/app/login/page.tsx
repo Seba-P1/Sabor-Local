@@ -10,7 +10,7 @@ export default function LoginPage() {
           className="absolute inset-0 bg-cover bg-center"
           style={{
             backgroundImage:
-              "url(https://placehold.co/1200x800.png)",
+              "url(/icon-1200x800.png)",
           }}
           data-ai-hint="food delivery"
         />
