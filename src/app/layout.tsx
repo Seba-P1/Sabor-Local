@@ -55,7 +55,7 @@ export default async function RootLayout({
                                 <span className='text-gray-400'>•</span>
                                 <Link href="/legal" className="hover:text-primary transition-colors">Ayuda</Link>
                               </div>
-                              <p>&copy; 2024 SaborLocalRC. Todos los derechos reservados.</p>
+                              <p>&copy; 2025 SaborLocal-RC. Todos los derechos reservados.</p>
                             </div>
                           </footer>
                         </CartProvider>
