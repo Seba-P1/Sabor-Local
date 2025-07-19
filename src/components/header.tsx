@@ -52,7 +52,7 @@ export function Header() {
   }
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b bg-background shadow-sm">
+    <header className="sticky top-0 z-50 w-full border-b bg-background/90 backdrop-blur-sm shadow-sm">
       <div className="container mx-auto flex h-20 items-center justify-between gap-6">
         
         {/* Logo Section */}
