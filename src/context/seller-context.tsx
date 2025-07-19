@@ -4,8 +4,6 @@
 import type { ReactNode } from "react";
 import { createContext, useState, useMemo, useCallback, useEffect } from "react";
 import type { Seller, SellerContextType } from "@/types";
-import { initialSellersData } from "@/lib/data/sellers";
-
 
 const SELLERS_STORAGE_KEY = 'saborlocalrc-sellers';
 
@@ -21,11 +19,11 @@ export const SellerProvider = ({ children }: { children: ReactNode }) => {
       if (storedSellers) {
         setSellers(JSON.parse(storedSellers));
       } else {
-        setSellers(initialSellersData);
+        setSellers([]);
       }
     } catch (error) {
       console.error("Failed to access localStorage for sellers:", error);
-      setSellers(initialSellersData);
+      setSellers([]);
     } finally {
         setIsLoaded(true);
     }

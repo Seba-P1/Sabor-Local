@@ -5,7 +5,6 @@ import type { ReactNode } from "react";
 import { createContext, useState, useMemo, useCallback, useEffect, useContext } from "react";
 import type { Product, ProductContextType, Seller } from "@/types";
 import { SellerContext } from "./seller-context";
-import { initialProductsData } from "@/lib/data/products";
 
 const PRODUCTS_STORAGE_KEY = 'saborlocalrc-products';
 
@@ -25,31 +24,23 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
     try {
       const storedProducts = localStorage.getItem(PRODUCTS_STORAGE_KEY);
       if (storedProducts) {
-        const parsedProducts = JSON.parse(storedProducts).map((p: any) => ({
-          ...p,
-          images: p.images || (p.image ? [p.image] : []), // Compatibility for old data structure
-          basePrice: p.basePrice || p.price || 0, // Compatibility
-          variants: p.variants || [], // Compatibility
-          seller: getSellerById(p.seller.id) || p.seller 
-        }));
+        const parsedProducts = JSON.parse(storedProducts).map((p: any) => {
+            const seller = getSellerById(p.seller.id) || p.seller;
+            return {
+              ...p,
+              images: p.images || (p.image ? [p.image] : []),
+              basePrice: p.basePrice || p.price || 0,
+              variants: p.variants || [],
+              seller: seller 
+            };
+        });
         setProducts(parsedProducts);
       } else {
-        // Fallback to initial data if localStorage is empty
-        const populatedInitialProducts = initialProductsData.map(p => {
-            const seller = getSellerById(p.sellerId);
-            if (!seller) return null; // or a default seller
-            return { ...p, seller };
-        }).filter((p): p is Product => p !== null);
-        setProducts(populatedInitialProducts);
+        setProducts([]);
       }
     } catch (error) {
       console.error("Failed to access localStorage for products:", error);
-       const populatedInitialProducts = initialProductsData.map(p => {
-            const seller = getSellerById(p.sellerId);
-            if (!seller) return null;
-            return { ...p, seller };
-        }).filter((p): p is Product => p !== null);
-      setProducts(populatedInitialProducts);
+      setProducts([]);
     } finally {
       setIsLoaded(true);
     }

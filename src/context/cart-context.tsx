@@ -60,7 +60,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         toast({
             variant: 'destructive',
             title: "Producto no disponible",
-            description: "Este producto ya no está a la venta.",
+            description: "Este producto ya no está a la venta o no se pudo encontrar.",
         });
         return;
     }

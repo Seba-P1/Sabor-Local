@@ -5,15 +5,8 @@ import type { Seller } from '@/types';
 // Para este prototipo, los manejamos en memoria y persistimos en localStorage.
 
 export const initialSellersData: Seller[] = [
-    {
-        id: 'seller-1',
-        name: 'Doña Elvira',
-        sellerType: 'cocinera',
-        avatar: 'https://placehold.co/100x100.png',
-        address: 'Av. Siempre Viva 742, Springfield',
-        phone: '11-2233-4455',
-        bio: 'Las mejores empanadas caseras de la ciudad, con recetas de la abuela.'
-    }
+    // This data is no longer used by default.
+    // It's kept here as a reference or for potential future use (e.g., seeding a database).
 ];
 
 // Funciones helpers para simular una base de datos en memoria para el lado del servidor (API Routes)

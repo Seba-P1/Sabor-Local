@@ -3,7 +3,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import type { Product } from "@/types";
+import type { Product, CartItem } from "@/types";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
 import { Star, Truck, Plus, PackageX } from "lucide-react";
@@ -29,8 +29,7 @@ export function ProductCarouselCard({ product }: ProductCarouselCardProps) {
   const seller = getSellerById(product.seller.id);
 
   useEffect(() => {
-    // Format price on client to avoid hydration mismatch
-    setFormattedPrice(product.price.toLocaleString('es-AR', {
+    setFormattedPrice(product.basePrice.toLocaleString('es-AR', {
       style: 'currency',
       currency: 'ARS',
       minimumFractionDigits: 0,
@@ -40,12 +39,19 @@ export function ProductCarouselCard({ product }: ProductCarouselCardProps) {
        setShippingInfo(`+ ${seller.shippingPrice.toLocaleString('es-AR', { style: 'currency', 'currency': 'ARS', minimumFractionDigits: 0 })} envío`);
     }
 
-  }, [product.price, seller?.shippingPrice]);
+  }, [product.basePrice, seller?.shippingPrice]);
 
   const handleAddToCart = (e: React.MouseEvent) => {
     e.stopPropagation(); 
     e.preventDefault();
-    addToCart(product);
+    const cartItem: CartItem = {
+        productId: product.id,
+        productName: product.name,
+        quantity: 1,
+        basePrice: product.basePrice,
+        selectedVariants: []
+    };
+    addToCart(cartItem);
   };
 
   const hasStock = product.stock > 0;
