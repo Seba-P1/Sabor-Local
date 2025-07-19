@@ -12,6 +12,8 @@ import { Button } from "./ui/button";
 import { useCart } from "@/hooks/use-cart";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "./ui/badge";
+import { useSellers } from "@/hooks/use-sellers";
+
 
 interface ProductCarouselCardProps {
   product: Product;
@@ -20,8 +22,11 @@ interface ProductCarouselCardProps {
 export function ProductCarouselCard({ product }: ProductCarouselCardProps) {
   const { addToCart } = useCart();
   const { toast } = useToast();
+  const { getSellerById } = useSellers();
   const [formattedPrice, setFormattedPrice] = useState("");
   const [shippingInfo, setShippingInfo] = useState("");
+
+  const seller = getSellerById(product.seller.id);
 
   useEffect(() => {
     // Format price on client to avoid hydration mismatch
@@ -31,28 +36,16 @@ export function ProductCarouselCard({ product }: ProductCarouselCardProps) {
       minimumFractionDigits: 0,
     }));
     
-    if (product.seller?.shippingPrice && product.seller.shippingPrice > 0) {
-       setShippingInfo(`+ ${product.seller.shippingPrice.toLocaleString('es-AR', { style: 'currency', 'currency': 'ARS', minimumFractionDigits: 0 })} envío`);
+    if (seller?.shippingPrice && seller.shippingPrice > 0) {
+       setShippingInfo(`+ ${seller.shippingPrice.toLocaleString('es-AR', { style: 'currency', 'currency': 'ARS', minimumFractionDigits: 0 })} envío`);
     }
 
-  }, [product.price, product.seller?.shippingPrice]);
+  }, [product.price, seller?.shippingPrice]);
 
   const handleAddToCart = (e: React.MouseEvent) => {
     e.stopPropagation(); 
     e.preventDefault();
-    if (product.stock > 0) {
-      addToCart(product);
-      toast({
-        title: "¡Agregado!",
-        description: `${product.name} fue agregado a tu carrito.`,
-      });
-    } else {
-       toast({
-        variant: "destructive",
-        title: "Producto Agotado",
-        description: `${product.name} no está disponible en este momento.`,
-      });
-    }
+    addToCart(product);
   };
 
   const hasStock = product.stock > 0;

@@ -33,6 +33,7 @@ export function ProductCard({ product }: ProductCardProps) {
   const [formattedPrice, setFormattedPrice] = useState("");
   const [formattedShippingPrice, setFormattedShippingPrice] = useState("");
 
+  const seller = getSellerById(product.seller.id);
 
   useEffect(() => {
     setFormattedPrice(product.price.toLocaleString('es-AR', {
@@ -41,23 +42,19 @@ export function ProductCard({ product }: ProductCardProps) {
       minimumFractionDigits: 0,
     }));
     
-    if (product.seller?.shippingPrice && product.seller.shippingPrice > 0) {
-        setFormattedShippingPrice(product.seller.shippingPrice.toLocaleString('es-AR', {
+    if (seller?.shippingPrice && seller.shippingPrice > 0) {
+        setFormattedShippingPrice(seller.shippingPrice.toLocaleString('es-AR', {
             style: 'currency',
             currency: 'ARS',
             minimumFractionDigits: 0,
         }));
     }
 
-  }, [product.price, product.seller?.shippingPrice]);
+  }, [product.price, seller?.shippingPrice]);
 
 
   const handleAddToCart = () => {
     addToCart(product);
-    toast({
-      title: "¡Agregado!",
-      description: `${product.name} fue agregado a tu carrito.`,
-    });
   };
 
   const hasStock = product.stock > 0;

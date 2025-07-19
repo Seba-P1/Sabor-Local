@@ -22,56 +22,70 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
 
   const { decreaseStock: decreaseProductStock, getProductById } = productContext;
 
-  const addToCart = (product: Product) => {
-    // Check if adding this item would be from a different seller
+  const addToCart = (productToAdd: Product) => {
+    // Always get the freshest product data
+    const product = getProductById(productToAdd.id);
+    
+    if (!product || !product.isActive) {
+        toast({
+            variant: 'destructive',
+            title: "Producto no disponible",
+            description: "Este producto ya no está a la venta.",
+        });
+        return;
+    }
+    
+    if (product.stock <= 0) {
+        toast({
+            variant: 'destructive',
+            title: "Producto agotado",
+            description: `${product.name} no tiene stock disponible.`,
+        });
+        return;
+    }
+
     if (cartItems.length > 0) {
-      const firstItemProduct = getProductById(cartItems[0].id);
-      if (firstItemProduct && firstItemProduct.seller.id !== product.seller.id) {
+      const firstItemInCart = getProductById(cartItems[0].id);
+      if (firstItemInCart && firstItemInCart.seller.id !== product.seller.id) {
           toast({
               variant: 'destructive',
               title: "Carrito de otro vendedor",
               description: "Solo puedes agregar productos de un mismo vendedor a la vez. Por favor, vacía tu carrito actual para continuar."
           });
-          return; // Stop execution
+          return;
       }
     }
     
     setCartItems((prevItems) => {
       const existingItem = prevItems.find((item) => item.id === product.id);
+
       if (existingItem) {
         if (existingItem.quantity < product.stock) {
+           toast({
+              title: "¡Agregado!",
+              description: `${product.name} fue agregado a tu carrito.`,
+           });
            return prevItems.map((item) =>
             item.id === product.id
               ? { ...item, quantity: item.quantity + 1 }
               : item
           );
         } else {
-            // This toast is safe because it's conditional and doesn't always run
-            // but the ideal fix moves all toasts out. For now, we address the main one.
-            return prevItems; // Don't update state
+            toast({
+                variant: 'destructive',
+                title: "Stock insuficiente",
+                description: `No puedes agregar más de ${product.stock} unidades de ${product.name}.`
+            });
+            return prevItems;
         }
       }
-       if (product.stock > 0) {
-        return [...prevItems, { id: product.id, quantity: 1, price: product.price }];
-      } else {
-        return prevItems; // Don't update state
-      }
+      
+      toast({
+          title: "¡Agregado!",
+          description: `${product.name} fue agregado a tu carrito.`,
+      });
+      return [...prevItems, { id: product.id, quantity: 1, price: product.price }];
     });
-
-    const existingItem = cartItems.find((item) => item.id === product.id);
-    if(existingItem && existingItem.quantity >= product.stock) {
-        toast({
-            variant: 'destructive',
-            title: "Stock insuficiente",
-            description: `No puedes agregar más de ${product.stock} unidades de ${product.name}.`
-        });
-    } else if (product.stock <= 0 && !existingItem) {
-        toast({
-            variant: 'destructive',
-            title: "Producto agotado",
-            description: `${product.name} no está disponible.`
-        });
-    }
   };
 
   const removeFromCart = (productId: string) => {
@@ -140,6 +154,3 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     </CartContext.Provider>
   );
 };
-
-    
-

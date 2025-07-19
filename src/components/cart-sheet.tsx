@@ -281,12 +281,12 @@ export function CartSheet({ children }: { children: ReactNode }) {
                     <Input id="address" value={deliveryAddress} onChange={(e) => setDeliveryAddress(e.target.value)} placeholder="Ej: Av. San Martín 1234" />
                 </div>
             )}
-             {shippingOption === 'pickup' && (
+             {shippingOption === 'pickup' && sellerInfo && (
                 <Alert className="mt-4">
                     <Store className="h-4 w-4"/>
                     <AlertTitle>Información de retiro</AlertTitle>
                     <AlertDescription>
-                        La dirección se te proporcionará al confirmar la compra.
+                        La dirección ({sellerInfo.address}) se te proporcionará al confirmar la compra.
                     </AlertDescription>
                 </Alert>
             )}
