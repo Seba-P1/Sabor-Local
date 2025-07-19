@@ -6,10 +6,12 @@ import type { Product, CartItem, SelectedVariant, ProductVariant } from "@/types
 import { Button } from "@/components/ui/button";
 import {
   Card,
+  CardTitle,
+  CardDescription,
 } from "@/components/ui/card";
 import { useCart } from "@/hooks/use-cart";
 import { useToast } from "@/hooks/use-toast";
-import { ShoppingCart, User, PackageX, Plus, Truck, Eye } from "lucide-react";
+import { ShoppingCart, User, PackageX, Plus, Truck, Eye, Badge } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useSellers } from "@/hooks/use-sellers";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from "./ui/dialog";
@@ -163,7 +165,7 @@ export function ProductCard({ product }: ProductCardProps) {
         />
         {!hasStock && (
           <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
-            <Badge variant="destructive" className="text-sm">AGOTADO</Badge>
+             <span className="inline-flex items-center rounded-md bg-destructive px-2 py-1 text-sm font-medium text-destructive-foreground">AGOTADO</span>
           </div>
         )}
       </div>

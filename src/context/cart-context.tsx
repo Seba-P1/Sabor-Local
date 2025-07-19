@@ -2,7 +2,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { createContext, useState, useEffect, useMemo, useContext } from "react";
+import { createContext, useState, useEffect, useMemo, useContext, useCallback } from "react";
 import type { Product, CartItem, CartContextType, SelectedVariant } from "@/types";
 import { ProductContext } from "./product-context";
 import { useToast } from "@/hooks/use-toast";
@@ -53,7 +53,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
 
   const { decreaseStock: decreaseProductStock, getProductById } = productContext;
 
-  const addToCart = (itemToAdd: CartItem) => {
+  const addToCart = useCallback((itemToAdd: CartItem) => {
     const product = getProductById(itemToAdd.productId);
     
     if (!product || !product.isActive) {
@@ -91,8 +91,6 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       const existingItemIndex = prevItems.findIndex((item) => item.productId === itemToAdd.productId);
 
       if (existingItemIndex > -1) {
-        // Si el producto ya existe (simple o con variantes), lo reemplazamos.
-        // Una lógica más compleja podría fusionar variantes, pero reemplazar es más simple.
         const newItems = [...prevItems];
         newItems[existingItemIndex] = itemToAdd;
          toast({
@@ -108,7 +106,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       });
       return [...prevItems, itemToAdd];
     });
-  };
+  }, [getProductById, cartItems, toast]);
 
   const removeFromCart = (productId: string) => {
     setCartItems((prevItems) =>
