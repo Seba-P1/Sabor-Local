@@ -2,7 +2,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { createContext, useState, useEffect, useMemo, useContext, useCallback } from "react";
+import { createContext, useState, useEffect, useMemo, useContext, useCallback, useRef } from "react";
 import type { Product, CartItem, CartContextType, SelectedVariant } from "@/types";
 import { ProductContext } from "./product-context";
 import { useToast } from "@/hooks/use-toast";
@@ -17,15 +17,19 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   const productContext = useContext(ProductContext);
   const { user } = useAuth();
   const { toast } = useToast();
+  const previousCartCount = useRef(0);
 
    useEffect(() => {
     if (user) {
       try {
         const storedCart = localStorage.getItem(`${CART_STORAGE_KEY}-${user.uid}`);
         if (storedCart) {
-          setCartItems(JSON.parse(storedCart));
+          const parsedCart = JSON.parse(storedCart);
+          setCartItems(parsedCart);
+          previousCartCount.current = parsedCart.reduce((count: number, item: CartItem) => count + item.quantity, 0);
         } else {
           setCartItems([]);
+          previousCartCount.current = 0;
         }
       } catch (error) {
         console.error("Failed to load cart from localStorage:", error);
@@ -40,11 +44,22 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     if (user) {
       try {
         localStorage.setItem(`${CART_STORAGE_KEY}-${user.uid}`, JSON.stringify(cartItems));
+        
+        const currentCartCount = cartItems.reduce((count, item) => count + item.quantity, 0);
+
+        if (currentCartCount > previousCartCount.current) {
+           toast({
+              title: "¡Agregado!",
+              description: `Un producto fue agregado a tu carrito.`,
+          });
+        }
+        previousCartCount.current = currentCartCount;
+
       } catch (error) {
         console.error("Failed to save cart to localStorage:", error);
       }
     }
-  }, [cartItems, user]);
+  }, [cartItems, user, toast]);
 
 
   if (!productContext) {
@@ -93,17 +108,9 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       if (existingItemIndex > -1) {
         const newItems = [...prevItems];
         newItems[existingItemIndex] = itemToAdd;
-         toast({
-            title: "¡Carrito actualizado!",
-            description: `${product.name} fue actualizado en tu carrito.`,
-         });
         return newItems;
       }
       
-      toast({
-          title: "¡Agregado!",
-          description: `${product.name} fue agregado a tu carrito.`,
-      });
       return [...prevItems, itemToAdd];
     });
   }, [getProductById, cartItems, toast]);
