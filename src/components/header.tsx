@@ -52,13 +52,13 @@ export function Header() {
   }
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b bg-background/90 backdrop-blur-sm shadow-sm">
+    <header className="sticky top-0 z-50 w-full border-b bg-background shadow-sm">
       <div className="container mx-auto flex h-20 items-center justify-between gap-6">
         
         {/* Logo Section */}
         <div className="flex-shrink-0">
           <Link href="/" className="flex items-center">
-            <Image src="/logo.png" alt="SaborLocalRC Logo" width={150} height={40} className="object-contain" />
+            <Image src="/logo.png" alt="SaborLocalRC" width={150} height={40} className="object-contain" />
           </Link>
         </div>
 
@@ -69,7 +69,7 @@ export function Header() {
               <Input
                 type="search"
                 placeholder="Buscar locales o productos..."
-                className="w-full pl-10 h-10 rounded-full bg-muted border-transparent focus:bg-white focus:border-border"
+                className="w-full pl-10 h-10 rounded-full bg-white border-border focus:bg-white"
                 value={searchQuery || ''}
                 onChange={(e) => setSearchQuery && setSearchQuery(e.target.value)}
               />
