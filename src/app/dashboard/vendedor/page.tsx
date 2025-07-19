@@ -233,6 +233,12 @@ export default function SellerDashboardPage() {
   });
 
   useEffect(() => {
+    if (!loading && !user) {
+      router.push("/login?redirect=/dashboard/vendedor");
+    }
+  }, [user, loading, router]);
+
+  useEffect(() => {
     if (user && sellers) {
       const sellerData = getSellerById(user.uid);
       if (sellerData) {
@@ -282,12 +288,7 @@ export default function SellerDashboardPage() {
     }
   }, [searchParams, router, toast]);
 
-  if (loading || !currentSeller) {
-    return <AuthLoader />;
-  }
-
-  if (!user) {
-    router.push("/login?redirect=/dashboard/vendedor");
+  if (loading || !user || !currentSeller) {
     return <AuthLoader />;
   }
   

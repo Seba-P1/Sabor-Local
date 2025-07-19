@@ -147,6 +147,12 @@ export default function BuyerDashboardPage() {
   });
 
   useEffect(() => {
+    if (!loading && !user) {
+      router.push('/login?redirect=/dashboard/comprador');
+    }
+  }, [user, loading, router]);
+
+  useEffect(() => {
     if (user) {
       const buyerData = getBuyerById(user.uid);
       if (buyerData) {
@@ -168,12 +174,7 @@ export default function BuyerDashboardPage() {
     }
   }, [user, getBuyerById, updateBuyer, reset, getRatingsForUser]);
 
-  if (loading || !currentBuyer) {
-    return <AuthLoader />;
-  }
-
-  if (!user) {
-    router.push('/login?redirect=/dashboard/comprador');
+  if (loading || !user || !currentBuyer) {
     return <AuthLoader />;
   }
 

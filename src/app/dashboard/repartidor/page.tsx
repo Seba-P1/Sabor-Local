@@ -68,6 +68,12 @@ export default function DeliveryPersonDashboardPage() {
   });
 
   useEffect(() => {
+    if (!loading && !user) {
+      router.push('/login?redirect=/dashboard/repartidor');
+    }
+  }, [user, loading, router]);
+
+  useEffect(() => {
     if (user) {
       let personData = getDeliveryPersonById(user.uid);
       if (personData) {
@@ -91,12 +97,7 @@ export default function DeliveryPersonDashboardPage() {
     }
   }, [user, getDeliveryPersonById, updateDeliveryPerson, reset]);
 
-  if (loading || !currentPerson) {
-    return <AuthLoader />;
-  }
-
-  if (!user) {
-    router.push('/login?redirect=/dashboard/repartidor');
+  if (loading || !user || !currentPerson) {
     return <AuthLoader />;
   }
 
@@ -337,5 +338,3 @@ export default function DeliveryPersonDashboardPage() {
     </div>
   );
 }
-
-    
