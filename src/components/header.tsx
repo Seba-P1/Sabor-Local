@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LogOut, Search, ShoppingCart, User as UserIcon, Store, ClipboardList, Bike, HelpCircle } from "lucide-react";
+import { LogOut, Search, ShoppingCart, User as UserIcon, Store, ClipboardList, Bike, HelpCircle, Moon, Sun } from "lucide-react";
 import { signOut } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 import { useAuth } from "@/hooks/use-auth";
@@ -22,11 +22,13 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { CartSheet } from "./cart-sheet";
 import Image from "next/image";
+import { useTheme } from "next-themes";
 
 export function Header() {
   const { user, loading, setSearchQuery, searchQuery } = useAuth();
   const { cartCount, clearCart } = useCart();
   const router = useRouter();
+  const { setTheme } = useTheme();
 
   const handleLogout = async () => {
     if (!auth) return;
@@ -130,6 +132,15 @@ export function Header() {
                 <DropdownMenuItem onClick={() => router.push('/legal')}>
                     <HelpCircle/> Centro de Ayuda
                 </DropdownMenuItem>
+                 <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => setTheme('light')}>
+                      <Sun className="mr-2 h-4 w-4" />
+                      <span>Modo Claro</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setTheme('dark')}>
+                      <Moon className="mr-2 h-4 w-4" />
+                      <span>Modo Oscuro</span>
+                  </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={handleLogout}>
                   <LogOut/>

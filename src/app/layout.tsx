@@ -12,6 +12,7 @@ import { DeliveryPersonProvider } from '@/context/delivery-person-context';
 import { ShippingAlertProvider } from '@/context/shipping-alert-context';
 import { RatingProvider } from '@/context/rating-context';
 import Link from 'next/link';
+import { ThemeProvider } from '@/context/theme-provider';
 
 export const metadata: Metadata = {
   title: 'SaborLocalRC',
@@ -26,47 +27,54 @@ export default async function RootLayout({
   const user = await currentUser();
 
   return (
-    <html lang="es" className="h-full">
+    <html lang="es" className="h-full" suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
       </head>
       <body className="font-body antialiased flex flex-col h-full">
-        <AuthProvider initialUser={user || null}>
-          <BuyerProvider>
-            <SellerProvider>
-              <DeliveryPersonProvider>
-                <ProductProvider>
-                  <OrderProvider>
-                    <ShippingAlertProvider>
-                      <RatingProvider>
-                        <CartProvider>
-                          <div className="flex-grow">
-                            {children}
-                          </div>
-                          <Toaster />
-                          <footer className="bg-muted/50 text-muted-foreground text-center p-6 mt-12 w-full flex-shrink-0">
-                            <div className="container mx-auto text-sm">
-                              <div className="flex justify-center items-center gap-4 mb-2">
-                                <Link href="/legal/terminos" className="hover:text-primary transition-colors">Términos y Condiciones</Link>
-                                <span className='text-gray-400'>•</span>
-                                <Link href="/legal/privacidad" className="hover:text-primary transition-colors">Política de Privacidad</Link>
-                                <span className='text-gray-400'>•</span>
-                                <Link href="/legal" className="hover:text-primary transition-colors">Ayuda</Link>
-                              </div>
-                              <p>&copy; 2025 SaborLocal-RC. Todos los derechos reservados.</p>
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="system"
+          enableSystem
+          disableTransitionOnChange
+        >
+          <AuthProvider initialUser={user || null}>
+            <BuyerProvider>
+              <SellerProvider>
+                <DeliveryPersonProvider>
+                  <ProductProvider>
+                    <OrderProvider>
+                      <ShippingAlertProvider>
+                        <RatingProvider>
+                          <CartProvider>
+                            <div className="flex-grow">
+                              {children}
                             </div>
-                          </footer>
-                        </CartProvider>
-                      </RatingProvider>
-                    </ShippingAlertProvider>
-                  </OrderProvider>
-                </ProductProvider>
-              </DeliveryPersonProvider>
-            </SellerProvider>
-          </BuyerProvider>
-        </AuthProvider>
+                            <Toaster />
+                            <footer className="bg-muted/50 text-muted-foreground text-center p-6 mt-12 w-full flex-shrink-0">
+                              <div className="container mx-auto text-sm">
+                                <div className="flex justify-center items-center gap-4 mb-2">
+                                  <Link href="/legal/terminos" className="hover:text-primary transition-colors">Términos y Condiciones</Link>
+                                  <span className='text-gray-400'>•</span>
+                                  <Link href="/legal/privacidad" className="hover:text-primary transition-colors">Política de Privacidad</Link>
+                                  <span className='text-gray-400'>•</span>
+                                  <Link href="/legal" className="hover:text-primary transition-colors">Ayuda</Link>
+                                </div>
+                                <p>&copy; 2025 SaborLocal-RC. Todos los derechos reservados.</p>
+                              </div>
+                            </footer>
+                          </CartProvider>
+                        </RatingProvider>
+                      </ShippingAlertProvider>
+                    </OrderProvider>
+                  </ProductProvider>
+                </DeliveryPersonProvider>
+              </SellerProvider>
+            </BuyerProvider>
+          </AuthProvider>
+        </ThemeProvider>
       </body>
     </html>
   );
