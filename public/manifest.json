@@ -1,0 +1,21 @@
+{
+  "name": "SaborLocalRC",
+  "short_name": "SaborLocal",
+  "description": "Tu delivery de comida local. Conecta con los mejores sabores de tu ciudad.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#FF8000",
+  "icons": [
+    {
+      "src": "/icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
