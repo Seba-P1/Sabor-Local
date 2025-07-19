@@ -28,7 +28,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import {
   Select,
@@ -189,6 +188,44 @@ function GeneralRating({ order, roleToRate, onRated }: { order: Order, roleToRat
     )
 }
 
+function MercadoPagoConnectCard({ seller, onConnect }: { seller: Seller, onConnect: () => void }) {
+    if (seller.mp_access_token) {
+        return (
+            <Card className="border-green-500 bg-green-50">
+                <CardHeader>
+                     <CardTitle className="flex items-center gap-2 text-green-700">
+                        <CheckCircle2 />
+                        ¡Cuenta de Mercado Pago Conectada!
+                     </CardTitle>
+                     <CardDescription className="text-green-600">
+                        Estás listo para recibir pagos de forma segura a través de nuestra plataforma.
+                     </CardDescription>
+                </CardHeader>
+            </Card>
+        );
+    }
+
+    return (
+        <Card className="border-primary/50 bg-primary/5">
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                    <LinkIcon className="text-primary"/>
+                    Conecta tu cuenta de Mercado Pago
+                </CardTitle>
+                <CardDescription>
+                    Es el último paso para poder vender tus productos. Conectar tu cuenta te permite recibir los pagos de tus ventas de forma automática y segura.
+                </CardDescription>
+            </CardHeader>
+            <CardFooter>
+                 <Button onClick={onConnect} className="w-full sm:w-auto">
+                    Conectar con Mercado Pago
+                </Button>
+            </CardFooter>
+        </Card>
+    );
+}
+
+
 export default function SellerDashboardPage() {
   const { user, loading } = useAuth();
   const router = useRouter();
@@ -208,6 +245,7 @@ export default function SellerDashboardPage() {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const { toast } = useToast();
   const [isEditingShipping, setIsEditingShipping] = useState(false);
+  const [activeTab, setActiveTab] = useState("profile");
 
   const {
     register: registerProduct,
@@ -253,15 +291,9 @@ export default function SellerDashboardPage() {
 
   useEffect(() => {
     if (user && sellers) {
-      const sellerData = getSellerById(user.uid);
-      if (sellerData) {
-        setCurrentSeller(sellerData);
-        setSellerRatings(getRatingsForUser(user.uid));
-        resetSellerForm(sellerData);
-        setAvatarPreview(sellerData.avatar);
-        setIsEditingShipping(!sellerData.shippingPrice && sellerData.shippingPrice !== 0);
-      } else {
-        const newSeller = {
+      let sellerData = getSellerById(user.uid);
+      if (!sellerData) {
+        sellerData = {
           id: user.uid,
           name: user.displayName || user.email || 'Vendedor Anónimo',
           sellerType: 'cocinero' as SellerType,
@@ -272,11 +304,18 @@ export default function SellerDashboardPage() {
           shippingPrice: 0,
           reputation: { average: 0, count: 0 }
         };
-        updateSellerInContext(newSeller);
-        setCurrentSeller(newSeller);
-        resetSellerForm(newSeller);
-        setAvatarPreview(newSeller.avatar);
-        setIsEditingShipping(true);
+        updateSellerInContext(sellerData);
+      }
+      
+      setCurrentSeller(sellerData);
+      setSellerRatings(getRatingsForUser(user.uid));
+      resetSellerForm(sellerData);
+      setAvatarPreview(sellerData.avatar);
+      setIsEditingShipping(!sellerData.shippingPrice && sellerData.shippingPrice !== 0);
+
+      // Si el vendedor no tiene MP conectado, lo mandamos a la pestaña de perfil.
+      if (!sellerData.mp_access_token) {
+        setActiveTab("profile");
       }
     }
   }, [user, sellers, getSellerById, resetSellerForm, updateSellerInContext, getRatingsForUser]);
@@ -290,6 +329,7 @@ export default function SellerDashboardPage() {
           description: "Tu cuenta de Mercado Pago se ha vinculado correctamente.",
           variant: "default"
         });
+         setActiveTab("products");
       } else {
         toast({
           title: "Error de conexión",
@@ -486,6 +526,8 @@ export default function SellerDashboardPage() {
     }
   };
 
+  const isMpConnected = !!currentSeller.mp_access_token;
+
   return (
     <div className="flex flex-col min-h-screen bg-muted/20">
       <Header />
@@ -504,6 +546,20 @@ export default function SellerDashboardPage() {
                 </div>
             </div>
         </Card>
+
+        {!isMpConnected && (
+            <Card className="mb-6 bg-yellow-50 border-yellow-400">
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-3">
+                         <div className="h-3 w-3 rounded-full bg-yellow-500 animate-pulse"></div>
+                        Primeros Pasos: ¡Completá tu perfil!
+                    </CardTitle>
+                    <CardDescription>
+                        Para empezar a vender, primero necesitamos que completes la información de tu perfil y conectes tu cuenta de Mercado Pago.
+                    </CardDescription>
+                </CardHeader>
+            </Card>
+        )}
 
         <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
             <DialogContent className="sm:max-w-lg" onInteractOutside={handleCloseDialog} onEscapeKeyDown={handleCloseDialog}>
@@ -706,10 +762,11 @@ export default function SellerDashboardPage() {
         </Dialog>
 
 
-        <Tabs defaultValue="products" className="w-full">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
             <TabsList className="grid w-full grid-cols-4">
-                <TabsTrigger value="products">Productos</TabsTrigger>
-                <TabsTrigger value="sales" className="relative">
+                <TabsTrigger value="profile">Perfil</TabsTrigger>
+                <TabsTrigger value="products" disabled={!isMpConnected}>Productos</TabsTrigger>
+                <TabsTrigger value="sales" className="relative" disabled={!isMpConnected}>
                     Ventas
                     {pendingOrdersCount > 0 && (
                         <Badge variant="destructive" className="absolute top-0 right-0 transform translate-x-1/2 -translate-y-1/2 h-5 w-5 rounded-full flex items-center justify-center p-0">
@@ -717,8 +774,7 @@ export default function SellerDashboardPage() {
                         </Badge>
                     )}
                 </TabsTrigger>
-                <TabsTrigger value="shipping">Envíos</TabsTrigger>
-                <TabsTrigger value="profile">Perfil</TabsTrigger>
+                <TabsTrigger value="shipping" disabled={!isMpConnected}>Envíos</TabsTrigger>
             </TabsList>
             <TabsContent value="profile" className="mt-4">
                 <form onSubmit={handleSellerSubmit(onSellerSubmit)}>
@@ -815,8 +871,36 @@ export default function SellerDashboardPage() {
                         </div>
 
                         <Separator />
-                        <h3 className="text-lg font-semibold">Reputación</h3>
-                         <div className="flex items-center gap-2 text-muted-foreground mt-2">
+                        <h3 className="text-md font-medium">Información de Contacto (Privada)</h3>
+                        <p className="text-sm text-muted-foreground -mt-2">Estos datos solo se comparten con el cliente después de una compra.</p>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div className="space-y-2">
+                                <Label htmlFor="sellerPhone">Teléfono de contacto (privado)</Label>
+                                <Input id="sellerPhone" {...registerSeller("phone")} />
+                                {sellerErrors.phone && <p className="text-sm text-destructive">{sellerErrors.phone.message}</p>}
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="sellerAddress">Dirección de retiro (privada)</Label>
+                                <Input id="sellerAddress" {...registerSeller("address")} />
+                                {sellerErrors.address && <p className="text-sm text-destructive">{sellerErrors.address.message}</p>}
+                            </div>
+                        </div>
+                    </CardContent>
+                    <CardFooter className="border-t px-6 py-4">
+                        <Button type="submit" className="w-full sm:w-auto">Guardar Cambios de Perfil</Button>
+                    </CardFooter>
+                </Card>
+
+                 <div className="mt-6">
+                    <MercadoPagoConnectCard seller={currentSeller} onConnect={handleMercadoPagoConnect} />
+                 </div>
+
+                <Card className="mt-6">
+                    <CardHeader>
+                        <CardTitle>Mi Reputación</CardTitle>
+                    </CardHeader>
+                     <CardContent>
+                        <div className="flex items-center gap-2 text-muted-foreground mt-2">
                             <Star className="h-5 w-5 text-yellow-500 fill-yellow-500" />
                             <span className="font-bold text-lg">{currentSeller.reputation?.average.toFixed(1) ?? 'N/A'}</span>
                             <span className="text-sm">({currentSeller.reputation?.count ?? 0} calificaciones)</span>
@@ -838,49 +922,7 @@ export default function SellerDashboardPage() {
                         ) : (
                             <p className="text-sm text-muted-foreground">Aún no has recibido comentarios.</p>
                         )}
-
-
-                        <Separator />
-                        <h3 className="text-md font-medium">Conexión con Mercado Pago</h3>
-                        <Card>
-                            <CardContent className="p-4">
-                                {currentSeller.mp_access_token ? (
-                                    <div className="flex items-center text-green-600">
-                                        <CheckCircle2 className="mr-2"/>
-                                        <p className="font-medium">Tu cuenta de Mercado Pago está conectada.</p>
-                                    </div>
-                                ) : (
-                                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                                        <p className="text-sm text-muted-foreground">Conecta tu cuenta de Mercado Pago para recibir los pagos de tus ventas directamente.</p>
-                                        <Button onClick={handleMercadoPagoConnect} className="w-full sm:w-auto">
-                                            <LinkIcon className="mr-2"/>
-                                            Conectar Mercado Pago
-                                        </Button>
-                                    </div>
-                                )}
-                            </CardContent>
-                        </Card>
-
-
-                        <Separator />
-                        <h3 className="text-md font-medium">Información de Contacto (Privada)</h3>
-                        <p className="text-sm text-muted-foreground -mt-2">Estos datos solo se comparten con el cliente después de una compra.</p>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <div className="space-y-2">
-                                <Label htmlFor="sellerPhone">Teléfono de contacto (privado)</Label>
-                                <Input id="sellerPhone" {...registerSeller("phone")} />
-                                {sellerErrors.phone && <p className="text-sm text-destructive">{sellerErrors.phone.message}</p>}
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="sellerAddress">Dirección de retiro (privada)</Label>
-                                <Input id="sellerAddress" {...registerSeller("address")} />
-                                {sellerErrors.address && <p className="text-sm text-destructive">{sellerErrors.address.message}</p>}
-                            </div>
-                        </div>
                     </CardContent>
-                    <CardFooter className="border-t px-6 py-4">
-                        <Button type="submit" className="w-full sm:w-auto">Guardar Cambios</Button>
-                    </CardFooter>
                 </Card>
                 </form>
             </TabsContent>
@@ -1069,39 +1111,42 @@ export default function SellerDashboardPage() {
                 </Card>
             </TabsContent>
             <TabsContent value="products" className="mt-4 space-y-6">
-                <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
-                    <Card className="flex-grow w-full">
-                        {isEditingShipping ? (
-                            <form onSubmit={handleSellerSubmit(onShippingSubmit)}>
-                                <CardContent className="p-3">
-                                    <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
-                                        <div className="flex-grow w-full">
-                                            <Label htmlFor="shippingPrice" className="sr-only">Tarifa de envío (ARS)</Label>
-                                            <Input id="shippingPrice" type="number" step="1" {...registerSeller("shippingPrice")} placeholder="Costo de envío (ARS)"/>
-                                            {sellerErrors.shippingPrice && <p className="text-sm text-destructive mt-1">{sellerErrors.shippingPrice.message}</p>}
+                <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
+                    <div className="w-full flex-grow space-y-4">
+                        <MercadoPagoConnectCard seller={currentSeller} onConnect={handleMercadoPagoConnect} />
+                        <Card>
+                            {isEditingShipping ? (
+                                <form onSubmit={handleSellerSubmit(onShippingSubmit)}>
+                                    <CardContent className="p-3">
+                                        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
+                                            <div className="flex-grow w-full">
+                                                <Label htmlFor="shippingPrice" className="sr-only">Tarifa de envío (ARS)</Label>
+                                                <Input id="shippingPrice" type="number" step="1" {...registerSeller("shippingPrice")} placeholder="Costo de envío (ARS)"/>
+                                                {sellerErrors.shippingPrice && <p className="text-sm text-destructive mt-1">{sellerErrors.shippingPrice.message}</p>}
+                                            </div>
+                                            <Button type="submit" size="sm" className="w-full sm:w-auto">Guardar</Button>
                                         </div>
-                                        <Button type="submit" size="sm" className="w-full sm:w-auto">Guardar</Button>
+                                    </CardContent>
+                                </form>
+                            ) : (
+                                <div className="flex items-center justify-between p-3">
+                                    <div className="flex items-center gap-3">
+                                        <Truck className="text-muted-foreground" />
+                                        <div>
+                                            <p className="text-sm font-medium">Costo de Envío</p>
+                                            <p className="text-sm text-muted-foreground">{formatPrice(currentSeller.shippingPrice || 0)}</p>
+                                        </div>
                                     </div>
-                                </CardContent>
-                            </form>
-                        ) : (
-                            <div className="flex items-center justify-between p-3">
-                                <div className="flex items-center gap-3">
-                                    <Truck className="text-muted-foreground" />
-                                    <div>
-                                        <p className="text-sm font-medium">Costo de Envío</p>
-                                        <p className="text-sm text-muted-foreground">{formatPrice(currentSeller.shippingPrice || 0)}</p>
-                                    </div>
+                                    <Button variant="ghost" size="sm" onClick={() => setIsEditingShipping(true)}>
+                                        <Edit className="mr-2 h-4 w-4" />
+                                        Editar
+                                    </Button>
                                 </div>
-                                <Button variant="ghost" size="sm" onClick={() => setIsEditingShipping(true)}>
-                                    <Edit className="mr-2 h-4 w-4" />
-                                    Editar
-                                </Button>
-                            </div>
-                        )}
-                    </Card>
+                            )}
+                        </Card>
+                    </div>
 
-                    <div className="flex-shrink-0 flex items-center h-full">
+                    <div className="flex-shrink-0 flex items-center h-full pt-4 sm:pt-0">
                         <Button onClick={handleNewProductClick} className="w-full sm:w-auto">
                             <PlusCircle className="mr-2"/>
                             Agregar Producto
@@ -1179,3 +1224,4 @@ export default function SellerDashboardPage() {
     </div>
   );
 }
+

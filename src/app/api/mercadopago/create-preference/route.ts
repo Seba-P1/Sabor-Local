@@ -56,12 +56,8 @@ export async function POST(req: NextRequest) {
         external_reference: orderId,
     };
 
-    console.log(`Creando preferencia para Vendedor ${sellerId} con el body:`, JSON.stringify(preferenceBody, null, 2));
-
     const result = await preference.create({ body: preferenceBody });
     
-    console.log("Preferencia creada con éxito. ID:", result.id, "URL:", result.init_point);
-
     return NextResponse.json({ id: result.id, init_point: result.init_point });
 
   } catch (error: any) {
@@ -70,3 +66,4 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ message: 'Error interno del servidor', error: errorMessage }, { status: 500 });
   }
 }
+
