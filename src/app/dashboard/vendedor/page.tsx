@@ -38,7 +38,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { PlusCircle, UtensilsCrossed, Upload, User as UserIcon, Trash2, Edit, ShoppingBag, Contact, Truck, Store, Package, Clock, CheckCircle, XCircle, CookingPot, Phone, Settings, Link as LinkIcon, CheckCircle2, Send, Bell, UserCheck, Star, MessageSquareQuote } from "lucide-react";
+import { PlusCircle, UtensilsCrossed, Upload, User as UserIcon, Trash2, Edit, ShoppingBag, Contact, Truck, Store, Package, Clock, CheckCircle, XCircle, CookingPot, Phone, Settings, Link as LinkIcon, CheckCircle2, Send, Bell, UserCheck, Star, MessageSquareQuote, Copy } from "lucide-react";
 import type { Product, Seller, Order, OrderStatus, SellerType, ShippingAlert, Rating } from "@/types";
 import { useProducts } from "@/hooks/use-products";
 import { useSellers } from "@/hooks/use-sellers";
@@ -284,7 +284,7 @@ export default function SellerDashboardPage() {
           variant: "destructive"
         });
       }
-      router.replace('/dashboard/vendedor', undefined);
+      router.replace('/dashboard/vendedor');
     }
   }, [searchParams, router, toast]);
 
@@ -450,6 +450,22 @@ export default function SellerDashboardPage() {
     });
   }
 
+   const handleLoadTemplate = (productId: string) => {
+    if (!productId) {
+      resetProductForm({isActive: true, images: [], name: '', description: '', price: 0, stock: 0});
+      return;
+    };
+    const templateProduct = getProductById(productId);
+    if (templateProduct) {
+      resetProductForm({
+        ...templateProduct,
+        stock: 0, // Reset stock to avoid carrying over old value
+        isActive: true
+      });
+      toast({title: "Plantilla cargada", description: `Datos de "${templateProduct.name}" listos para usar.`})
+    }
+  };
+
   return (
     <div className="flex flex-col min-h-screen bg-muted/20">
       <Header />
@@ -478,7 +494,22 @@ export default function SellerDashboardPage() {
                             {editingProduct ? 'Modifica los datos de tu producto.' : 'Completa los datos para agregar un nuevo producto a tu tienda.'}
                         </DialogDescription>
                     </DialogHeader>
-                    <div className="flex-grow overflow-y-auto px-6 space-y-4">
+                    <div className="flex-grow overflow-y-auto p-6 space-y-4">
+                        {!editingProduct && sellerProducts.length > 0 && (
+                          <div className="space-y-2">
+                              <Label htmlFor="template">Usar plantilla (opcional)</Label>
+                              <Select onValueChange={handleLoadTemplate}>
+                                  <SelectTrigger>
+                                      <SelectValue placeholder="Selecciona un producto existente" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                      {sellerProducts.map(prod => (
+                                          <SelectItem key={prod.id} value={prod.id}>{prod.name}</SelectItem>
+                                      ))}
+                                  </SelectContent>
+                              </Select>
+                          </div>
+                        )}
                         <div className="space-y-2">
                                 <Label htmlFor="name">Nombre del Producto</Label>
                                 <Input id="name" {...registerProduct("name")} />
