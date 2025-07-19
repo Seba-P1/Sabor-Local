@@ -14,15 +14,16 @@ export default function LoginPage() {
           }}
           data-ai-hint="food delivery"
         />
+        <div className="absolute inset-0 bg-black/20 backdrop-blur-sm" />
         <div className="relative z-20 flex items-center text-lg font-medium">
           <Image src="/logo-dark.svg" alt="SaborLocalRC" width={180} height={40} className="object-contain" />
         </div>
         <div className="relative z-20 mt-auto">
           <blockquote className="space-y-2">
-            <p className="text-lg">
+            <p className="text-xl font-medium" style={{ textShadow: '1px 1px 4px rgba(0,0,0,0.7)' }}>
               &ldquo;La mejor comida de la ciudad, a la puerta de tu casa. Rápido, fácil y delicioso.&rdquo;
             </p>
-            <footer className="text-sm">El equipo de SaborLocalRC</footer>
+            <footer className="text-sm" style={{ textShadow: '1px 1px 2px rgba(0,0,0,0.7)' }}>El equipo de SaborLocalRC</footer>
           </blockquote>
         </div>
       </div>
