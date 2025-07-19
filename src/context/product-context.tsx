@@ -5,8 +5,7 @@ import type { ReactNode } from "react";
 import { createContext, useState, useMemo, useCallback, useEffect, useContext } from "react";
 import type { Product, ProductContextType, Seller } from "@/types";
 import { SellerContext } from "./seller-context";
-
-const initialProducts: Product[] = [];
+import { initialProductsData } from "@/lib/data/products";
 
 const PRODUCTS_STORAGE_KEY = 'saborlocalrc-products';
 
@@ -33,12 +32,22 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
         }));
         setProducts(parsedProducts);
       } else {
-        // Only set initial products if local storage is empty
-        setProducts(initialProducts.map(p => ({...p, images: p.images || []})));
+        // Fallback to initial data if localStorage is empty
+        const populatedInitialProducts = initialProductsData.map(p => {
+            const seller = getSellerById(p.sellerId);
+            if (!seller) return null; // or a default seller
+            return { ...p, seller };
+        }).filter((p): p is Product => p !== null);
+        setProducts(populatedInitialProducts);
       }
     } catch (error) {
       console.error("Failed to access localStorage for products:", error);
-      setProducts(initialProducts.map(p => ({...p, images: p.images || []})));
+       const populatedInitialProducts = initialProductsData.map(p => {
+            const seller = getSellerById(p.sellerId);
+            if (!seller) return null;
+            return { ...p, seller };
+        }).filter((p): p is Product => p !== null);
+      setProducts(populatedInitialProducts);
     } finally {
       setIsLoaded(true);
     }
@@ -47,10 +56,7 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     if (isLoaded) {
       try {
-        // Avoid saving initial data if it's still there and unchanged.
-        if (products.length > 0 || localStorage.getItem(PRODUCTS_STORAGE_KEY) !== null) {
-          localStorage.setItem(PRODUCTS_STORAGE_KEY, JSON.stringify(products));
-        }
+        localStorage.setItem(PRODUCTS_STORAGE_KEY, JSON.stringify(products.map(p => ({...p, seller: {id: p.seller.id}}))));
       } catch (error) {
         console.error("Failed to save products to localStorage:", error);
       }
@@ -85,8 +91,15 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
   }, []);
   
   const getProductById = useCallback((id: string): Product | null => {
-      return products.find(p => p.id === id) || null;
-  }, [products]);
+      const product = products.find(p => p.id === id);
+      if (product && !product.seller.name && sellerContext) {
+        const fullSeller = sellerContext.getSellerById(product.seller.id);
+        if (fullSeller) {
+          return {...product, seller: fullSeller };
+        }
+      }
+      return product || null;
+  }, [products, sellerContext]);
 
   const value = useMemo(() => ({
     products,

@@ -19,7 +19,15 @@ export const SellerProvider = ({ children }: { children: ReactNode }) => {
     try {
       const storedSellers = localStorage.getItem(SELLERS_STORAGE_KEY);
       if (storedSellers) {
-        setSellers(JSON.parse(storedSellers));
+        // Combine stored sellers with initial sellers, giving precedence to stored ones
+        const parsedSellers = JSON.parse(storedSellers);
+        const combinedSellers = [...parsedSellers];
+        initialSellersData.forEach(initialSeller => {
+            if (!combinedSellers.some(s => s.id === initialSeller.id)) {
+                combinedSellers.push(initialSeller);
+            }
+        });
+        setSellers(combinedSellers);
       } else {
         setSellers(initialSellersData);
       }
@@ -34,10 +42,7 @@ export const SellerProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     if (isLoaded) {
       try {
-        // Avoid saving initial data if it's still there and unchanged.
-        if (sellers.length > 0 || localStorage.getItem(SELLERS_STORAGE_KEY) !== null) {
-            localStorage.setItem(SELLERS_STORAGE_KEY, JSON.stringify(sellers));
-        }
+        localStorage.setItem(SELLERS_STORAGE_KEY, JSON.stringify(sellers));
       } catch (error) {
         console.error("Failed to save sellers to localStorage:", error);
       }
