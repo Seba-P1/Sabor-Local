@@ -15,7 +15,7 @@ export default function LoginPage() {
           data-ai-hint="food delivery"
         />
         <div className="relative z-20 flex items-center text-lg font-medium">
-          <Image src="/logo.png" alt="SaborLocalRC" width={180} height={40} className="object-contain" />
+          <Image src="/logo-dark.svg" alt="SaborLocalRC" width={180} height={40} className="object-contain" />
         </div>
         <div className="relative z-20 mt-auto">
           <blockquote className="space-y-2">

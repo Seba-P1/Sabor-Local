@@ -23,12 +23,19 @@ import { Badge } from "@/components/ui/badge";
 import { CartSheet } from "./cart-sheet";
 import Image from "next/image";
 import { useTheme } from "next-themes";
+import { useState, useEffect } from "react";
+import { Skeleton } from "./ui/skeleton";
 
 export function Header() {
   const { user, loading, setSearchQuery, searchQuery } = useAuth();
   const { cartCount, clearCart } = useCart();
   const router = useRouter();
-  const { setTheme } = useTheme();
+  const { theme, setTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const handleLogout = async () => {
     if (!auth) return;
@@ -53,6 +60,16 @@ export function Header() {
     router.push('/dashboard/repartidor');
   }
 
+  const renderLogo = () => {
+    if (!mounted) {
+      return <Skeleton className="h-10 w-36" />;
+    }
+    if (theme === 'dark') {
+      return <Image src="/logo-dark.svg" alt="SaborLocalRC" width={150} height={40} className="object-contain" />;
+    }
+    return <Image src="/logo.png" alt="SaborLocalRC" width={150} height={40} className="object-contain" />;
+  }
+
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background shadow-sm">
       <div className="container mx-auto flex h-20 items-center justify-between gap-6">
@@ -60,7 +77,7 @@ export function Header() {
         {/* Logo Section */}
         <div className="flex-shrink-0">
           <Link href="/" className="flex items-center">
-            <Image src="/logo.png" alt="SaborLocalRC" width={150} height={40} className="object-contain" />
+            {renderLogo()}
           </Link>
         </div>
 
@@ -71,7 +88,7 @@ export function Header() {
               <Input
                 type="search"
                 placeholder="Buscar locales o productos..."
-                className="w-full pl-10 h-10 rounded-full bg-white border-border focus:bg-white"
+                className="w-full pl-10 h-10 rounded-full bg-card border-border focus:bg-card"
                 value={searchQuery || ''}
                 onChange={(e) => setSearchQuery && setSearchQuery(e.target.value)}
               />
@@ -84,7 +101,7 @@ export function Header() {
              <Button variant="ghost" size="icon" className="relative shrink-0">
                 <ShoppingCart className="h-6 w-6" />
                 {cartCount > 0 && (
-                    <Badge variant="destructive" className="absolute -top-1 -right-1 h-5 w-5 rounded-full flex items-center justify-center p-0 text-xs bg-red-500">
+                    <Badge variant="destructive" className="absolute -top-1 -right-1 h-5 w-5 rounded-full flex items-center justify-center p-0 text-xs">
                     {cartCount}
                     </Badge>
                 )}
@@ -133,13 +150,9 @@ export function Header() {
                     <HelpCircle/> Centro de Ayuda
                 </DropdownMenuItem>
                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => setTheme('light')}>
-                      <Sun className="mr-2 h-4 w-4" />
-                      <span>Modo Claro</span>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setTheme('dark')}>
-                      <Moon className="mr-2 h-4 w-4" />
-                      <span>Modo Oscuro</span>
+                  <DropdownMenuItem onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
+                      {theme === 'dark' ? <Sun className="mr-2 h-4 w-4" /> : <Moon className="mr-2 h-4 w-4" />}
+                      <span>{theme === 'dark' ? 'Modo Claro' : 'Modo Oscuro'}</span>
                   </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={handleLogout}>

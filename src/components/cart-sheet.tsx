@@ -27,7 +27,7 @@ import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 import { useSellers } from "@/hooks/use-sellers";
 import type { Seller, OrderItem, Product } from "@/types";
 import { useBuyers } from "@/hooks/use-buyers";
-import { initMercadoPago, Payment } from "@mercadopago/sdk-react";
+import { Payment } from "@mercadopago/sdk-react";
 import { useProducts } from "@/hooks/use-products";
 import { useRouter } from "next/navigation";
 
@@ -52,11 +52,6 @@ export function CartSheet({ children }: { children: ReactNode }) {
   const [preferenceId, setPreferenceId] = useState<string | null>(null);
   const [orderId, setOrderId] = useState<string | null>(null);
 
-  useEffect(() => {
-    // La clave pública de prueba se inicializa aquí.
-    initMercadoPago('TEST-f1fd591e-6407-46ac-b991-26e2b0da396a');
-  }, []);
-
   const getSellerInfo = (): Seller | null => {
     if (!cartItems || cartItems.length === 0) return null;
     const firstItem = cartItems[0];
@@ -79,18 +74,34 @@ export function CartSheet({ children }: { children: ReactNode }) {
   }, [subtotal, shippingCost]);
 
   const handleGoToPayment = async () => {
-    if (!user || cartItems.length === 0 || !sellerInfo || finalTotalPrice <= 0) {
+    if (!user || cartItems.length === 0 || !sellerInfo) {
         toast({
             variant: 'destructive',
             title: "Error",
-            description: "No se puede procesar el pedido. Revisa tu carrito, sesión y el total."
+            description: "No se puede procesar el pedido. Revisa tu carrito o tu sesión de usuario."
         });
         return;
     }
+     if (shippingOption === 'delivery' && deliveryAddress.trim().length < 5) {
+        toast({
+            variant: 'destructive',
+            title: "Dirección inválida",
+            description: "Por favor, ingresa una dirección de envío válida."
+        });
+        return;
+    }
+    if (finalTotalPrice <= 0) {
+        toast({
+            variant: 'destructive',
+            title: "Monto inválido",
+            description: "El total de la compra no puede ser cero."
+        });
+        return;
+    }
+    
     setIsProcessing(true);
     
     try {
-      const buyerInfo = getBuyerById(user.uid);
       const newOrderId = `order_${new Date().getTime()}`;
       setOrderId(newOrderId);
       
@@ -101,18 +112,32 @@ export function CartSheet({ children }: { children: ReactNode }) {
           orderId: newOrderId,
           title: `Pedido a ${sellerInfo.name}`,
           price: finalTotalPrice,
+          sellerId: sellerInfo.id
         }),
       });
       
       const data = await response.json();
 
       if (!response.ok || !data.id) {
-        throw new Error(data.message || 'Error del servidor al crear preferencia.');
+        const errorMessage = data.message || 'Error del servidor al crear la preferencia.';
+         if (response.status === 412) { // Precondition Failed
+            toast({
+                variant: 'destructive',
+                title: 'Error de Vendedor',
+                description: 'El vendedor no tiene una cuenta de Mercado Pago conectada. No se puede procesar el pago.'
+            });
+         } else {
+            throw new Error(errorMessage);
+         }
+         setIsProcessing(false);
+         return;
       }
-      
+
+      const buyerInfo = getBuyerById(user.uid);
       const orderItems: Omit<OrderItem, 'name'|'price'>[] = cartItems.map(item => ({
           id: item.id,
           quantity: item.quantity,
+          price: item.price
       }));
 
       addOrder({
@@ -141,7 +166,9 @@ export function CartSheet({ children }: { children: ReactNode }) {
             description: error.message || 'Hubo un problema al conectar con Mercado Pago. Por favor, intenta de nuevo.'
         });
     } finally {
-        setIsProcessing(false);
+        if (!preferenceId) { // only set to false if we haven't advanced to payment screen
+            setIsProcessing(false);
+        }
     }
   }
   
@@ -156,6 +183,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
         setView('cart');
         setPreferenceId(null);
         setOrderId(null);
+        setIsProcessing(false);
       }, 300);
     }
   }
@@ -312,7 +340,11 @@ export function CartSheet({ children }: { children: ReactNode }) {
       <div className="p-4 sm:p-6 flex-shrink-0">
           <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-medium">Completa tu pago</h3>
-              <Button variant="ghost" size="sm" onClick={() => setView('shipping')} disabled={isProcessing}>
+              <Button variant="ghost" size="sm" onClick={() => {
+                setView('shipping');
+                setPreferenceId(null);
+                setOrderId(null);
+              }} disabled={isProcessing}>
                   <ArrowLeft className="mr-2"/>
                   Volver
               </Button>
@@ -323,28 +355,30 @@ export function CartSheet({ children }: { children: ReactNode }) {
         <div className="px-4 sm:px-6 flex items-center justify-center">
             {isProcessing && <Loader2 className="animate-spin text-primary h-8 w-8"/>}
             {preferenceId && !isProcessing && user && (
-                <Payment
-                    key={preferenceId}
-                    initialization={{
-                        amount: finalTotalPrice,
-                        preferenceId: preferenceId,
-                        payer: {
-                          email: user.email || '',
-                        }
-                    }}
-                    customization={{
-                        paymentMethods: {
-                            creditCard: 'all',
-                            debitCard: 'all',
-                            ticket: 'all',
-                            mercadoPago: 'all',
-                        }
-                    }}
-                    onSubmit={handlePaymentSubmit}
-                    onError={(error) => {
-                      console.error('Error en Payment Brick:', JSON.stringify(error, null, 2));
-                    }}
-                />
+                <div id="payment-brick-container">
+                    <Payment
+                        initialization={{
+                            amount: finalTotalPrice,
+                            preferenceId: preferenceId,
+                            payer: {
+                            email: user.email || '',
+                            }
+                        }}
+                        customization={{
+                            paymentMethods: {
+                                creditCard: 'all',
+                                debitCard: 'all',
+                                ticket: 'all',
+                                mercadoPago: 'all',
+                            }
+                        }}
+                        onSubmit={handlePaymentSubmit}
+                        onError={(error) => {
+                          console.error('Error en Payment Brick:', JSON.stringify(error, null, 2));
+                        }}
+                        onReady={() => setIsProcessing(false)}
+                    />
+                </div>
             )}
         </div>
       </ScrollArea>
