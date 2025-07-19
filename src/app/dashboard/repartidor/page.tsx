@@ -143,7 +143,7 @@ export default function DeliveryPersonDashboardPage() {
     <div className="flex flex-col min-h-screen bg-muted/20">
       <Header />
       <main className="flex-grow container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
-        <Card className="mb-6 p-4 flex items-center justify-between">
+        <Card className="mb-6 p-4 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-md">
             <div className="flex items-center gap-4">
                 <Avatar className="h-12 w-12 sm:h-16 sm:w-16">
                     <AvatarImage src={currentPerson.avatar} alt={currentPerson.name} className="object-cover" />
@@ -158,7 +158,7 @@ export default function DeliveryPersonDashboardPage() {
                   </div>
                 </div>
             </div>
-            <div className="flex items-center space-x-2">
+            <div className="flex items-center space-x-2 p-2 rounded-lg bg-muted">
                 <Label htmlFor="availability-switch" className={cn("font-medium", currentPerson.isAvailable ? "text-green-600" : "text-red-600")}>
                     {currentPerson.isAvailable ? "Disponible" : "No Disponible"}
                 </Label>
@@ -177,7 +177,7 @@ export default function DeliveryPersonDashboardPage() {
                 <TabsTrigger value="profile">Mi Perfil</TabsTrigger>
             </TabsList>
             <TabsContent value="profile" className="mt-4">
-                <Card>
+                <Card className="shadow-md">
                     <CardHeader>
                         <CardTitle>Mi Perfil de Repartidor</CardTitle>
                         <CardDescription>Mantén tu información actualizada.</CardDescription>
@@ -202,7 +202,7 @@ export default function DeliveryPersonDashboardPage() {
                 </Card>
             </TabsContent>
             <TabsContent value="alerts" className="mt-4">
-                <Card>
+                <Card className="shadow-md">
                     <CardHeader>
                         <CardTitle>Alertas de Envío Disponibles</CardTitle>
                         <CardDescription>Estos son los envíos que puedes aceptar ahora mismo.</CardDescription>
@@ -220,7 +220,7 @@ export default function DeliveryPersonDashboardPage() {
                         {currentPerson.isAvailable && availableAlerts.length > 0 ? (
                             <div className="space-y-6">
                                 {availableAlerts.map(alert => (
-                                    <Card key={alert.id} className="p-4">
+                                    <Card key={alert.id} className="p-4 shadow-sm hover:shadow-lg transition-shadow">
                                         <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
                                             <div>
                                                 <p className="font-semibold text-lg">Envío desde: {alert.seller.name}</p>
@@ -231,11 +231,15 @@ export default function DeliveryPersonDashboardPage() {
                                             </div>
                                         </div>
                                         <Separator className="my-4" />
-                                        <div className="space-y-2">
-                                            <h4 className="font-semibold flex items-center gap-2 mb-2"><MapPin/>Dirección de Retiro</h4>
-                                            <p className="text-sm text-muted-foreground">{alert.seller.address}</p>
-                                            <h4 className="font-semibold flex items-center gap-2 mb-2 mt-2"><Bike/>Dirección de Entrega</h4>
-                                            <p className="text-sm text-muted-foreground">{alert.deliveryAddress}</p>
+                                        <div className="space-y-3">
+                                            <div>
+                                              <h4 className="font-semibold flex items-center gap-2 mb-1"><MapPin/>Dirección de Retiro</h4>
+                                              <p className="text-sm text-muted-foreground pl-6">{alert.seller.address}</p>
+                                            </div>
+                                            <div>
+                                              <h4 className="font-semibold flex items-center gap-2 mb-1"><Bike/>Dirección de Entrega</h4>
+                                              <p className="text-sm text-muted-foreground pl-6">{alert.deliveryAddress}</p>
+                                            </div>
                                         </div>
                                         <Separator className="my-4" />
                                         <div className="flex justify-end">
@@ -275,7 +279,7 @@ export default function DeliveryPersonDashboardPage() {
                 </Card>
             </TabsContent>
             <TabsContent value="active" className="mt-4">
-                 <Card>
+                 <Card className="shadow-md">
                     <CardHeader>
                         <CardTitle>Mis Envíos Aceptados</CardTitle>
                         <CardDescription>Aquí están los envíos que tienes que completar.</CardDescription>
@@ -284,27 +288,28 @@ export default function DeliveryPersonDashboardPage() {
                        {myAcceptedAlerts.length > 0 ? (
                            <div className="space-y-6">
                                {myAcceptedAlerts.map(alert => (
-                                   <Card key={alert.id} className="p-4 bg-green-50 border-green-200">
+                                   <Card key={alert.id} className="p-4 bg-green-50 border-green-200 shadow-sm">
                                        <div className="flex items-center justify-between">
                                            <p className="font-bold text-lg text-green-800">Envío Aceptado</p>
                                            <p className="text-sm text-green-700">{formatDate(alert.createdAt)}</p>
                                        </div>
                                        <Separator className="my-3"/>
-                                       <div>
-                                            <h4 className="font-semibold text-base mb-2">Contacto del Vendedor</h4>
-                                            <div className="text-sm space-y-1 text-muted-foreground">
-                                                <div className="flex items-center gap-2"><User/> {alert.seller.name}</div>
-                                                <div className="flex items-center gap-2"><MapPin/> {alert.seller.address}</div>
-                                                <div className="flex items-center gap-2"><Phone/> {alert.seller.phone}</div>
-                                            </div>
-                                       </div>
-                                       <Separator className="my-3"/>
-                                       <div>
-                                            <h4 className="font-semibold text-base mb-2">Detalles de Entrega</h4>
-                                            <div className="text-sm space-y-1 text-muted-foreground">
-                                                <div className="flex items-center gap-2"><MapPin/> {alert.deliveryAddress}</div>
-                                                <div className="flex items-center gap-2 font-bold text-foreground"><Package/> {formatPrice(alert.total)}</div>
-                                            </div>
+                                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                          <div>
+                                                <h4 className="font-semibold text-base mb-2">Contacto del Vendedor</h4>
+                                                <div className="text-sm space-y-1 text-muted-foreground">
+                                                    <div className="flex items-center gap-2"><User/> {alert.seller.name}</div>
+                                                    <div className="flex items-center gap-2"><MapPin/> {alert.seller.address}</div>
+                                                    <div className="flex items-center gap-2"><Phone/> {alert.seller.phone}</div>
+                                                </div>
+                                          </div>
+                                          <div>
+                                                <h4 className="font-semibold text-base mb-2">Detalles de Entrega</h4>
+                                                <div className="text-sm space-y-1 text-muted-foreground">
+                                                    <div className="flex items-center gap-2"><MapPin/> {alert.deliveryAddress}</div>
+                                                    <div className="flex items-center gap-2 font-bold text-foreground"><Package/> {formatPrice(alert.total)}</div>
+                                                </div>
+                                          </div>
                                        </div>
                                        <Separator className="my-3"/>
                                        <div className="flex justify-end">
@@ -332,3 +337,5 @@ export default function DeliveryPersonDashboardPage() {
     </div>
   );
 }
+
+    
