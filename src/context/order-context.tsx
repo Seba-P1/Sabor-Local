@@ -40,25 +40,8 @@ export const OrderProvider = ({ children }: { children: ReactNode }) => {
   }, [orders, isLoaded]);
 
   const addOrder = useCallback((orderData: Omit<Order, 'createdAt'>) => {
-    if (!productContext) {
-      console.error("Product context is not available");
-      return;
-    }
-    const { getProductById } = productContext;
-
-    const detailedItems: OrderItem[] = orderData.items.map(item => {
-        const product = getProductById(item.id);
-        return {
-          id: item.id,
-          name: product?.name || 'Producto no encontrado',
-          price: item.price,
-          quantity: item.quantity,
-        }
-    });
-
     const newOrder: Order = {
       ...orderData,
-      items: detailedItems,
       createdAt: new Date().toISOString(),
     };
     setOrders((prevOrders) => {
@@ -68,7 +51,7 @@ export const OrderProvider = ({ children }: { children: ReactNode }) => {
         }
         return [newOrder, ...prevOrders];
     });
-  }, [productContext]);
+  }, []);
 
   const updateOrderStatus = useCallback((orderId: string, status: OrderStatus, deliveryPersonId?: string | null) => {
     setOrders(prevOrders => 

@@ -29,23 +29,39 @@ export interface Seller {
   mp_connected_at?: string;
 }
 
+export interface ProductVariant {
+  id: string;
+  name: string;
+  priceModifier: number; // Puede ser positivo o negativo para ajustar el precio base
+}
+
 export interface Product {
   id: string;
   name: string;
   description: string;
-  price: number;
+  basePrice: number;
   images: string[];
   category: string;
   stock: number;
   isActive: boolean;
   dataAiHint?: string;
   seller: Seller; 
+  variants: ProductVariant[];
+}
+
+export interface SelectedVariant {
+  variantId: string;
+  variantName: string;
+  quantity: number;
+  priceModifier: number;
 }
 
 export interface CartItem {
-  id: string;
-  quantity: number;
-  price: number;
+  productId: string;
+  quantity: number; // Cantidad total del producto base (e.g. 1 docena)
+  basePrice: number;
+  productName: string;
+  selectedVariants: SelectedVariant[];
 }
 
 export interface OrderItem {
@@ -53,6 +69,7 @@ export interface OrderItem {
   name: string; // Product name at time of order
   quantity: number;
   price: number; // Storing price at time of order
+  variants?: { name: string; quantity: number }[];
 }
 
 
@@ -128,7 +145,7 @@ export interface AuthContextType {
 
 export interface CartContextType {
   cartItems: CartItem[];
-  addToCart: (product: Product) => void;
+  addToCart: (item: CartItem) => void;
   removeFromCart: (productId: string) => void;
   updateQuantity: (productId: string, quantity: number) => void;
   clearCart: () => void;
@@ -157,7 +174,7 @@ export interface SellerContextType {
 
 export interface OrderContextType {
     orders: Order[];
-    addOrder: (order: Omit<Order, 'createdAt' | 'items'> & { items: { id: string, quantity: number, price: number }[] }) => void;
+    addOrder: (order: Omit<Order, 'createdAt' | 'items'> & { items: OrderItem[] }) => void;
     updateOrderStatus: (orderId: string, status: OrderStatus, deliveryPersonId?: string | null) => void;
     updateOrderPaymentStatus: (orderId: string, paymentStatus: PaymentStatus, showToast?: () => void) => void;
     getOrderById: (id: string) => Order | null;

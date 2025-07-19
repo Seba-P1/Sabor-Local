@@ -28,6 +28,8 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
         const parsedProducts = JSON.parse(storedProducts).map((p: any) => ({
           ...p,
           images: p.images || (p.image ? [p.image] : []), // Compatibility for old data structure
+          basePrice: p.basePrice || p.price || 0, // Compatibility
+          variants: p.variants || [], // Compatibility
           seller: getSellerById(p.seller.id) || p.seller 
         }));
         setProducts(parsedProducts);

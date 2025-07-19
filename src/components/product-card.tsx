@@ -2,41 +2,121 @@
 "use client";
 
 import Image from "next/image";
-import type { Product } from "@/types";
+import type { Product, CartItem, SelectedVariant, ProductVariant } from "@/types";
 import { Button } from "@/components/ui/button";
 import {
   Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { useCart } from "@/hooks/use-cart";
 import { useToast } from "@/hooks/use-toast";
-import { ShoppingCart, User, PackageX, Plus, Truck } from "lucide-react";
-import { useEffect, useState, useMemo } from "react";
-import Link from "next/link";
-import { Avatar, AvatarImage, AvatarFallback } from "./ui/avatar";
-import { Badge } from "./ui/badge";
+import { ShoppingCart, User, PackageX, Plus, Truck, Eye } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useSellers } from "@/hooks/use-sellers";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./ui/tooltip";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from "./ui/dialog";
+import { Input } from "./ui/input";
+import { Label } from "./ui/label";
 
 interface ProductCardProps {
   product: Product;
 }
 
+function ProductVariantDialog({ product, onAddToCart }: { product: Product, onAddToCart: (item: CartItem) => void }) {
+    const [variantQuantities, setVariantQuantities] = useState<Record<string, number>>({});
+    const [totalQuantity, setTotalQuantity] = useState(0);
+
+    const handleQuantityChange = (variantId: string, quantity: number) => {
+        const newQuantities = { ...variantQuantities, [variantId]: quantity };
+        setVariantQuantities(newQuantities);
+        const total = Object.values(newQuantities).reduce((sum, q) => sum + q, 0);
+        setTotalQuantity(total);
+    }
+
+    const handleConfirm = () => {
+        if (totalQuantity <= 0) return;
+
+        const selectedVariants: SelectedVariant[] = Object.entries(variantQuantities)
+            .filter(([, quantity]) => quantity > 0)
+            .map(([variantId, quantity]) => {
+                const variant = product.variants.find(v => v.id === variantId)!;
+                return {
+                    variantId,
+                    variantName: variant.name,
+                    quantity,
+                    priceModifier: variant.priceModifier,
+                };
+            });
+
+        const cartItem: CartItem = {
+            productId: product.id,
+            productName: product.name,
+            quantity: 1, // La cantidad del producto base es 1 (ej: 1 docena de empanadas)
+            basePrice: product.basePrice,
+            selectedVariants,
+        };
+        onAddToCart(cartItem);
+    }
+    
+    const formatPrice = (price: number) => {
+        return price.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0 });
+    };
+
+    return (
+        <DialogContent>
+            <DialogHeader>
+                <DialogTitle>Elige tus variantes de {product.name}</DialogTitle>
+                <DialogDescription>Selecciona las opciones que prefieras. El stock total disponible es de {product.stock} unidades.</DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+                {product.variants.map(variant => (
+                    <div key={variant.id} className="flex items-center justify-between">
+                        <div>
+                            <Label htmlFor={`variant-${variant.id}`}>{variant.name}</Label>
+                             <p className="text-sm text-muted-foreground">
+                                {variant.priceModifier > 0 ? `+${formatPrice(variant.priceModifier)}` : variant.priceModifier < 0 ? formatPrice(variant.priceModifier) : 'Precio base'}
+                             </p>
+                        </div>
+                        <Input
+                            id={`variant-${variant.id}`}
+                            type="number"
+                            min="0"
+                            max={product.stock}
+                            className="w-20 h-9"
+                            value={variantQuantities[variant.id] || 0}
+                            onChange={(e) => handleQuantityChange(variant.id, parseInt(e.target.value) || 0)}
+                            onBlur={() => {
+                                const newTotal = Object.values(variantQuantities).reduce((sum, q) => sum + (q || 0), 0);
+                                if (newTotal > product.stock) {
+                                    alert(`El stock total no puede superar ${product.stock}`);
+                                    // Reset logic can be improved here
+                                }
+                            }}
+                        />
+                    </div>
+                ))}
+            </div>
+            <DialogFooter>
+                <div className="w-full flex justify-between items-center">
+                    <p className="font-bold">Total: {totalQuantity} / {product.stock}</p>
+                    <Button onClick={handleConfirm} disabled={totalQuantity === 0 || totalQuantity > product.stock}>
+                        Agregar al carrito
+                    </Button>
+                </div>
+            </DialogFooter>
+        </DialogContent>
+    );
+}
+
 export function ProductCard({ product }: ProductCardProps) {
   const { addToCart } = useCart();
-  const { getSellerById } = useSellers();
   const { toast } = useToast();
+  const { getSellerById } = useSellers();
   const [formattedPrice, setFormattedPrice] = useState("");
   const [formattedShippingPrice, setFormattedShippingPrice] = useState("");
 
   const seller = getSellerById(product.seller.id);
 
   useEffect(() => {
-    setFormattedPrice(product.price.toLocaleString('es-AR', {
+    setFormattedPrice(product.basePrice.toLocaleString('es-AR', {
       style: 'currency',
       currency: 'ARS',
       minimumFractionDigits: 0,
@@ -50,14 +130,26 @@ export function ProductCard({ product }: ProductCardProps) {
         }));
     }
 
-  }, [product.price, seller?.shippingPrice]);
+  }, [product.basePrice, seller?.shippingPrice]);
 
 
-  const handleAddToCart = () => {
-    addToCart(product);
+  const handleSimpleAddToCart = () => {
+    const cartItem: CartItem = {
+        productId: product.id,
+        productName: product.name,
+        quantity: 1,
+        basePrice: product.basePrice,
+        selectedVariants: []
+    };
+    addToCart(cartItem);
   };
+  
+  const handleVariantAddToCart = (item: CartItem) => {
+    addToCart(item);
+  }
 
   const hasStock = product.stock > 0;
+  const hasVariants = product.variants && product.variants.length > 0;
   
   return (
     <Card className="w-full flex flex-col sm:flex-row overflow-hidden transition-all duration-300 hover:shadow-lg">
@@ -84,6 +176,7 @@ export function ProductCard({ product }: ProductCardProps) {
           <div>
             <p className="text-xl font-bold text-foreground">
               {formattedPrice || <>&nbsp;</>}
+              {hasVariants && <span className="text-sm font-normal text-muted-foreground"> (base)</span>}
             </p>
              {formattedShippingPrice && (
                  <p className="text-xs text-muted-foreground flex items-center gap-1">
@@ -93,9 +186,22 @@ export function ProductCard({ product }: ProductCardProps) {
             )}
             <p className="text-xs text-muted-foreground font-medium mt-1">Stock: {product.stock}</p>
           </div>
-          <Button size="icon" className="rounded-full h-10 w-10 bg-red-500 hover:bg-red-600" onClick={handleAddToCart} disabled={!hasStock} aria-label="Agregar al carrito">
-            {hasStock ? <Plus className="h-5 w-5" /> : <PackageX className="h-5 w-5" />}
-          </Button>
+
+          {hasVariants ? (
+             <Dialog>
+                <DialogTrigger asChild>
+                    <Button className="bg-red-500 hover:bg-red-600" disabled={!hasStock}>
+                        <Eye className="mr-2 h-4 w-4"/> Ver Opciones
+                    </Button>
+                </DialogTrigger>
+                <ProductVariantDialog product={product} onAddToCart={handleVariantAddToCart} />
+             </Dialog>
+          ) : (
+            <Button size="icon" className="rounded-full h-10 w-10 bg-red-500 hover:bg-red-600" onClick={handleSimpleAddToCart} disabled={!hasStock} aria-label="Agregar al carrito">
+              {hasStock ? <Plus className="h-5 w-5" /> : <PackageX className="h-5 w-5" />}
+            </Button>
+          )}
+
         </div>
       </div>
     </Card>

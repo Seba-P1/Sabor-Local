@@ -39,7 +39,7 @@ import {
 } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PlusCircle, UtensilsCrossed, Upload, User as UserIcon, Trash2, Edit, ShoppingBag, Contact, Truck, Store, Package, Clock, CheckCircle, XCircle, CookingPot, Phone, Settings, Link as LinkIcon, CheckCircle2, Send, Bell, UserCheck, Star, MessageSquareQuote, Copy } from "lucide-react";
-import type { Product, Seller, Order, OrderStatus, SellerType, ShippingAlert, Rating } from "@/types";
+import type { Product, Seller, Order, OrderStatus, SellerType, ShippingAlert, Rating, ProductVariant } from "@/types";
 import { useProducts } from "@/hooks/use-products";
 import { useSellers } from "@/hooks/use-sellers";
 import { useOrders } from "@/hooks/use-orders";
@@ -66,14 +66,21 @@ const imageSchema = z.union([
   z.any().refine(file => file instanceof File, "Debe ser un archivo.")
 ]);
 
+const variantSchema = z.object({
+    id: z.string().optional(),
+    name: z.string().min(1, "El nombre de la variante es requerido."),
+    priceModifier: z.coerce.number().default(0),
+});
+
 const productSchema = z.object({
   name: z.string().min(3, "El nombre debe tener al menos 3 caracteres."),
   description: z.string().min(10, "La descripción debe tener al menos 10 caracteres."),
-  price: z.coerce.number().positive("El precio debe ser un número positivo."),
+  basePrice: z.coerce.number().positive("El precio debe ser un número positivo."),
   stock: z.coerce.number().int().min(0, "El stock no puede ser negativo."),
   category: z.string().min(1, "Debes seleccionar una categoría."),
   isActive: z.boolean().default(true),
   images: z.array(imageSchema).min(1, "Se requiere al menos una imagen."),
+  variants: z.array(variantSchema).optional(),
 });
 
 const sellerSchema = z.object({
@@ -212,13 +219,19 @@ export default function SellerDashboardPage() {
     resolver: zodResolver(productSchema),
     defaultValues: {
         isActive: true,
-        images: []
+        images: [],
+        variants: [],
     }
   });
 
   const { fields: imageFields, append: appendImage, remove: removeImage } = useFieldArray({
     control: productControl,
     name: "images"
+  });
+
+  const { fields: variantFields, append: appendVariant, remove: removeVariant } = useFieldArray({
+    control: productControl,
+    name: "variants"
   });
 
   const {
@@ -344,15 +357,21 @@ export default function SellerDashboardPage() {
             return;
         }
 
+        const finalVariants = data.variants?.map(v => ({
+            ...v,
+            id: v.id || `var_${new Date().getTime()}_${Math.random()}`
+        })) || [];
+
         const productData = {
             name: data.name,
             description: data.description,
-            price: data.price,
+            basePrice: data.basePrice,
             category: data.category,
             isActive: data.isActive,
             images: finalImages,
             stock: data.stock,
             dataAiHint: `${data.category} ${data.name}`.toLowerCase().substring(0, 20),
+            variants: finalVariants,
         };
 
         if (editingProduct) {
@@ -363,7 +382,7 @@ export default function SellerDashboardPage() {
              toast({ title: "¡Producto agregado!", description: `${productData.name} ya está a la venta.` });
         }
       
-        resetProductForm({isActive: true, images: []});
+        resetProductForm({isActive: true, images: [], variants: []});
         setEditingProduct(null);
         setIsFormOpen(false);
 
@@ -413,13 +432,13 @@ export default function SellerDashboardPage() {
   
   const handleEditProduct = (product: Product) => {
     setEditingProduct(product);
-    resetProductForm({...product, images: product.images || [] });
+    resetProductForm({...product, images: product.images || [], variants: product.variants || [] });
     setIsFormOpen(true);
   };
   
   const handleNewProductClick = () => {
     setEditingProduct(null);
-    resetProductForm({isActive: true, images: [], name: '', description: '', price: 0, stock: 0});
+    resetProductForm({isActive: true, images: [], name: '', description: '', basePrice: 0, stock: 0, variants: []});
     setIsFormOpen(true);
   }
 
@@ -427,7 +446,7 @@ export default function SellerDashboardPage() {
     setIsFormOpen(false);
     setTimeout(() => {
       setEditingProduct(null);
-      resetProductForm({isActive: true, images: []});
+      resetProductForm({isActive: true, images: [], variants: []});
     }, 300);
   }
   
@@ -452,7 +471,7 @@ export default function SellerDashboardPage() {
 
    const handleLoadTemplate = (productId: string) => {
     if (!productId) {
-      resetProductForm({isActive: true, images: [], name: '', description: '', price: 0, stock: 0});
+      resetProductForm({isActive: true, images: [], name: '', description: '', basePrice: 0, stock: 0, variants: []});
       return;
     };
     const templateProduct = getProductById(productId);
@@ -460,7 +479,8 @@ export default function SellerDashboardPage() {
       resetProductForm({
         ...templateProduct,
         stock: 0, // Reset stock to avoid carrying over old value
-        isActive: true
+        isActive: true,
+        variants: templateProduct.variants.map(v => ({...v, id: ''})) // Clear variant IDs
       });
       toast({title: "Plantilla cargada", description: `Datos de "${templateProduct.name}" listos para usar.`})
     }
@@ -522,9 +542,9 @@ export default function SellerDashboardPage() {
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div className="space-y-2">
-                                <Label htmlFor="price">Precio (ARS)</Label>
-                                <Input id="price" type="number" step="1" {...registerProduct("price")} />
-                                {productErrors.price && <p className="text-sm text-destructive">{productErrors.price.message}</p>}
+                                <Label htmlFor="basePrice">Precio Base (ARS)</Label>
+                                <Input id="basePrice" type="number" step="1" {...registerProduct("basePrice")} />
+                                {productErrors.basePrice && <p className="text-sm text-destructive">{productErrors.basePrice.message}</p>}
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="category">Categoría</Label>
@@ -549,7 +569,7 @@ export default function SellerDashboardPage() {
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div className="space-y-2">
-                                <Label htmlFor="stock">Stock disponible</Label>
+                                <Label htmlFor="stock">Stock total disponible</Label>
                                 <Input id="stock" type="number" step="1" {...registerProduct("stock")} />
                                 {productErrors.stock && <p className="text-sm text-destructive">{productErrors.stock.message}</p>}
                             </div>
@@ -619,6 +639,43 @@ export default function SellerDashboardPage() {
                                 </div>
                             </div>
                         )}
+                        
+                        <Separator />
+                        <div className="space-y-4">
+                            <div>
+                                <Label>Variantes del Producto</Label>
+                                <p className="text-xs text-muted-foreground">Define opciones para tu producto (ej. sabores, tamaños). El precio se suma o resta al precio base.</p>
+                            </div>
+                            {variantFields.map((field, index) => (
+                                <div key={field.id} className="flex items-center gap-2 p-2 border rounded-md">
+                                    <div className="flex-grow">
+                                        <Label htmlFor={`variants.${index}.name`} className="sr-only">Nombre</Label>
+                                        <Input 
+                                            id={`variants.${index}.name`}
+                                            placeholder="Nombre (ej. Carne)" 
+                                            {...registerProduct(`variants.${index}.name`)} 
+                                        />
+                                    </div>
+                                     <div className="w-32">
+                                        <Label htmlFor={`variants.${index}.priceModifier`} className="sr-only">Modificador</Label>
+                                        <Input 
+                                            id={`variants.${index}.priceModifier`}
+                                            type="number"
+                                            placeholder="Precio (+/-)"
+                                            {...registerProduct(`variants.${index}.priceModifier`)} 
+                                        />
+                                    </div>
+                                    <Button type="button" variant="ghost" size="icon" onClick={() => removeVariant(index)}>
+                                        <Trash2 className="h-4 w-4 text-destructive" />
+                                    </Button>
+                                </div>
+                            ))}
+                            <Button type="button" variant="outline" size="sm" onClick={() => appendVariant({ name: '', priceModifier: 0 })}>
+                                <PlusCircle className="mr-2"/>
+                                Agregar Variante
+                            </Button>
+                        </div>
+
 
                         <div className="space-y-2 flex items-center justify-between rounded-lg border p-4">
                             <div className="space-y-0.5">
@@ -867,7 +924,14 @@ export default function SellerDashboardPage() {
                                                          const product = getProductById(item.id);
                                                          if (!product) return <li key={item.id}>{item.quantity}x Producto no disponible</li>;
                                                          return (
-                                                            <li key={item.id}>{item.quantity}x {product.name} ({formatPrice(product.price)} c/u)</li>
+                                                            <li key={item.id}>
+                                                                {item.quantity}x {product.name} ({formatPrice(item.price)} c/u)
+                                                                {item.variants && item.variants.length > 0 && (
+                                                                    <ul className="list-[circle] pl-5 text-xs">
+                                                                        {item.variants.map(v => <li key={v.name}>{v.quantity}x {v.name}</li>)}
+                                                                    </ul>
+                                                                )}
+                                                            </li>
                                                         )
                                                     })}
                                                 </ul>
@@ -1065,7 +1129,7 @@ export default function SellerDashboardPage() {
                             </CardHeader>
                             <CardContent className="p-3 pt-0">
                                 <div className="flex justify-between items-center">
-                                    <p className="text-base font-bold">{formatPrice(product.price)}</p>
+                                    <p className="text-base font-bold">{formatPrice(product.basePrice)}</p>
                                     <p className="text-xs font-medium text-muted-foreground">Stock: {product.stock}</p>
                                 </div>
                             </CardContent>

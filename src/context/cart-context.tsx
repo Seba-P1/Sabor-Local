@@ -3,7 +3,7 @@
 
 import type { ReactNode } from "react";
 import { createContext, useState, useEffect, useMemo, useContext } from "react";
-import type { Product, CartItem, CartContextType } from "@/types";
+import type { Product, CartItem, CartContextType, SelectedVariant } from "@/types";
 import { ProductContext } from "./product-context";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
@@ -53,9 +53,8 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
 
   const { decreaseStock: decreaseProductStock, getProductById } = productContext;
 
-  const addToCart = (productToAdd: Product) => {
-    // Always get the freshest product data
-    const product = getProductById(productToAdd.id);
+  const addToCart = (itemToAdd: CartItem) => {
+    const product = getProductById(itemToAdd.productId);
     
     if (!product || !product.isActive) {
         toast({
@@ -66,17 +65,18 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         return;
     }
     
-    if (product.stock <= 0) {
+    const totalNewItems = itemToAdd.selectedVariants.reduce((sum, v) => sum + v.quantity, 0) || itemToAdd.quantity;
+    if (totalNewItems > product.stock) {
         toast({
             variant: 'destructive',
             title: "Producto agotado",
-            description: `${product.name} no tiene stock disponible.`,
+            description: `No hay suficiente stock para ${product.name}.`,
         });
         return;
     }
 
     if (cartItems.length > 0) {
-      const firstItemInCart = getProductById(cartItems[0].id);
+      const firstItemInCart = getProductById(cartItems[0].productId);
       if (firstItemInCart && firstItemInCart.seller.id !== product.seller.id) {
           toast({
               variant: 'destructive',
@@ -88,40 +88,31 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     }
     
     setCartItems((prevItems) => {
-      const existingItem = prevItems.find((item) => item.id === product.id);
+      const existingItemIndex = prevItems.findIndex((item) => item.productId === itemToAdd.productId);
 
-      if (existingItem) {
-        if (existingItem.quantity < product.stock) {
-           toast({
-              title: "¡Agregado!",
-              description: `${product.name} fue agregado a tu carrito.`,
-           });
-           return prevItems.map((item) =>
-            item.id === product.id
-              ? { ...item, quantity: item.quantity + 1 }
-              : item
-          );
-        } else {
-            toast({
-                variant: 'destructive',
-                title: "Stock insuficiente",
-                description: `No puedes agregar más de ${product.stock} unidades de ${product.name}.`
-            });
-            return prevItems;
-        }
+      if (existingItemIndex > -1) {
+        // Si el producto ya existe (simple o con variantes), lo reemplazamos.
+        // Una lógica más compleja podría fusionar variantes, pero reemplazar es más simple.
+        const newItems = [...prevItems];
+        newItems[existingItemIndex] = itemToAdd;
+         toast({
+            title: "¡Carrito actualizado!",
+            description: `${product.name} fue actualizado en tu carrito.`,
+         });
+        return newItems;
       }
       
       toast({
           title: "¡Agregado!",
           description: `${product.name} fue agregado a tu carrito.`,
       });
-      return [...prevItems, { id: product.id, quantity: 1, price: product.price }];
+      return [...prevItems, itemToAdd];
     });
   };
 
   const removeFromCart = (productId: string) => {
     setCartItems((prevItems) =>
-      prevItems.filter((item) => item.id !== productId)
+      prevItems.filter((item) => item.productId !== productId)
     );
   };
 
@@ -143,7 +134,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     } else {
       setCartItems((prevItems) =>
         prevItems.map((item) =>
-          item.id === productId ? { ...item, quantity } : item
+          item.productId === productId ? { ...item, quantity } : item
         )
       );
     }
@@ -169,10 +160,10 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   }, [cartItems]);
 
   const totalPrice = useMemo(() => {
-    return cartItems.reduce(
-      (total, item) => total + item.price * item.quantity,
-      0
-    );
+    return cartItems.reduce((total, item) => {
+        const variantsPrice = item.selectedVariants.reduce((sum, v) => sum + (v.priceModifier * v.quantity), 0);
+        return total + (item.basePrice * item.quantity) + variantsPrice;
+    }, 0);
   }, [cartItems]);
 
   return (

@@ -25,7 +25,7 @@ import { RadioGroup, RadioGroupItem } from "./ui/radio-group";
 import { Label } from "./ui/label";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 import { useSellers } from "@/hooks/use-sellers";
-import type { Seller, OrderItem, Product } from "@/types";
+import type { Seller, OrderItem, Product, CartItem } from "@/types";
 import { useBuyers } from "@/hooks/use-buyers";
 import { useProducts } from "@/hooks/use-products";
 import { useRouter } from "next/navigation";
@@ -54,7 +54,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
   const getSellerInfo = (): Seller | null => {
     if (!cartItems || cartItems.length === 0) return null;
     const firstItem = cartItems[0];
-    const product = getProductById(firstItem.id);
+    const product = getProductById(firstItem.productId);
     if (!product) return null;
     return getSellerById(product.seller.id);
   }
@@ -133,10 +133,12 @@ export function CartSheet({ children }: { children: ReactNode }) {
       }
 
       const buyerInfo = getBuyerById(user.uid);
-      const orderItems: Omit<OrderItem, 'name'|'price'>[] = cartItems.map(item => ({
-          id: item.id,
+      const orderItems: OrderItem[] = cartItems.map(item => ({
+          id: item.productId,
+          name: item.productName,
           quantity: item.quantity,
-          price: item.price
+          price: item.basePrice,
+          variants: item.selectedVariants.map(v => ({ name: v.variantName, quantity: v.quantity })),
       }));
 
       addOrder({
@@ -189,24 +191,16 @@ export function CartSheet({ children }: { children: ReactNode }) {
   
   const renderCartView = () => {
      if (!cartItems || cartItems.length === 0) return null;
-     const firstProduct = getProductById(cartItems[0].id);
-
-     if (!firstProduct) {
-      return <div className="p-4 text-center text-muted-foreground">Error al cargar productos del carrito.</div>;
-     }
      
-     const currentProduct = getProductById(firstProduct.id);
-     const currentSeller = currentProduct ? getSellerById(currentProduct.seller.id) : null;
-
      return (
      <>
         <ScrollArea className="flex-1">
             <div className="flex flex-col gap-6 p-4 sm:p-6">
             {cartItems.map((item) => {
-              const product = getProductById(item.id);
+              const product = getProductById(item.productId);
               if (!product) return null;
             return (
-              <div key={item.id} className="flex items-center space-x-4">
+              <div key={item.productId} className="flex items-start space-x-4">
                   <div className="relative h-16 w-16 sm:h-20 sm:w-20 flex-shrink-0 overflow-hidden rounded-md">
                   <Image
                       src={product.images[0]}
@@ -217,22 +211,31 @@ export function CartSheet({ children }: { children: ReactNode }) {
                   />
                   </div>
                   <div className="flex flex-1 flex-col gap-1 self-start">
-                  <span className="font-medium line-clamp-1">{product.name}</span>
-                  <span className="text-sm text-muted-foreground">{formatPrice(product.price)}</span>
-                  <div className="flex items-center space-x-2">
-                      <Input
-                          type="number"
-                          min="1"
-                          max={product.stock}
-                          value={item.quantity}
-                          onChange={(e) => updateQuantity(item.id, Number(e.target.value))}
-                          className="h-8 w-16"
-                      />
-                      <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => removeFromCart(item.id)}>
-                          <Trash2 className="h-4 w-4" />
-                          <span className="sr-only">Remove</span>
-                      </Button>
-                  </div>
+                    <span className="font-medium line-clamp-1">{product.name}</span>
+                    <span className="text-sm text-muted-foreground">{formatPrice(item.basePrice)}</span>
+
+                    {item.selectedVariants.length > 0 && (
+                        <ul className="text-xs text-muted-foreground list-disc pl-4 mt-1">
+                            {item.selectedVariants.map(v => (
+                                <li key={v.variantId}>{v.quantity}x {v.variantName}</li>
+                            ))}
+                        </ul>
+                    )}
+
+                    <div className="flex items-center space-x-2 mt-2">
+                        <Input
+                            type="number"
+                            min="1"
+                            max={product.stock}
+                            value={item.quantity}
+                            onChange={(e) => updateQuantity(item.productId, Number(e.target.value))}
+                            className="h-8 w-16"
+                        />
+                        <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => removeFromCart(item.productId)}>
+                            <Trash2 className="h-4 w-4" />
+                            <span className="sr-only">Remove</span>
+                        </Button>
+                    </div>
                   </div>
               </div>
             )})}
@@ -241,7 +244,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
         <Separator />
         <SheetFooter className="p-4 sm:p-6 flex-col sm:flex-row sm:justify-between gap-4">
             <div className="text-lg font-semibold text-center sm:text-left">
-                <span>Total: </span>
+                <span>Subtotal: </span>
                 <span>{formatPrice(subtotal)}</span>
             </div>
             <Button className="w-full sm:w-auto" onClick={() => setView('shipping')} disabled={cartItems.length === 0}>
