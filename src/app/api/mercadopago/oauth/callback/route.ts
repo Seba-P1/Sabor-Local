@@ -1,10 +1,10 @@
 
 import { NextRequest, NextResponse } from 'next/server';
-import { updateSeller, getSellerById as findSeller, initialSellersData } from '@/lib/data/sellers';
+import { updateSeller, getSellerById, initialSellersData } from '@/lib/data/sellers';
 
 // Simulación de una base de datos en memoria para el contexto del servidor.
 let sellers = initialSellersData;
-const getSellerById = (id: string) => findSeller(sellers, id);
+const findSeller = (id: string) => getSellerById(sellers, id);
 const saveSeller = (seller: any) => {
     sellers = updateSeller(sellers, seller);
 };
@@ -49,7 +49,7 @@ export async function GET(req: NextRequest) {
         console.log(`[OAuth Success] Token obtenido para vendedor ${sellerId}:`, tokenData);
 
         // Buscar al vendedor existente para actualizarlo
-        const seller = getSellerById(sellerId);
+        const seller = findSeller(sellerId);
         if (!seller) {
             throw new Error(`Vendedor con ID ${sellerId} no encontrado.`);
         }

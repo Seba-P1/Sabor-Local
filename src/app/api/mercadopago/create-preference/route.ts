@@ -1,7 +1,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { MercadoPagoConfig, Preference } from 'mercadopago';
-import { findSeller } from '@/lib/data/sellers';
+import { getSellerById } from '@/lib/data/sellers';
 
 
 // Simulación de una base de datos en memoria para el contexto del servidor.
@@ -9,7 +9,7 @@ import { findSeller } from '@/lib/data/sellers';
 import { initialSellersData } from '@/lib/data/sellers';
 let sellers = initialSellersData;
 
-const getSellerById = (id: string) => findSeller(sellers, id);
+const findSeller = (id: string) => getSellerById(sellers, id);
 
 
 export async function POST(req: NextRequest) {
@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
     }
     
     // Buscar al vendedor para obtener su access_token
-    const seller = getSellerById(sellerId);
+    const seller = findSeller(sellerId);
     
     if (!seller || !seller.mp_access_token) {
         console.error(`Vendedor no encontrado o sin token de MP: ${sellerId}`);
