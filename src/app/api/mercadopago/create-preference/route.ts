@@ -1,18 +1,15 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { MercadoPagoConfig, Preference } from 'mercadopago';
-import { SellerProvider, SellerContext } from '@/context/seller-context'; // Esto no funcionará en el servidor.
-import { initialSellersData, getSellerById as findSeller, updateSeller as saveSeller } from '@/lib/data/sellers';
+import { findSeller } from '@/lib/data/sellers';
 
 
 // Simulación de una base de datos en memoria para el contexto del servidor.
 // En una app real, esto sería una conexión a Firestore, Supabase, etc.
+import { initialSellersData } from '@/lib/data/sellers';
 let sellers = initialSellersData;
 
 const getSellerById = (id: string) => findSeller(sellers, id);
-const updateSeller = (seller: any) => {
-    sellers = saveSeller(sellers, seller);
-};
 
 
 export async function POST(req: NextRequest) {
@@ -64,9 +61,9 @@ export async function POST(req: NextRequest) {
 
     const result = await preference.create({ body: preferenceBody });
     
-    console.log("Preferencia creada con éxito. ID:", result.id);
+    console.log("Preferencia creada con éxito. ID:", result.id, "URL:", result.init_point);
 
-    return NextResponse.json({ id: result.id });
+    return NextResponse.json({ id: result.id, init_point: result.init_point });
 
   } catch (error: any) {
     console.error('Error al crear preferencia de Mercado Pago:', error.cause ?? error.message);

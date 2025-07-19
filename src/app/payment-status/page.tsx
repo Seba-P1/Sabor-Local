@@ -21,33 +21,49 @@ export default function PaymentStatusPage() {
     const [orderId, setOrderId] = useState<string | null>(null);
 
     useEffect(() => {
+        // MercadoPago nos da 'status' para auto_return=approved y 'collection_status' para otros.
+        // También usamos nuestro propio parámetro 'status' en las back_urls.
         const statusParam = searchParams.get('status');
-        const orderIdParam = searchParams.get('order_id');
+        const collectionStatusParam = searchParams.get('collection_status');
+        const orderIdParam = searchParams.get('order_id') || searchParams.get('external_reference');
 
-        if (!statusParam || !orderIdParam) {
-            router.push('/');
+        if (!orderIdParam) {
+            setStatus('error');
+            console.error("PaymentStatusPage: No order_id or external_reference found in URL.");
             return;
         }
 
         setOrderId(orderIdParam);
+        
+        const finalStatus = statusParam || collectionStatusParam;
 
-        if (statusParam === 'success') {
+        if (finalStatus === 'success' || finalStatus === 'approved') {
             setStatus('success');
-        } else if (statusParam === 'failure') {
+        } else if (finalStatus === 'failure' || finalStatus === 'rejected') {
             setStatus('failure');
-        } else {
+        } else if (finalStatus === 'pending' || finalStatus === 'in_process') {
             setStatus('pending');
+        } else {
+             setStatus('error');
+             console.error(`PaymentStatusPage: Unknown status received: ${finalStatus}`);
         }
 
-    }, [searchParams, router]);
+    }, [searchParams]);
 
     useEffect(() => {
         if (ordersLoaded && orderId && status !== 'loading') {
             const order = getOrderById(orderId);
             if (!order) {
                 setStatus('error');
+                console.error(`PaymentStatusPage: Order with ID ${orderId} not found.`);
                 return;
             };
+
+            // Para evitar procesar el mismo pedido varias veces si el usuario recarga la página
+            if (order.paymentStatus !== 'pending') {
+                console.log(`PaymentStatusPage: Order ${orderId} already processed with status ${order.paymentStatus}.`);
+                return;
+            }
 
             if (status === 'success') {
                 updateOrderPaymentStatus(orderId, 'approved');
@@ -58,7 +74,7 @@ export default function PaymentStatusPage() {
                 clearCart();
             } else if (status === 'failure') {
                 updateOrderPaymentStatus(orderId, 'rejected');
-            } else {
+            } else if (status === 'pending') {
                 updateOrderPaymentStatus(orderId, 'pending');
             }
         }
@@ -78,17 +94,17 @@ export default function PaymentStatusPage() {
         failure: {
             icon: <XCircle className="h-16 w-16 text-red-500" />,
             title: 'Pago Rechazado',
-            description: 'No se pudo procesar tu pago. Por favor, intenta nuevamente o usa otro medio de pago.',
+            description: 'No se pudo procesar tu pago. Por favor, intenta nuevamente desde el carrito.',
         },
         pending: {
             icon: <Clock className="h-16 w-16 text-yellow-500" />,
             title: 'Pago Pendiente',
-            description: 'Tu pago está pendiente de aprobación. Te notificaremos cuando se confirme.',
+            description: 'Tu pago está pendiente de aprobación. Recibirás una notificación cuando se confirme.',
         },
         error: {
             icon: <AlertCircle className="h-16 w-16 text-destructive" />,
             title: 'Error en el Pedido',
-            description: 'No pudimos encontrar los detalles de tu pedido. Por favor, contacta a soporte.',
+            description: 'No pudimos encontrar o verificar los detalles de tu pedido. Por favor, contacta a soporte.',
         }
     };
 
@@ -114,5 +130,3 @@ export default function PaymentStatusPage() {
         </div>
     );
 }
-
-    
