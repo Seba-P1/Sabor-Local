@@ -19,15 +19,7 @@ export const SellerProvider = ({ children }: { children: ReactNode }) => {
     try {
       const storedSellers = localStorage.getItem(SELLERS_STORAGE_KEY);
       if (storedSellers) {
-        // Combine stored sellers with initial sellers, giving precedence to stored ones
-        const parsedSellers = JSON.parse(storedSellers);
-        const combinedSellers = [...parsedSellers];
-        initialSellersData.forEach(initialSeller => {
-            if (!combinedSellers.some(s => s.id === initialSeller.id)) {
-                combinedSellers.push(initialSeller);
-            }
-        });
-        setSellers(combinedSellers);
+        setSellers(JSON.parse(storedSellers));
       } else {
         setSellers(initialSellersData);
       }

@@ -22,6 +22,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 import { Skeleton } from "./ui/skeleton";
+import { clearAppData } from "@/lib/data/clear-data";
 
 const loginSchema = z.object({
   email: z.string().email({ message: "Por favor, ingresa un email válido." }),
@@ -42,7 +43,6 @@ export function UserAuthForm() {
   const [isClient, setIsClient] = React.useState(false);
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { clearCart } = useCart();
 
   React.useEffect(() => {
     setIsClient(true);
@@ -65,7 +65,6 @@ export function UserAuthForm() {
   });
 
   const handleAuthSuccess = () => {
-    clearCart();
     const redirectUrl = searchParams.get('redirect') || '/';
     router.push(redirectUrl);
     router.refresh(); // Crucial to force a re-render and update server components
@@ -103,6 +102,7 @@ export function UserAuthForm() {
   const onLogin = async (data: LoginFormValues) => {
     setIsLoading(true);
     setError(null);
+    clearAppData();
     try {
       await signInWithEmailAndPassword(auth, data.email, data.password);
       handleAuthSuccess();
@@ -116,6 +116,7 @@ export function UserAuthForm() {
   const onRegister = async (data: RegisterFormValues) => {
     setIsLoading(true);
     setError(null);
+    clearAppData();
     try {
       await createUserWithEmailAndPassword(auth, data.email, data.password);
       handleAuthSuccess();
@@ -129,6 +130,7 @@ export function UserAuthForm() {
   const handleGoogleSignIn = async () => {
     setIsLoading(true);
     setError(null);
+    clearAppData();
     const provider = new GoogleAuthProvider();
     try {
       await signInWithPopup(auth, provider);

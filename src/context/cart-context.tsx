@@ -8,6 +8,8 @@ import { ProductContext } from "./product-context";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 
+const CART_STORAGE_KEY = 'saborlocalrc-cart';
+
 export const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export const CartProvider = ({ children }: { children: ReactNode }) => {
@@ -15,6 +17,35 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   const productContext = useContext(ProductContext);
   const { user } = useAuth();
   const { toast } = useToast();
+
+   useEffect(() => {
+    if (user) {
+      try {
+        const storedCart = localStorage.getItem(`${CART_STORAGE_KEY}-${user.uid}`);
+        if (storedCart) {
+          setCartItems(JSON.parse(storedCart));
+        } else {
+          setCartItems([]);
+        }
+      } catch (error) {
+        console.error("Failed to load cart from localStorage:", error);
+        setCartItems([]);
+      }
+    } else {
+        setCartItems([]);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    if (user) {
+      try {
+        localStorage.setItem(`${CART_STORAGE_KEY}-${user.uid}`, JSON.stringify(cartItems));
+      } catch (error) {
+        console.error("Failed to save cart to localStorage:", error);
+      }
+    }
+  }, [cartItems, user]);
+
 
   if (!productContext) {
     throw new Error("CartProvider must be used within a ProductProvider");
@@ -124,6 +155,13 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
 
   const clearCart = () => {
     setCartItems([]);
+    if(user) {
+        try {
+            localStorage.removeItem(`${CART_STORAGE_KEY}-${user.uid}`);
+        } catch(e) {
+            console.error("Failed to remove cart from storage", e);
+        }
+    }
   };
 
   const cartCount = useMemo(() => {
