@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { createContext, useState, useMemo, useCallback, useEffect, useContext } from "react";
 import type { Product, ProductContextType, Seller } from "@/types";
 import { db } from "@/lib/firebase";
-import { collection, doc, addDoc, deleteDoc, updateDoc, getDoc, getDocs, onSnapshot, collectionGroup, query } from "firebase/firestore";
+import { collection, doc, addDoc, deleteDoc, updateDoc, getDoc, getDocs, onSnapshot, collectionGroup, query, where } from "firebase/firestore";
 import { SellerContext } from "./seller-context";
 
 export const ProductContext = createContext<ProductContextType | undefined>(undefined);
@@ -16,7 +16,7 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
   const sellerContext = useContext(SellerContext);
 
   useEffect(() => {
-    if (!sellerContext) return;
+    if (!sellerContext || !sellerContext.isLoaded) return;
     
     const q = query(collectionGroup(db, 'products'));
     const unsubscribe = onSnapshot(q, async (querySnapshot) => {
