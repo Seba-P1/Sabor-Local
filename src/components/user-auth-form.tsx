@@ -11,9 +11,10 @@ import {
   GoogleAuthProvider,
   signInWithPopup,
 } from "firebase/auth";
-import { auth } from "@/lib/firebase";
+import { auth, db } from "@/lib/firebase";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCart } from "@/hooks/use-cart";
+import { doc, getDoc, setDoc } from "firebase/firestore";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,6 +24,7 @@ import { AlertCircle, Loader2 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 import { Skeleton } from "./ui/skeleton";
 import { clearAppData } from "@/lib/data/clear-data";
+import type { UserProfile } from "@/types";
 
 const loginSchema = z.object({
   email: z.string().email({ message: "Por favor, ingresa un email válido." }),
@@ -64,18 +66,43 @@ export function UserAuthForm() {
     resolver: zodResolver(registerSchema),
   });
 
-  const handleAuthSuccess = () => {
+  const createUserProfile = async (user: any, role: 'buyer' | 'seller' = 'buyer') => {
+      const userRef = doc(db, "users", user.uid);
+      const docSnap = await getDoc(userRef);
+
+      if (!docSnap.exists()) {
+          const newUserProfile: UserProfile = {
+              id: user.uid,
+              name: user.displayName || user.email.split('@')[0],
+              email: user.email,
+              phone: user.phoneNumber || '',
+              role: role,
+              reputation: { average: 0, count: 0 },
+          };
+          
+          if(role === 'seller') {
+            newUserProfile.sellerId = user.uid;
+          }
+
+          await setDoc(userRef, newUserProfile);
+      }
+  };
+
+  const handleAuthSuccess = async (user: any) => {
+    await createUserProfile(user);
     const redirectUrl = searchParams.get('redirect') || '/';
     router.push(redirectUrl);
-    router.refresh(); // Crucial to force a re-render and update server components
+    router.refresh();
   }
 
   const handleAuthError = (err: any) => {
     console.error("Firebase Auth Error:", err.code, err.message);
-    switch (err.code) {
-      case "auth/popup-closed-by-user":
-        // Not an error, user just closed the popup. Ignore.
+    if (err.code === "auth/popup-closed-by-user") {
+        // Not a real error, user just closed the popup. We can ignore it.
+        setError(null);
         return;
+    }
+    switch (err.code) {
       case "auth/invalid-credential":
       case "auth/user-not-found":
       case "auth/wrong-password":
@@ -102,10 +129,9 @@ export function UserAuthForm() {
   const onLogin = async (data: LoginFormValues) => {
     setIsLoading(true);
     setError(null);
-    clearAppData();
     try {
-      await signInWithEmailAndPassword(auth, data.email, data.password);
-      handleAuthSuccess();
+      const userCredential = await signInWithEmailAndPassword(auth, data.email, data.password);
+      await handleAuthSuccess(userCredential.user);
     } catch (err) {
       handleAuthError(err);
     } finally {
@@ -116,10 +142,9 @@ export function UserAuthForm() {
   const onRegister = async (data: RegisterFormValues) => {
     setIsLoading(true);
     setError(null);
-    clearAppData();
     try {
-      await createUserWithEmailAndPassword(auth, data.email, data.password);
-      handleAuthSuccess();
+      const userCredential = await createUserWithEmailAndPassword(auth, data.email, data.password);
+      await handleAuthSuccess(userCredential.user);
     } catch (err) {
       handleAuthError(err);
     } finally {
@@ -130,11 +155,10 @@ export function UserAuthForm() {
   const handleGoogleSignIn = async () => {
     setIsLoading(true);
     setError(null);
-    clearAppData();
     const provider = new GoogleAuthProvider();
     try {
-      await signInWithPopup(auth, provider);
-      handleAuthSuccess();
+      const userCredential = await signInWithPopup(auth, provider);
+      await handleAuthSuccess(userCredential.user);
     } catch (err) {
       handleAuthError(err);
     } finally {
