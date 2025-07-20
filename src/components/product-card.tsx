@@ -136,7 +136,7 @@ const ProductImageDialog = ({ product }: { product: Product }) => {
     return (
         <Dialog>
             <DialogTrigger asChild>
-                <div className="relative h-24 w-24 flex-shrink-0 rounded-l-xl overflow-hidden cursor-pointer">
+                <div className="relative h-full w-24 flex-shrink-0 rounded-l-xl overflow-hidden cursor-pointer">
                     <Image
                         src={product.images[0]}
                         alt={product.name}
@@ -152,6 +152,10 @@ const ProductImageDialog = ({ product }: { product: Product }) => {
                 </div>
             </DialogTrigger>
             <DialogContent className="max-w-md p-0 border-0">
+                <DialogHeader className="sr-only">
+                    <DialogTitle>{product.name}</DialogTitle>
+                    <DialogDescription>Visor de imágenes del producto</DialogDescription>
+                </DialogHeader>
                 <Carousel className="w-full">
                     <CarouselContent>
                         {product.images.map((img, index) => (
@@ -234,9 +238,9 @@ export function ProductCard({ product }: ProductCardProps) {
   const hasStock = product.stock > 0;
 
   return (
-    <Card className="w-full flex flex-row overflow-hidden transition-all duration-300 hover:shadow-lg dark:hover:border-primary/20 rounded-xl group">
+    <Card className="w-full flex flex-row overflow-hidden transition-all duration-300 hover:shadow-lg dark:hover:border-primary/20 rounded-xl group h-24">
         <ProductImageDialog product={product} />
-        <Link href={`/vendedor/${product.seller.id}`} className="p-2 flex flex-col justify-center flex-grow gap-2">
+        <Link href={`/vendedor/${product.seller.id}`} className="p-2 flex flex-col justify-center flex-grow gap-1">
             <div className="flex justify-between items-start">
                 <div className="flex-grow">
                   <CardTitle className="font-bold text-sm leading-tight">{product.name}</CardTitle>
@@ -244,7 +248,7 @@ export function ProductCard({ product }: ProductCardProps) {
                       <ChefHat className="h-3 w-3" /> {product.seller.name}
                   </p>
                 </div>
-                <div className="text-right flex-shrink-0">
+                <div className="text-right flex-shrink-0 pr-1">
                     <span className="text-xs text-muted-foreground">Total</span>
                     <p className="font-bold text-sm">{formatPrice(totalPrice)}</p>
                 </div>
@@ -293,4 +297,3 @@ export function ProductCard({ product }: ProductCardProps) {
     </Card>
   );
 }
-
