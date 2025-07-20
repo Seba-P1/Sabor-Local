@@ -25,9 +25,9 @@ function SellerCard({ seller }: { seller: Seller }) {
   return (
     <div className="w-full sm:w-[400px] flex-shrink-0">
       <Link href={`/vendedor/${seller.id}`} className="group block">
-        <Card className="overflow-hidden transition-all duration-300 hover:shadow-xl dark:shadow-[0_4px_14px_0_rgb(255,255,255,0.08)] rounded-xl">
-          <div className="flex">
-            <div className="relative h-32 w-32 flex-shrink-0">
+        <Card className="overflow-hidden transition-all duration-300 hover:shadow-xl dark:shadow-[0_4px_14px_0_rgb(255,255,255,0.08)] rounded-xl h-24">
+          <div className="flex h-full">
+            <div className="relative h-full w-24 flex-shrink-0">
               <Image
                 src={seller.avatar}
                 alt={seller.name}
@@ -35,13 +35,13 @@ function SellerCard({ seller }: { seller: Seller }) {
                 className="object-cover"
               />
             </div>
-            <div className="p-4 flex flex-col justify-between flex-grow">
+            <div className="p-2 flex flex-col justify-between flex-grow">
               <div>
                 <h3 className="font-bold text-lg">{seller.name}</h3>
                 <p className="text-sm text-muted-foreground capitalize">{seller.sellerType}</p>
               </div>
-              <div className="mt-4 flex justify-end">
-                <Button size="sm" variant="destructive" className="bg-red-500 hover:bg-red-600">Ver productos</Button>
+              <div className="flex justify-end">
+                <Button size="sm" variant="destructive" className="bg-red-500 hover:bg-red-600 h-8 text-xs">Ver productos</Button>
               </div>
             </div>
           </div>
