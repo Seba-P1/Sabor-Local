@@ -7,11 +7,11 @@ import { useParams } from "next/navigation";
 import { Header } from "@/components/header";
 import { ProductCard } from "@/components/product-card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { User, MapPin, Phone, Truck } from "lucide-react";
+import { User, Truck, Star } from "lucide-react";
 import { AuthLoader } from "@/components/auth-loader";
 import { useMemo } from "react";
-import type { SellerType } from "@/types";
 import { Card } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 
 export default function SellerProfilePage() {
   const { products } = useProducts();
@@ -42,7 +42,7 @@ export default function SellerProfilePage() {
     if (seller.shippingPrice && seller.shippingPrice > 0) {
       return `Envío: ${seller.shippingPrice.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0 })}`;
     }
-    return 'Envío Gratis o a Acordar';
+    return 'Envío a Acordar';
   }, [seller]);
 
   if (!seller) {
@@ -63,9 +63,14 @@ export default function SellerProfilePage() {
                     <p className="text-sm text-primary font-semibold uppercase tracking-wider">{profileTitle}</p>
                     <h1 className="text-3xl sm:text-4xl font-bold font-headline">{seller.name}</h1>
                     <p className="text-muted-foreground mt-2 max-w-xl">{seller.bio || 'Explora todos los productos de este vendedor.'}</p>
-                    <div className="flex flex-wrap justify-center sm:justify-start gap-x-4 gap-y-2 mt-3 text-sm text-muted-foreground">
+                    <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-6 gap-y-2 mt-4 text-sm text-muted-foreground">
+                        <div className="flex items-center gap-2">
+                            <Star className="h-5 w-5 text-yellow-500 fill-yellow-500" />
+                            <span className="font-bold text-base">{seller.reputation?.average.toFixed(1) ?? 'N/A'}</span>
+                            <span className="text-sm">({seller.reputation?.count ?? 0} calificaciones)</span>
+                        </div>
                          {shippingInfo && (
-                            <div className="flex items-center gap-1.5 font-medium text-primary">
+                            <div className="flex items-center gap-1.5 font-medium">
                                 <Truck className="h-4 w-4" />
                                 <span>{shippingInfo}</span>
                             </div>

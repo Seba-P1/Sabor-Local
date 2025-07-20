@@ -9,18 +9,16 @@ import { useSellers } from "@/hooks/use-sellers";
 import { AuthLoader } from "@/components/auth-loader";
 import type { Seller, Product } from "@/types";
 import Link from "next/link";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useMemo, useState, useEffect } from "react";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import Image from "next/image";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
-import { ProductCarouselCard } from "@/components/product-carousel-card";
 import { PREDEFINED_CATEGORIES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { initMercadoPago } from '@mercadopago/sdk-react';
+import { ProductCard } from "@/components/product-card";
 
 
 function SellerCard({ seller }: { seller: Seller }) {
@@ -105,18 +103,9 @@ const HomeSkeleton = () => (
         </section>
         <section>
             <Skeleton className="h-8 w-64 mb-6" />
-             <div className="flex space-x-4">
+             <div className="flex flex-col gap-6">
                 {[...Array(3)].map((_,i) => (
-                    <div key={i} className="w-full md:w-1/2 lg:w-1/3">
-                        <Skeleton className="aspect-video w-full mb-3 rounded-lg" />
-                        <div className="flex items-start gap-3">
-                            <Skeleton className="h-8 w-8 rounded-full" />
-                            <div className="flex-grow min-w-0 space-y-2">
-                                <Skeleton className="h-4 w-3/4" />
-                                <Skeleton className="h-4 w-1/2" />
-                            </div>
-                        </div>
-                    </div>
+                    <Skeleton key={i} className="h-48 w-full rounded-lg" />
                 ))}
              </div>
         </section>
@@ -131,8 +120,7 @@ export default function Home() {
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
   useEffect(() => {
-    // Reemplaza con tu Public Key de PRUEBA.
-    initMercadoPago('TEST-f1fd591e-6407-46ac-b991-26e2b0da396a');
+    initMercadoPago(process.env.NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY!, { locale: 'es-AR' });
   }, []);
 
   const activeProducts = useMemo(() => {
@@ -171,10 +159,8 @@ export default function Home() {
   const uniqueSellersWithProducts = useMemo(() => {
     if (!sellers || !products) return [];
     
-    // Get seller IDs from the already filtered products
     const productSellerIds = new Set(filteredProducts.map(p => p.seller.id));
     
-    // Return sellers that have products in the filtered list
     return sellers.filter(seller => productSellerIds.has(seller.id));
   }, [sellers, filteredProducts, products]);
 
@@ -185,7 +171,7 @@ export default function Home() {
   const productSectionTitle = useMemo(() => {
     if (searchQuery) return `Resultados para "${searchQuery}"`;
     if (selectedCategory) return `${selectedCategory}`;
-    return 'Productos en Stock';
+    return 'Productos Destacados';
   }, [searchQuery, selectedCategory]);
 
 
@@ -216,7 +202,7 @@ export default function Home() {
             {uniqueSellersWithProducts.length > 0 && !selectedCategory && !searchQuery && (
                 <section>
                     <h2 className="text-xl sm:text-2xl font-bold mb-6 sm:mb-8 font-headline">
-                        Cocineros de Acá
+                        Vendedores Destacados
                     </h2>
                     <ScrollArea>
                         <div className="flex space-x-6 pb-4">
@@ -257,22 +243,11 @@ export default function Home() {
                         <h2 className="text-xl sm:text-2xl font-bold mb-4 font-headline">
                            {productSectionTitle}
                         </h2>
-                        <Carousel
-                            opts={{
-                                align: "start",
-                            }}
-                            className="w-full"
-                        >
-                            <CarouselContent>
-                                {filteredProducts.map((product) => (
-                                    <CarouselItem key={product.id} className="basis-full md:basis-1/3 lg:basis-1/4">
-                                        <ProductCarouselCard product={product} />
-                                    </CarouselItem>
-                                ))}
-                            </CarouselContent>
-                            <CarouselPrevious />
-                            <CarouselNext />
-                        </Carousel>
+                        <div className="flex flex-col gap-6">
+                            {filteredProducts.map((product) => (
+                                <ProductCard key={product.id} product={product} />
+                            ))}
+                        </div>
                     </div>
                 </section>
             ) : (

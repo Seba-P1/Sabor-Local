@@ -44,14 +44,13 @@ export function ProductCarouselCard({ product }: ProductCarouselCardProps) {
   const handleAddToCart = (e: React.MouseEvent) => {
     e.stopPropagation(); 
     e.preventDefault();
-    const cartItem: CartItem = {
-        productId: product.id,
-        productName: product.name,
-        quantity: 1,
-        basePrice: product.basePrice,
-        selectedVariants: []
-    };
-    addToCart(cartItem);
+    
+    // This card is for display only, it shouldn't handle complex variant logic.
+    // The main interaction is to go to the seller's page.
+    toast({
+      title: "Viendo producto",
+      description: "Para agregar este producto al carrito, visita la página del vendedor para ver todas las opciones."
+    });
   };
 
   const hasStock = product.stock > 0;
@@ -67,15 +66,6 @@ export function ProductCarouselCard({ product }: ProductCarouselCardProps) {
             className="object-cover transition-transform duration-300 group-hover:scale-110"
             data-ai-hint={product.dataAiHint}
           />
-           <Button 
-            size="icon" 
-            className="absolute top-2 right-2 rounded-full h-8 w-8 bg-red-500 hover:bg-red-600 opacity-0 group-hover:opacity-100 transition-opacity" 
-            onClick={handleAddToCart} 
-            disabled={!hasStock} 
-            aria-label="Agregar al carrito"
-          >
-            {hasStock ? <Plus className="h-4 w-4" /> : <PackageX className="h-4 w-4" />}
-          </Button>
            {!hasStock && (
             <Badge variant="destructive" className="absolute bottom-2 left-2">AGOTADO</Badge>
           )}
