@@ -99,10 +99,14 @@ export function UserAuthForm() {
 
 
   const handleAuthError = (err: any) => {
-    console.error("Firebase Auth Error:", err.code, err.message);
+    // This is not a real error, but a user action.
+    // We stop processing to avoid showing an error message, and the 'finally' block will reset the UI.
     if (err.code === "auth/popup-closed-by-user") {
       return;
     }
+
+    console.error("Firebase Auth Error:", err.code, err.message);
+
     switch (err.code) {
       case "auth/invalid-credential":
       case "auth/user-not-found":
@@ -135,6 +139,7 @@ export function UserAuthForm() {
       await handleAuthSuccess(userCredential.user);
     } catch (err) {
       handleAuthError(err);
+    } finally {
       setIsLoading(false);
     }
   };
@@ -147,6 +152,7 @@ export function UserAuthForm() {
       await handleAuthSuccess(userCredential.user);
     } catch (err) {
       handleAuthError(err);
+    } finally {
       setIsLoading(false);
     }
   };
