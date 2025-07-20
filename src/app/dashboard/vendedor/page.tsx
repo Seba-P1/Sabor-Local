@@ -28,6 +28,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
+  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import {
   Select,
@@ -75,7 +76,7 @@ const presentationOptionSchema = z.object({
 const productSchema = z.object({
   name: z.string().min(3, "El nombre debe tener al menos 3 caracteres."),
   description: z.string().min(10, "La descripción debe tener al menos 10 caracteres."),
-  basePrice: z.coerce.number().positive("El precio base por unidad debe ser un número positivo."),
+  basePrice: z.coerce.number().positive("El precio del producto debe ser un número positivo."),
   stock: z.coerce.number().int().min(0, "El stock (en unidades) no puede ser negativo."),
   category: z.string().min(1, "Debes seleccionar una categoría."),
   isActive: z.boolean().default(true),
@@ -622,7 +623,7 @@ export default function SellerDashboardPage() {
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div className="space-y-2">
-                                <Label htmlFor="basePrice">Precio Base por Unidad (ARS)</Label>
+                                <Label htmlFor="basePrice">Precio del Producto</Label>
                                 <Input id="basePrice" type="number" step="1" {...registerProduct("basePrice")} />
                                 {productErrors.basePrice && <p className="text-sm text-destructive">{productErrors.basePrice.message}</p>}
                             </div>
