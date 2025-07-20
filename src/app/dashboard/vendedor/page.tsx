@@ -1106,49 +1106,48 @@ export default function SellerDashboardPage() {
                 </Card>
             </TabsContent>
             <TabsContent value="products" className="mt-4 space-y-6">
-                <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
-                    <div className="w-full flex-grow space-y-4">
-                        {!isMpConnected && <MercadoPagoConnectCard seller={currentSeller} onConnect={handleMercadoPagoConnect} />}
-                        <Card>
-                            {isEditingShipping ? (
-                                <form onSubmit={handleSellerSubmit(onShippingSubmit)}>
-                                    <CardContent className="p-3">
-                                        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
-                                            <div className="flex-grow w-full">
-                                                <Label htmlFor="shippingPrice" className="sr-only">Tarifa de envío (ARS)</Label>
-                                                <Input id="shippingPrice" type="number" step="1" {...registerSeller("shippingPrice")} placeholder="Costo de envío (ARS)"/>
-                                                {sellerErrors.shippingPrice && <p className="text-sm text-destructive mt-1">{sellerErrors.shippingPrice.message}</p>}
-                                            </div>
-                                            <Button type="submit" size="sm" className="w-full sm:w-auto">Guardar</Button>
+                 {!isMpConnected && <MercadoPagoConnectCard seller={currentSeller} onConnect={handleMercadoPagoConnect} />}
+                
+                <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
+                    <Card className="flex-grow w-full sm:w-auto">
+                        {isEditingShipping ? (
+                            <form onSubmit={handleSellerSubmit(onShippingSubmit)}>
+                                <CardContent className="p-3">
+                                    <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
+                                        <div className="flex-grow w-full">
+                                            <Label htmlFor="shippingPrice" className="sr-only">Tarifa de envío (ARS)</Label>
+                                            <Input id="shippingPrice" type="number" step="1" {...registerSeller("shippingPrice")} placeholder="Costo de envío (ARS)"/>
+                                            {sellerErrors.shippingPrice && <p className="text-sm text-destructive mt-1">{sellerErrors.shippingPrice.message}</p>}
                                         </div>
-                                    </CardContent>
-                                </form>
-                            ) : (
-                                <div className="flex items-center justify-between p-3">
-                                    <div className="flex items-center gap-3">
-                                        <Truck className="text-muted-foreground" />
-                                        <div>
-                                            <p className="text-sm font-medium">Costo de Envío</p>
-                                            <p className="text-sm text-muted-foreground">{formatPrice(currentSeller.shippingPrice || 0)}</p>
-                                        </div>
+                                        <Button type="submit" size="sm" className="w-full sm:w-auto">Guardar</Button>
                                     </div>
-                                    <Button variant="ghost" size="sm" onClick={() => setIsEditingShipping(true)}>
-                                        <Edit className="mr-2 h-4 w-4" />
-                                        Editar
-                                    </Button>
+                                </CardContent>
+                            </form>
+                        ) : (
+                            <div className="flex items-center justify-between p-3">
+                                <div className="flex items-center gap-3">
+                                    <Truck className="text-muted-foreground" />
+                                    <div>
+                                        <p className="text-sm font-medium">Costo de Envío</p>
+                                        <p className="text-sm text-muted-foreground">{formatPrice(currentSeller.shippingPrice || 0)}</p>
+                                    </div>
                                 </div>
-                            )}
-                        </Card>
-                    </div>
+                                <Button variant="ghost" size="sm" onClick={() => setIsEditingShipping(true)}>
+                                    <Edit className="mr-2 h-4 w-4" />
+                                    Editar
+                                </Button>
+                            </div>
+                        )}
+                    </Card>
 
-                    <div className="flex-shrink-0 flex items-center h-full pt-4 sm:pt-0">
-                        <Button onClick={handleNewProductClick} className="w-full sm:w-auto">
+                    <div className="flex-shrink-0 w-full sm:w-auto">
+                        <Button onClick={handleNewProductClick} className="w-full">
                             <PlusCircle className="mr-2"/>
                             Agregar Producto
                         </Button>
                     </div>
                 </div>
-                
+
                 {sellerProducts.length > 0 ? (
                     <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-6">
                     {sellerProducts.map((product) => (
