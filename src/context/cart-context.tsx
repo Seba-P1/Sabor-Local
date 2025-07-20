@@ -93,8 +93,17 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         return;
     }
 
-    if (itemToAdd.quantity > product.stock) {
-        toast({ variant: 'destructive', title: "Stock insuficiente" });
+    // CRITICAL FIX: Check against total quantity in cart + new quantity
+    const quantityInCart = cartItems
+      .filter(item => item.productId === itemToAdd.productId)
+      .reduce((sum, item) => sum + item.quantity, 0);
+
+    if (quantityInCart + itemToAdd.quantity > product.stock) {
+        toast({ 
+            variant: 'destructive', 
+            title: "Stock insuficiente",
+            description: `Solo quedan ${product.stock} unidades disponibles. Ya tienes ${quantityInCart} en tu carrito.`
+        });
         return;
     }
 
