@@ -121,14 +121,23 @@ export function CartSheet({ children }: { children: ReactNode }) {
       const newOrderId = `order_${new Date().getTime()}`;
       setOrderId(newOrderId);
       
+      const orderItemsForApi: Omit<OrderItem, 'price'>[] = cartItems.map(item => ({
+        id: item.productId,
+        name: item.productName,
+        quantity: item.quantity,
+        flavors: item.selected_flavors,
+        units_per_product: item.units_per_product,
+      }));
+
+
       const response = await fetch('/api/mercadopago/create-preference', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           orderId: newOrderId,
-          title: `Pedido a ${sellerInfo.name}`,
-          price: finalTotalPrice,
-          sellerId: sellerInfo.id
+          items: orderItemsForApi,
+          sellerId: sellerInfo.id,
+          shippingCost: shippingCost,
         }),
       });
       
@@ -142,6 +151,12 @@ export function CartSheet({ children }: { children: ReactNode }) {
                 title: 'Error de Vendedor',
                 description: 'El vendedor no tiene una cuenta de Mercado Pago conectada. No se puede procesar el pago.'
             });
+         } else if (response.status === 409) { // Conflict
+             toast({
+                variant: 'destructive',
+                title: 'Conflicto de Pedido',
+                description: errorMessage
+             })
          } else {
             throw new Error(errorMessage);
          }
@@ -187,7 +202,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
             description: error.message || 'Hubo un problema al conectar con Mercado Pago. Por favor, intenta de nuevo.'
         });
     } finally {
-        setIsProcessing(false);
+        // No resetear 'isProcessing' aquí porque el usuario será redirigido
     }
   }
   
@@ -222,7 +237,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
                   setProduct(p);
                 }
                 fetchProduct();
-              }, [item.productId]);
+              }, [item.productId, getProductById]);
 
               if (!product) return null; // or a skeleton loader
               const itemIdentifier = getCartItemIdentifier(item);

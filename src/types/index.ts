@@ -78,6 +78,7 @@ export interface OrderItem {
   price: number;
   flavors?: SelectedFlavor[];
   units_per_product: number;
+  sellerId: string; // Needed for backend stock validation
 }
 
 
@@ -139,7 +140,7 @@ export interface Rating {
     orderId: string;
     ratedByUserId: string;
     ratedUserId: string;
-    roleOfRatedUser: 'seller' | 'buyer';
+    roleOfRatedUser: 'seller' | 'buyer' | 'delivery';
     score: number;
     comment: string;
     createdAt: string;
@@ -221,6 +222,7 @@ export interface RatingContextType {
     ratings: Rating[];
     addRating: (ratingData: Omit<Rating, 'id' | 'createdAt'>) => Promise<void>;
     getRatingsForUser: (userId: string) => Promise<Rating[]>;
+    isLoaded: boolean;
 }
 
 export type SellerFormValues = Partial<Omit<Seller, 'id'>> & {
