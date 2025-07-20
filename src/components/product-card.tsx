@@ -145,6 +145,8 @@ export function ProductCard({ product }: ProductCardProps) {
   const { toast } = useToast();
 
   const hasPresentations = useMemo(() => product.presentation_options && product.presentation_options.length > 0, [product]);
+  
+  // The default presentation is the first one in the list, or a "Unidad" if none exist.
   const defaultPresentation = useMemo(() => {
     return hasPresentations ? product.presentation_options![0] : { id: 'default', label: 'Unidad', quantity: 1, extra_price: 0 };
   }, [hasPresentations, product.presentation_options]);
@@ -156,6 +158,7 @@ export function ProductCard({ product }: ProductCardProps) {
     return product.presentation_options?.find(p => p.id === selectedPresentationId) || defaultPresentation;
   }, [product.presentation_options, selectedPresentationId, defaultPresentation]);
 
+  // Calculate the final price for the selected presentation
   const totalPrice = useMemo(() => {
     return (product.basePrice * selectedPresentation.quantity) + selectedPresentation.extra_price;
   }, [product.basePrice, selectedPresentation]);
@@ -167,7 +170,8 @@ export function ProductCard({ product }: ProductCardProps) {
   };
   
   const handleAddToCart = () => {
-    if (product.stock < selectedPresentation.quantity) {
+    const requiredStockForPresentation = selectedPresentation.quantity;
+    if (product.stock < requiredStockForPresentation) {
         toast({ variant: 'destructive', title: 'Stock insuficiente' });
         return;
     }
@@ -187,7 +191,7 @@ export function ProductCard({ product }: ProductCardProps) {
             extra_price: selectedPresentation.extra_price,
         },
         selected_flavors: selectedFlavors,
-        totalPrice: totalPrice,
+        totalPrice: totalPrice, // Use the calculated final price for the presentation
     };
     
     addToCart(cartItem);
@@ -197,7 +201,11 @@ export function ProductCard({ product }: ProductCardProps) {
   };
 
   const hasStock = product.stock > 0;
-  const buttonText = hasFlavors ? (selectedFlavors.length > 0 ? "Agregado" : "Elegir sabores") : "Agregar";
+
+  // When presentation changes, reset flavors
+  useEffect(() => {
+    setSelectedFlavors([]);
+  }, [selectedPresentationId]);
 
   return (
     <Card className="w-full flex flex-col sm:flex-row overflow-hidden transition-all duration-300 hover:shadow-lg dark:hover:border-primary/20">
@@ -253,7 +261,7 @@ export function ProductCard({ product }: ProductCardProps) {
                     onConfirm={setSelectedFlavors}
                     trigger={
                         <Button variant="outline" className="w-full sm:w-auto sm:flex-grow" disabled={!hasStock}>
-                            {selectedFlavors.length > 0 ? `${selectedFlavors.length} Sabores OK` : "Elegir Sabores"}
+                            {selectedFlavors.length > 0 ? `${selectedPresentation.quantity} Sabores OK` : "Elegir Sabores"}
                         </Button>
                     }
                 />
