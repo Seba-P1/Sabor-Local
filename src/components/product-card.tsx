@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import {
   Card,
   CardTitle,
-  CardDescription,
 } from "@/components/ui/card";
 import { useCart } from "@/hooks/use-cart";
 import { useToast } from "@/hooks/use-toast";
@@ -205,7 +204,7 @@ export function ProductCard({ product }: ProductCardProps) {
           </div>
         )}
       </div>
-      <div className="p-2 flex flex-col justify-between flex-grow gap-2">
+      <div className="p-2 flex flex-col justify-center flex-grow gap-2">
         <div className="flex justify-between items-start">
             <div>
               <CardTitle className="font-bold text-sm leading-tight">{product.name}</CardTitle>
@@ -220,15 +219,17 @@ export function ProductCard({ product }: ProductCardProps) {
         </div>
         
         <div className="flex items-center justify-between mt-auto gap-2">
-            <div className="flex items-center gap-1">
-                <p className="font-bold text-xs">{formatPrice(product.basePrice)}</p>
-                <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => handleQuantityChange(-1)} disabled={!hasStock || quantity === 0}>
-                    <Minus className="h-3 w-3" />
-                </Button>
-                <span className="w-6 text-center font-bold text-sm">{quantity}</span>
-                <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => handleQuantityChange(1)} disabled={!hasStock}>
-                    <Plus className="h-3 w-3" />
-                </Button>
+            <div className="flex items-center gap-2">
+                <p className="font-bold text-sm">{formatPrice(product.basePrice)}</p>
+                <div className="flex items-center gap-1 ml-2">
+                    <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => handleQuantityChange(-1)} disabled={!hasStock || quantity === 0}>
+                        <Minus className="h-3 w-3" />
+                    </Button>
+                    <span className="w-6 text-center font-bold text-sm">{quantity}</span>
+                    <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => handleQuantityChange(1)} disabled={!hasStock}>
+                        <Plus className="h-3 w-3" />
+                    </Button>
+                </div>
             </div>
             
             <div className="flex items-center gap-1">
@@ -239,7 +240,7 @@ export function ProductCard({ product }: ProductCardProps) {
                         onConfirm={setSelectedFlavors}
                         trigger={
                             <Button variant="outline" size="sm" className="text-xs h-8" disabled={!hasStock || quantity === 0}>
-                                {selectedFlavors.length > 0 ? "Sabores OK" : "Elegir"}
+                                {selectedFlavors.length > 0 ? "Sabores OK" : "Elegir Sabor"}
                             </Button>
                         }
                     />
