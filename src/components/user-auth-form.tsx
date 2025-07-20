@@ -10,6 +10,7 @@ import {
   signInWithEmailAndPassword,
   GoogleAuthProvider,
   signInWithRedirect,
+  getRedirectResult,
   type User,
 } from "firebase/auth";
 import { auth, db } from "@/lib/firebase";
@@ -23,7 +24,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 import type { UserProfile } from "@/types";
-import { useAuth } from "@/hooks/use-auth";
+import { AuthLoader } from "./auth-loader";
 
 const loginSchema = z.object({
   email: z.string().email({ message: "Por favor, ingresa un email válido." }),
@@ -39,31 +40,70 @@ type LoginFormValues = z.infer<typeof loginSchema>;
 type RegisterFormValues = z.infer<typeof registerSchema>;
 
 
+async function updateSession(idToken: string | null) {
+  await fetch('/api/auth/session', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ idToken }),
+  });
+}
+
+
 export function UserAuthForm() {
   const [isLoading, setIsLoading] = React.useState<boolean>(false);
   const [error, setError] = React.useState<string | null>(null);
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { handleAuthSuccess } = useAuth(); // Usamos la función del contexto
 
-  const {
-    register: registerLogin,
-    handleSubmit: handleLoginSubmit,
-    formState: { errors: loginErrors },
-  } = useForm<LoginFormValues>({
-    resolver: zodResolver(loginSchema),
-  });
+  const handleAuthSuccess = React.useCallback(async (authedUser: User) => {
+    setIsLoading(true);
+    const idToken = await authedUser.getIdToken();
+    await updateSession(idToken);
+    
+    const userRef = doc(db, "users", authedUser.uid);
+    const docSnap = await getDoc(userRef);
 
-  const {
-    register: registerRegister,
-    handleSubmit: handleRegisterSubmit,
-    formState: { errors: registerErrors },
-  } = useForm<RegisterFormValues>({
-    resolver: zodResolver(registerSchema),
-  });
+    if (docSnap.exists()) {
+      const userProfile = docSnap.data() as UserProfile;
+      const redirectUrl = searchParams.get('redirect');
+      if (redirectUrl) {
+          router.push(redirectUrl);
+      } else {
+          switch (userProfile.role) {
+            case 'seller':
+              router.push('/dashboard/vendedor');
+              break;
+            case 'delivery':
+              router.push('/dashboard/repartidor');
+              break;
+            case 'buyer':
+            default:
+              router.push('/');
+              break;
+          }
+      }
+    } else {
+      const redirect = searchParams.get('redirect') || '/';
+      router.push(`/welcome?redirect=${encodeURIComponent(redirect)}`);
+    }
+    router.refresh();
+  }, [router, searchParams]);
+
+
+  React.useEffect(() => {
+    // This hook is essential for catching the redirect result from Google
+    getRedirectResult(auth)
+      .then((result) => {
+        if (result) {
+          handleAuthSuccess(result.user);
+        }
+      })
+      .catch((error) => {
+         handleAuthError(error)
+      })
+  }, [handleAuthSuccess]);
 
   const handleAuthError = (err: any) => {
-    // Si el usuario cierra el popup, no lo consideramos un error a mostrar.
     if (err.code === "auth/popup-closed-by-user") {
       return;
     }
@@ -80,16 +120,13 @@ export function UserAuthForm() {
         setError("Ya existe una cuenta con este email.");
         break;
       case 'auth/operation-not-allowed':
-        setError("El método de inicio de sesión no está habilitado. Por favor, activa el proveedor (Email/Contraseña o Google) en la consola de Firebase.");
-        break;
-      case 'auth/configuration-not-found':
-        setError("Error de configuración de Firebase. Asegúrate de haber establecido un 'Support Email' en la configuración de tu proyecto de Firebase.");
+        setError("El método de inicio de sesión no está habilitado.");
         break;
       case 'auth/unauthorized-domain':
-        setError(`Este dominio no está autorizado. Por favor, añade el dominio de esta página a la lista de 'Dominios autorizados' en la configuración de autenticación de tu consola de Firebase.`);
+        setError(`Este dominio no está autorizado en Firebase.`);
         break;
       default:
-        setError(`Ocurrió un error. Por favor, intenta de nuevo. (Código: ${err.code})`);
+        setError(`Ocurrió un error. Por favor, intenta de nuevo.`);
         break;
     }
   };
@@ -102,7 +139,6 @@ export function UserAuthForm() {
       await handleAuthSuccess(userCredential.user);
     } catch (err) {
       handleAuthError(err);
-    } finally {
       setIsLoading(false);
     }
   };
@@ -115,7 +151,6 @@ export function UserAuthForm() {
       await handleAuthSuccess(userCredential.user);
     } catch (err) {
       handleAuthError(err);
-    } finally {
       setIsLoading(false);
     }
   };
@@ -123,15 +158,13 @@ export function UserAuthForm() {
   const handleGoogleSignIn = async () => {
     setIsLoading(true);
     setError(null);
-    try {
-      const provider = new GoogleAuthProvider();
-      // Inicia el flujo de redirección. La lógica para capturar el resultado ahora está en AuthProvider.
-      await signInWithRedirect(auth, provider);
-    } catch (err) {
-      handleAuthError(err);
-      setIsLoading(false);
-    }
+    const provider = new GoogleAuthProvider();
+    await signInWithRedirect(auth, provider);
   };
+  
+  if (isLoading) {
+    return <AuthLoader />;
+  }
   
   return (
     <div className="grid gap-6">

@@ -161,7 +161,6 @@ export interface AuthContextType {
   loading: boolean;
   searchQuery?: string;
   setSearchQuery?: (query: string) => void;
-  handleAuthSuccess: (user: FirebaseUser) => Promise<void>;
 }
 
 export interface CartContextType {
