@@ -58,10 +58,11 @@ export interface SelectedVariant {
 
 export interface CartItem {
   productId: string;
-  quantity: number; // Cantidad total del producto base (e.g. 1 docena)
+  quantity: number;
   basePrice: number;
   productName: string;
   selectedVariants: SelectedVariant[];
+  totalPrice: number;
 }
 
 export interface OrderItem {
@@ -69,7 +70,7 @@ export interface OrderItem {
   name: string; // Product name at time of order
   quantity: number;
   price: number; // Storing price at time of order
-  variants?: { name: string; quantity: number }[];
+  variants?: { name: string; quantity: number, priceModifier: number }[];
 }
 
 
@@ -146,8 +147,8 @@ export interface AuthContextType {
 export interface CartContextType {
   cartItems: CartItem[];
   addToCart: (item: CartItem) => void;
-  removeFromCart: (productId: string) => void;
-  updateQuantity: (productId: string, quantity: number) => void;
+  removeFromCart: (productId: string, variants: SelectedVariant[]) => void;
+  updateQuantity: (productId: string, quantity: number, variants: SelectedVariant[]) => void;
   clearCart: () => void;
   cartCount: number;
   totalPrice: number;

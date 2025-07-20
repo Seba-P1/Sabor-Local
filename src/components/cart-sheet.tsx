@@ -138,7 +138,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
           name: item.productName,
           quantity: item.quantity,
           price: item.basePrice,
-          variants: item.selectedVariants.map(v => ({ name: v.variantName, quantity: v.quantity })),
+          variants: item.selectedVariants.map(v => ({ name: v.variantName, quantity: v.quantity, priceModifier: v.priceModifier })),
       }));
 
       addOrder({
@@ -200,7 +200,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
               const product = getProductById(item.productId);
               if (!product) return null;
             return (
-              <div key={item.productId} className="flex items-start space-x-4">
+              <div key={`${item.productId}-${item.selectedVariants.map(v => v.variantId).join('-')}`} className="flex items-start space-x-4">
                   <div className="relative h-16 w-16 sm:h-20 sm:w-20 flex-shrink-0 overflow-hidden rounded-md">
                   <Image
                       src={product.images[0]}
@@ -212,7 +212,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
                   </div>
                   <div className="flex flex-1 flex-col gap-1 self-start">
                     <span className="font-medium line-clamp-1">{product.name}</span>
-                    <span className="text-sm text-muted-foreground">{formatPrice(item.basePrice)}</span>
+                    <span className="text-sm text-muted-foreground">{formatPrice(item.totalPrice / item.quantity)} c/u</span>
 
                     {item.selectedVariants.length > 0 && (
                         <ul className="text-xs text-muted-foreground list-disc pl-4 mt-1">
@@ -228,10 +228,10 @@ export function CartSheet({ children }: { children: ReactNode }) {
                             min="1"
                             max={product.stock}
                             value={item.quantity}
-                            onChange={(e) => updateQuantity(item.productId, Number(e.target.value))}
+                            onChange={(e) => updateQuantity(item.productId, Number(e.target.value), item.selectedVariants)}
                             className="h-8 w-16"
                         />
-                        <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => removeFromCart(item.productId)}>
+                        <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => removeFromCart(item.productId, item.selectedVariants)}>
                             <Trash2 className="h-4 w-4" />
                             <span className="sr-only">Remove</span>
                         </Button>
@@ -320,11 +320,11 @@ export function CartSheet({ children }: { children: ReactNode }) {
           </Button>
            <Button
             onClick={handleGoToPayment}
-            disabled={(shippingOption === 'delivery' && deliveryAddress.trim().length < 5) || isProcessing || finalTotalPrice <= 0}
+            disabled={(shippingOption === 'delivery' && deliveryAddress.trim().length < 5) || isProcessing || finalTotalPrice <= 0 || !sellerInfo?.mp_access_token}
             className="w-full sm:w-auto"
           >
               {isProcessing && <Loader2 className="mr-2 animate-spin"/>}
-              Ir a Pagar
+              {sellerInfo?.mp_access_token ? 'Ir a Pagar' : 'Vendedor no disponible'}
           </Button>
       </SheetFooter>
     </>

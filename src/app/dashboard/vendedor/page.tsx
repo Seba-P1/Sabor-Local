@@ -313,12 +313,17 @@ export default function SellerDashboardPage() {
       setAvatarPreview(sellerData.avatar);
       setIsEditingShipping(!sellerData.shippingPrice && sellerData.shippingPrice !== 0);
 
-      // Si el vendedor no tiene MP conectado, lo mandamos a la pestaña de perfil.
+      // Si el vendedor no tiene MP conectado pero ya tiene productos, lo mandamos a la pestaña de productos.
+      // Si no, a la de perfil para que complete sus datos.
       if (!sellerData.mp_access_token) {
-        setActiveTab("profile");
+        if (products.some(p => p.seller.id === user.uid)) {
+            setActiveTab("products");
+        } else {
+            setActiveTab("profile");
+        }
       }
     }
-  }, [user, sellers, getSellerById, resetSellerForm, updateSellerInContext, getRatingsForUser]);
+  }, [user, sellers, getSellerById, resetSellerForm, updateSellerInContext, getRatingsForUser, products]);
 
   useEffect(() => {
     const mpStatus = searchParams.get('mp_status');
@@ -765,8 +770,8 @@ export default function SellerDashboardPage() {
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
             <TabsList className="grid w-full grid-cols-4">
                 <TabsTrigger value="profile">Perfil</TabsTrigger>
-                <TabsTrigger value="products" disabled={!isMpConnected}>Productos</TabsTrigger>
-                <TabsTrigger value="sales" className="relative" disabled={!isMpConnected}>
+                <TabsTrigger value="products">Productos</TabsTrigger>
+                <TabsTrigger value="sales" className="relative">
                     Ventas
                     {pendingOrdersCount > 0 && (
                         <Badge variant="destructive" className="absolute top-0 right-0 transform translate-x-1/2 -translate-y-1/2 h-5 w-5 rounded-full flex items-center justify-center p-0">
@@ -774,7 +779,7 @@ export default function SellerDashboardPage() {
                         </Badge>
                     )}
                 </TabsTrigger>
-                <TabsTrigger value="shipping" disabled={!isMpConnected}>Envíos</TabsTrigger>
+                <TabsTrigger value="shipping">Envíos</TabsTrigger>
             </TabsList>
             <TabsContent value="profile" className="mt-4">
                 <form onSubmit={handleSellerSubmit(onSellerSubmit)}>
@@ -1113,7 +1118,7 @@ export default function SellerDashboardPage() {
             <TabsContent value="products" className="mt-4 space-y-6">
                 <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
                     <div className="w-full flex-grow space-y-4">
-                        <MercadoPagoConnectCard seller={currentSeller} onConnect={handleMercadoPagoConnect} />
+                        {!isMpConnected && <MercadoPagoConnectCard seller={currentSeller} onConnect={handleMercadoPagoConnect} />}
                         <Card>
                             {isEditingShipping ? (
                                 <form onSubmit={handleSellerSubmit(onShippingSubmit)}>

@@ -10,6 +10,13 @@ import { useAuth } from "@/hooks/use-auth";
 
 const CART_STORAGE_KEY = 'saborlocalrc-cart';
 
+function areVariantsEqual(vars1: SelectedVariant[], vars2: SelectedVariant[]): boolean {
+    if (vars1.length !== vars2.length) return false;
+    const sortedVars1 = [...vars1].sort((a, b) => a.variantId.localeCompare(b.variantId));
+    const sortedVars2 = [...vars2].sort((a, b) => a.variantId.localeCompare(b.variantId));
+    return sortedVars1.every((v, i) => v.variantId === sortedVars2[i].variantId && v.quantity === sortedVars2[i].quantity);
+}
+
 export const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export const CartProvider = ({ children }: { children: ReactNode }) => {
@@ -26,7 +33,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         if (storedCart) {
           const parsedCart = JSON.parse(storedCart);
           setCartItems(parsedCart);
-          previousCartCount.current = parsedCart.reduce((count: number, item: CartItem) => count + item.quantity, 0);
+          previousCartCount.current = parsedCart.length;
         } else {
           setCartItems([]);
           previousCartCount.current = 0;
@@ -45,7 +52,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       try {
         localStorage.setItem(`${CART_STORAGE_KEY}-${user.uid}`, JSON.stringify(cartItems));
         
-        const currentCartCount = cartItems.reduce((count, item) => count + item.quantity, 0);
+        const currentCartCount = cartItems.length;
 
         if (currentCartCount > previousCartCount.current) {
            toast({
@@ -72,75 +79,76 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     const product = getProductById(itemToAdd.productId);
     
     if (!product || !product.isActive) {
-        toast({
-            variant: 'destructive',
-            title: "Producto no disponible",
-            description: "Este producto ya no está a la venta o no se pudo encontrar.",
-        });
+        toast({ variant: 'destructive', title: "Producto no disponible" });
         return;
     }
     
     const totalNewItems = itemToAdd.selectedVariants.reduce((sum, v) => sum + v.quantity, 0) || itemToAdd.quantity;
     if (totalNewItems > product.stock) {
-        toast({
-            variant: 'destructive',
-            title: "Producto agotado",
-            description: `No hay suficiente stock para ${product.name}.`,
-        });
+        toast({ variant: 'destructive', title: "Producto agotado" });
         return;
     }
 
     if (cartItems.length > 0) {
       const firstItemInCart = getProductById(cartItems[0].productId);
       if (firstItemInCart && firstItemInCart.seller.id !== product.seller.id) {
-          toast({
-              variant: 'destructive',
-              title: "Carrito de otro vendedor",
-              description: "Solo puedes agregar productos de un mismo vendedor a la vez. Por favor, vacía tu carrito actual para continuar."
-          });
+          toast({ variant: 'destructive', title: "Carrito de otro vendedor", description: "Solo puedes agregar productos de un mismo vendedor a la vez." });
           return;
       }
     }
     
     setCartItems((prevItems) => {
-      const existingItemIndex = prevItems.findIndex((item) => item.productId === itemToAdd.productId);
+        const existingItemIndex = prevItems.findIndex(item => 
+            item.productId === itemToAdd.productId && areVariantsEqual(item.selectedVariants, itemToAdd.selectedVariants)
+        );
 
-      if (existingItemIndex > -1) {
-        const newItems = [...prevItems];
-        newItems[existingItemIndex] = itemToAdd;
-        return newItems;
-      }
-      
-      return [...prevItems, itemToAdd];
+        if (existingItemIndex > -1) {
+            const newItems = [...prevItems];
+            const existingItem = newItems[existingItemIndex];
+            const newQuantity = existingItem.quantity + itemToAdd.quantity;
+            
+            if(newQuantity * totalNewItems > product.stock) {
+                 toast({ variant: 'destructive', title: "Stock insuficiente" });
+                 return prevItems;
+            }
+
+            existingItem.quantity = newQuantity;
+            existingItem.totalPrice = existingItem.totalPrice + itemToAdd.totalPrice;
+            return newItems;
+        }
+        
+        return [...prevItems, itemToAdd];
     });
   }, [getProductById, cartItems, toast]);
 
-  const removeFromCart = (productId: string) => {
+  const removeFromCart = (productId: string, variants: SelectedVariant[]) => {
     setCartItems((prevItems) =>
-      prevItems.filter((item) => item.productId !== productId)
+      prevItems.filter(item => !(item.productId === productId && areVariantsEqual(item.selectedVariants, variants)))
     );
   };
 
-  const updateQuantity = (productId: string, quantity: number) => {
+  const updateQuantity = (productId: string, quantity: number, variants: SelectedVariant[]) => {
     const product = getProductById(productId);
     if (!product) return;
+    
+    const totalVariantsPerItem = variants.reduce((sum, v) => sum + v.quantity, 0) || 1;
 
-    if (quantity > product.stock) {
-        toast({
-            variant: 'destructive',
-            title: "Stock insuficiente",
-            description: `Solo quedan ${product.stock} unidades de ${product.name}.`
-        })
-        quantity = product.stock;
+    if (quantity * totalVariantsPerItem > product.stock) {
+        toast({ variant: 'destructive', title: "Stock insuficiente" });
+        quantity = Math.floor(product.stock / totalVariantsPerItem);
     }
 
     if (quantity <= 0) {
-      removeFromCart(productId);
+      removeFromCart(productId, variants);
     } else {
       setCartItems((prevItems) =>
-        prevItems.map((item) =>
-          item.productId === productId ? { ...item, quantity } : item
-        )
+        prevItems.map((item) => {
+          if (item.productId === productId && areVariantsEqual(item.selectedVariants, variants)) {
+            const unitPrice = item.totalPrice / item.quantity;
+            return { ...item, quantity, totalPrice: unitPrice * quantity };
+          }
+          return item;
+        })
       );
     }
   };
@@ -165,10 +173,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   }, [cartItems]);
 
   const totalPrice = useMemo(() => {
-    return cartItems.reduce((total, item) => {
-        const variantsPrice = item.selectedVariants.reduce((sum, v) => sum + (v.priceModifier * v.quantity), 0);
-        return total + (item.basePrice * item.quantity) + variantsPrice;
-    }, 0);
+    return cartItems.reduce((total, item) => total + item.totalPrice, 0);
   }, [cartItems]);
 
   return (
