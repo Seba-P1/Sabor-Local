@@ -123,8 +123,21 @@ function GeneralRating({ order, roleToRate, onRated }: { order: Order, roleToRat
     const [hoverRating, setHoverRating] = useState(0);
     const [currentRating, setCurrentRating] = useState(0);
     const [comment, setComment] = useState('');
+    const [ratedUser, setRatedUser] = useState<Seller | Buyer | null>(null);
 
-    const ratedUser = roleToRate === 'seller' ? getSellerById(order.sellerId) : getBuyerById(order.buyer.id);
+    useEffect(() => {
+        const fetchRatedUser = async () => {
+            let userToRate = null;
+            if (roleToRate === 'seller') {
+                userToRate = await getSellerById(order.sellerId);
+            } else {
+                userToRate = await getBuyerById(order.buyer.id);
+            }
+            setRatedUser(userToRate);
+        };
+        fetchRatedUser();
+    }, [order, getSellerById, getBuyerById, roleToRate]);
+    
     const ratedRole = roleToRate === 'seller' ? 'vendedor' : 'comprador';
 
     const handleRating = () => {
@@ -226,12 +239,12 @@ export default function SellerDashboardPage() {
   const { user, loading } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { products, addProduct, removeProduct, updateProduct, getProductById } = useProducts();
-  const { getSellerById, updateSeller: updateSellerInContext, sellers } = useSellers();
+  const { products, addProduct, removeProduct, updateProduct, getProductById, isLoaded: productsLoaded } = useProducts();
+  const { getSellerById, updateSeller: updateSellerInContext, isLoaded: sellersLoaded } = useSellers();
   const { orders, updateOrderStatus, setBuyerAsRated } = useOrders();
   const { shippingAlerts, createShippingAlert } = useShippingAlerts();
   const { getDeliveryPersonById } = useDeliveryPersons();
-  const { getRatingsForUser } = useRatings();
+  const { getRatingsForUser, isLoaded: ratingsLoaded } = useRatings();
   const [currentSeller, setCurrentSeller] = useState<Seller | null>(null);
   const [sellerRatings, setSellerRatings] = useState<Rating[]>([]);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
@@ -286,37 +299,41 @@ export default function SellerDashboardPage() {
       router.push("/login?redirect=/dashboard/vendedor");
     }
   }, [user, loading, router]);
-
+  
   useEffect(() => {
-    if (user && sellers) {
-      let sellerData = getSellerById(user.uid);
-      if (!sellerData) {
-        sellerData = {
-          id: user.uid,
-          name: user.displayName || user.email || 'Vendedor Anónimo',
-          sellerType: 'cocinero' as SellerType,
-          avatar: user.photoURL || `https://placehold.co/100x100.png`,
-          bio: '',
-          phone: '',
-          address: '',
-          shippingPrice: 0,
-          reputation: { average: 0, count: 0 }
-        };
-        updateSellerInContext(sellerData);
-      }
-      
-      setCurrentSeller(sellerData);
-      setSellerRatings(getRatingsForUser(user.uid));
-      resetSellerForm(sellerData);
-      setAvatarPreview(sellerData.avatar);
-      setIsEditingShipping(!sellerData.shippingPrice && sellerData.shippingPrice !== 0);
+    if(user && sellersLoaded && ratingsLoaded) {
+      const loadSellerData = async () => {
+        let sellerData = await getSellerById(user.uid);
+        if (!sellerData) {
+          sellerData = {
+            id: user.uid,
+            name: user.displayName || user.email || 'Vendedor Anónimo',
+            sellerType: 'cocinero' as SellerType,
+            avatar: user.photoURL || `https://placehold.co/100x100.png`,
+            bio: '',
+            phone: '',
+            address: '',
+            shippingPrice: 0,
+            reputation: { average: 0, count: 0 }
+          };
+          await updateSellerInContext(user.uid, sellerData);
+        }
+        
+        const ratings = await getRatingsForUser(user.uid);
+        setSellerRatings(ratings);
+        setCurrentSeller(sellerData);
+        resetSellerForm(sellerData);
+        setAvatarPreview(sellerData.avatar);
+        setIsEditingShipping(!sellerData.shippingPrice && sellerData.shippingPrice !== 0);
 
-      if (searchParams.get('new_seller') === 'true' && !sellerData.mp_access_token) {
-        setActiveTab("profile");
-        router.replace('/dashboard/vendedor');
+        if (searchParams.get('new_seller') === 'true' && !sellerData.mp_access_token) {
+          setActiveTab("profile");
+          router.replace('/dashboard/vendedor');
+        }
       }
+      loadSellerData();
     }
-  }, [user, sellers, getSellerById, resetSellerForm, updateSellerInContext, getRatingsForUser, searchParams, router]);
+  }, [user, sellersLoaded, ratingsLoaded, getSellerById, resetSellerForm, updateSellerInContext, getRatingsForUser, searchParams, router]);
 
   useEffect(() => {
     const mpStatus = searchParams.get('mp_status');
@@ -339,7 +356,7 @@ export default function SellerDashboardPage() {
     }
   }, [searchParams, router, toast]);
 
-  if (loading || !user || !currentSeller) {
+  if (loading || !user || !currentSeller || !productsLoaded) {
     return <AuthLoader />;
   }
   
@@ -379,6 +396,7 @@ export default function SellerDashboardPage() {
   };
 
   const onProductSubmit: SubmitHandler<ProductFormValues> = async (data) => {
+    if(!currentSeller) return;
     try {
         const imageDataUrls = await Promise.all(
           data.images.map(image => {
@@ -411,10 +429,10 @@ export default function SellerDashboardPage() {
         };
 
         if (editingProduct) {
-            updateProduct({ ...editingProduct, ...productData });
+            await updateProduct(currentSeller.id, editingProduct.id, { ...editingProduct, ...productData });
              toast({ title: "¡Producto actualizado!", description: `${productData.name} se ha modificado correctamente.` });
         } else {
-            addProduct(productData, currentSeller);
+            await addProduct(productData, currentSeller);
              toast({ title: "¡Producto agregado!", description: `${productData.name} ya está a la venta.` });
         }
       
@@ -437,25 +455,25 @@ export default function SellerDashboardPage() {
             avatarDataUrl = await readFileAsDataURL(avatarFile);
         }
 
-        const updatedSeller = { 
-            ...currentSeller, 
-            ...data,
+        const updatedSellerData: Partial<Seller> = { 
+            name: data.name,
+            sellerType: data.sellerType,
+            bio: data.bio,
+            phone: data.phone,
+            address: data.address,
+            shippingPrice: data.shippingPrice,
             avatar: avatarDataUrl
         };
-        updateSellerInContext(updatedSeller);
-        setCurrentSeller(updatedSeller);
+        await updateSellerInContext(currentSeller.id, updatedSellerData);
+        setCurrentSeller(prev => prev ? { ...prev, ...updatedSellerData } : null);
         toast({ title: "Perfil actualizado", description: "Tu información de vendedor se ha guardado." });
     }
   };
 
-  const onShippingSubmit: SubmitHandler<{shippingPrice?: number}> = (data) => {
+  const onShippingSubmit: SubmitHandler<{shippingPrice?: number}> = async (data) => {
      if (currentSeller) {
-        const updatedSeller = { 
-            ...currentSeller, 
-            shippingPrice: data.shippingPrice
-        };
-        updateSellerInContext(updatedSeller);
-        setCurrentSeller(updatedSeller);
+        await updateSellerInContext(currentSeller.id, { shippingPrice: data.shippingPrice });
+        setCurrentSeller(prev => prev ? { ...prev, shippingPrice: data.shippingPrice } : null);
         setSellerValue("shippingPrice", data.shippingPrice);
         setIsEditingShipping(false);
         toast({ title: "Configuración guardada", description: "El costo de envío ha sido actualizado." });
@@ -466,10 +484,12 @@ export default function SellerDashboardPage() {
     return price.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0 });
   };
   
-  const handleEditProduct = (product: Product) => {
-    setEditingProduct(product);
-    const flavorsToFields = product.flavors?.map(f => ({ value: f })) || [];
-    resetProductForm({...product, images: product.images || [], flavors: flavorsToFields });
+  const handleEditProduct = async (product: Product) => {
+    const fullProduct = await getProductById(product.id);
+    if(!fullProduct) return;
+    setEditingProduct(fullProduct);
+    const flavorsToFields = fullProduct.flavors?.map(f => ({ value: f })) || [];
+    resetProductForm({...fullProduct, images: fullProduct.images || [], flavors: flavorsToFields });
     setIsFormOpen(true);
   };
   
@@ -504,7 +524,12 @@ export default function SellerDashboardPage() {
     if (!currentSeller) return;
     createShippingAlert({
         orderId: order.id,
-        seller: currentSeller,
+        seller: {
+            id: currentSeller.id,
+            name: currentSeller.name,
+            address: currentSeller.address,
+            phone: currentSeller.phone
+        },
         deliveryAddress: order.deliveryAddress!,
         items: order.items,
         total: order.totalPrice
@@ -515,12 +540,12 @@ export default function SellerDashboardPage() {
     });
   }
 
-   const handleLoadTemplate = (productId: string) => {
+   const handleLoadTemplate = async (productId: string) => {
     if (!productId) {
       resetProductForm({isActive: true, images: [], name: '', description: '', basePrice: 0, stock: 0, units_per_product: 1, flavors: []});
       return;
     };
-    const templateProduct = getProductById(productId);
+    const templateProduct = await getProductById(productId);
     if (templateProduct) {
       const flavorsToFields = templateProduct.flavors?.map(f => ({ value: f })) || [];
       resetProductForm({
@@ -1193,7 +1218,7 @@ export default function SellerDashboardPage() {
                                         </AlertDialogHeader>
                                         <AlertDialogFooter>
                                         <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                        <AlertDialogAction onClick={() => removeProduct(product.id)}>
+                                        <AlertDialogAction onClick={() => removeProduct(currentSeller.id, product.id)}>
                                             Sí, eliminar
                                         </AlertDialogAction>
                                         </AlertDialogFooter>

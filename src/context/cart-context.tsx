@@ -7,6 +7,8 @@ import type { Product, CartItem, CartContextType } from "@/types";
 import { ProductContext } from "./product-context";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
+import { db } from "@/lib/firebase";
+import { doc, getDoc } from "firebase/firestore";
 
 const CART_STORAGE_KEY = 'saborlocalrc-cart';
 
@@ -81,8 +83,13 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   const addToCart = useCallback(async (itemToAdd: CartItem) => {
     const product = await getProductById(itemToAdd.productId);
     
-    if (!product || !product.isActive) {
-        toast({ variant: 'destructive', title: "Producto no disponible" });
+    if (!product) {
+        toast({ variant: 'destructive', title: "Producto no encontrado" });
+        return;
+    }
+    
+    if (!product.isActive) {
+        toast({ variant: 'destructive', title: "Producto no disponible", description: "Este producto ya no está a la venta." });
         return;
     }
 
@@ -111,37 +118,46 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const updateQuantity = async (itemIdentifier: string, newQuantity: number) => {
-    if (newQuantity <= 0) {
-        removeFromCart(itemIdentifier);
-        return;
-    }
-    
-    setCartItems(prevItems => 
-      Promise.all(prevItems.map(async item => {
-        if (getCartItemIdentifier(item) === itemIdentifier) {
-          const product = await getProductById(item.productId);
-          if (!product) return item; // Should not happen
+      if (newQuantity <= 0) {
+          removeFromCart(itemIdentifier);
+          return;
+      }
+      
+      const itemToUpdate = cartItems.find(item => getCartItemIdentifier(item) === itemIdentifier);
+      if (!itemToUpdate) return;
+      
+      const product = await getProductById(itemToUpdate.productId);
+      if (!product) {
+          toast({ variant: 'destructive', title: "Error", description: "No se pudo encontrar el producto para actualizar."});
+          return;
+      }
 
-          if (newQuantity > product.stock) {
-            toast({ variant: 'destructive', title: 'Stock insuficiente' });
-            return item;
-          }
-          
-          return {
-            ...item,
-            quantity: newQuantity,
-            totalPrice: newQuantity * item.basePrice
-          };
-        }
-        return item;
-      })).then(newItems => {
-        setCartItems(newItems);
-      })
-    );
+      if (newQuantity > product.stock) {
+          toast({ variant: 'destructive', title: 'Stock insuficiente' });
+          return;
+      }
+
+      setCartItems(prevItems => 
+          prevItems.map(item => {
+              if (getCartItemIdentifier(item) === itemIdentifier) {
+                  return {
+                      ...item,
+                      quantity: newQuantity,
+                      totalPrice: newQuantity * item.basePrice
+                  };
+              }
+              return item;
+          })
+      );
   };
   
   const decreaseStock = (productId: string, quantity: number) => {
-    decreaseProductStock(productId, quantity);
+    const productInCart = cartItems.find(item => item.productId === productId);
+    if(productInCart){
+        getProductById(productId).then(p => {
+            if(p) decreaseProductStock(p.seller.id, productId, quantity);
+        })
+    }
   };
 
   const clearCart = () => {

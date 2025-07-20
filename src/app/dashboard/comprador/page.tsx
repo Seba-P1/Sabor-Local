@@ -68,23 +68,23 @@ function GeneralRating({ order, roleToRate, onRated }: { order: Order, roleToRat
 
     useEffect(() => {
         const fetchRatedUser = async () => {
-            let user;
+            let userToRate = null;
             if (roleToRate === 'seller') {
-                user = await getSellerById(order.sellerId);
+                userToRate = await getSellerById(order.sellerId);
             } else {
-                user = await getBuyerById(order.buyer.id);
+                userToRate = await getBuyerById(order.buyer.id);
             }
-            setRatedUser(user);
+            setRatedUser(userToRate);
         };
         fetchRatedUser();
     }, [order, getSellerById, getBuyerById, roleToRate]);
     
     const ratedRole = roleToRate === 'seller' ? 'vendedor' : 'comprador';
 
-    const handleRating = () => {
+    const handleRating = async () => {
         if (!ratedUser || !user || currentRating === 0) return;
         
-        addRating({
+        await addRating({
             orderId: order.id,
             ratedByUserId: user.uid,
             ratedUserId: ratedUser.id,

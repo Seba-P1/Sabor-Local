@@ -8,14 +8,16 @@ import { useToast } from "@/hooks/use-toast";
 import { BuyerContext } from "./buyer-context";
 import { SellerContext } from "./seller-context";
 import { OrderContext } from "./order-context";
-
-const RATINGS_STORAGE_KEY = 'saborlocalrc-ratings';
+import { db } from "@/lib/firebase";
+import { collection, addDoc, onSnapshot, query, where } from "firebase/firestore";
+import { useAuth } from "@/hooks/use-auth";
 
 export const RatingContext = createContext<RatingContextType | undefined>(undefined);
 
 export const RatingProvider = ({ children }: { children: ReactNode }) => {
   const [ratings, setRatings] = useState<Rating[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
+  const { user } = useAuth();
   const { toast } = useToast();
   
   const buyerContext = useContext(BuyerContext);
@@ -23,45 +25,40 @@ export const RatingProvider = ({ children }: { children: ReactNode }) => {
   const orderContext = useContext(OrderContext);
 
   useEffect(() => {
-    try {
-      const storedRatings = localStorage.getItem(RATINGS_STORAGE_KEY);
-      if (storedRatings) {
-        setRatings(JSON.parse(storedRatings));
-      }
-    } catch (error) {
-      console.error("Failed to access localStorage for ratings:", error);
+    if(!user) {
+        setRatings([]);
+        setIsLoaded(true);
+        return;
     }
-    setIsLoaded(true);
-  }, []);
 
-  useEffect(() => {
-    if (isLoaded) {
-      try {
-        localStorage.setItem(RATINGS_STORAGE_KEY, JSON.stringify(ratings));
-      } catch (error) {
-        console.error("Failed to save ratings to localStorage:", error);
-      }
-    }
-  }, [ratings, isLoaded]);
+    const q = query(collection(db, "ratings"), where("ratedUserId", "==", user.uid));
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+        const userRatings = snapshot.docs.map(doc => doc.data() as Rating);
+        setRatings(userRatings);
+        setIsLoaded(true);
+    });
 
-  const addRating = useCallback((ratingData: Omit<Rating, 'id' | 'createdAt'>) => {
+    return () => unsubscribe();
+  }, [user]);
+
+  const addRating = useCallback(async (ratingData: Omit<Rating, 'id' | 'createdAt'>) => {
     if (!buyerContext || !sellerContext || !orderContext) return;
 
     const newRating: Rating = {
       ...ratingData,
-      id: `rating_${new Date().getTime()}`,
+      id: `rating_${new Date().getTime()}_${ratingData.orderId}`,
       createdAt: new Date().toISOString(),
     };
     
-    setRatings(prev => [newRating, ...prev]);
+    await addDoc(collection(db, 'ratings'), newRating);
 
     // Update reputation and order status
     if (ratingData.roleOfRatedUser === 'seller') {
-        sellerContext.addSellerRating(ratingData.ratedUserId, ratingData.score);
-        orderContext.setSellerAsRated(ratingData.orderId);
+        await sellerContext.addSellerRating(ratingData.ratedUserId, ratingData.score);
+        await orderContext.setSellerAsRated(ratingData.orderId);
     } else {
-        buyerContext.addBuyerRating(ratingData.ratedUserId, ratingData.score);
-        orderContext.setBuyerAsRated(ratingData.orderId);
+        await buyerContext.addBuyerRating(ratingData.ratedUserId, ratingData.score);
+        await orderContext.setBuyerAsRated(ratingData.orderId);
     }
 
     toast({
@@ -70,7 +67,9 @@ export const RatingProvider = ({ children }: { children: ReactNode }) => {
     })
   }, [buyerContext, sellerContext, orderContext, toast]);
   
-  const getRatingsForUser = useCallback((userId: string): Rating[] => {
+  const getRatingsForUser = useCallback(async (userId: string): Promise<Rating[]> => {
+    // This can now be optimized if needed by creating a specific listener,
+    // but for now, filtering the loaded ratings is acceptable.
     return ratings
         .filter(r => r.ratedUserId === userId)
         .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
@@ -79,8 +78,9 @@ export const RatingProvider = ({ children }: { children: ReactNode }) => {
   const value = useMemo(() => ({
     ratings,
     addRating,
-    getRatingsForUser
-  }), [ratings, addRating, getRatingsForUser]);
+    getRatingsForUser,
+    isLoaded
+  }), [ratings, addRating, getRatingsForUser, isLoaded]);
 
   return (
     <RatingContext.Provider value={value}>
