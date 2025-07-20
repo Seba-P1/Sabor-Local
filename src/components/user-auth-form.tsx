@@ -23,7 +23,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 import { Skeleton } from "./ui/skeleton";
-import { clearAppData } from "@/lib/data/clear-data";
 import type { UserProfile } from "@/types";
 
 const loginSchema = z.object({
@@ -66,41 +65,43 @@ export function UserAuthForm() {
     resolver: zodResolver(registerSchema),
   });
 
-  const createUserProfile = async (user: any, role: 'buyer' | 'seller' = 'buyer') => {
-      const userRef = doc(db, "users", user.uid);
-      const docSnap = await getDoc(userRef);
-
-      if (!docSnap.exists()) {
-          const newUserProfile: UserProfile = {
-              id: user.uid,
-              name: user.displayName || user.email.split('@')[0],
-              email: user.email,
-              phone: user.phoneNumber || '',
-              role: role,
-              reputation: { average: 0, count: 0 },
-          };
-          
-          if(role === 'seller') {
-            newUserProfile.sellerId = user.uid;
-          }
-
-          await setDoc(userRef, newUserProfile);
-      }
-  };
-
   const handleAuthSuccess = async (user: any) => {
-    await createUserProfile(user);
-    const redirectUrl = searchParams.get('redirect') || '/';
-    router.push(redirectUrl);
+    const userRef = doc(db, "users", user.uid);
+    const docSnap = await getDoc(userRef);
+    
+    if (docSnap.exists()) {
+      // User exists, redirect based on role
+      const userProfile = docSnap.data() as UserProfile;
+      const redirectUrl = searchParams.get('redirect');
+      if (redirectUrl) {
+          router.push(redirectUrl);
+      } else {
+          switch (userProfile.role) {
+            case 'seller':
+              router.push('/dashboard/vendedor');
+              break;
+            case 'delivery':
+              router.push('/dashboard/repartidor');
+              break;
+            case 'buyer':
+            default:
+              router.push('/dashboard/comprador');
+              break;
+          }
+      }
+    } else {
+      // New user, redirect to role selection
+      const redirect = searchParams.get('redirect') || '/';
+      router.push(`/welcome?redirect=${encodeURIComponent(redirect)}`);
+    }
     router.refresh();
   }
+
 
   const handleAuthError = (err: any) => {
     console.error("Firebase Auth Error:", err.code, err.message);
     if (err.code === "auth/popup-closed-by-user") {
-        // Not a real error, user just closed the popup. We can ignore it.
-        setError(null);
-        return;
+      return;
     }
     switch (err.code) {
       case "auth/invalid-credential":
@@ -134,7 +135,6 @@ export function UserAuthForm() {
       await handleAuthSuccess(userCredential.user);
     } catch (err) {
       handleAuthError(err);
-    } finally {
       setIsLoading(false);
     }
   };
@@ -147,7 +147,6 @@ export function UserAuthForm() {
       await handleAuthSuccess(userCredential.user);
     } catch (err) {
       handleAuthError(err);
-    } finally {
       setIsLoading(false);
     }
   };
