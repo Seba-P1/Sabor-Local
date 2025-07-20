@@ -190,8 +190,8 @@ export function ProductCard({ product }: ProductCardProps) {
   const hasStock = product.stock > 0;
 
   return (
-    <Card className="w-full flex flex-col sm:flex-row overflow-hidden transition-all duration-300 hover:shadow-lg dark:hover:border-primary/20 rounded-xl">
-      <div className="relative h-48 sm:h-24 sm:w-24 flex-shrink-0 rounded-l-xl overflow-hidden">
+    <Card className="w-full flex flex-row overflow-hidden transition-all duration-300 hover:shadow-lg dark:hover:border-primary/20 rounded-xl">
+      <div className="relative h-24 w-24 flex-shrink-0 rounded-l-xl overflow-hidden">
         <Image
           src={product.images[0]}
           alt={product.name}
@@ -201,66 +201,63 @@ export function ProductCard({ product }: ProductCardProps) {
         />
         {!hasStock && (
           <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
-             <Badge variant="destructive" className="text-sm font-bold">AGOTADO</Badge>
+             <Badge variant="destructive" className="text-xs font-bold">AGOTADO</Badge>
           </div>
         )}
       </div>
-      <div className="p-3 flex flex-col justify-between flex-grow gap-2">
-        <div>
-          <CardTitle className="font-bold text-base leading-tight">{product.name}</CardTitle>
-          <Link href={`/vendedor/${product.seller.id}`} className="text-xs font-medium text-muted-foreground hover:text-primary transition-colors flex items-center gap-1">
-              <ChefHat className="h-3 w-3" /> {product.seller.name}
-          </Link>
-          <CardDescription className="text-xs line-clamp-1 mt-1">{product.description}</CardDescription>
-        </div>
-        
-        <div className="flex justify-between items-center">
-            <p className="font-bold text-base">{formatPrice(product.basePrice)}</p>
-             <div className="flex items-center gap-1">
-                <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => handleQuantityChange(-1)} disabled={!hasStock || quantity === 0}>
-                    <Minus className="h-4 w-4" />
-                </Button>
-                <span className="w-8 text-center font-bold text-base">{quantity}</span>
-                <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => handleQuantityChange(1)} disabled={!hasStock}>
-                    <Plus className="h-4 w-4" />
-                </Button>
+      <div className="p-2 flex flex-col justify-between flex-grow gap-2">
+        <div className="flex justify-between items-start">
+            <div>
+              <CardTitle className="font-bold text-sm leading-tight">{product.name}</CardTitle>
+              <Link href={`/vendedor/${product.seller.id}`} className="text-xs font-medium text-muted-foreground hover:text-primary transition-colors flex items-center gap-1">
+                  <ChefHat className="h-3 w-3" /> {product.seller.name}
+              </Link>
+            </div>
+            <div className="text-right">
+                <span className="text-xs text-muted-foreground">Total</span>
+                <p className="font-bold text-sm">{formatPrice(totalPrice)}</p>
             </div>
         </div>
         
-        <Separator />
-
-        <div className="flex flex-col sm:flex-row items-center gap-2 mt-auto">
-            <div className="flex-grow text-center sm:text-left">
-                <span className="text-xs text-muted-foreground">Total: </span>
-                <span className="text-base font-bold">{formatPrice(totalPrice)}</span>
+        <div className="flex items-center justify-between mt-auto gap-2">
+            <div className="flex items-center gap-1">
+                <p className="font-bold text-xs">{formatPrice(product.basePrice)}</p>
+                <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => handleQuantityChange(-1)} disabled={!hasStock || quantity === 0}>
+                    <Minus className="h-3 w-3" />
+                </Button>
+                <span className="w-6 text-center font-bold text-sm">{quantity}</span>
+                <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => handleQuantityChange(1)} disabled={!hasStock}>
+                    <Plus className="h-3 w-3" />
+                </Button>
             </div>
             
-            {hasFlavors ? (
-                <FlavorSelectionDialog
-                    product={product}
-                    totalUnitsToSelect={totalUnitsToSelect}
-                    onConfirm={setSelectedFlavors}
-                    trigger={
-                        <Button variant="outline" size="sm" className="w-full sm:w-auto" disabled={!hasStock || quantity === 0}>
-                            {selectedFlavors.length > 0 ? `${totalUnitsToSelect} Sabores OK` : "Elegir Sabores"}
-                        </Button>
-                    }
-                />
-            ) : null}
+            <div className="flex items-center gap-1">
+                {hasFlavors && (
+                    <FlavorSelectionDialog
+                        product={product}
+                        totalUnitsToSelect={totalUnitsToSelect}
+                        onConfirm={setSelectedFlavors}
+                        trigger={
+                            <Button variant="outline" size="sm" className="text-xs h-8" disabled={!hasStock || quantity === 0}>
+                                {selectedFlavors.length > 0 ? "Sabores OK" : "Elegir"}
+                            </Button>
+                        }
+                    />
+                )}
 
-            <Button 
-                size="sm"
-                className="bg-primary hover:bg-primary/90 text-primary-foreground w-full sm:w-auto" 
-                onClick={handleAddToCart} 
-                disabled={!hasStock || quantity === 0 || (hasFlavors && selectedFlavors.length === 0)}
-            >
-              <ShoppingCart className="h-4 w-4 mr-2" />
-              Agregar
-            </Button>
+                <Button 
+                    size="sm"
+                    className="bg-primary hover:bg-primary/90 text-primary-foreground text-xs h-8" 
+                    onClick={handleAddToCart} 
+                    disabled={!hasStock || quantity === 0 || (hasFlavors && selectedFlavors.length === 0)}
+                >
+                  <ShoppingCart className="h-3 w-3 mr-1" />
+                  Agregar
+                </Button>
+            </div>
         </div>
 
       </div>
     </Card>
   );
 }
-
