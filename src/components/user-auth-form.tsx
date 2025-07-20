@@ -9,7 +9,8 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   GoogleAuthProvider,
-  signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
   type User,
 } from "firebase/auth";
 import { auth, db } from "@/lib/firebase";
@@ -40,6 +41,7 @@ type RegisterFormValues = z.infer<typeof registerSchema>;
 
 export function UserAuthForm() {
   const [isLoading, setIsLoading] = React.useState<boolean>(false);
+  const [isGoogleLoading, setIsGoogleLoading] = React.useState<boolean>(false);
   const [error, setError] = React.useState<string | null>(null);
   const [isClient, setIsClient] = React.useState(false);
   const router = useRouter();
@@ -47,6 +49,22 @@ export function UserAuthForm() {
 
   React.useEffect(() => {
     setIsClient(true);
+    
+    // Check for redirect result when component mounts
+    const checkRedirectResult = async () => {
+        setIsLoading(true); // Show a general loader
+        try {
+            const result = await getRedirectResult(auth);
+            if (result) {
+                await handleAuthSuccess(result.user);
+            }
+        } catch (err: any) {
+            handleAuthError(err);
+        } finally {
+            setIsLoading(false);
+        }
+    };
+    checkRedirectResult();
   }, []);
 
   const {
@@ -69,7 +87,6 @@ export function UserAuthForm() {
     const userRef = doc(db, "users", user.uid);
     const docSnap = await getDoc(userRef);
     
-    // Create session cookie
     const idToken = await user.getIdToken();
     await fetch('/api/auth/session', {
         method: 'POST',
@@ -78,7 +95,6 @@ export function UserAuthForm() {
     });
 
     if (docSnap.exists()) {
-      // User exists, redirect based on role
       const userProfile = docSnap.data() as UserProfile;
       const redirectUrl = searchParams.get('redirect');
       if (redirectUrl) {
@@ -98,7 +114,6 @@ export function UserAuthForm() {
           }
       }
     } else {
-      // New user, redirect to role selection
       const redirect = searchParams.get('redirect') || '/';
       router.push(`/welcome?redirect=${encodeURIComponent(redirect)}`);
     }
@@ -107,7 +122,6 @@ export function UserAuthForm() {
 
 
   const handleAuthError = (err: any) => {
-    // This is not a real error, but a user action.
     if (err.code === "auth/popup-closed-by-user") {
       return;
     }
@@ -165,17 +179,10 @@ export function UserAuthForm() {
   };
   
   const handleGoogleSignIn = async () => {
-    setIsLoading(true);
+    setIsGoogleLoading(true);
     setError(null);
     const provider = new GoogleAuthProvider();
-    try {
-      const userCredential = await signInWithPopup(auth, provider);
-      await handleAuthSuccess(userCredential.user);
-    } catch (err) {
-      handleAuthError(err);
-    } finally {
-      setIsLoading(false);
-    }
+    await signInWithRedirect(auth, provider);
   };
 
   if (!isClient) {
@@ -223,7 +230,7 @@ export function UserAuthForm() {
                 <Input id="password-login" type="password" disabled={isLoading} {...registerLogin("password")} />
                 {loginErrors.password && <p className="text-sm text-destructive">{loginErrors.password.message}</p>}
               </div>
-              <Button disabled={isLoading} className="mt-2">
+              <Button disabled={isLoading || isGoogleLoading} className="mt-2">
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Ingresar
               </Button>
@@ -243,7 +250,7 @@ export function UserAuthForm() {
                 <Input id="password-register" type="password" disabled={isLoading} {...registerRegister("password")} />
                 {registerErrors.password && <p className="text-sm text-destructive">{registerErrors.password.message}</p>}
               </div>
-              <Button disabled={isLoading} className="mt-2">
+              <Button disabled={isLoading || isGoogleLoading} className="mt-2">
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Crear cuenta
               </Button>
@@ -270,8 +277,8 @@ export function UserAuthForm() {
           </span>
         </div>
       </div>
-      <Button variant="outline" type="button" disabled={isLoading} onClick={handleGoogleSignIn}>
-        {isLoading ? (
+      <Button variant="outline" type="button" disabled={isLoading || isGoogleLoading} onClick={handleGoogleSignIn}>
+        {isGoogleLoading ? (
           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
         ) : (
           <svg className="mr-2 h-4 w-4" viewBox="0 0 48 48">
