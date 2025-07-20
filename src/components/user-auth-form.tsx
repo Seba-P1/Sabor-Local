@@ -25,6 +25,7 @@ import { AlertCircle, Loader2 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 import { Skeleton } from "./ui/skeleton";
 import type { UserProfile } from "@/types";
+import { AuthLoader } from "./auth-loader";
 
 const loginSchema = z.object({
   email: z.string().email({ message: "Por favor, ingresa un email válido." }),
@@ -39,33 +40,39 @@ const registerSchema = z.object({
 type LoginFormValues = z.infer<typeof loginSchema>;
 type RegisterFormValues = z.infer<typeof registerSchema>;
 
+const GOOGLE_AUTH_KEY = 'google-auth-in-progress';
+
 export function UserAuthForm() {
   const [isLoading, setIsLoading] = React.useState<boolean>(false);
-  const [isGoogleLoading, setIsGoogleLoading] = React.useState<boolean>(false);
   const [error, setError] = React.useState<string | null>(null);
-  const [isClient, setIsClient] = React.useState(false);
   const router = useRouter();
   const searchParams = useSearchParams();
 
   React.useEffect(() => {
-    setIsClient(true);
-    
-    // Check for redirect result when component mounts
-    const checkRedirectResult = async () => {
-        setIsLoading(true); // Show a general loader
-        try {
-            const result = await getRedirectResult(auth);
-            if (result) {
-                await handleAuthSuccess(result.user);
-            }
-        } catch (err: any) {
-            handleAuthError(err);
-        } finally {
-            setIsLoading(false);
+    // This effect runs only once on component mount to check for a redirect result.
+    const checkRedirect = async () => {
+      // Check if we are in the middle of a Google Auth redirect
+      if (sessionStorage.getItem(GOOGLE_AUTH_KEY) !== 'true') {
+        setIsLoading(false); // Not a Google redirect, stop loading.
+        return;
+      }
+
+      setIsLoading(true); // We are expecting a result, so show loader.
+      try {
+        const result = await getRedirectResult(auth);
+        if (result) {
+          await handleAuthSuccess(result.user);
         }
+      } catch (err: any) {
+        handleAuthError(err);
+      } finally {
+        // Clean up regardless of outcome
+        sessionStorage.removeItem(GOOGLE_AUTH_KEY);
+        setIsLoading(false);
+      }
     };
-    checkRedirectResult();
-  }, []);
+    checkRedirect();
+  }, []); // Empty dependency array ensures it runs once on mount.
 
   const {
     register: registerLogin,
@@ -123,7 +130,7 @@ export function UserAuthForm() {
 
   const handleAuthError = (err: any) => {
     if (err.code === "auth/popup-closed-by-user") {
-      return;
+      return; // Do not show an error, just stop the loading state.
     }
 
     console.error("Firebase Auth Error:", err.code, err.message);
@@ -179,35 +186,23 @@ export function UserAuthForm() {
   };
   
   const handleGoogleSignIn = async () => {
-    setIsGoogleLoading(true);
+    setIsLoading(true);
     setError(null);
-    const provider = new GoogleAuthProvider();
-    await signInWithRedirect(auth, provider);
+    try {
+      sessionStorage.setItem(GOOGLE_AUTH_KEY, 'true');
+      const provider = new GoogleAuthProvider();
+      await signInWithRedirect(auth, provider);
+      // The redirect will happen, and the useEffect will handle the result on the next page load.
+    } catch (err) {
+      handleAuthError(err);
+      setIsLoading(false);
+      sessionStorage.removeItem(GOOGLE_AUTH_KEY);
+    }
   };
-
-  if (!isClient) {
-    return (
-        <div className="grid gap-6">
-            <div className="grid grid-cols-2 border rounded-md p-1">
-                <Skeleton className="h-8 w-full" />
-                <Skeleton className="h-8 w-full" />
-            </div>
-            <div className="space-y-4 mt-4">
-              <Skeleton className="h-10 w-full" />
-              <Skeleton className="h-10 w-full" />
-              <Skeleton className="h-10 w-full" />
-            </div>
-            <div className="relative my-2">
-              <div className="absolute inset-0 flex items-center">
-                <Skeleton className="w-full h-px" />
-              </div>
-              <div className="relative flex justify-center text-xs uppercase">
-                <Skeleton className="h-4 w-20" />
-              </div>
-            </div>
-            <Skeleton className="h-10 w-full" />
-        </div>
-    );
+  
+  // Show full-page loader if we're in the middle of a Google redirect flow.
+  if (isLoading) {
+    return <AuthLoader />;
   }
   
   return (
@@ -230,7 +225,7 @@ export function UserAuthForm() {
                 <Input id="password-login" type="password" disabled={isLoading} {...registerLogin("password")} />
                 {loginErrors.password && <p className="text-sm text-destructive">{loginErrors.password.message}</p>}
               </div>
-              <Button disabled={isLoading || isGoogleLoading} className="mt-2">
+              <Button disabled={isLoading} className="mt-2">
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Ingresar
               </Button>
@@ -250,7 +245,7 @@ export function UserAuthForm() {
                 <Input id="password-register" type="password" disabled={isLoading} {...registerRegister("password")} />
                 {registerErrors.password && <p className="text-sm text-destructive">{registerErrors.password.message}</p>}
               </div>
-              <Button disabled={isLoading || isGoogleLoading} className="mt-2">
+              <Button disabled={isLoading} className="mt-2">
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Crear cuenta
               </Button>
@@ -277,8 +272,8 @@ export function UserAuthForm() {
           </span>
         </div>
       </div>
-      <Button variant="outline" type="button" disabled={isLoading || isGoogleLoading} onClick={handleGoogleSignIn}>
-        {isGoogleLoading ? (
+      <Button variant="outline" type="button" disabled={isLoading} onClick={handleGoogleSignIn}>
+        {isLoading ? (
           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
         ) : (
           <svg className="mr-2 h-4 w-4" viewBox="0 0 48 48">
