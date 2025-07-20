@@ -159,8 +159,10 @@ export interface Rating {
 export interface AuthContextType {
   user: User | null;
   loading: boolean;
+  isCheckingAuthResult: boolean;
   searchQuery?: string;
   setSearchQuery?: (query: string) => void;
+  handleAuthSuccess: (user: User) => Promise<void>;
 }
 
 export interface CartContextType {

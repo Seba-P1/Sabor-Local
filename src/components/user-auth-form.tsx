@@ -10,7 +10,6 @@ import {
   signInWithEmailAndPassword,
   GoogleAuthProvider,
   signInWithRedirect,
-  getRedirectResult,
   type User,
 } from "firebase/auth";
 import { auth, db } from "@/lib/firebase";
@@ -25,6 +24,7 @@ import { AlertCircle, Loader2 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 import type { UserProfile } from "@/types";
 import { AuthLoader } from "./auth-loader";
+import { useAuth } from "@/hooks/use-auth";
 
 const loginSchema = z.object({
   email: z.string().email({ message: "Por favor, ingresa un email válido." }),
@@ -54,6 +54,24 @@ export function UserAuthForm() {
   const [error, setError] = React.useState<string | null>(null);
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { isCheckingAuthResult } = useAuth();
+
+  const {
+    register: registerLogin,
+    handleSubmit: handleLoginSubmit,
+    formState: { errors: loginErrors },
+  } = useForm<LoginFormValues>({
+    resolver: zodResolver(loginSchema),
+  });
+
+  const {
+    register: registerRegister,
+    handleSubmit: handleRegisterSubmit,
+    formState: { errors: registerErrors },
+  } = useForm<RegisterFormValues>({
+    resolver: zodResolver(registerSchema),
+  });
+
 
   const handleAuthSuccess = React.useCallback(async (authedUser: User) => {
     setIsLoading(true);
@@ -89,25 +107,12 @@ export function UserAuthForm() {
     router.refresh();
   }, [router, searchParams]);
 
-
-  React.useEffect(() => {
-    // This hook is essential for catching the redirect result from Google
-    getRedirectResult(auth)
-      .then((result) => {
-        if (result) {
-          handleAuthSuccess(result.user);
-        }
-      })
-      .catch((error) => {
-         handleAuthError(error)
-      })
-  }, [handleAuthSuccess]);
-
   const handleAuthError = (err: any) => {
+    // This specific error code means the user closed the popup. It's not a "real" error.
     if (err.code === "auth/popup-closed-by-user") {
-      return;
+        return; 
     }
-
+    
     console.error("Firebase Auth Error:", err.code, err.message);
 
     switch (err.code) {
@@ -139,7 +144,8 @@ export function UserAuthForm() {
       await handleAuthSuccess(userCredential.user);
     } catch (err) {
       handleAuthError(err);
-      setIsLoading(false);
+    } finally {
+        setIsLoading(false);
     }
   };
 
@@ -151,7 +157,8 @@ export function UserAuthForm() {
       await handleAuthSuccess(userCredential.user);
     } catch (err) {
       handleAuthError(err);
-      setIsLoading(false);
+    } finally {
+        setIsLoading(false);
     }
   };
   
@@ -159,10 +166,13 @@ export function UserAuthForm() {
     setIsLoading(true);
     setError(null);
     const provider = new GoogleAuthProvider();
-    await signInWithRedirect(auth, provider);
+    await signInWithRedirect(auth, provider).catch(err => {
+      handleAuthError(err);
+      setIsLoading(false);
+    });
   };
   
-  if (isLoading) {
+  if (isCheckingAuthResult) {
     return <AuthLoader />;
   }
   
