@@ -30,26 +30,19 @@ export interface Seller {
   mp_connected_at?: string;
 }
 
-export interface ProductPresentationOption {
-  id?: string;
-  label: string; // e.g., "Unidad", "Media Docena"
-  quantity: number; // e.g., 1, 6
-  extra_price: number; // Can be 0
-}
-
 export interface Product {
   id: string;
   name: string;
   description: string;
-  basePrice: number; // Price for a single unit
+  basePrice: number;
   images: string[];
   category: string;
-  stock: number; // Total stock in units
+  stock: number;
   isActive: boolean;
   dataAiHint?: string;
   seller: Seller; 
-  presentation_options?: ProductPresentationOption[]; // e.g., "Unidad", "Media Docena"
-  flavors?: string[]; // e.g., "Carne", "Pollo"
+  units_per_product: number; // e.g., 1 for a single item, 12 for a dozen
+  flavors?: string[];
 }
 
 export interface SelectedFlavor {
@@ -57,21 +50,14 @@ export interface SelectedFlavor {
   quantity: number;
 }
 
-export interface SelectedPresentation {
-    label: string;
-    quantity: number; // How many of this presentation were selected (e.g. 2 dozens)
-    unit_quantity: number; // How many single units per presentation (e.g. 12 for a dozen)
-    price_per_presentation: number;
-}
-
 export interface CartItem {
   productId: string;
   productName: string;
-  quantity: number; // Total number of presentations (e.g., if you add 1 dozen and 2 units, this is 2)
+  quantity: number; // How many of this product (e.g., 2 dozens)
   basePrice: number;
-  selected_presentations: SelectedPresentation[];
   selected_flavors: SelectedFlavor[];
-  totalPrice: number; // Final price for the entire cart item
+  totalPrice: number;
+  units_per_product: number;
 }
 
 export interface OrderItem {
@@ -79,8 +65,8 @@ export interface OrderItem {
   name: string; // Product name at time of order
   quantity: number; // How many sets (e.g., 2 for two dozens)
   price: number; // Storing price at time of order for one SET
-  presentation_label: string; // "Docena"
   flavors?: SelectedFlavor[];
+  units_per_product: number;
 }
 
 

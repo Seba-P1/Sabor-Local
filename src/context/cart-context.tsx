@@ -12,15 +12,12 @@ import { useAuth } from "@/hooks/use-auth";
 const CART_STORAGE_KEY = 'saborlocalrc-cart';
 
 const getCartItemIdentifier = (item: CartItem): string => {
-    const presentationsId = item.selected_presentations
-        .map(p => `${p.label}x${p.quantity}`)
-        .sort()
-        .join(';');
     const flavorsId = item.selected_flavors
         .map(f => `${f.name}x${f.quantity}`)
         .sort()
         .join(',');
-    return `${item.productId}::${presentationsId}::${flavorsId}`;
+    // Identifier is now simpler: just product ID and flavors.
+    return `${item.productId}::${item.quantity}::${flavorsId}`;
 }
 
 
@@ -90,14 +87,9 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         toast({ variant: 'destructive', title: "Producto no disponible" });
         return;
     }
-    
-    let totalUnitsRequired = 0;
-    itemToAdd.selected_presentations.forEach(p => {
-        totalUnitsRequired += p.quantity * p.unit_quantity;
-    });
 
-    if (totalUnitsRequired > product.stock) {
-        toast({ variant: 'destructive', title: "Producto agotado" });
+    if (itemToAdd.quantity > product.stock) {
+        toast({ variant: 'destructive', title: "Stock insuficiente" });
         return;
     }
 
@@ -110,8 +102,8 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     }
     
     setCartItems((prevItems) => {
-      // For this simplified model, we always add as a new item.
-      // A more complex logic could try to merge items, but it's prone to errors.
+      // For this simplified model, we always add as a new item,
+      // as each item can have unique flavor combinations.
       return [...prevItems, itemToAdd];
     });
   }, [getProductById, cartItems, toast]);
@@ -123,14 +115,31 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const updateQuantity = (itemIdentifier: string, newQuantity: number) => {
-    // This function is now complex due to the new cart structure.
-    // For now, removing and re-adding from the product card is the intended flow.
-    // We'll just remove the item if quantity is set to 0.
     if (newQuantity <= 0) {
         removeFromCart(itemIdentifier);
-    } else {
-        toast({ title: "Función no disponible", description: "Por favor, elimina el producto y vuelve a agregarlo con la cantidad deseada."});
+        return;
     }
+    
+    setCartItems(prevItems => 
+      prevItems.map(item => {
+        if (getCartItemIdentifier(item) === itemIdentifier) {
+          const product = getProductById(item.productId);
+          if (!product) return item; // Should not happen
+
+          if (newQuantity > product.stock) {
+            toast({ variant: 'destructive', title: 'Stock insuficiente' });
+            return item;
+          }
+          
+          return {
+            ...item,
+            quantity: newQuantity,
+            totalPrice: newQuantity * item.basePrice
+          };
+        }
+        return item;
+      })
+    );
   };
   
   const decreaseStock = (productId: string, quantity: number) => {
@@ -149,8 +158,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const cartCount = useMemo(() => {
-    // cartCount now represents the number of individual items in the cart, not total quantity.
-    return cartItems.length;
+    return cartItems.reduce((acc, item) => acc + item.quantity, 0);
   }, [cartItems]);
 
   const totalPrice = useMemo(() => {

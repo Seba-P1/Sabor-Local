@@ -39,7 +39,7 @@ import {
 } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PlusCircle, UtensilsCrossed, Upload, User as UserIcon, Trash2, Edit, ShoppingBag, Contact, Truck, Store, Package, Clock, CheckCircle, XCircle, CookingPot, Phone, Settings, Link as LinkIcon, CheckCircle2, Send, Bell, UserCheck, Star, MessageSquareQuote, Copy } from "lucide-react";
-import type { Product, Seller, Order, OrderStatus, SellerType, ShippingAlert, Rating, ProductPresentationOption, OrderItem } from "@/types";
+import type { Product, Seller, Order, OrderStatus, SellerType, ShippingAlert, Rating, OrderItem } from "@/types";
 import { useProducts } from "@/hooks/use-products";
 import { useSellers } from "@/hooks/use-sellers";
 import { useOrders } from "@/hooks/use-orders";
@@ -66,22 +66,15 @@ const imageSchema = z.union([
   z.any().refine(file => file instanceof File, "Debe ser un archivo.")
 ]);
 
-const presentationOptionSchema = z.object({
-    id: z.string().optional(),
-    label: z.string().min(1, "El nombre es requerido."),
-    quantity: z.coerce.number().int().min(1, "La cantidad debe ser al menos 1."),
-    extra_price: z.coerce.number().min(0).default(0),
-});
-
 const productSchema = z.object({
   name: z.string().min(3, "El nombre debe tener al menos 3 caracteres."),
   description: z.string().min(10, "La descripción debe tener al menos 10 caracteres."),
   basePrice: z.coerce.number().positive("El precio del producto debe ser un número positivo."),
-  stock: z.coerce.number().int().min(0, "El stock (en unidades) no puede ser negativo."),
+  stock: z.coerce.number().int().min(0, "El stock no puede ser negativo."),
   category: z.string().min(1, "Debes seleccionar una categoría."),
   isActive: z.boolean().default(true),
   images: z.array(imageSchema).min(1, "Se requiere al menos una imagen."),
-  presentation_options: z.array(presentationOptionSchema).optional(),
+  units_per_product: z.coerce.number().int().min(1, "Debe ser al menos 1.").default(1),
   flavors: z.array(z.object({ value: z.string().min(1, "El sabor no puede estar vacío.") })).optional(),
 });
 
@@ -261,7 +254,7 @@ export default function SellerDashboardPage() {
     defaultValues: {
         isActive: true,
         images: [],
-        presentation_options: [],
+        units_per_product: 1,
         flavors: [],
     }
   });
@@ -269,11 +262,6 @@ export default function SellerDashboardPage() {
   const { fields: imageFields, append: appendImage, remove: removeImage } = useFieldArray({
     control: productControl,
     name: "images"
-  });
-
-  const { fields: presentationFields, append: appendPresentation, remove: removePresentation } = useFieldArray({
-    control: productControl,
-    name: "presentation_options"
   });
 
   const { fields: flavorFields, append: appendFlavor, remove: removeFlavor } = useFieldArray({
@@ -406,12 +394,7 @@ export default function SellerDashboardPage() {
             toast({ variant: 'destructive', title: "Error", description: "Debes subir al menos una imagen." });
             return;
         }
-
-        const finalPresentations = data.presentation_options?.map(p => ({
-            ...p,
-            id: p.id || `pres_${new Date().getTime()}_${Math.random()}`
-        })) || [];
-
+        
         const finalFlavors = data.flavors?.map(f => f.value) || [];
         
         const productData = {
@@ -423,7 +406,7 @@ export default function SellerDashboardPage() {
             images: finalImages,
             stock: data.stock,
             dataAiHint: `${data.category} ${data.name}`.toLowerCase().substring(0, 20),
-            presentation_options: finalPresentations,
+            units_per_product: data.units_per_product,
             flavors: finalFlavors,
         };
 
@@ -435,7 +418,7 @@ export default function SellerDashboardPage() {
              toast({ title: "¡Producto agregado!", description: `${productData.name} ya está a la venta.` });
         }
       
-        resetProductForm({isActive: true, images: [], presentation_options: [], flavors: []});
+        resetProductForm({isActive: true, images: [], units_per_product: 1, flavors: []});
         setEditingProduct(null);
         setIsFormOpen(false);
 
@@ -486,7 +469,7 @@ export default function SellerDashboardPage() {
   const handleEditProduct = (product: Product) => {
     setEditingProduct(product);
     const flavorsToFields = product.flavors?.map(f => ({ value: f })) || [];
-    resetProductForm({...product, images: product.images || [], presentation_options: product.presentation_options || [], flavors: flavorsToFields });
+    resetProductForm({...product, images: product.images || [], flavors: flavorsToFields });
     setIsFormOpen(true);
   };
   
@@ -499,7 +482,7 @@ export default function SellerDashboardPage() {
         description: '', 
         basePrice: 0, 
         stock: 0, 
-        presentation_options: [],
+        units_per_product: 1,
         flavors: []
     });
     setIsFormOpen(true);
@@ -509,7 +492,7 @@ export default function SellerDashboardPage() {
     setIsFormOpen(false);
     setTimeout(() => {
       setEditingProduct(null);
-      resetProductForm({isActive: true, images: [], presentation_options: [], flavors: []});
+      resetProductForm({isActive: true, images: [], units_per_product: 1, flavors: []});
     }, 300);
   }
   
@@ -534,7 +517,7 @@ export default function SellerDashboardPage() {
 
    const handleLoadTemplate = (productId: string) => {
     if (!productId) {
-      resetProductForm({isActive: true, images: [], name: '', description: '', basePrice: 0, stock: 0, presentation_options: [], flavors: []});
+      resetProductForm({isActive: true, images: [], name: '', description: '', basePrice: 0, stock: 0, units_per_product: 1, flavors: []});
       return;
     };
     const templateProduct = getProductById(productId);
@@ -544,7 +527,6 @@ export default function SellerDashboardPage() {
         ...templateProduct,
         stock: 0, // Reset stock to avoid carrying over old value
         isActive: true,
-        presentation_options: templateProduct.presentation_options?.map(p => ({...p, id: ''})), // Clear IDs
         flavors: flavorsToFields,
       });
       toast({title: "Plantilla cargada", description: `Datos de "${templateProduct.name}" listos para usar.`})
@@ -650,44 +632,50 @@ export default function SellerDashboardPage() {
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div className="space-y-2">
-                                <Label htmlFor="stock">Stock total en unidades</Label>
+                                <Label htmlFor="stock">Stock</Label>
                                 <Input id="stock" type="number" step="1" {...registerProduct("stock")} />
                                 {productErrors.stock && <p className="text-sm text-destructive">{productErrors.stock.message}</p>}
                             </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="images">Imágenes</Label>
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  className="w-full"
-                                  onClick={() => fileInputRef.current?.click()}
-                                >
-                                  <Upload className="mr-2"/>
-                                  Agregar imágenes
-                                </Button>
-                                <Input
-                                    type="file"
-                                    multiple
-                                    className="hidden"
-                                    ref={fileInputRef}
-                                    onChange={(e) => {
-                                      const files = Array.from(e.target.files || []);
-                                      files.forEach(file => {
-                                        if (file.size > MAX_FILE_SIZE) {
-                                          toast({ variant: 'destructive', title: "Archivo muy grande", description: `La imagen ${file.name} supera los 5MB.`});
-                                          return;
-                                        }
-                                        if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
-                                           toast({ variant: 'destructive', title: "Formato no válido", description: `La imagen ${file.name} no es un formato válido.`});
-                                          return;
-                                        }
-                                        appendImage(file);
-                                      });
-                                    }}
-                                    accept="image/png, image/jpeg, image/webp"
-                                />
-                                {productErrors.images && <p className="text-sm text-destructive">{productErrors.images.message as string}</p>}
+                             <div className="space-y-2">
+                                <Label htmlFor="units_per_product">Unidades por Producto</Label>
+                                <Input id="units_per_product" type="number" step="1" {...registerProduct("units_per_product")} />
+                                <p className="text-xs text-muted-foreground">Ej: 1 para una unidad, 12 para una docena.</p>
+                                {productErrors.units_per_product && <p className="text-sm text-destructive">{productErrors.units_per_product.message}</p>}
                             </div>
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="images">Imágenes</Label>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              className="w-full"
+                              onClick={() => fileInputRef.current?.click()}
+                            >
+                              <Upload className="mr-2"/>
+                              Agregar imágenes
+                            </Button>
+                            <Input
+                                type="file"
+                                multiple
+                                className="hidden"
+                                ref={fileInputRef}
+                                onChange={(e) => {
+                                  const files = Array.from(e.target.files || []);
+                                  files.forEach(file => {
+                                    if (file.size > MAX_FILE_SIZE) {
+                                      toast({ variant: 'destructive', title: "Archivo muy grande", description: `La imagen ${file.name} supera los 5MB.`});
+                                      return;
+                                    }
+                                    if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
+                                       toast({ variant: 'destructive', title: "Formato no válido", description: `La imagen ${file.name} no es un formato válido.`});
+                                      return;
+                                    }
+                                    appendImage(file);
+                                  });
+                                }}
+                                accept="image/png, image/jpeg, image/webp"
+                            />
+                            {productErrors.images && <p className="text-sm text-destructive">{productErrors.images.message as string}</p>}
                         </div>
                         
                         {imageFields.length > 0 && (
@@ -721,37 +709,6 @@ export default function SellerDashboardPage() {
                             </div>
                         )}
                         
-                        <Separator />
-                        <div className="space-y-4">
-                            <div>
-                                <Label>Opciones de Presentación (Opcional)</Label>
-                                <p className="text-xs text-muted-foreground">Define formatos de venta. Ej: Combo x3, 1/2 Docena, Docena.</p>
-                            </div>
-                            {presentationFields.map((field, index) => (
-                                <div key={field.id} className="flex items-center gap-2 p-2 border rounded-md">
-                                    <div className="flex-grow">
-                                        <Label htmlFor={`presentation_options.${index}.label`} className="sr-only">Nombre</Label>
-                                        <Input id={`presentation_options.${index}.label`} placeholder="Nombre (ej. Docena)" {...registerProduct(`presentation_options.${index}.label`)} />
-                                    </div>
-                                    <div className="w-24">
-                                        <Label htmlFor={`presentation_options.${index}.quantity`} className="sr-only">Unidades</Label>
-                                        <Input id={`presentation_options.${index}.quantity`} type="number" placeholder="Unidades" {...registerProduct(`presentation_options.${index}.quantity`)} />
-                                    </div>
-                                     <div className="w-32">
-                                        <Label htmlFor={`presentation_options.${index}.extra_price`} className="sr-only">Precio Extra (ARS)</Label>
-                                        <Input id={`presentation_options.${index}.extra_price`} type="number" placeholder="Precio Extra (+)" {...registerProduct(`presentation_options.${index}.extra_price`)} />
-                                    </div>
-                                    <Button type="button" variant="ghost" size="icon" onClick={() => removePresentation(index)}>
-                                        <Trash2 className="h-4 w-4 text-destructive" />
-                                    </Button>
-                                </div>
-                            ))}
-                            <Button type="button" variant="outline" size="sm" onClick={() => appendPresentation({ label: '', quantity: 1, extra_price: 0 })}>
-                                <PlusCircle className="mr-2"/>
-                                Agregar Presentación
-                            </Button>
-                        </div>
-
                         <Separator />
                         <div className="space-y-4">
                             <div>
@@ -1005,7 +962,7 @@ export default function SellerDashboardPage() {
                                                     {order.items.map((item: OrderItem) => {
                                                          return (
                                                             <li key={item.id}>
-                                                                {item.quantity}x {item.presentation_label} de {item.name} ({formatPrice(item.price)} c/u)
+                                                                {item.quantity}x {item.name} ({formatPrice(item.price)} c/u)
                                                                 {item.flavors && item.flavors.length > 0 && (
                                                                     <ul className="list-[circle] pl-5 text-xs">
                                                                         {item.flavors.map(v => <li key={v.name}>{v.quantity}x {v.name}</li>)}

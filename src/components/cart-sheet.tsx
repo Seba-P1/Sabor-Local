@@ -17,7 +17,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { Separator } from "@/components/ui/separator";
-import { Trash2, Truck, Store, ArrowLeft, Loader2, ShoppingCart } from "lucide-react";
+import { Trash2, Truck, Store, ArrowLeft, Loader2, ShoppingCart, Plus, Minus } from "lucide-react";
 import type { ReactNode } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useMemo, useEffect } from "react";
@@ -33,17 +33,12 @@ import { useRouter } from "next/navigation";
 
 type CartView = 'cart' | 'shipping' | 'payment';
 
-// Creates a unique identifier for a cart item based on its product and selections
 const getCartItemIdentifier = (item: CartItem): string => {
-    const presentationsId = item.selected_presentations
-        .map(p => `${p.label}x${p.quantity}`)
-        .sort()
-        .join(';');
     const flavorsId = item.selected_flavors
         .map(f => `${f.name}x${f.quantity}`)
         .sort()
         .join(',');
-    return `${item.productId}::${presentationsId}::${flavorsId}`;
+    return `${item.productId}::${item.quantity}::${flavorsId}`;
 }
 
 export function CartSheet({ children }: { children: ReactNode }) {
@@ -146,16 +141,14 @@ export function CartSheet({ children }: { children: ReactNode }) {
 
       const buyerInfo = getBuyerById(user.uid);
       
-      const orderItems: OrderItem[] = cartItems.flatMap(item => 
-        item.selected_presentations.map(p => ({
-            id: item.productId,
-            name: item.productName,
-            quantity: p.quantity,
-            price: p.price_per_presentation,
-            presentation_label: p.label,
-            flavors: item.selected_flavors, // Note: flavors apply to the whole cart item
-        }))
-      );
+      const orderItems: OrderItem[] = cartItems.map(item => ({
+        id: item.productId,
+        name: item.productName,
+        quantity: item.quantity,
+        price: item.basePrice,
+        flavors: item.selected_flavors,
+        units_per_product: item.units_per_product,
+      }));
 
       addOrder({
         id: newOrderId,
@@ -229,10 +222,6 @@ export function CartSheet({ children }: { children: ReactNode }) {
                   <div className="flex flex-1 flex-col gap-1 self-start">
                     <span className="font-medium line-clamp-1">{product.name}</span>
                     
-                    {item.selected_presentations.map(p => (
-                        <span key={p.label} className="text-sm text-muted-foreground">{p.quantity}x {p.label}</span>
-                    ))}
-
                     {item.selected_flavors.length > 0 && (
                         <ul className="text-xs text-muted-foreground list-disc pl-4 mt-1">
                             {item.selected_flavors.map(f => (
@@ -242,7 +231,16 @@ export function CartSheet({ children }: { children: ReactNode }) {
                     )}
 
                     <div className="flex items-center space-x-2 mt-2">
-                        <span className="font-semibold">{formatPrice(item.totalPrice)}</span>
+                        <div className="flex items-center gap-2">
+                            <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => updateQuantity(itemIdentifier, item.quantity - 1)}>
+                                <Minus className="h-3 w-3" />
+                            </Button>
+                            <span className="font-bold text-base">{item.quantity}</span>
+                            <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => updateQuantity(itemIdentifier, item.quantity + 1)}>
+                                <Plus className="h-3 w-3" />
+                            </Button>
+                        </div>
+                        <span className="font-semibold flex-grow text-right">{formatPrice(item.totalPrice)}</span>
                         <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => removeFromCart(itemIdentifier)}>
                             <Trash2 className="h-4 w-4" />
                             <span className="sr-only">Remove</span>

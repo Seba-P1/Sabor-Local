@@ -11,7 +11,7 @@ import { es } from 'date-fns/locale';
 import { useAuth } from '@/hooks/use-auth';
 import { useOrders } from '@/hooks/use-orders';
 import { useBuyers } from '@/hooks/use-buyers';
-import type { Order, OrderStatus, Buyer, Seller, Rating } from '@/types';
+import type { Order, OrderStatus, Buyer, Seller, Rating, OrderItem } from '@/types';
 import { useRouter } from 'next/navigation';
 
 import { Header } from '@/components/header';
@@ -295,8 +295,15 @@ export default function BuyerDashboardPage() {
                                             <div className="mb-4">
                                                 <h4 className="font-semibold flex items-center gap-2 mb-2"><Package/>Productos</h4>
                                                 <ul className="space-y-1 text-sm list-disc pl-5 text-muted-foreground">
-                                                    {order.items.map(item => (
-                                                        <li key={item.id}>{item.quantity}x {item.name} ({formatPrice(item.price)} c/u)</li>
+                                                    {order.items.map((item: OrderItem) => (
+                                                        <li key={item.id}>
+                                                            {item.quantity}x {item.name} ({formatPrice(item.price)} c/u)
+                                                            {item.flavors && item.flavors.length > 0 && (
+                                                                <ul className="list-[circle] pl-5 text-xs">
+                                                                    {item.flavors.map(v => <li key={v.name}>{v.quantity}x {v.name}</li>)}
+                                                                </ul>
+                                                            )}
+                                                        </li>
                                                     ))}
                                                 </ul>
                                             </div>
