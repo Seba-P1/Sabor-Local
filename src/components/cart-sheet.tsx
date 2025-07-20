@@ -33,6 +33,16 @@ import { useRouter } from "next/navigation";
 
 type CartView = 'cart' | 'shipping' | 'payment';
 
+// Creates a unique identifier for a cart item based on its product and selections
+const getCartItemIdentifier = (item: CartItem): string => {
+    const presentationId = item.selected_presentation.label;
+    const flavorsId = item.selected_flavors
+        .map(f => `${f.name}x${f.quantity}`)
+        .sort()
+        .join(',');
+    return `${item.productId}::${presentationId}::${flavorsId}`;
+}
+
 export function CartSheet({ children }: { children: ReactNode }) {
   const { cartItems, removeFromCart, updateQuantity, cartCount, totalPrice: subtotal } = useCart();
   const { getSellerById } = useSellers();
@@ -48,7 +58,6 @@ export function CartSheet({ children }: { children: ReactNode }) {
   const [deliveryAddress, setDeliveryAddress] = useState('');
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [preferenceUrl, setPreferenceUrl] = useState<string | null>(null);
   const [orderId, setOrderId] = useState<string | null>(null);
 
   const getSellerInfo = (): Seller | null => {
@@ -137,8 +146,9 @@ export function CartSheet({ children }: { children: ReactNode }) {
           id: item.productId,
           name: item.productName,
           quantity: item.quantity,
-          price: item.basePrice,
-          variants: item.selectedVariants.map(v => ({ name: v.variantName, quantity: v.quantity, priceModifier: v.priceModifier })),
+          price: item.totalPrice / item.quantity, // Price per set
+          presentation_label: item.selected_presentation.label,
+          flavors: item.selected_flavors,
       }));
 
       addOrder({
@@ -182,7 +192,6 @@ export function CartSheet({ children }: { children: ReactNode }) {
     if (!open) {
       setTimeout(() => {
         setView('cart');
-        setPreferenceUrl(null);
         setOrderId(null);
         setIsProcessing(false);
       }, 300);
@@ -199,8 +208,9 @@ export function CartSheet({ children }: { children: ReactNode }) {
             {cartItems.map((item) => {
               const product = getProductById(item.productId);
               if (!product) return null;
+              const itemIdentifier = getCartItemIdentifier(item);
             return (
-              <div key={`${item.productId}-${item.selectedVariants.map(v => v.variantId).join('-')}`} className="flex items-start space-x-4">
+              <div key={itemIdentifier} className="flex items-start space-x-4">
                   <div className="relative h-16 w-16 sm:h-20 sm:w-20 flex-shrink-0 overflow-hidden rounded-md">
                   <Image
                       src={product.images[0]}
@@ -212,12 +222,12 @@ export function CartSheet({ children }: { children: ReactNode }) {
                   </div>
                   <div className="flex flex-1 flex-col gap-1 self-start">
                     <span className="font-medium line-clamp-1">{product.name}</span>
-                    <span className="text-sm text-muted-foreground">{formatPrice(item.totalPrice / item.quantity)} c/u</span>
+                    <span className="text-sm text-muted-foreground">{item.selected_presentation.label} - {formatPrice(item.totalPrice / item.quantity)} c/u</span>
 
-                    {item.selectedVariants.length > 0 && (
+                    {item.selected_flavors.length > 0 && (
                         <ul className="text-xs text-muted-foreground list-disc pl-4 mt-1">
-                            {item.selectedVariants.map(v => (
-                                <li key={v.variantId}>{v.quantity}x {v.variantName}</li>
+                            {item.selected_flavors.map(f => (
+                                <li key={f.name}>{f.quantity}x {f.name}</li>
                             ))}
                         </ul>
                     )}
@@ -228,10 +238,10 @@ export function CartSheet({ children }: { children: ReactNode }) {
                             min="1"
                             max={product.stock}
                             value={item.quantity}
-                            onChange={(e) => updateQuantity(item.productId, Number(e.target.value), item.selectedVariants)}
+                            onChange={(e) => updateQuantity(itemIdentifier, Number(e.target.value))}
                             className="h-8 w-16"
                         />
-                        <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => removeFromCart(item.productId, item.selectedVariants)}>
+                        <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => removeFromCart(itemIdentifier)}>
                             <Trash2 className="h-4 w-4" />
                             <span className="sr-only">Remove</span>
                         </Button>

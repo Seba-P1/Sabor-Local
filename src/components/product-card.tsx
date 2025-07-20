@@ -2,7 +2,7 @@
 "use client";
 
 import Image from "next/image";
-import type { Product, CartItem, SelectedVariant, ProductVariant } from "@/types";
+import type { Product, CartItem, SelectedFlavor, ProductPresentationOption } from "@/types";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -12,77 +12,131 @@ import {
 import { useCart } from "@/hooks/use-cart";
 import { useToast } from "@/hooks/use-toast";
 import { ShoppingCart, User, PackageX, Plus, Truck, Eye, Badge } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useSellers } from "@/hooks/use-sellers";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from "./ui/dialog";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
+import { RadioGroup, RadioGroupItem } from "./ui/radio-group";
+import { Separator } from "./ui/separator";
 
 interface ProductCardProps {
   product: Product;
 }
 
 function ProductVariantDialog({ product, onAddToCart }: { product: Product, onAddToCart: (item: CartItem) => void }) {
-    const [variantQuantities, setVariantQuantities] = useState<Record<string, number>>({});
-    const { toast } = useToast();
     const [isDialogOpen, setIsDialogOpen] = useState(false);
-
-    const totalSelectedVariants = Object.values(variantQuantities).reduce((sum, q) => sum + (q || 0), 0);
-    const canAdd = totalSelectedVariants > 0 && totalSelectedVariants <= product.stock;
-
-    const handleQuantityChange = (variantId: string, quantity: number) => {
-        const newQuantities = { ...variantQuantities, [variantId]: quantity };
-        const newTotal = Object.values(newQuantities).reduce((sum, q) => sum + (q || 0), 0);
-
-        if (newTotal > product.stock) {
-            toast({
-                variant: "destructive",
-                title: "Stock excedido",
-                description: `No puedes seleccionar más de ${product.stock} unidades en total.`
-            });
-            return;
+    
+    // Step 1: Presentation Selection
+    const defaultPresentationId = product.presentation_options?.[0]?.id || 'default';
+    const [selectedPresentationId, setSelectedPresentationId] = useState<string>(defaultPresentationId);
+    
+    // Step 2: Flavor Selection
+    const [flavorQuantities, setFlavorQuantities] = useState<Record<string, number>>({});
+    
+    const selectedPresentation = useMemo(() => {
+        if (!product.presentation_options || product.presentation_options.length === 0) {
+            return { id: 'default', label: 'Unidad', quantity: 1, extra_price: 0 };
         }
-        setVariantQuantities(newQuantities);
+        return product.presentation_options.find(p => p.id === selectedPresentationId) || product.presentation_options[0];
+    }, [product.presentation_options, selectedPresentationId]);
+
+    const totalSelectedFlavors = useMemo(() => {
+        return Object.values(flavorQuantities).reduce((sum, q) => sum + (q || 0), 0);
+    }, [flavorQuantities]);
+
+    const isFlavorSelectionValid = useMemo(() => {
+        if (!product.flavors || product.flavors.length === 0) return true; // No flavors to select
+        return totalSelectedFlavors === selectedPresentation.quantity;
+    }, [totalSelectedFlavors, selectedPresentation, product.flavors]);
+    
+    const { toast } = useToast();
+
+    const resetState = () => {
+        setSelectedPresentationId(product.presentation_options?.[0]?.id || 'default');
+        setFlavorQuantities({});
+    }
+
+    const handleOpenChange = (open: boolean) => {
+        setIsDialogOpen(open);
+        if (!open) {
+            resetState();
+        }
+    }
+
+    const handleFlavorChange = (flavor: string, change: number) => {
+        setFlavorQuantities(prev => {
+            const current = prev[flavor] || 0;
+            const newQuantity = current + change;
+            
+            if (newQuantity < 0) return prev;
+
+            const newTotal = totalSelectedFlavors - current + newQuantity;
+            if (newTotal > selectedPresentation.quantity) {
+                toast({
+                    variant: "destructive",
+                    title: `Límite alcanzado`,
+                    description: `Puedes elegir hasta ${selectedPresentation.quantity} sabores para esta presentación.`,
+                });
+                return prev;
+            }
+            return { ...prev, [flavor]: newQuantity };
+        });
     }
 
     const handleConfirm = () => {
-        if (!canAdd) return;
-
-        const selectedVariants: SelectedVariant[] = Object.entries(variantQuantities)
-            .filter(([, quantity]) => quantity > 0)
-            .map(([variantId, quantity]) => {
-                const variant = product.variants.find(v => v.id === variantId)!;
-                return {
-                    variantId,
-                    variantName: variant.name,
-                    quantity,
-                    priceModifier: variant.priceModifier,
-                };
+        if (!isFlavorSelectionValid) {
+            toast({
+                variant: "destructive",
+                title: "Selección incompleta",
+                description: `Debes seleccionar exactamente ${selectedPresentation.quantity} sabores.`,
             });
-        
-        // El precio base se aplica una vez por cada "set" de variantes que se añade.
-        // El precio total es el precio base + la suma de los (modificadores * cantidad de esa variante).
-        const totalVariantPriceModifier = selectedVariants.reduce((sum, v) => sum + (v.priceModifier * v.quantity), 0);
-        const totalPricePerSet = product.basePrice + totalVariantPriceModifier;
+            return;
+        }
+
+        const unitsPerPresentation = selectedPresentation.quantity;
+        const requiredStock = unitsPerPresentation;
+
+        if (requiredStock > product.stock) {
+            toast({ variant: 'destructive', title: 'Stock insuficiente' });
+            return;
+        }
+
+        const selected_flavors: SelectedFlavor[] = Object.entries(flavorQuantities)
+            .filter(([, quantity]) => quantity > 0)
+            .map(([name, quantity]) => ({ name, quantity }));
+
+        const pricePerUnit = product.basePrice;
+        const totalBasePrice = pricePerUnit * unitsPerPresentation;
+        const finalPrice = totalBasePrice + selectedPresentation.extra_price;
 
         const cartItem: CartItem = {
             productId: product.id,
             productName: product.name,
-            quantity: 1, // La cantidad de "sets" de variantes es 1. La cantidad de cada variante está adentro.
+            quantity: 1, // Always adding one set (e.g., one dozen) at a time
             basePrice: product.basePrice,
-            selectedVariants,
-            totalPrice: totalPricePerSet,
+            selected_presentation: {
+                label: selectedPresentation.label,
+                unit_quantity: selectedPresentation.quantity,
+                extra_price: selectedPresentation.extra_price,
+            },
+            selected_flavors,
+            totalPrice: finalPrice,
         };
+
         onAddToCart(cartItem);
-        setIsDialogOpen(false); // Cierra el diálogo después de agregar
+        handleOpenChange(false);
     }
     
     const formatPrice = (price: number) => {
         return price.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0 });
     };
 
+    const hasPresentations = product.presentation_options && product.presentation_options.length > 0;
+    const hasFlavors = product.flavors && product.flavors.length > 0;
+    
     return (
-        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <Dialog open={isDialogOpen} onOpenChange={handleOpenChange}>
             <DialogTrigger asChild>
                 <Button className="bg-red-500 hover:bg-red-600" disabled={!product.stock || product.stock <= 0}>
                     <Eye className="mr-2 h-4 w-4"/> Ver Opciones
@@ -90,33 +144,63 @@ function ProductVariantDialog({ product, onAddToCart }: { product: Product, onAd
             </DialogTrigger>
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>Elige tus variantes de {product.name}</DialogTitle>
-                    <DialogDescription>Selecciona las opciones que prefieras. El stock total disponible para este producto es de {product.stock} unidades.</DialogDescription>
+                    <DialogTitle>{product.name}</DialogTitle>
+                    <DialogDescription>Elige las opciones para tu pedido. Stock disponible: {product.stock} unidades.</DialogDescription>
                 </DialogHeader>
-                <div className="space-y-4 py-4 max-h-[50vh] overflow-y-auto">
-                    {product.variants.map(variant => (
-                        <div key={variant.id} className="flex items-center justify-between">
-                            <div>
-                                <Label htmlFor={`variant-${variant.id}`}>{variant.name}</Label>
-                                <p className="text-sm text-muted-foreground">
-                                    {variant.priceModifier > 0 ? `+${formatPrice(variant.priceModifier)}` : variant.priceModifier < 0 ? formatPrice(variant.priceModifier) : 'Precio base'}
-                                </p>
-                            </div>
-                            <Input
-                                id={`variant-${variant.id}`}
-                                type="number"
-                                min="0"
-                                className="w-20 h-9"
-                                value={variantQuantities[variant.id] || 0}
-                                onChange={(e) => handleQuantityChange(variant.id!, parseInt(e.target.value) || 0)}
-                            />
+                <div className="space-y-6 py-4 max-h-[60vh] overflow-y-auto pr-4">
+                    {hasPresentations && (
+                        <div>
+                            <h4 className="font-semibold mb-2">1. Elige una presentación</h4>
+                             <RadioGroup value={selectedPresentationId} onValueChange={setSelectedPresentationId} className="gap-2">
+                                {product.presentation_options!.map(option => (
+                                    <Label key={option.id} htmlFor={option.id} className="flex items-center justify-between rounded-md border p-3 cursor-pointer hover:bg-accent has-[[data-state=checked]]:border-primary">
+                                        <div>
+                                            <p className="font-medium">{option.label}</p>
+                                            <p className="text-xs text-muted-foreground">{option.quantity} unidad(es)</p>
+                                        </div>
+                                        <div className="text-right">
+                                             <p className="font-medium">{formatPrice((product.basePrice * option.quantity) + option.extra_price)}</p>
+                                             {option.extra_price !== 0 && (
+                                                <p className="text-xs text-muted-foreground">
+                                                    {option.extra_price > 0 ? `+${formatPrice(option.extra_price)} extra` : `${formatPrice(option.extra_price)} desc.`}
+                                                </p>
+                                            )}
+                                        </div>
+                                        <RadioGroupItem value={option.id} id={option.id} className="ml-4" />
+                                    </Label>
+                                ))}
+                            </RadioGroup>
                         </div>
-                    ))}
+                    )}
+                    
+                    {hasFlavors && (
+                        <div>
+                            <h4 className="font-semibold mb-2">2. Elige tus sabores</h4>
+                             <div className="flex justify-between items-center bg-muted p-2 rounded-md mb-4">
+                                <span className="text-sm font-medium">Sabores seleccionados:</span>
+                                <span className={cn("font-bold text-sm", isFlavorSelectionValid ? "text-green-600" : "text-destructive")}>
+                                    {totalSelectedFlavors} / {selectedPresentation.quantity}
+                                </span>
+                            </div>
+                            <div className="space-y-2">
+                                {product.flavors!.map(flavor => (
+                                    <div key={flavor} className="flex items-center justify-between">
+                                        <Label htmlFor={`flavor-${flavor}`}>{flavor}</Label>
+                                        <div className="flex items-center gap-2">
+                                            <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => handleFlavorChange(flavor, -1)} disabled={(flavorQuantities[flavor] || 0) === 0}>-</Button>
+                                            <span className="w-8 text-center font-bold">{flavorQuantities[flavor] || 0}</span>
+                                            <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => handleFlavorChange(flavor, 1)} disabled={totalSelectedFlavors >= selectedPresentation.quantity}>+</Button>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
                 </div>
                 <DialogFooter>
                     <div className="w-full flex justify-between items-center">
-                        <p className="font-bold">Total: {totalSelectedVariants} / {product.stock}</p>
-                        <Button onClick={handleConfirm} disabled={!canAdd}>
+                        <p className="font-bold text-lg">{formatPrice((product.basePrice * selectedPresentation.quantity) + selectedPresentation.extra_price)}</p>
+                        <Button onClick={handleConfirm} disabled={!isFlavorSelectionValid && hasFlavors}>
                             Agregar al carrito
                         </Button>
                     </div>
@@ -154,12 +238,17 @@ export function ProductCard({ product }: ProductCardProps) {
 
 
   const handleSimpleAddToCart = () => {
+    if (product.stock < 1) {
+        toast({ variant: 'destructive', title: 'Producto agotado' });
+        return;
+    }
     const cartItem: CartItem = {
         productId: product.id,
         productName: product.name,
         quantity: 1,
         basePrice: product.basePrice,
-        selectedVariants: [],
+        selected_presentation: { label: 'Unidad', unit_quantity: 1, extra_price: 0 },
+        selected_flavors: [],
         totalPrice: product.basePrice,
     };
     addToCart(cartItem);
@@ -170,7 +259,7 @@ export function ProductCard({ product }: ProductCardProps) {
   }
 
   const hasStock = product.stock > 0;
-  const hasVariants = product.variants && product.variants.length > 0;
+  const hasOptions = (product.presentation_options && product.presentation_options.length > 0) || (product.flavors && product.flavors.length > 0);
   
   return (
     <Card className="w-full flex flex-col sm:flex-row overflow-hidden transition-all duration-300 hover:shadow-lg">
@@ -197,7 +286,7 @@ export function ProductCard({ product }: ProductCardProps) {
           <div>
             <p className="text-xl font-bold text-foreground">
               {formattedPrice || <>&nbsp;</>}
-              {hasVariants && <span className="text-sm font-normal text-muted-foreground"> (base)</span>}
+              <span className="text-sm font-normal text-muted-foreground"> (por unidad)</span>
             </p>
              {formattedShippingPrice && (
                  <p className="text-xs text-muted-foreground flex items-center gap-1">
@@ -208,7 +297,7 @@ export function ProductCard({ product }: ProductCardProps) {
             <p className="text-xs text-muted-foreground font-medium mt-1">Stock: {product.stock}</p>
           </div>
 
-          {hasVariants ? (
+          {hasOptions ? (
              <ProductVariantDialog product={product} onAddToCart={handleVariantAddToCart} />
           ) : (
             <Button size="icon" className="rounded-full h-10 w-10 bg-red-500 hover:bg-red-600" onClick={handleSimpleAddToCart} disabled={!hasStock} aria-label="Agregar al carrito">

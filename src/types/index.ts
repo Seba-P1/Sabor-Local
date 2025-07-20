@@ -29,48 +29,56 @@ export interface Seller {
   mp_connected_at?: string;
 }
 
-export interface ProductVariant {
+export interface ProductPresentationOption {
   id: string;
-  name: string;
-  priceModifier: number; // Puede ser positivo o negativo para ajustar el precio base
+  label: string; // e.g., "Unidad", "Media Docena"
+  quantity: number; // e.g., 1, 6
+  extra_price: number; // Can be 0
 }
 
 export interface Product {
   id: string;
   name: string;
   description: string;
-  basePrice: number;
+  basePrice: number; // Price for a single unit
   images: string[];
   category: string;
-  stock: number;
+  stock: number; // Total stock in units
   isActive: boolean;
   dataAiHint?: string;
   seller: Seller; 
-  variants: ProductVariant[];
+  presentation_options?: ProductPresentationOption[]; // e.g., "Unidad", "Media Docena"
+  flavors?: string[]; // e.g., "Carne", "Pollo"
 }
 
-export interface SelectedVariant {
-  variantId: string;
-  variantName: string;
+export interface SelectedFlavor {
+  name: string;
   quantity: number;
-  priceModifier: number;
 }
 
 export interface CartItem {
   productId: string;
-  quantity: number;
-  basePrice: number;
   productName: string;
-  selectedVariants: SelectedVariant[];
-  totalPrice: number;
+  quantity: number; // How many sets of this configuration (e.g., 2 dozen)
+  basePrice: number;
+  // Details of the selected presentation
+  selected_presentation: {
+    label: string;
+    unit_quantity: number; // How many units per presentation (e.g., 12 for a dozen)
+    extra_price: number;
+  };
+  // Flavors for ONE presentation set (e.g., for one dozen)
+  selected_flavors: SelectedFlavor[];
+  totalPrice: number; // Final price for the item (quantity * (basePrice * unit_quantity + extra_price))
 }
 
 export interface OrderItem {
   id: string;
   name: string; // Product name at time of order
-  quantity: number;
-  price: number; // Storing price at time of order
-  variants?: { name: string; quantity: number, priceModifier: number }[];
+  quantity: number; // How many sets (e.g., 2 for two dozens)
+  price: number; // Storing price at time of order for one SET
+  presentation_label: string; // "Docena"
+  flavors?: SelectedFlavor[];
 }
 
 
@@ -147,8 +155,8 @@ export interface AuthContextType {
 export interface CartContextType {
   cartItems: CartItem[];
   addToCart: (item: CartItem) => void;
-  removeFromCart: (productId: string, variants: SelectedVariant[]) => void;
-  updateQuantity: (productId: string, quantity: number, variants: SelectedVariant[]) => void;
+  removeFromCart: (itemIdentifier: string) => void;
+  updateQuantity: (itemIdentifier: string, newQuantity: number) => void;
   clearCart: () => void;
   cartCount: number;
   totalPrice: number;

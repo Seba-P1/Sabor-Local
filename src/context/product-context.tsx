@@ -30,7 +30,8 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
               ...p,
               images: p.images || (p.image ? [p.image] : []),
               basePrice: p.basePrice || p.price || 0,
-              variants: p.variants || [],
+              presentation_options: p.presentation_options || [],
+              flavors: p.flavors || [],
               seller: seller 
             };
         });
