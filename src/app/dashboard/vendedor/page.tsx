@@ -70,7 +70,7 @@ const presentationOptionSchema = z.object({
     id: z.string().optional(),
     label: z.string().min(1, "El nombre es requerido."),
     quantity: z.coerce.number().int().min(1, "La cantidad debe ser al menos 1."),
-    extra_price: z.coerce.number().default(0),
+    extra_price: z.coerce.number().min(0).default(0),
 });
 
 const productSchema = z.object({
@@ -323,12 +323,12 @@ export default function SellerDashboardPage() {
       setAvatarPreview(sellerData.avatar);
       setIsEditingShipping(!sellerData.shippingPrice && sellerData.shippingPrice !== 0);
 
-      // If the seller has not yet connected MP, direct them to the profile tab.
-      if (!sellerData.mp_access_token) {
+      if (searchParams.get('new_seller') === 'true' && !sellerData.mp_access_token) {
         setActiveTab("profile");
+        router.replace('/dashboard/vendedor');
       }
     }
-  }, [user, sellers, getSellerById, resetSellerForm, updateSellerInContext, getRatingsForUser]);
+  }, [user, sellers, getSellerById, resetSellerForm, updateSellerInContext, getRatingsForUser, searchParams, router]);
 
   useEffect(() => {
     const mpStatus = searchParams.get('mp_status');
@@ -725,7 +725,7 @@ export default function SellerDashboardPage() {
                         <div className="space-y-4">
                             <div>
                                 <Label>Opciones de Presentación (Opcional)</Label>
-                                <p className="text-xs text-muted-foreground">Define formatos de venta. Ej: Unidad, 1/2 Docena, Docena.</p>
+                                <p className="text-xs text-muted-foreground">Define formatos de venta. Ej: Combo x3, 1/2 Docena, Docena.</p>
                             </div>
                             {presentationFields.map((field, index) => (
                                 <div key={field.id} className="flex items-center gap-2 p-2 border rounded-md">
@@ -738,8 +738,8 @@ export default function SellerDashboardPage() {
                                         <Input id={`presentation_options.${index}.quantity`} type="number" placeholder="Unidades" {...registerProduct(`presentation_options.${index}.quantity`)} />
                                     </div>
                                      <div className="w-32">
-                                        <Label htmlFor={`presentation_options.${index}.extra_price`} className="sr-only">Precio extra</Label>
-                                        <Input id={`presentation_options.${index}.extra_price`} type="number" placeholder="Precio extra (+/-)" {...registerProduct(`presentation_options.${index}.extra_price`)} />
+                                        <Label htmlFor={`presentation_options.${index}.extra_price`} className="sr-only">Precio Extra (ARS)</Label>
+                                        <Input id={`presentation_options.${index}.extra_price`} type="number" placeholder="Precio Extra (+)" {...registerProduct(`presentation_options.${index}.extra_price`)} />
                                     </div>
                                     <Button type="button" variant="ghost" size="icon" onClick={() => removePresentation(index)}>
                                         <Trash2 className="h-4 w-4 text-destructive" />
@@ -1151,7 +1151,7 @@ export default function SellerDashboardPage() {
             <TabsContent value="products" className="mt-4 space-y-6">
                 <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
                     <div className="w-full flex-grow space-y-4">
-                         {!isMpConnected && <MercadoPagoConnectCard seller={currentSeller} onConnect={handleMercadoPagoConnect} />}
+                        {!isMpConnected && <MercadoPagoConnectCard seller={currentSeller} onConnect={handleMercadoPagoConnect} />}
                         <Card>
                             {isEditingShipping ? (
                                 <form onSubmit={handleSellerSubmit(onShippingSubmit)}>

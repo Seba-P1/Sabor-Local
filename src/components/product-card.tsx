@@ -146,21 +146,27 @@ export function ProductCard({ product }: ProductCardProps) {
 
   const hasPresentations = useMemo(() => product.presentation_options && product.presentation_options.length > 0, [product]);
   
-  // The default presentation is the first one in the list, or a "Unidad" if none exist.
   const defaultPresentation = useMemo(() => {
-    return hasPresentations ? product.presentation_options![0] : { id: 'default', label: 'Unidad', quantity: 1, extra_price: 0 };
-  }, [hasPresentations, product.presentation_options]);
-  
-  const [selectedPresentationId, setSelectedPresentationId] = useState<string>(defaultPresentation.id);
+    return { id: 'default', label: product.name, quantity: 1, extra_price: 0 };
+  }, [product.name]);
+
+  const allPresentations = useMemo(() => {
+    const baseProductOption = { id: 'default', label: product.name, quantity: 1, extra_price: 0 };
+    return hasPresentations ? [baseProductOption, ...product.presentation_options!] : [baseProductOption];
+  }, [hasPresentations, product.presentation_options, product.name]);
+
+  const [selectedPresentationId, setSelectedPresentationId] = useState<string>(allPresentations[0].id);
   const [selectedFlavors, setSelectedFlavors] = useState<SelectedFlavor[]>([]);
   
   const selectedPresentation = useMemo(() => {
-    return product.presentation_options?.find(p => p.id === selectedPresentationId) || defaultPresentation;
-  }, [product.presentation_options, selectedPresentationId, defaultPresentation]);
+    return allPresentations.find(p => p.id === selectedPresentationId) || allPresentations[0];
+  }, [allPresentations, selectedPresentationId]);
 
-  // Calculate the final price for the selected presentation
   const totalPrice = useMemo(() => {
-    return (product.basePrice * selectedPresentation.quantity) + selectedPresentation.extra_price;
+    if (selectedPresentation.id === 'default') {
+        return product.basePrice;
+    }
+    return product.basePrice + selectedPresentation.extra_price;
   }, [product.basePrice, selectedPresentation]);
   
   const hasFlavors = useMemo(() => product.flavors && product.flavors.length > 0, [product]);
@@ -183,7 +189,7 @@ export function ProductCard({ product }: ProductCardProps) {
     const cartItem: CartItem = {
         productId: product.id,
         productName: product.name,
-        quantity: 1, // Always adding one "set" (e.g., one dozen) at a time
+        quantity: 1,
         basePrice: product.basePrice,
         selected_presentation: {
             label: selectedPresentation.label,
@@ -191,21 +197,26 @@ export function ProductCard({ product }: ProductCardProps) {
             extra_price: selectedPresentation.extra_price,
         },
         selected_flavors: selectedFlavors,
-        totalPrice: totalPrice, // Use the calculated final price for the presentation
+        totalPrice: totalPrice,
     };
     
     addToCart(cartItem);
-    // Reset selections after adding to cart
-    setSelectedPresentationId(defaultPresentation.id);
+    setSelectedPresentationId(allPresentations[0].id);
     setSelectedFlavors([]);
   };
 
   const hasStock = product.stock > 0;
 
-  // When presentation changes, reset flavors
   useEffect(() => {
     setSelectedFlavors([]);
   }, [selectedPresentationId]);
+
+  const getPresentationLabel = (opt: ProductPresentationOption) => {
+      if (opt.id === 'default') {
+          return `${opt.label} (${formatPrice(product.basePrice)})`;
+      }
+      return `${opt.label} (${formatPrice(product.basePrice + opt.extra_price)})`;
+  }
 
   return (
     <Card className="w-full flex flex-col sm:flex-row overflow-hidden transition-all duration-300 hover:shadow-lg dark:hover:border-primary/20">
@@ -239,15 +250,15 @@ export function ProductCard({ product }: ProductCardProps) {
         <CardDescription className="text-sm line-clamp-2">{product.description}</CardDescription>
         
         <div className="flex flex-col sm:flex-row items-center gap-2 mt-auto">
-            {hasPresentations && (
+            {hasPresentations && allPresentations.length > 1 && (
                 <Select value={selectedPresentationId} onValueChange={setSelectedPresentationId}>
                     <SelectTrigger className="w-full sm:w-auto sm:flex-grow">
                         <SelectValue placeholder="Presentación" />
                     </SelectTrigger>
                     <SelectContent>
-                        {product.presentation_options?.map(opt => (
+                        {allPresentations.map(opt => (
                             <SelectItem key={opt.id} value={opt.id}>
-                                {opt.label} ({formatPrice((product.basePrice * opt.quantity) + opt.extra_price)})
+                                {getPresentationLabel(opt)}
                             </SelectItem>
                         ))}
                     </SelectContent>
