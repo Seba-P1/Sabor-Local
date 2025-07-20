@@ -31,7 +31,7 @@ export interface Seller {
 }
 
 export interface ProductPresentationOption {
-  id: string;
+  id?: string;
   label: string; // e.g., "Unidad", "Media Docena"
   quantity: number; // e.g., 1, 6
   extra_price: number; // Can be 0

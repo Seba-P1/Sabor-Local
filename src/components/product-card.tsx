@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/card";
 import { useCart } from "@/hooks/use-cart";
 import { useToast } from "@/hooks/use-toast";
-import { ShoppingCart, PackageX, Plus, Minus, ChefHat, Info } from "lucide-react";
+import { ShoppingCart, Plus, Minus, ChefHat } from "lucide-react";
 import { useState, useMemo } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from "./ui/dialog";
 import { Label } from "./ui/label";
@@ -140,11 +140,11 @@ export function ProductCard({ product }: ProductCardProps) {
   
   const hasPresentations = useMemo(() => product.presentation_options && product.presentation_options.length > 0, [product]);
   
-  const defaultPresentation = useMemo(() => {
+  const defaultPresentation: ProductPresentationOption = useMemo(() => {
     return { id: 'default', label: "Unidad", quantity: 1, extra_price: 0 };
   }, []);
 
-  const allPresentations = useMemo(() => {
+  const allPresentations: ProductPresentationOption[] = useMemo(() => {
     return hasPresentations ? [...product.presentation_options!] : [defaultPresentation];
   }, [hasPresentations, product.presentation_options, defaultPresentation]);
 
@@ -153,9 +153,9 @@ export function ProductCard({ product }: ProductCardProps) {
     let units = 0;
     let quantity = 0;
     allPresentations.forEach(p => {
-        const q = quantities[p.id] || 0;
+        const q = quantities[p.id!] || 0;
         if (q > 0) {
-            price += q * (product.basePrice * p.quantity + p.extra_price);
+            price += q * ((product.basePrice * p.quantity) + p.extra_price);
             units += q * p.quantity;
             quantity += q;
         }
@@ -215,8 +215,8 @@ export function ProductCard({ product }: ProductCardProps) {
         // Check stock
         let requiredStock = 0;
         Object.entries(newQuantities).forEach(([pid, q]) => {
+            const pres = allPresentations.find(p => p.id === pid)!;
             if (pid !== presentationId) {
-                const pres = allPresentations.find(p => p.id === pid)!;
                 requiredStock += q * pres.quantity;
             }
         });
@@ -269,14 +269,14 @@ export function ProductCard({ product }: ProductCardProps) {
                 <div key={p.id} className="flex justify-between items-center">
                     <div>
                         <p className="font-medium">{p.label}</p>
-                        <p className="text-sm text-muted-foreground">{formatPrice(product.basePrice * p.quantity + p.extra_price)}</p>
+                        <p className="text-sm text-muted-foreground">{formatPrice((product.basePrice * p.quantity) + p.extra_price)}</p>
                     </div>
                      <div className="flex items-center gap-2">
-                        <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => handleQuantityChange(p.id, -1)} disabled={!hasStock || (quantities[p.id] || 0) === 0}>
+                        <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => handleQuantityChange(p.id!, -1)} disabled={!hasStock || (quantities[p.id!] || 0) === 0}>
                             <Minus className="h-4 w-4" />
                         </Button>
-                        <span className="w-10 text-center font-bold text-lg">{quantities[p.id] || 0}</span>
-                        <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => handleQuantityChange(p.id, 1)} disabled={!hasStock}>
+                        <span className="w-10 text-center font-bold text-lg">{quantities[p.id!] || 0}</span>
+                        <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => handleQuantityChange(p.id!, 1)} disabled={!hasStock}>
                             <Plus className="h-4 w-4" />
                         </Button>
                     </div>
