@@ -25,7 +25,7 @@ function SellerCard({ seller }: { seller: Seller }) {
   return (
     <div className="w-full sm:w-[400px] flex-shrink-0">
       <Link href={`/vendedor/${seller.id}`} className="group block">
-        <Card className="overflow-hidden transition-all duration-300 hover:shadow-xl dark:shadow-[0_4px_14px_0_rgb(255,255,255,0.08)]">
+        <Card className="overflow-hidden transition-all duration-300 hover:shadow-xl dark:shadow-[0_4px_14px_0_rgb(255,255,255,0.08)] rounded-xl">
           <div className="flex">
             <div className="relative h-32 w-32 flex-shrink-0">
               <Image
@@ -78,7 +78,7 @@ const HomeSkeleton = () => (
             <Skeleton className="h-8 w-64 mb-6" />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {[...Array(4)].map((_, i) => (
-                    <Card key={i} className="flex">
+                    <Card key={i} className="flex rounded-xl">
                         <Skeleton className="h-32 w-32" />
                         <div className="p-4 flex flex-col justify-between flex-grow space-y-2">
                             <Skeleton className="h-6 w-3/4" />
@@ -105,7 +105,7 @@ const HomeSkeleton = () => (
             <Skeleton className="h-8 w-64 mb-6" />
              <div className="flex flex-col gap-6">
                 {[...Array(3)].map((_,i) => (
-                    <Skeleton key={i} className="h-48 w-full rounded-lg" />
+                    <Skeleton key={i} className="h-48 w-full rounded-xl" />
                 ))}
              </div>
         </section>

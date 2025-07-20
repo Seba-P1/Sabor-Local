@@ -188,8 +188,8 @@ export function ProductCard({ product }: ProductCardProps) {
   const hasStock = product.stock > 0;
 
   return (
-    <Card className="w-full flex flex-col sm:flex-row overflow-hidden transition-all duration-300 hover:shadow-lg dark:hover:border-primary/20">
-      <div className="relative h-48 sm:h-auto sm:w-52 flex-shrink-0">
+    <Card className="w-full flex flex-col sm:flex-row overflow-hidden transition-all duration-300 hover:shadow-lg dark:hover:border-primary/20 rounded-xl">
+      <div className="relative h-24 sm:h-auto sm:w-40 flex-shrink-0 rounded-l-xl overflow-hidden">
         <Image
           src={product.images[0]}
           alt={product.name}
