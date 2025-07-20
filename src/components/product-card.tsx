@@ -38,7 +38,7 @@ function ProductVariantDialog({ product, onAddToCart }: { product: Product, onAd
             toast({
                 variant: "destructive",
                 title: "Stock excedido",
-                description: `No puedes seleccionar más de ${product.stock} variantes en total.`
+                description: `No puedes seleccionar más de ${product.stock} unidades en total.`
             });
             return;
         }
@@ -59,17 +59,19 @@ function ProductVariantDialog({ product, onAddToCart }: { product: Product, onAd
                     priceModifier: variant.priceModifier,
                 };
             });
-
-        const totalVariantPrice = selectedVariants.reduce((sum, v) => sum + (v.priceModifier * v.quantity), 0);
-        const totalPrice = product.basePrice + totalVariantPrice;
+        
+        // El precio base se aplica una vez por cada "set" de variantes que se añade.
+        // El precio total es el precio base + la suma de los (modificadores * cantidad de esa variante).
+        const totalVariantPriceModifier = selectedVariants.reduce((sum, v) => sum + (v.priceModifier * v.quantity), 0);
+        const totalPricePerSet = product.basePrice + totalVariantPriceModifier;
 
         const cartItem: CartItem = {
             productId: product.id,
             productName: product.name,
-            quantity: 1, // El "producto" principal es uno (ej: 1 docena de empanadas), las variantes son las elecciones.
+            quantity: 1, // La cantidad de "sets" de variantes es 1. La cantidad de cada variante está adentro.
             basePrice: product.basePrice,
             selectedVariants,
-            totalPrice: totalPrice,
+            totalPrice: totalPricePerSet,
         };
         onAddToCart(cartItem);
         setIsDialogOpen(false); // Cierra el diálogo después de agregar
@@ -82,14 +84,14 @@ function ProductVariantDialog({ product, onAddToCart }: { product: Product, onAd
     return (
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
             <DialogTrigger asChild>
-                <Button className="bg-red-500 hover:bg-red-600" disabled={!product.stock}>
+                <Button className="bg-red-500 hover:bg-red-600" disabled={!product.stock || product.stock <= 0}>
                     <Eye className="mr-2 h-4 w-4"/> Ver Opciones
                 </Button>
             </DialogTrigger>
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle>Elige tus variantes de {product.name}</DialogTitle>
-                    <DialogDescription>Selecciona las opciones que prefieras. El stock total disponible es de {product.stock} unidades.</DialogDescription>
+                    <DialogDescription>Selecciona las opciones que prefieras. El stock total disponible para este producto es de {product.stock} unidades.</DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4 py-4 max-h-[50vh] overflow-y-auto">
                     {product.variants.map(variant => (
@@ -106,7 +108,7 @@ function ProductVariantDialog({ product, onAddToCart }: { product: Product, onAd
                                 min="0"
                                 className="w-20 h-9"
                                 value={variantQuantities[variant.id] || 0}
-                                onChange={(e) => handleQuantityChange(variant.id, parseInt(e.target.value) || 0)}
+                                onChange={(e) => handleQuantityChange(variant.id!, parseInt(e.target.value) || 0)}
                             />
                         </div>
                     ))}
