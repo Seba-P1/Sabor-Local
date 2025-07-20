@@ -35,12 +35,15 @@ type CartView = 'cart' | 'shipping' | 'payment';
 
 // Creates a unique identifier for a cart item based on its product and selections
 const getCartItemIdentifier = (item: CartItem): string => {
-    const presentationId = item.selected_presentation.label;
+    const presentationsId = item.selected_presentations
+        .map(p => `${p.label}x${p.quantity}`)
+        .sort()
+        .join(';');
     const flavorsId = item.selected_flavors
         .map(f => `${f.name}x${f.quantity}`)
         .sort()
         .join(',');
-    return `${item.productId}::${presentationId}::${flavorsId}`;
+    return `${item.productId}::${presentationsId}::${flavorsId}`;
 }
 
 export function CartSheet({ children }: { children: ReactNode }) {
@@ -142,14 +145,17 @@ export function CartSheet({ children }: { children: ReactNode }) {
       }
 
       const buyerInfo = getBuyerById(user.uid);
-      const orderItems: OrderItem[] = cartItems.map(item => ({
-          id: item.productId,
-          name: item.productName,
-          quantity: item.quantity,
-          price: item.totalPrice / item.quantity, // Price per set
-          presentation_label: item.selected_presentation.label,
-          flavors: item.selected_flavors,
-      }));
+      
+      const orderItems: OrderItem[] = cartItems.flatMap(item => 
+        item.selected_presentations.map(p => ({
+            id: item.productId,
+            name: item.productName,
+            quantity: p.quantity,
+            price: p.price_per_presentation,
+            presentation_label: p.label,
+            flavors: item.selected_flavors, // Note: flavors apply to the whole cart item
+        }))
+      );
 
       addOrder({
         id: newOrderId,
@@ -222,7 +228,10 @@ export function CartSheet({ children }: { children: ReactNode }) {
                   </div>
                   <div className="flex flex-1 flex-col gap-1 self-start">
                     <span className="font-medium line-clamp-1">{product.name}</span>
-                    <span className="text-sm text-muted-foreground">{item.selected_presentation.label} - {formatPrice(item.totalPrice / item.quantity)} c/u</span>
+                    
+                    {item.selected_presentations.map(p => (
+                        <span key={p.label} className="text-sm text-muted-foreground">{p.quantity}x {p.label}</span>
+                    ))}
 
                     {item.selected_flavors.length > 0 && (
                         <ul className="text-xs text-muted-foreground list-disc pl-4 mt-1">
@@ -233,14 +242,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
                     )}
 
                     <div className="flex items-center space-x-2 mt-2">
-                        <Input
-                            type="number"
-                            min="1"
-                            max={product.stock}
-                            value={item.quantity}
-                            onChange={(e) => updateQuantity(itemIdentifier, Number(e.target.value))}
-                            className="h-8 w-16"
-                        />
+                        <span className="font-semibold">{formatPrice(item.totalPrice)}</span>
                         <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => removeFromCart(itemIdentifier)}>
                             <Trash2 className="h-4 w-4" />
                             <span className="sr-only">Remove</span>

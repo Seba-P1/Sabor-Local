@@ -12,14 +12,7 @@ import {
 import { useCart } from "@/hooks/use-cart";
 import { useToast } from "@/hooks/use-toast";
 import { ShoppingCart, PackageX, Plus, Minus, ChefHat, Info } from "lucide-react";
-import { useEffect, useState, useMemo } from "react";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { useState, useMemo } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from "./ui/dialog";
 import { Label } from "./ui/label";
 import { Separator } from "./ui/separator";
@@ -31,17 +24,14 @@ interface ProductCardProps {
   product: Product;
 }
 
-function FlavorSelectionDialog({ 
-    product, 
-    selectedPresentation, 
-    onConfirm, 
-    trigger 
-}: { 
-    product: Product;
-    selectedPresentation: ProductPresentationOption;
-    onConfirm: (flavors: SelectedFlavor[]) => void;
-    trigger: React.ReactNode;
-}) {
+interface FlavorSelectionDialogProps {
+  product: Product;
+  totalUnitsToSelect: number;
+  onConfirm: (flavors: SelectedFlavor[]) => void;
+  trigger: React.ReactNode;
+}
+
+function FlavorSelectionDialog({ product, totalUnitsToSelect, onConfirm, trigger }: FlavorSelectionDialogProps) {
     const [flavorQuantities, setFlavorQuantities] = useState<Record<string, number>>({});
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const { toast } = useToast();
@@ -51,8 +41,8 @@ function FlavorSelectionDialog({
     }, [flavorQuantities]);
     
     const isFlavorSelectionValid = useMemo(() => {
-        return totalSelectedFlavors === selectedPresentation.quantity;
-    }, [totalSelectedFlavors, selectedPresentation]);
+        return totalSelectedFlavors === totalUnitsToSelect;
+    }, [totalSelectedFlavors, totalUnitsToSelect]);
 
     const handleFlavorChange = (flavor: string, change: number) => {
         setFlavorQuantities(prev => {
@@ -61,11 +51,11 @@ function FlavorSelectionDialog({
             if (newQuantity < 0) return prev;
 
             const newTotal = totalSelectedFlavors - current + newQuantity;
-            if (newTotal > selectedPresentation.quantity) {
+            if (newTotal > totalUnitsToSelect) {
                  toast({
                     variant: "destructive",
                     title: `Límite alcanzado`,
-                    description: `Puedes elegir hasta ${selectedPresentation.quantity} sabores para esta presentación.`,
+                    description: `Puedes elegir hasta ${totalUnitsToSelect} sabores en total.`,
                 });
                 return prev;
             }
@@ -78,7 +68,7 @@ function FlavorSelectionDialog({
              toast({
                 variant: "destructive",
                 title: "Selección incompleta",
-                description: `Debes seleccionar exactamente ${selectedPresentation.quantity} sabores.`,
+                description: `Debes seleccionar exactamente ${totalUnitsToSelect} sabores.`,
             });
             return;
         }
@@ -103,14 +93,14 @@ function FlavorSelectionDialog({
                 <DialogHeader>
                     <DialogTitle>Elige los sabores de {product.name}</DialogTitle>
                     <DialogDescription>
-                        Selecciona un total de {selectedPresentation.quantity} unidades para tu {selectedPresentation.label}.
+                        Selecciona un total de {totalUnitsToSelect} unidades para tu pedido.
                     </DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4 py-4 max-h-[50vh] overflow-y-auto pr-4">
                     <div className="flex justify-between items-center bg-muted p-2 rounded-md mb-4 sticky top-0">
                         <span className="text-sm font-medium">Sabores seleccionados:</span>
                         <span className={cn("font-bold text-sm", isFlavorSelectionValid ? "text-green-600" : "text-destructive")}>
-                            {totalSelectedFlavors} / {selectedPresentation.quantity}
+                            {totalSelectedFlavors} / {totalUnitsToSelect}
                         </span>
                     </div>
                     <div className="space-y-3">
@@ -122,7 +112,7 @@ function FlavorSelectionDialog({
                                         <Minus className="h-4 w-4" />
                                     </Button>
                                     <span className="w-10 text-center font-bold text-lg">{flavorQuantities[flavor] || 0}</span>
-                                    <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => handleFlavorChange(flavor, 1)} disabled={totalSelectedFlavors >= selectedPresentation.quantity}>
+                                    <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => handleFlavorChange(flavor, 1)} disabled={totalSelectedFlavors >= totalUnitsToSelect}>
                                         <Plus className="h-4 w-4" />
                                     </Button>
                                 </div>
@@ -140,34 +130,38 @@ function FlavorSelectionDialog({
     );
 }
 
+
 export function ProductCard({ product }: ProductCardProps) {
   const { addToCart } = useCart();
   const { toast } = useToast();
 
+  const [quantities, setQuantities] = useState<Record<string, number>>({});
+  const [selectedFlavors, setSelectedFlavors] = useState<SelectedFlavor[]>([]);
+  
   const hasPresentations = useMemo(() => product.presentation_options && product.presentation_options.length > 0, [product]);
   
   const defaultPresentation = useMemo(() => {
-    return { id: 'default', label: product.name, quantity: 1, extra_price: 0 };
-  }, [product.name]);
+    return { id: 'default', label: "Unidad", quantity: 1, extra_price: 0 };
+  }, []);
 
   const allPresentations = useMemo(() => {
-    const baseProductOption = { id: 'default', label: product.name, quantity: 1, extra_price: 0 };
-    return hasPresentations ? [baseProductOption, ...product.presentation_options!] : [baseProductOption];
-  }, [hasPresentations, product.presentation_options, product.name]);
+    return hasPresentations ? [...product.presentation_options!] : [defaultPresentation];
+  }, [hasPresentations, product.presentation_options, defaultPresentation]);
 
-  const [selectedPresentationId, setSelectedPresentationId] = useState<string>(allPresentations[0].id);
-  const [selectedFlavors, setSelectedFlavors] = useState<SelectedFlavor[]>([]);
-  
-  const selectedPresentation = useMemo(() => {
-    return allPresentations.find(p => p.id === selectedPresentationId) || allPresentations[0];
-  }, [allPresentations, selectedPresentationId]);
-
-  const totalPrice = useMemo(() => {
-    if (selectedPresentation.id === 'default') {
-        return product.basePrice;
-    }
-    return product.basePrice + selectedPresentation.extra_price;
-  }, [product.basePrice, selectedPresentation]);
+  const { totalPrice, totalUnits, totalQuantity } = useMemo(() => {
+    let price = 0;
+    let units = 0;
+    let quantity = 0;
+    allPresentations.forEach(p => {
+        const q = quantities[p.id] || 0;
+        if (q > 0) {
+            price += q * (product.basePrice * p.quantity + p.extra_price);
+            units += q * p.quantity;
+            quantity += q;
+        }
+    });
+    return { totalPrice: price, totalUnits: units, totalQuantity: quantity };
+  }, [quantities, allPresentations, product.basePrice]);
   
   const hasFlavors = useMemo(() => product.flavors && product.flavors.length > 0, [product]);
   
@@ -176,9 +170,8 @@ export function ProductCard({ product }: ProductCardProps) {
   };
   
   const handleAddToCart = () => {
-    const requiredStockForPresentation = selectedPresentation.quantity;
-    if (product.stock < requiredStockForPresentation) {
-        toast({ variant: 'destructive', title: 'Stock insuficiente' });
+    if (totalQuantity === 0) {
+        toast({ variant: 'destructive', title: 'Selecciona una cantidad' });
         return;
     }
      if (hasFlavors && selectedFlavors.length === 0) {
@@ -189,34 +182,62 @@ export function ProductCard({ product }: ProductCardProps) {
     const cartItem: CartItem = {
         productId: product.id,
         productName: product.name,
-        quantity: 1,
+        quantity: totalQuantity, // total number of presentations
         basePrice: product.basePrice,
-        selected_presentation: {
-            label: selectedPresentation.label,
-            unit_quantity: selectedPresentation.quantity,
-            extra_price: selectedPresentation.extra_price,
-        },
+        selected_presentations: Object.entries(quantities)
+            .filter(([,q]) => q > 0)
+            .map(([id, q]) => {
+                const pres = allPresentations.find(p => p.id === id)!;
+                return {
+                    label: pres.label,
+                    quantity: q,
+                    unit_quantity: pres.quantity,
+                    price_per_presentation: (product.basePrice * pres.quantity) + pres.extra_price
+                }
+            }),
         selected_flavors: selectedFlavors,
         totalPrice: totalPrice,
     };
     
     addToCart(cartItem);
-    setSelectedPresentationId(allPresentations[0].id);
+    setQuantities({});
     setSelectedFlavors([]);
+  };
+  
+  const handleQuantityChange = (presentationId: string, change: number) => {
+    setQuantities(prev => {
+        const newQuantities = { ...prev };
+        const currentQuantity = newQuantities[presentationId] || 0;
+        const newQuantityValue = currentQuantity + change;
+        
+        if (newQuantityValue < 0) return prev;
+
+        // Check stock
+        let requiredStock = 0;
+        Object.entries(newQuantities).forEach(([pid, q]) => {
+            if (pid !== presentationId) {
+                const pres = allPresentations.find(p => p.id === pid)!;
+                requiredStock += q * pres.quantity;
+            }
+        });
+        const currentPres = allPresentations.find(p => p.id === presentationId)!;
+        requiredStock += newQuantityValue * currentPres.quantity;
+
+        if (requiredStock > product.stock) {
+            toast({ variant: 'destructive', title: 'Stock insuficiente' });
+            return prev;
+        }
+        
+        newQuantities[presentationId] = newQuantityValue;
+        
+        // Reset flavors if quantities change
+        setSelectedFlavors([]);
+
+        return newQuantities;
+    })
   };
 
   const hasStock = product.stock > 0;
-
-  useEffect(() => {
-    setSelectedFlavors([]);
-  }, [selectedPresentationId]);
-
-  const getPresentationLabel = (opt: ProductPresentationOption) => {
-      if (opt.id === 'default') {
-          return `${opt.label} (${formatPrice(product.basePrice)})`;
-      }
-      return `${opt.label} (${formatPrice(product.basePrice + opt.extra_price)})`;
-  }
 
   return (
     <Card className="w-full flex flex-col sm:flex-row overflow-hidden transition-all duration-300 hover:shadow-lg dark:hover:border-primary/20">
@@ -235,44 +256,50 @@ export function ProductCard({ product }: ProductCardProps) {
         )}
       </div>
       <div className="p-4 flex flex-col justify-between flex-grow gap-4">
-        <div className="flex justify-between items-start">
-            <div>
-              <CardTitle className="font-bold text-lg leading-tight">{product.name}</CardTitle>
-              <Link href={`/vendedor/${product.seller.id}`} className="text-xs font-medium text-muted-foreground hover:text-primary transition-colors flex items-center gap-1">
-                  <ChefHat className="h-3 w-3" /> {product.seller.name}
-              </Link>
-            </div>
-             <p className="text-xl font-bold text-foreground text-right flex-shrink-0">
-                {formatPrice(totalPrice)}
-             </p>
+        <div>
+          <CardTitle className="font-bold text-lg leading-tight">{product.name}</CardTitle>
+          <Link href={`/vendedor/${product.seller.id}`} className="text-xs font-medium text-muted-foreground hover:text-primary transition-colors flex items-center gap-1">
+              <ChefHat className="h-3 w-3" /> {product.seller.name}
+          </Link>
+          <CardDescription className="text-sm line-clamp-2 mt-2">{product.description}</CardDescription>
         </div>
-
-        <CardDescription className="text-sm line-clamp-2">{product.description}</CardDescription>
         
-        <div className="flex flex-col sm:flex-row items-center gap-2 mt-auto">
-            {hasPresentations && allPresentations.length > 1 && (
-                <Select value={selectedPresentationId} onValueChange={setSelectedPresentationId}>
-                    <SelectTrigger className="w-full sm:w-auto sm:flex-grow">
-                        <SelectValue placeholder="Presentación" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        {allPresentations.map(opt => (
-                            <SelectItem key={opt.id} value={opt.id}>
-                                {getPresentationLabel(opt)}
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
-            )}
+        <div className="space-y-2">
+            {allPresentations.map(p => (
+                <div key={p.id} className="flex justify-between items-center">
+                    <div>
+                        <p className="font-medium">{p.label}</p>
+                        <p className="text-sm text-muted-foreground">{formatPrice(product.basePrice * p.quantity + p.extra_price)}</p>
+                    </div>
+                     <div className="flex items-center gap-2">
+                        <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => handleQuantityChange(p.id, -1)} disabled={!hasStock || (quantities[p.id] || 0) === 0}>
+                            <Minus className="h-4 w-4" />
+                        </Button>
+                        <span className="w-10 text-center font-bold text-lg">{quantities[p.id] || 0}</span>
+                        <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => handleQuantityChange(p.id, 1)} disabled={!hasStock}>
+                            <Plus className="h-4 w-4" />
+                        </Button>
+                    </div>
+                </div>
+            ))}
+        </div>
+        
+        <Separator />
 
+        <div className="flex flex-col sm:flex-row items-center gap-2 mt-auto">
+            <div className="flex-grow text-center sm:text-left">
+                <span className="text-sm text-muted-foreground">Total: </span>
+                <span className="text-xl font-bold">{formatPrice(totalPrice)}</span>
+            </div>
+            
             {hasFlavors ? (
                 <FlavorSelectionDialog
                     product={product}
-                    selectedPresentation={selectedPresentation}
+                    totalUnitsToSelect={totalUnits}
                     onConfirm={setSelectedFlavors}
                     trigger={
-                        <Button variant="outline" className="w-full sm:w-auto sm:flex-grow" disabled={!hasStock}>
-                            {selectedFlavors.length > 0 ? `${selectedPresentation.quantity} Sabores OK` : "Elegir Sabores"}
+                        <Button variant="outline" className="w-full sm:w-auto" disabled={!hasStock || totalQuantity === 0}>
+                            {selectedFlavors.length > 0 ? `${totalUnits} Sabores OK` : "Elegir Sabores"}
                         </Button>
                     }
                 />
@@ -281,7 +308,7 @@ export function ProductCard({ product }: ProductCardProps) {
             <Button 
                 className="bg-primary hover:bg-primary/90 text-primary-foreground w-full sm:w-auto" 
                 onClick={handleAddToCart} 
-                disabled={!hasStock || (hasFlavors && selectedFlavors.length === 0)}
+                disabled={!hasStock || totalQuantity === 0 || (hasFlavors && selectedFlavors.length === 0)}
             >
               <ShoppingCart className="h-4 w-4 mr-2" />
               Agregar

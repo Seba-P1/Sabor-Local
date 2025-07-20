@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import type { ReactNode } from "react";
@@ -11,12 +12,15 @@ import { useAuth } from "@/hooks/use-auth";
 const CART_STORAGE_KEY = 'saborlocalrc-cart';
 
 const getCartItemIdentifier = (item: CartItem): string => {
-    const presentationId = item.selected_presentation.label;
+    const presentationsId = item.selected_presentations
+        .map(p => `${p.label}x${p.quantity}`)
+        .sort()
+        .join(';');
     const flavorsId = item.selected_flavors
         .map(f => `${f.name}x${f.quantity}`)
         .sort()
         .join(',');
-    return `${item.productId}::${presentationId}::${flavorsId}`;
+    return `${item.productId}::${presentationsId}::${flavorsId}`;
 }
 
 
@@ -87,9 +91,12 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         return;
     }
     
-    // Check stock for this specific item
-    const requiredStock = itemToAdd.quantity * itemToAdd.selected_presentation.unit_quantity;
-    if (requiredStock > product.stock) {
+    let totalUnitsRequired = 0;
+    itemToAdd.selected_presentations.forEach(p => {
+        totalUnitsRequired += p.quantity * p.unit_quantity;
+    });
+
+    if (totalUnitsRequired > product.stock) {
         toast({ variant: 'destructive', title: "Producto agotado" });
         return;
     }
@@ -103,26 +110,9 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     }
     
     setCartItems((prevItems) => {
-        const newItemIdentifier = getCartItemIdentifier(itemToAdd);
-        const existingItemIndex = prevItems.findIndex(item => getCartItemIdentifier(item) === newItemIdentifier);
-
-        if (existingItemIndex > -1) {
-            const newItems = [...prevItems];
-            const existingItem = newItems[existingItemIndex];
-            const newQuantity = existingItem.quantity + itemToAdd.quantity;
-            
-            const totalUnits = newQuantity * existingItem.selected_presentation.unit_quantity;
-            if(totalUnits > product.stock) {
-                 toast({ variant: 'destructive', title: "Stock insuficiente" });
-                 return prevItems;
-            }
-
-            existingItem.quantity = newQuantity;
-            existingItem.totalPrice = existingItem.totalPrice + itemToAdd.totalPrice;
-            return newItems;
-        }
-        
-        return [...prevItems, itemToAdd];
+      // For this simplified model, we always add as a new item.
+      // A more complex logic could try to merge items, but it's prone to errors.
+      return [...prevItems, itemToAdd];
     });
   }, [getProductById, cartItems, toast]);
 
@@ -133,35 +123,14 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const updateQuantity = (itemIdentifier: string, newQuantity: number) => {
-    setCartItems((prevItems) => {
-        const itemIndex = prevItems.findIndex(i => getCartItemIdentifier(i) === itemIdentifier);
-        if (itemIndex === -1) return prevItems;
-
-        const item = prevItems[itemIndex];
-        const product = getProductById(item.productId);
-        if (!product) return prevItems;
-        
-        const totalUnitsRequired = newQuantity * item.selected_presentation.unit_quantity;
-
-        if (totalUnitsRequired > product.stock) {
-            toast({ variant: 'destructive', title: "Stock insuficiente" });
-            newQuantity = Math.floor(product.stock / item.selected_presentation.unit_quantity);
-        }
-
-        if (newQuantity <= 0) {
-            const newCart = [...prevItems];
-            newCart.splice(itemIndex, 1);
-            return newCart;
-        } else {
-            return prevItems.map((cartItem, index) => {
-                if (index === itemIndex) {
-                    const pricePerSet = cartItem.totalPrice / cartItem.quantity;
-                    return { ...cartItem, quantity: newQuantity, totalPrice: pricePerSet * newQuantity };
-                }
-                return cartItem;
-            });
-        }
-    });
+    // This function is now complex due to the new cart structure.
+    // For now, removing and re-adding from the product card is the intended flow.
+    // We'll just remove the item if quantity is set to 0.
+    if (newQuantity <= 0) {
+        removeFromCart(itemIdentifier);
+    } else {
+        toast({ title: "Función no disponible", description: "Por favor, elimina el producto y vuelve a agregarlo con la cantidad deseada."});
+    }
   };
   
   const decreaseStock = (productId: string, quantity: number) => {
@@ -180,7 +149,8 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const cartCount = useMemo(() => {
-    return cartItems.reduce((count, item) => count + item.quantity, 0);
+    // cartCount now represents the number of individual items in the cart, not total quantity.
+    return cartItems.length;
   }, [cartItems]);
 
   const totalPrice = useMemo(() => {

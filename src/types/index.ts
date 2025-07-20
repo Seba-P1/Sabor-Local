@@ -1,4 +1,5 @@
 
+
 import type { User as FirebaseUser } from "firebase/auth";
 import type { User as FirebaseAdminUser } from "firebase-admin/auth";
 
@@ -56,20 +57,21 @@ export interface SelectedFlavor {
   quantity: number;
 }
 
+export interface SelectedPresentation {
+    label: string;
+    quantity: number; // How many of this presentation were selected (e.g. 2 dozens)
+    unit_quantity: number; // How many single units per presentation (e.g. 12 for a dozen)
+    price_per_presentation: number;
+}
+
 export interface CartItem {
   productId: string;
   productName: string;
-  quantity: number; // How many sets of this configuration (e.g., 2 dozen)
+  quantity: number; // Total number of presentations (e.g., if you add 1 dozen and 2 units, this is 2)
   basePrice: number;
-  // Details of the selected presentation
-  selected_presentation: {
-    label: string;
-    unit_quantity: number; // How many units per presentation (e.g., 12 for a dozen)
-    extra_price: number;
-  };
-  // Flavors for ONE presentation set (e.g., for one dozen)
+  selected_presentations: SelectedPresentation[];
   selected_flavors: SelectedFlavor[];
-  totalPrice: number; // Final price for the item (quantity * (basePrice * unit_quantity + extra_price))
+  totalPrice: number; // Final price for the entire cart item
 }
 
 export interface OrderItem {
