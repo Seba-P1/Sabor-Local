@@ -191,7 +191,7 @@ export function ProductCard({ product }: ProductCardProps) {
 
   return (
     <Card className="w-full flex flex-col sm:flex-row overflow-hidden transition-all duration-300 hover:shadow-lg dark:hover:border-primary/20 rounded-xl">
-      <div className="relative h-48 sm:h-24 sm:w-32 flex-shrink-0 rounded-l-xl overflow-hidden">
+      <div className="relative h-48 sm:h-24 sm:w-24 flex-shrink-0 rounded-l-xl overflow-hidden">
         <Image
           src={product.images[0]}
           alt={product.name}
@@ -205,22 +205,22 @@ export function ProductCard({ product }: ProductCardProps) {
           </div>
         )}
       </div>
-      <div className="p-4 flex flex-col justify-between flex-grow gap-4">
+      <div className="p-3 flex flex-col justify-between flex-grow gap-2">
         <div>
-          <CardTitle className="font-bold text-lg leading-tight">{product.name}</CardTitle>
+          <CardTitle className="font-bold text-base leading-tight">{product.name}</CardTitle>
           <Link href={`/vendedor/${product.seller.id}`} className="text-xs font-medium text-muted-foreground hover:text-primary transition-colors flex items-center gap-1">
               <ChefHat className="h-3 w-3" /> {product.seller.name}
           </Link>
-          <CardDescription className="text-sm line-clamp-2 mt-2">{product.description}</CardDescription>
+          <CardDescription className="text-xs line-clamp-1 mt-1">{product.description}</CardDescription>
         </div>
         
         <div className="flex justify-between items-center">
-            <p className="font-bold text-lg">{formatPrice(product.basePrice)}</p>
-             <div className="flex items-center gap-2">
+            <p className="font-bold text-base">{formatPrice(product.basePrice)}</p>
+             <div className="flex items-center gap-1">
                 <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => handleQuantityChange(-1)} disabled={!hasStock || quantity === 0}>
                     <Minus className="h-4 w-4" />
                 </Button>
-                <span className="w-10 text-center font-bold text-lg">{quantity}</span>
+                <span className="w-8 text-center font-bold text-base">{quantity}</span>
                 <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => handleQuantityChange(1)} disabled={!hasStock}>
                     <Plus className="h-4 w-4" />
                 </Button>
@@ -231,8 +231,8 @@ export function ProductCard({ product }: ProductCardProps) {
 
         <div className="flex flex-col sm:flex-row items-center gap-2 mt-auto">
             <div className="flex-grow text-center sm:text-left">
-                <span className="text-sm text-muted-foreground">Total: </span>
-                <span className="text-xl font-bold">{formatPrice(totalPrice)}</span>
+                <span className="text-xs text-muted-foreground">Total: </span>
+                <span className="text-base font-bold">{formatPrice(totalPrice)}</span>
             </div>
             
             {hasFlavors ? (
@@ -241,7 +241,7 @@ export function ProductCard({ product }: ProductCardProps) {
                     totalUnitsToSelect={totalUnitsToSelect}
                     onConfirm={setSelectedFlavors}
                     trigger={
-                        <Button variant="outline" className="w-full sm:w-auto" disabled={!hasStock || quantity === 0}>
+                        <Button variant="outline" size="sm" className="w-full sm:w-auto" disabled={!hasStock || quantity === 0}>
                             {selectedFlavors.length > 0 ? `${totalUnitsToSelect} Sabores OK` : "Elegir Sabores"}
                         </Button>
                     }
@@ -249,6 +249,7 @@ export function ProductCard({ product }: ProductCardProps) {
             ) : null}
 
             <Button 
+                size="sm"
                 className="bg-primary hover:bg-primary/90 text-primary-foreground w-full sm:w-auto" 
                 onClick={handleAddToCart} 
                 disabled={!hasStock || quantity === 0 || (hasFlavors && selectedFlavors.length === 0)}
@@ -262,3 +263,4 @@ export function ProductCard({ product }: ProductCardProps) {
     </Card>
   );
 }
+
