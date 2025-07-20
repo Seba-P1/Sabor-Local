@@ -10,6 +10,7 @@ import {
   signInWithEmailAndPassword,
   GoogleAuthProvider,
   signInWithPopup,
+  type User,
 } from "firebase/auth";
 import { auth, db } from "@/lib/firebase";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -64,7 +65,7 @@ export function UserAuthForm() {
     resolver: zodResolver(registerSchema),
   });
 
-  const handleAuthSuccess = async (user: any) => {
+  const handleAuthSuccess = async (user: User) => {
     const userRef = doc(db, "users", user.uid);
     const docSnap = await getDoc(userRef);
     
