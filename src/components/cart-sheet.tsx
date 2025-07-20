@@ -25,7 +25,7 @@ import { RadioGroup, RadioGroupItem } from "./ui/radio-group";
 import { Label } from "./ui/label";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 import { useSellers } from "@/hooks/use-sellers";
-import type { Seller, OrderItem, Product, CartItem } from "@/types";
+import type { Seller, OrderItem, Product, CartItem, OrderItemForApi } from "@/types";
 import { useBuyers } from "@/hooks/use-buyers";
 import { useProducts } from "@/hooks/use-products";
 import { useRouter } from "next/navigation";
@@ -121,12 +121,10 @@ export function CartSheet({ children }: { children: ReactNode }) {
       const newOrderId = `order_${new Date().getTime()}`;
       setOrderId(newOrderId);
       
-      const orderItemsForApi: Omit<OrderItem, 'price'>[] = cartItems.map(item => ({
+      const orderItemsForApi: OrderItemForApi[] = cartItems.map(item => ({
         id: item.productId,
         name: item.productName,
         quantity: item.quantity,
-        flavors: item.selected_flavors,
-        units_per_product: item.units_per_product,
       }));
 
 
@@ -137,7 +135,6 @@ export function CartSheet({ children }: { children: ReactNode }) {
           orderId: newOrderId,
           items: orderItemsForApi,
           sellerId: sellerInfo.id,
-          shippingCost: shippingCost,
         }),
       });
       
@@ -196,13 +193,12 @@ export function CartSheet({ children }: { children: ReactNode }) {
 
     } catch (error: any) {
         console.error("Error creating Mercado Pago preference:", error);
+        setIsProcessing(false);
         toast({
             variant: 'destructive',
             title: 'Error al iniciar el pago',
             description: error.message || 'Hubo un problema al conectar con Mercado Pago. Por favor, intenta de nuevo.'
         });
-    } finally {
-        // No resetear 'isProcessing' aquí porque el usuario será redirigido
     }
   }
   

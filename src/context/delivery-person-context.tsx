@@ -4,8 +4,9 @@
 import type { ReactNode } from "react";
 import { createContext, useState, useMemo, useCallback, useEffect } from "react";
 import type { DeliveryPerson, DeliveryPersonContextType } from "@/types";
+import { db } from "@/lib/firebase";
+import { doc, getDoc, setDoc, updateDoc, onSnapshot, collection } from "firebase/firestore";
 
-const DELIVERY_PERSONS_STORAGE_KEY = 'saborlocalrc-delivery-persons';
 
 export const DeliveryPersonContext = createContext<DeliveryPersonContextType | undefined>(undefined);
 
@@ -13,66 +14,56 @@ export const DeliveryPersonProvider = ({ children }: { children: ReactNode }) =>
   const [deliveryPersons, setDeliveryPersons] = useState<DeliveryPerson[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
 
-  useEffect(() => {
-    try {
-      const storedData = localStorage.getItem(DELIVERY_PERSONS_STORAGE_KEY);
-      if (storedData) {
-        setDeliveryPersons(JSON.parse(storedData));
-      }
-    } catch (error) {
-      console.error("Failed to access localStorage for delivery persons:", error);
-    }
-    setIsLoaded(true);
-  }, []);
-
-  useEffect(() => {
-    if (isLoaded) {
-      try {
-        localStorage.setItem(DELIVERY_PERSONS_STORAGE_KEY, JSON.stringify(deliveryPersons));
-      } catch (error) {
-        console.error("Failed to save delivery persons to localStorage:", error);
-      }
-    }
-  }, [deliveryPersons, isLoaded]);
-
-  const getDeliveryPersonById = useCallback((id: string): DeliveryPerson | null => {
-    return deliveryPersons.find(dp => dp.id === id) || null;
-  }, [deliveryPersons]);
-
-  const updateDeliveryPerson = useCallback((updatedPerson: DeliveryPerson) => {
-    setDeliveryPersons(prev => {
-        const exists = prev.some(dp => dp.id === updatedPerson.id);
-        if (exists) {
-            return prev.map(dp => dp.id === updatedPerson.id ? updatedPerson : dp);
-        }
-        return [...prev, updatedPerson];
+   useEffect(() => {
+    const deliveryPersonsCollectionRef = collection(db, "users");
+    // This is not optimal as it fetches all users, but works for MVP.
+    // A better approach would be a dedicated 'deliveryPersons' collection or querying by role.
+    const unsubscribe = onSnapshot(deliveryPersonsCollectionRef, (snapshot) => {
+        const deliveryList = snapshot.docs
+          .map(doc => ({ id: doc.id, ...doc.data() } as DeliveryPerson))
+          .filter(u => u.role === 'delivery');
+        setDeliveryPersons(deliveryList);
+        setIsLoaded(true);
     });
+
+    return () => unsubscribe();
   }, []);
 
-  const setAvailability = useCallback((id: string, isAvailable: boolean) => {
-    setDeliveryPersons(prev => 
-        prev.map(dp => dp.id === id ? { ...dp, isAvailable } : dp)
-    );
+  const getDeliveryPersonById = useCallback(async (id: string): Promise<DeliveryPerson | null> => {
+    const docRef = doc(db, "users", id);
+    const docSnap = await getDoc(docRef);
+    if (docSnap.exists() && docSnap.data().role === 'delivery') {
+      return { id: docSnap.id, ...docSnap.data() } as DeliveryPerson;
+    }
+    return null;
   }, []);
 
-  const addRating = useCallback((id: string, newRating: number) => {
-    setDeliveryPersons(prev => 
-      prev.map(dp => {
-        if (dp.id === id) {
-          const currentRating = dp.rating || { average: 0, count: 0 };
-          const newCount = currentRating.count + 1;
-          const newAverage = ((currentRating.average * currentRating.count) + newRating) / newCount;
-          return {
-            ...dp,
-            rating: {
-              average: newAverage,
-              count: newCount
-            }
-          };
+  const updateDeliveryPerson = useCallback(async (person: DeliveryPerson) => {
+    const docRef = doc(db, "users", person.id);
+    await setDoc(docRef, person, { merge: true });
+  }, []);
+
+  const setAvailability = useCallback(async (id: string, isAvailable: boolean) => {
+     const docRef = doc(db, "users", id);
+     await updateDoc(docRef, { isAvailable });
+  }, []);
+
+  const addRating = useCallback(async (id: string, newRating: number) => {
+    const docRef = doc(db, "users", id);
+    const docSnap = await getDoc(docRef);
+
+    if (docSnap.exists()) {
+      const person = docSnap.data() as DeliveryPerson;
+      const currentRating = person.rating || { average: 0, count: 0 };
+      const newCount = currentRating.count + 1;
+      const newAverage = ((currentRating.average * currentRating.count) + newRating) / newCount;
+      await updateDoc(docRef, {
+        rating: {
+          average: newAverage,
+          count: newCount
         }
-        return dp;
-      })
-    );
+      });
+    }
   }, []);
 
   const value = useMemo(() => ({

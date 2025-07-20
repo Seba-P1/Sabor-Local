@@ -71,14 +71,21 @@ export interface CartItem {
   units_per_product: number;
 }
 
+// This type is used for displaying items in the UI (e.g., order history)
 export interface OrderItem {
   id: string;
   name: string;
   quantity: number;
-  price: number;
+  price: number; // The price at the time of purchase
   flavors?: SelectedFlavor[];
   units_per_product: number;
-  sellerId: string; // Needed for backend stock validation
+}
+
+// This type is sent to the backend to create a preference. It's minimal and secure.
+export interface OrderItemForApi {
+    id: string;
+    quantity: number;
+    name: string; // Name is for display purposes on Mercado Pago's checkout
 }
 
 
@@ -184,7 +191,7 @@ export interface SellerContextType {
 
 export interface OrderContextType {
     orders: Order[];
-    addOrder: (order: Omit<Order, 'createdAt' | 'items'> & { items: OrderItem[] }) => Promise<void>;
+    addOrder: (order: Omit<Order, 'createdAt'>) => Promise<void>;
     updateOrderStatus: (orderId: string, status: OrderStatus, deliveryPersonId?: string | null) => Promise<void>;
     updateOrderPaymentStatus: (orderId: string, paymentStatus: PaymentStatus) => Promise<void>;
     getOrderById: (id: string) => Promise<Order | null>;
@@ -203,18 +210,18 @@ export interface BuyerContextType {
 
 export interface DeliveryPersonContextType {
     deliveryPersons: DeliveryPerson[];
-    getDeliveryPersonById: (id: string) => Promise<DeliveryPerson | null>;
-    updateDeliveryPerson: (personId: string, personData: Partial<DeliveryPerson>) => Promise<void>;
-    setAvailability: (id: string, isAvailable: boolean) => Promise<void>;
-    addRating: (id: string, newRating: number) => Promise<void>;
+    getDeliveryPersonById: (id: string) => DeliveryPerson | null;
+    updateDeliveryPerson: (person: DeliveryPerson) => void;
+    setAvailability: (id: string, isAvailable: boolean) => void;
+    addRating: (id: string, newRating: number) => void;
     isLoaded: boolean;
 }
 
 export interface ShippingAlertContextType {
     shippingAlerts: ShippingAlert[];
-    createShippingAlert: (data: Omit<ShippingAlert, 'id' | 'status' | 'createdAt' | 'deliveryPersonId'>) => Promise<void>;
-    acceptShippingAlert: (alertId: string, deliveryPersonId: string) => Promise<void>;
-    updateShippingAlertStatus: (alertId: string, status: ShippingAlertStatus) => Promise<void>;
+    createShippingAlert: (data: Omit<ShippingAlert, 'id' | 'status' | 'createdAt' | 'deliveryPersonId'>) => void;
+    acceptShippingAlert: (alertId: string, deliveryPersonId: string) => void;
+    updateShippingAlertStatus: (alertId: string, status: ShippingAlertStatus) => void;
     isLoaded: boolean;
 }
 
