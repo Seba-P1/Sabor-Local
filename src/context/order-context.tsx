@@ -28,7 +28,11 @@ export const OrderProvider = ({ children }: { children: ReactNode }) => {
       const buyerOrders = querySnapshot.docs.map(doc => ({ ...doc.data() } as Order));
       setOrders(prevOrders => {
         const otherOrders = prevOrders.filter(o => o.buyer.id !== user.uid);
-        return [...buyerOrders, ...otherOrders];
+        const newOrders = [...buyerOrders, ...otherOrders];
+        // Remove duplicates
+        return newOrders.filter((order, index, self) =>
+            index === self.findIndex((o) => (o.id === order.id))
+        );
       });
       setIsLoaded(true);
     });
@@ -39,7 +43,11 @@ export const OrderProvider = ({ children }: { children: ReactNode }) => {
       const sellerOrders = querySnapshot.docs.map(doc => ({ ...doc.data() } as Order));
        setOrders(prevOrders => {
         const otherOrders = prevOrders.filter(o => o.sellerId !== user.uid);
-        return [...sellerOrders, ...otherOrders];
+        const newOrders = [...sellerOrders, ...otherOrders];
+         // Remove duplicates
+        return newOrders.filter((order, index, self) =>
+            index === self.findIndex((o) => (o.id === order.id))
+        );
       });
       setIsLoaded(true);
     });
@@ -52,50 +60,34 @@ export const OrderProvider = ({ children }: { children: ReactNode }) => {
   }, [user]);
 
   const addOrder = useCallback(async (orderData: Omit<Order, 'createdAt'>) => {
-    const newOrder: Order = {
-      ...orderData,
-      createdAt: new Date().toISOString(),
-    };
-    await addDoc(collection(db, "orders"), newOrder);
+    const docRef = doc(db, "orders", orderData.id);
+    await setDoc(docRef, {
+        ...orderData,
+        createdAt: new Date().toISOString()
+    });
   }, []);
 
   const updateOrderStatus = useCallback(async (orderId: string, status: OrderStatus, deliveryPersonId?: string | null) => {
-    const q = query(collection(db, "orders"), where("id", "==", orderId));
-    const querySnapshot = await getDocs(q);
-    if (!querySnapshot.empty) {
-        const docId = querySnapshot.docs[0].id;
-        const orderRef = doc(db, "orders", docId);
-        await updateDoc(orderRef, { status, deliveryPersonId: deliveryPersonId !== undefined ? deliveryPersonId : null });
+    const orderRef = doc(db, "orders", orderId);
+    const updateData: any = { status };
+    if (deliveryPersonId !== undefined) {
+        updateData.deliveryPersonId = deliveryPersonId;
     }
+    await updateDoc(orderRef, updateData);
   }, []);
 
   const updateOrderPaymentStatus = useCallback(async (orderId: string, paymentStatus: PaymentStatus) => {
-    const q = query(collection(db, "orders"), where("id", "==", orderId));
-    const querySnapshot = await getDocs(q);
-    if (!querySnapshot.empty) {
-        const docId = querySnapshot.docs[0].id;
-        const orderRef = doc(db, "orders", docId);
-        await updateDoc(orderRef, { paymentStatus });
-    }
+    const orderRef = doc(db, "orders", orderId);
+    await updateDoc(orderRef, { paymentStatus });
   }, []);
 
-  const getOrderById = useCallback(async (id: string): Promise<Order | null> => {
-     const q = query(collection(db, "orders"), where("id", "==", id));
-     const querySnapshot = await getDocs(q);
-     if (!querySnapshot.empty) {
-         return querySnapshot.docs[0].data() as Order;
-     }
-    return null;
-  }, []);
+  const getOrderById = useCallback((id: string): Order | null => {
+    return orders.find(o => o.id === id) || null;
+  }, [orders]);
   
   const setRatedFlag = async (orderId: string, flag: 'isSellerRated' | 'isBuyerRated' | 'isDeliveryRated') => {
-    const q = query(collection(db, "orders"), where("id", "==", orderId));
-    const querySnapshot = await getDocs(q);
-    if (!querySnapshot.empty) {
-        const docId = querySnapshot.docs[0].id;
-        const orderRef = doc(db, "orders", docId);
-        await updateDoc(orderRef, { [flag]: true });
-    }
+    const orderRef = doc(db, "orders", orderId);
+    await updateDoc(orderRef, { [flag]: true });
   };
 
   const setDeliveryAsRated = useCallback((orderId: string) => setRatedFlag(orderId, 'isDeliveryRated'), []);

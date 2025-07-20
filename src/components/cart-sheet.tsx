@@ -38,14 +38,13 @@ const getCartItemIdentifier = (item: CartItem): string => {
         .map(f => `${f.name}x${f.quantity}`)
         .sort()
         .join(',');
-    return `${item.productId}::${item.quantity}::${flavorsId}`;
+    return `${item.productId}::${flavorsId}`;
 }
 
 export function CartSheet({ children }: { children: ReactNode }) {
   const { cartItems, removeFromCart, updateQuantity, cartCount, totalPrice: subtotal } = useCart();
   const { getSellerById } = useSellers();
   const { getBuyerById } = useBuyers();
-  const { addOrder } = useOrders();
   const { user } = useAuth();
   const { toast } = useToast();
   const { getProductById } = useProducts();
@@ -56,7 +55,6 @@ export function CartSheet({ children }: { children: ReactNode }) {
   const [deliveryAddress, setDeliveryAddress] = useState('');
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [orderId, setOrderId] = useState<string | null>(null);
   const [sellerInfo, setSellerInfo] = useState<Seller | null>(null);
 
   useEffect(() => {
@@ -118,23 +116,31 @@ export function CartSheet({ children }: { children: ReactNode }) {
     setIsProcessing(true);
     
     try {
-      const newOrderId = `order_${new Date().getTime()}`;
-      setOrderId(newOrderId);
+      const buyerInfo = await getBuyerById(user.uid);
       
       const orderItemsForApi: OrderItemForApi[] = cartItems.map(item => ({
         id: item.productId,
         name: item.productName,
         quantity: item.quantity,
+        price: item.basePrice,
+        flavors: item.selected_flavors,
+        units_per_product: item.units_per_product,
       }));
-
 
       const response = await fetch('/api/mercadopago/create-preference', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          orderId: newOrderId,
           items: orderItemsForApi,
           sellerId: sellerInfo.id,
+          buyer: {
+            id: user.uid,
+            name: user.displayName || 'Comprador',
+            email: user.email!,
+            phone: buyerInfo?.phone,
+          },
+          shippingOption,
+          deliveryAddress: shippingOption === 'delivery' ? deliveryAddress : undefined,
         }),
       });
       
@@ -160,45 +166,18 @@ export function CartSheet({ children }: { children: ReactNode }) {
          setIsProcessing(false);
          return;
       }
-
-      const buyerInfo = await getBuyerById(user.uid);
-      
-      const orderItems: OrderItem[] = cartItems.map(item => ({
-        id: item.productId,
-        name: item.productName,
-        quantity: item.quantity,
-        price: item.basePrice,
-        flavors: item.selected_flavors,
-        units_per_product: item.units_per_product,
-      }));
-
-      await addOrder({
-        id: newOrderId,
-        buyer: {
-          id: user.uid,
-          name: user.displayName || user.email || 'Comprador Anónimo',
-          email: user.email || 'No disponible',
-          phone: buyerInfo?.phone || ''
-        },
-        sellerId: sellerInfo.id,
-        items: orderItems,
-        totalPrice: finalTotalPrice,
-        shippingOption: shippingOption,
-        deliveryAddress: shippingOption === 'delivery' ? deliveryAddress : null,
-        status: 'pendiente',
-        paymentStatus: 'pending'
-      });
       
       router.push(data.init_point);
 
     } catch (error: any) {
         console.error("Error creating Mercado Pago preference:", error);
-        setIsProcessing(false);
         toast({
             variant: 'destructive',
             title: 'Error al iniciar el pago',
             description: error.message || 'Hubo un problema al conectar con Mercado Pago. Por favor, intenta de nuevo.'
         });
+    } finally {
+        setIsProcessing(false);
     }
   }
   
@@ -211,7 +190,6 @@ export function CartSheet({ children }: { children: ReactNode }) {
     if (!open) {
       setTimeout(() => {
         setView('cart');
-        setOrderId(null);
         setIsProcessing(false);
       }, 300);
     }

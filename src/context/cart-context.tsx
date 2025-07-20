@@ -7,8 +7,6 @@ import type { Product, CartItem, CartContextType } from "@/types";
 import { ProductContext } from "./product-context";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
-import { db } from "@/lib/firebase";
-import { doc, getDoc } from "firebase/firestore";
 
 const CART_STORAGE_KEY = 'saborlocalrc-cart';
 
@@ -17,7 +15,7 @@ const getCartItemIdentifier = (item: CartItem): string => {
         .map(f => `${f.name}x${f.quantity}`)
         .sort()
         .join(',');
-    return `${item.productId}::${item.quantity}::${flavorsId}`;
+    return `${item.productId}::${flavorsId}`;
 }
 
 
@@ -78,7 +76,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     throw new Error("CartProvider must be used within a ProductProvider");
   }
 
-  const { decreaseStock: decreaseProductStock, getProductById } = productContext;
+  const { getProductById } = productContext;
 
   const addToCart = useCallback(async (itemToAdd: CartItem) => {
     const product = await getProductById(itemToAdd.productId);
@@ -93,7 +91,6 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         return;
     }
 
-    // CRITICAL FIX: Check against total quantity in cart + new quantity
     const quantityInCart = cartItems
       .filter(item => item.productId === itemToAdd.productId)
       .reduce((sum, item) => sum + item.quantity, 0);
@@ -116,7 +113,17 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     }
     
     setCartItems((prevItems) => {
-      return [...prevItems, itemToAdd];
+        const itemIdentifierToAdd = getCartItemIdentifier(itemToAdd);
+        const existingItem = prevItems.find(i => getCartItemIdentifier(i) === itemIdentifierToAdd);
+
+        if(existingItem) {
+            return prevItems.map(i => 
+                getCartItemIdentifier(i) === itemIdentifierToAdd
+                    ? { ...i, quantity: i.quantity + itemToAdd.quantity, totalPrice: i.totalPrice + itemToAdd.totalPrice }
+                    : i
+            );
+        }
+        return [...prevItems, itemToAdd];
     });
   }, [getProductById, cartItems, toast]);
 
@@ -159,15 +166,6 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
           })
       );
   };
-  
-  const decreaseStock = (productId: string, quantity: number) => {
-    const productInCart = cartItems.find(item => item.productId === productId);
-    if(productInCart){
-        getProductById(productId).then(p => {
-            if(p) decreaseProductStock(p.seller.id, productId, quantity);
-        })
-    }
-  };
 
   const clearCart = () => {
     setCartItems([]);
@@ -198,7 +196,6 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         clearCart,
         cartCount,
         totalPrice,
-        decreaseStock
       }}
     >
       {children}

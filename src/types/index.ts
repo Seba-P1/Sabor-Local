@@ -86,6 +86,9 @@ export interface OrderItemForApi {
     id: string;
     quantity: number;
     name: string; // Name is for display purposes on Mercado Pago's checkout
+    price: number;
+    flavors?: SelectedFlavor[];
+    units_per_product: number;
 }
 
 
@@ -168,7 +171,6 @@ export interface CartContextType {
   clearCart: () => void;
   cartCount: number;
   totalPrice: number;
-  decreaseStock: (sellerId: string, productId: string, quantity: number) => void;
 }
 
 export interface ProductContextType {
@@ -176,7 +178,6 @@ export interface ProductContextType {
   addProduct: (product: Omit<Product, 'id' | 'seller'>, seller: Seller) => Promise<void>;
   removeProduct: (sellerId: string, productId: string) => Promise<void>;
   updateProduct: (sellerId: string, productId: string, product: Partial<Product>) => Promise<void>;
-  decreaseStock: (sellerId: string, productId: string, quantity: number) => Promise<void>;
   getProductById: (id: string) => Promise<Product | null>;
   isLoaded: boolean;
 }
@@ -191,10 +192,10 @@ export interface SellerContextType {
 
 export interface OrderContextType {
     orders: Order[];
-    addOrder: (order: Omit<Order, 'createdAt'>) => Promise<void>;
+    addOrder: (order: Omit<Order, 'createdAt' | 'id'> & { id: string }) => Promise<void>;
     updateOrderStatus: (orderId: string, status: OrderStatus, deliveryPersonId?: string | null) => Promise<void>;
     updateOrderPaymentStatus: (orderId: string, paymentStatus: PaymentStatus) => Promise<void>;
-    getOrderById: (id: string) => Promise<Order | null>;
+    getOrderById: (id: string) => Order | null;
     setDeliveryAsRated: (orderId: string) => Promise<void>;
     setSellerAsRated: (orderId: string) => Promise<void>;
     setBuyerAsRated: (orderId: string) => Promise<void>;

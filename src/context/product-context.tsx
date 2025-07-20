@@ -21,18 +21,20 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
     const q = query(collectionGroup(db, 'products'));
     const unsubscribe = onSnapshot(q, async (querySnapshot) => {
         const productsList: Product[] = [];
-        const sellerPromises = new Map<string, Promise<Seller | null>>();
+        const sellerMap = new Map<string, Seller>();
 
         for (const productDoc of querySnapshot.docs) {
             const productData = productDoc.data() as Omit<Product, 'id' | 'seller'>;
             const sellerId = productDoc.ref.parent.parent?.id;
 
             if (sellerId) {
-                if (!sellerPromises.has(sellerId)) {
-                    sellerPromises.set(sellerId, sellerContext.getSellerById(sellerId));
+                let sellerInfo = sellerMap.get(sellerId);
+                if (!sellerInfo) {
+                    sellerInfo = await sellerContext.getSellerById(sellerId);
+                    if (sellerInfo) {
+                        sellerMap.set(sellerId, sellerInfo);
+                    }
                 }
-                
-                const sellerInfo = await sellerPromises.get(sellerId);
                 
                 if (sellerInfo) {
                     productsList.push({
@@ -55,13 +57,8 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
   }, [sellerContext]);
 
   const addProduct = useCallback(async (productData: Omit<Product, 'id' | 'seller'>, seller: Seller) => {
-    const sellerRef = {
-      id: seller.id,
-      name: seller.name,
-      avatar: seller.avatar,
-    };
     const productsCollectionRef = collection(db, "sellers", seller.id, "products");
-    await addDoc(productsCollectionRef, { ...productData, seller: sellerRef });
+    await addDoc(productsCollectionRef, productData);
   }, []);
 
   const removeProduct = useCallback(async (sellerId: string, productId: string) => {
@@ -74,30 +71,46 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
     await updateDoc(productDocRef, updatedProductData);
   }, []);
   
-  const decreaseStock = useCallback(async (sellerId: string, productId: string, quantity: number) => {
-    const productDocRef = doc(db, "sellers", sellerId, "products", productId);
-    const productSnap = await getDoc(productDocRef);
-    if(productSnap.exists()) {
-        const currentStock = productSnap.data().stock || 0;
-        await updateDoc(productDocRef, { stock: Math.max(0, currentStock - quantity) });
-    }
-  }, []);
-  
   const getProductById = useCallback(async (productId: string): Promise<Product | null> => {
+    // This is inefficient and will be slow with many products.
+    // A better approach would be to query Firestore directly if not found in local state.
     const product = products.find(p => p.id === productId);
     if(product) return product;
+
+    // Fallback to a direct query if not in the list (might happen with stale data)
+    const q = query(collectionGroup(db, 'products'), where('__name__', '==', productId));
+    const snapshot = await getDocs(q);
+    if (!snapshot.empty) {
+        const productDoc = snapshot.docs[0];
+        const productData = productDoc.data() as Omit<Product, 'id' | 'seller'>;
+        const sellerId = productDoc.ref.parent.parent?.id;
+        if(sellerContext && sellerId){
+             const sellerInfo = await sellerContext.getSellerById(sellerId);
+              if (sellerInfo) {
+                    return {
+                        ...productData,
+                        id: productDoc.id,
+                        seller: {
+                            id: sellerInfo.id,
+                            name: sellerInfo.name,
+                            avatar: sellerInfo.avatar
+                        }
+                    };
+                }
+        }
+    }
+
     return null;
-  }, [products]);
+  }, [products, sellerContext]);
 
   const value = useMemo(() => ({
     products,
     addProduct,
     removeProduct,
     updateProduct,
-    decreaseStock,
     getProductById,
     isLoaded
-  }), [products, addProduct, removeProduct, updateProduct, decreaseStock, getProductById, isLoaded]);
+  }), [products, addProduct, removeProduct, updateProduct, getProductById, isLoaded]);
 
   return (
     <ProductContext.Provider value={value}>

@@ -14,7 +14,7 @@ import Link from 'next/link';
 export default function PaymentStatusPage() {
     const searchParams = useSearchParams();
     const router = useRouter();
-    const { clearCart, decreaseStock } = useCart();
+    const { clearCart } = useCart();
     const { getOrderById, updateOrderPaymentStatus, isLoaded: ordersLoaded } = useOrders();
 
     const [status, setStatus] = useState<'success' | 'failure' | 'pending' | 'loading' | 'error'>('loading');
@@ -54,9 +54,15 @@ export default function PaymentStatusPage() {
         if (ordersLoaded && orderId && status !== 'loading') {
             const order = getOrderById(orderId);
             if (!order) {
-                setStatus('error');
-                console.error(`PaymentStatusPage: Order with ID ${orderId} not found.`);
-                return;
+                // It might take a moment for the order to appear in the context due to Firestore latency
+                const timer = setTimeout(() => {
+                    const retryOrder = getOrderById(orderId);
+                    if (!retryOrder) {
+                        setStatus('error');
+                        console.error(`PaymentStatusPage: Order with ID ${orderId} not found after delay.`);
+                    }
+                }, 2000); // Wait 2 seconds and retry
+                return () => clearTimeout(timer);
             };
 
             // Para evitar procesar el mismo pedido varias veces si el usuario recarga la página
@@ -67,18 +73,15 @@ export default function PaymentStatusPage() {
 
             if (status === 'success') {
                 updateOrderPaymentStatus(orderId, 'approved');
-                // Disminuir stock y limpiar carrito solo al confirmar el éxito
-                order.items.forEach(item => {
-                    decreaseStock(item.id, item.quantity);
-                });
                 clearCart();
             } else if (status === 'failure') {
                 updateOrderPaymentStatus(orderId, 'rejected');
             } else if (status === 'pending') {
                 updateOrderPaymentStatus(orderId, 'pending');
+                 clearCart(); // Clear cart on pending as well, as order is created
             }
         }
-    }, [status, orderId, ordersLoaded, getOrderById, updateOrderPaymentStatus, clearCart, decreaseStock]);
+    }, [status, orderId, ordersLoaded, getOrderById, updateOrderPaymentStatus, clearCart]);
 
 
     if (status === 'loading' || !ordersLoaded) {

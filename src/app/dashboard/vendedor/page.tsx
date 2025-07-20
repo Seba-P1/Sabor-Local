@@ -1182,7 +1182,7 @@ export default function SellerDashboardPage() {
                                 <Badge className={cn("absolute top-2 right-2", product.isActive ? "bg-green-600" : "bg-gray-500")}>
                                     {product.isActive ? "Activo" : "Inactivo"}
                                 </Badge>
-                                {!product.stock || product.stock <= 0 && (
+                                {product.stock <= 0 && (
                                     <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
                                         <Badge variant="destructive" className="text-sm">AGOTADO</Badge>
                                     </div>
