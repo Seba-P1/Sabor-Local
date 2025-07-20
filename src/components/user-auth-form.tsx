@@ -13,8 +13,7 @@ import {
 } from "firebase/auth";
 import { auth, db } from "@/lib/firebase";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCart } from "@/hooks/use-cart";
-import { doc, getDoc, setDoc } from "firebase/firestore";
+import { doc, getDoc } from "firebase/firestore";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -69,6 +68,14 @@ export function UserAuthForm() {
     const userRef = doc(db, "users", user.uid);
     const docSnap = await getDoc(userRef);
     
+    // Create session cookie
+    const idToken = await user.getIdToken();
+    await fetch('/api/auth/session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idToken }),
+    });
+
     if (docSnap.exists()) {
       // User exists, redirect based on role
       const userProfile = docSnap.data() as UserProfile;
@@ -100,7 +107,6 @@ export function UserAuthForm() {
 
   const handleAuthError = (err: any) => {
     // This is not a real error, but a user action.
-    // We stop processing to avoid showing an error message, and the 'finally' block will reset the UI.
     if (err.code === "auth/popup-closed-by-user") {
       return;
     }

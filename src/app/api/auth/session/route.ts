@@ -1,3 +1,4 @@
+
 import {auth} from 'firebase-admin';
 import {NextRequest, NextResponse} from 'next/server';
 import {app} from '@/lib/auth/admin';
