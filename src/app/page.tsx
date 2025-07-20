@@ -25,7 +25,7 @@ function SellerCard({ seller }: { seller: Seller }) {
   return (
     <div className="w-full sm:w-[400px] flex-shrink-0">
       <Link href={`/vendedor/${seller.id}`} className="group block">
-        <Card className="overflow-hidden transition-all duration-300 hover:shadow-xl dark:shadow-[0_4px_14px_0_rgb(255,255,255,0.08)] rounded-xl h-24">
+        <Card className="overflow-hidden transition-all duration-300 hover:shadow-lg dark:hover:border-primary/20 rounded-xl h-24">
           <div className="flex h-full">
             <div className="relative h-full w-24 flex-shrink-0">
               <Image
