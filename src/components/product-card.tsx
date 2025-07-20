@@ -96,28 +96,30 @@ function FlavorSelectionDialog({ product, totalUnitsToSelect, onConfirm, trigger
                         Selecciona un total de {totalUnitsToSelect} unidades para tu pedido.
                     </DialogDescription>
                 </DialogHeader>
-                <div className="space-y-4 py-4 max-h-[50vh] overflow-y-auto pr-4">
-                    <div className="flex justify-between items-center bg-muted p-2 rounded-md mb-4 sticky top-0">
-                        <span className="text-sm font-medium">Sabores seleccionados:</span>
-                        <span className={cn("font-bold text-sm", isFlavorSelectionValid ? "text-green-600" : "text-destructive")}>
-                            {totalSelectedFlavors} / {totalUnitsToSelect}
-                        </span>
-                    </div>
-                    <div className="space-y-3">
-                        {product.flavors!.map(flavor => (
-                            <div key={flavor} className="flex items-center justify-between">
-                                <Label htmlFor={`flavor-${flavor}`}>{flavor}</Label>
-                                <div className="flex items-center gap-2">
-                                    <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => handleFlavorChange(flavor, -1)} disabled={(flavorQuantities[flavor] || 0) === 0}>
-                                        <Minus className="h-4 w-4" />
-                                    </Button>
-                                    <span className="w-10 text-center font-bold text-lg">{flavorQuantities[flavor] || 0}</span>
-                                    <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => handleFlavorChange(flavor, 1)} disabled={totalSelectedFlavors >= totalUnitsToSelect}>
-                                        <Plus className="h-4 w-4" />
-                                    </Button>
+                <div className="space-y-4 py-4 max-h-[50vh] overflow-y-auto">
+                    <div className="px-6">
+                        <div className="flex justify-between items-center bg-muted p-2 rounded-md mb-4 sticky top-0">
+                            <span className="text-sm font-medium">Sabores seleccionados:</span>
+                            <span className={cn("font-bold text-sm", isFlavorSelectionValid ? "text-green-600" : "text-destructive")}>
+                                {totalSelectedFlavors} / {totalUnitsToSelect}
+                            </span>
+                        </div>
+                        <div className="space-y-3">
+                            {product.flavors!.map(flavor => (
+                                <div key={flavor} className="flex items-center justify-between">
+                                    <Label htmlFor={`flavor-${flavor}`}>{flavor}</Label>
+                                    <div className="flex items-center gap-2">
+                                        <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => handleFlavorChange(flavor, -1)} disabled={(flavorQuantities[flavor] || 0) === 0}>
+                                            <Minus className="h-4 w-4" />
+                                        </Button>
+                                        <span className="w-10 text-center font-bold text-lg">{flavorQuantities[flavor] || 0}</span>
+                                        <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => handleFlavorChange(flavor, 1)} disabled={totalSelectedFlavors >= totalUnitsToSelect}>
+                                            <Plus className="h-4 w-4" />
+                                        </Button>
+                                    </div>
                                 </div>
-                            </div>
-                        ))}
+                            ))}
+                        </div>
                     </div>
                 </div>
                 <DialogFooter>
@@ -189,7 +191,7 @@ export function ProductCard({ product }: ProductCardProps) {
 
   return (
     <Card className="w-full flex flex-col sm:flex-row overflow-hidden transition-all duration-300 hover:shadow-lg dark:hover:border-primary/20 rounded-xl">
-      <div className="relative h-24 sm:h-auto sm:w-40 flex-shrink-0 rounded-l-xl overflow-hidden">
+      <div className="relative h-48 sm:h-24 sm:w-32 flex-shrink-0 rounded-l-xl overflow-hidden">
         <Image
           src={product.images[0]}
           alt={product.name}
