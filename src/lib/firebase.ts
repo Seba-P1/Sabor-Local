@@ -1,17 +1,22 @@
 
 import { initializeApp, getApps, getApp, type FirebaseOptions, type FirebaseApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
+import { getFirestore } from "firebase/firestore";
 
-// Estas son las credenciales de tu proyecto de Firebase.
+// Using environment variables for Firebase config for security and flexibility
 const firebaseConfig: FirebaseOptions = {
-  apiKey: "AIzaSyBvPtxJmn3xUQSM8U8eIqA609MJ5IoL3pQ",
-  authDomain: "saborlocal-rc.firebaseapp.com",
-  projectId: "saborlocal-rc",
-  storageBucket: "saborlocal-rc.appspot.com",
-  messagingSenderId: "412374328078",
-  appId: "1:412374328078:web:c0f432d91a1aae4c456d5f",
-  measurementId: "G-55QQLENH2Q"
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
+  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
+  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+  measurementId: process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID,
 };
+
+if (!firebaseConfig.apiKey) {
+    throw new Error('Missing Firebase API Key. Please set NEXT_PUBLIC_FIREBASE_API_KEY in your .env.local file');
+}
 
 // Initialize Firebase
 let app: FirebaseApp;
@@ -22,5 +27,6 @@ if (getApps().length === 0) {
 }
 
 const auth = getAuth(app);
+const db = getFirestore(app);
 
-export { app, auth };
+export { app, auth, db };

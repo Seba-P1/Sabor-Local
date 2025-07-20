@@ -1,14 +1,21 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { MercadoPagoConfig, Preference } from 'mercadopago';
-import { getSellerById, initialSellersData } from '@/lib/data/sellers';
+import { doc, getDoc } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+import type { Seller } from '@/types';
 
 
-// Simulación de una base de datos en memoria para el contexto del servidor.
-// En una app real, esto sería una conexión a Firestore, Supabase, etc.
-let sellers = initialSellersData;
+async function getSellerAccessToken(sellerId: string): Promise<string | null> {
+    const sellerDocRef = doc(db, "sellers", sellerId);
+    const sellerDoc = await getDoc(sellerDocRef);
 
-const findSellerOnServer = (id: string) => getSellerById(sellers, id);
+    if (sellerDoc.exists()) {
+        const sellerData = sellerDoc.data() as Seller;
+        return sellerData.mp_access_token || null;
+    }
+    return null;
+}
 
 
 export async function POST(req: NextRequest) {
@@ -20,17 +27,15 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ message: 'Faltan campos obligatorios: orderId, price, title, sellerId' }, { status: 400 });
     }
     
-    // Buscar al vendedor para obtener su access_token
-    const seller = findSellerOnServer(sellerId);
+    const accessToken = await getSellerAccessToken(sellerId);
     
-    if (!seller || !seller.mp_access_token) {
+    if (!accessToken) {
         console.error(`Vendedor no encontrado o sin token de MP: ${sellerId}`);
         return NextResponse.json({ message: 'El vendedor no tiene una cuenta de Mercado Pago conectada.' }, { status: 412 });
     }
     
-    // Usar el access_token del vendedor
     const client = new MercadoPagoConfig({ 
-        accessToken: seller.mp_access_token,
+        accessToken: accessToken,
     });
     
     const preference = new Preference(client);
@@ -66,4 +71,3 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ message: 'Error interno del servidor', error: errorMessage }, { status: 500 });
   }
 }
-

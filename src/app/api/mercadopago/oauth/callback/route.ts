@@ -1,14 +1,9 @@
 
 import { NextRequest, NextResponse } from 'next/server';
-import { updateSeller, getSellerById, initialSellersData } from '@/lib/data/sellers';
+import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+import type { Seller } from '@/types';
 
-// Simulación de una base de datos en memoria para el contexto del servidor.
-let sellers = initialSellersData;
-
-const findSellerOnServer = (id: string) => getSellerById(sellers, id);
-const saveSellerOnServer = (seller: any) => {
-    sellers = updateSeller(sellers, seller);
-};
 
 const CLIENT_ID = process.env.MERCADOPAGO_CLIENT_ID;
 const CLIENT_SECRET = process.env.MERCADOPAGO_CLIENT_SECRET;
@@ -29,7 +24,7 @@ export async function GET(req: NextRequest) {
             method: 'POST',
             headers: { 
                 "Content-Type": "application/json",
-                "Authorization": `Bearer ${CLIENT_SECRET}` // El client_secret también puede ir como Bearer token
+                "Authorization": `Bearer ${CLIENT_SECRET}`
             },
             body: JSON.stringify({
                 client_id: CLIENT_ID,
@@ -49,15 +44,14 @@ export async function GET(req: NextRequest) {
 
         console.log(`[OAuth Success] Token obtenido para vendedor ${sellerId}:`, tokenData);
 
-        // Buscar al vendedor existente para actualizarlo
-        const seller = findSellerOnServer(sellerId);
-        if (!seller) {
+        const sellerDocRef = doc(db, "sellers", sellerId);
+        const sellerDoc = await getDoc(sellerDocRef);
+
+        if (!sellerDoc.exists()) {
             throw new Error(`Vendedor con ID ${sellerId} no encontrado.`);
         }
 
-        // Actualizar el vendedor con los nuevos tokens
-        const updatedSeller = {
-            ...seller,
+        const sellerUpdateData = {
             mp_access_token: tokenData.access_token,
             mp_refresh_token: tokenData.refresh_token,
             mp_user_id: tokenData.user_id,
@@ -65,11 +59,10 @@ export async function GET(req: NextRequest) {
             mp_connected_at: new Date().toISOString(),
         };
 
-        // Guardar los datos del vendedor en nuestra "base de datos"
-        saveSellerOnServer(updatedSeller);
-        console.log(`[OAuth] Vendedor ${sellerId} actualizado y guardado.`);
+        await updateDoc(sellerDocRef, sellerUpdateData);
 
-        // Redirigir al panel del vendedor con un mensaje de éxito
+        console.log(`[OAuth] Vendedor ${sellerId} actualizado y guardado en Firestore.`);
+
         return NextResponse.redirect(new URL('/dashboard/vendedor?mp_status=connected', req.url));
 
     } catch (err: any) {

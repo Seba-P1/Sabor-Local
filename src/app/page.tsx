@@ -130,19 +130,17 @@ export default function Home() {
   const filteredProducts = useMemo(() => {
     let results = activeProducts;
 
-    // 1. Filter by selected category first
     if (selectedCategory) {
       results = results.filter(p => p.category === selectedCategory);
     }
 
-    // 2. Then, filter by search query
     const query = searchQuery?.toLowerCase().trim() || '';
     if (query) {
       const searchCategories = query === 'postres' ? ['postres', 'helados', 'panadería'] : [query];
       
       results = results.filter(p => {
         const productName = p.name.toLowerCase();
-        const sellerName = p.seller.name.toLowerCase();
+        const sellerName = p.seller?.name?.toLowerCase() || '';
         const categoryName = p.category.toLowerCase();
         
         return (

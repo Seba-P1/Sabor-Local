@@ -9,20 +9,35 @@ import { ProductCard } from "@/components/product-card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { User, Truck, Star } from "lucide-react";
 import { AuthLoader } from "@/components/auth-loader";
-import { useMemo } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import type { Seller, Product } from "@/types";
 
 export default function SellerProfilePage() {
-  const { products } = useProducts();
-  const { getSellerById } = useSellers();
+  const { products, isLoaded: productsLoaded } = useProducts();
+  const { getSellerById, isLoaded: sellersLoaded } = useSellers();
   const params = useParams();
   const sellerId = params.id as string;
+  const [seller, setSeller] = useState<Seller | null>(null);
+  const [sellerProducts, setSellerProducts] = useState<Product[]>([]);
 
-  const seller = getSellerById(sellerId);
-  const sellerProducts = useMemo(() => {
-    return products.filter(p => p.seller.id === sellerId && p.isActive && p.stock > 0);
-  }, [products, sellerId]);
+  useEffect(() => {
+    if (sellersLoaded && sellerId) {
+      const fetchSeller = async () => {
+        const sellerData = await getSellerById(sellerId);
+        setSeller(sellerData);
+      };
+      fetchSeller();
+    }
+  }, [sellersLoaded, sellerId, getSellerById]);
+
+  useEffect(() => {
+    if (productsLoaded && sellerId) {
+      const filteredProducts = products.filter(p => p.seller.id === sellerId && p.isActive && p.stock > 0);
+      setSellerProducts(filteredProducts);
+    }
+  }, [products, sellerId, productsLoaded]);
 
   const profileTitle = useMemo(() => {
     if (!seller) return 'Perfil de Vendedor';

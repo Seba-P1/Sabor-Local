@@ -2,108 +2,105 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { createContext, useState, useMemo, useCallback, useEffect, useContext } from "react";
+import { createContext, useState, useMemo, useCallback, useEffect } from "react";
 import type { Order, OrderContextType, OrderStatus, PaymentStatus, OrderItem } from "@/types";
-import { useToast } from "@/hooks/use-toast";
-import { ProductContext } from "./product-context";
-
-const ORDERS_STORAGE_KEY = 'saborlocalrc-orders';
+import { db } from "@/lib/firebase";
+import { collection, addDoc, doc, updateDoc, getDoc, getDocs, query, orderBy, where, onSnapshot } from "firebase/firestore";
+import { useAuth } from "@/hooks/use-auth";
 
 export const OrderContext = createContext<OrderContextType | undefined>(undefined);
 
 export const OrderProvider = ({ children }: { children: ReactNode }) => {
   const [orders, setOrders] = useState<Order[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
-  const { toast } = useToast();
-  const productContext = useContext(ProductContext);
+  const { user } = useAuth();
 
   useEffect(() => {
-    try {
-      const storedOrders = localStorage.getItem(ORDERS_STORAGE_KEY);
-      if (storedOrders) {
-        setOrders(JSON.parse(storedOrders));
-      }
-    } catch (error) {
-      console.error("Failed to access localStorage for orders:", error);
+    if (!user) {
+      setOrders([]);
+      setIsLoaded(true);
+      return;
     }
-    setIsLoaded(true);
-  }, []);
 
-  useEffect(() => {
-    if (isLoaded) {
-      try {
-        localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(orders));
-      } catch (error) {
-        console.error("Failed to save orders to localStorage:", error);
-      }
-    }
-  }, [orders, isLoaded]);
+    // Listener for orders where the current user is the buyer
+    const buyerQuery = query(collection(db, "orders"), where("buyer.id", "==", user.uid), orderBy("createdAt", "desc"));
+    const unsubscribeBuyer = onSnapshot(buyerQuery, (querySnapshot) => {
+      const buyerOrders = querySnapshot.docs.map(doc => ({ ...doc.data() } as Order));
+      setOrders(prevOrders => {
+        const otherOrders = prevOrders.filter(o => o.buyer.id !== user.uid);
+        return [...buyerOrders, ...otherOrders];
+      });
+      setIsLoaded(true);
+    });
 
-  const addOrder = useCallback((orderData: Omit<Order, 'createdAt'>) => {
+    // Listener for orders where the current user is the seller
+    const sellerQuery = query(collection(db, "orders"), where("sellerId", "==", user.uid), orderBy("createdAt", "desc"));
+    const unsubscribeSeller = onSnapshot(sellerQuery, (querySnapshot) => {
+      const sellerOrders = querySnapshot.docs.map(doc => ({ ...doc.data() } as Order));
+       setOrders(prevOrders => {
+        const otherOrders = prevOrders.filter(o => o.sellerId !== user.uid);
+        return [...sellerOrders, ...otherOrders];
+      });
+      setIsLoaded(true);
+    });
+
+    return () => {
+      unsubscribeBuyer();
+      unsubscribeSeller();
+    };
+
+  }, [user]);
+
+  const addOrder = useCallback(async (orderData: Omit<Order, 'createdAt'>) => {
     const newOrder: Order = {
       ...orderData,
       createdAt: new Date().toISOString(),
     };
-    setOrders((prevOrders) => {
-        const existingOrder = prevOrders.find(o => o.id === newOrder.id);
-        if (existingOrder) {
-            return prevOrders; // Avoid duplicates
-        }
-        return [newOrder, ...prevOrders];
-    });
+    await addDoc(collection(db, "orders"), newOrder);
   }, []);
 
-  const updateOrderStatus = useCallback((orderId: string, status: OrderStatus, deliveryPersonId?: string | null) => {
-    setOrders(prevOrders => 
-      prevOrders.map(order => 
-        order.id === orderId ? { ...order, status, deliveryPersonId: deliveryPersonId !== undefined ? deliveryPersonId : order.deliveryPersonId } : order
-      )
-    );
+  const updateOrderStatus = useCallback(async (orderId: string, status: OrderStatus, deliveryPersonId?: string | null) => {
+    const q = query(collection(db, "orders"), where("id", "==", orderId));
+    const querySnapshot = await getDocs(q);
+    if (!querySnapshot.empty) {
+        const docId = querySnapshot.docs[0].id;
+        const orderRef = doc(db, "orders", docId);
+        await updateDoc(orderRef, { status, deliveryPersonId: deliveryPersonId !== undefined ? deliveryPersonId : null });
+    }
   }, []);
 
-  const updateOrderPaymentStatus = useCallback((orderId: string, paymentStatus: PaymentStatus, showToast?: () => void) => {
-      setOrders(prevOrders => {
-          const updatedOrders = prevOrders.map(order => {
-              if (order.id === orderId) {
-                  const updatedOrder = { ...order, paymentStatus };
-                  if (paymentStatus === 'approved') {
-                      if(showToast) showToast();
-                  }
-                  return updatedOrder;
-              }
-              return order;
-          });
-          return updatedOrders;
-      });
+  const updateOrderPaymentStatus = useCallback(async (orderId: string, paymentStatus: PaymentStatus) => {
+    const q = query(collection(db, "orders"), where("id", "==", orderId));
+    const querySnapshot = await getDocs(q);
+    if (!querySnapshot.empty) {
+        const docId = querySnapshot.docs[0].id;
+        const orderRef = doc(db, "orders", docId);
+        await updateDoc(orderRef, { paymentStatus });
+    }
   }, []);
 
-  const getOrderById = useCallback((id: string): Order | null => {
-    return orders.find(o => o.id === id) || null;
-  }, [orders]);
-
-  const setDeliveryAsRated = useCallback((orderId: string) => {
-    setOrders(prevOrders => 
-      prevOrders.map(order => 
-        order.id === orderId ? { ...order, isDeliveryRated: true } : order
-      )
-    );
-  }, []);
-
-  const setSellerAsRated = useCallback((orderId: string) => {
-    setOrders(prevOrders => 
-      prevOrders.map(order => 
-        order.id === orderId ? { ...order, isSellerRated: true } : order
-      )
-    );
+  const getOrderById = useCallback(async (id: string): Promise<Order | null> => {
+     const q = query(collection(db, "orders"), where("id", "==", id));
+     const querySnapshot = await getDocs(q);
+     if (!querySnapshot.empty) {
+         return querySnapshot.docs[0].data() as Order;
+     }
+    return null;
   }, []);
   
-  const setBuyerAsRated = useCallback((orderId: string) => {
-    setOrders(prevOrders => 
-      prevOrders.map(order => 
-        order.id === orderId ? { ...order, isBuyerRated: true } : order
-      )
-    );
-  }, []);
+  const setRatedFlag = async (orderId: string, flag: 'isSellerRated' | 'isBuyerRated' | 'isDeliveryRated') => {
+    const q = query(collection(db, "orders"), where("id", "==", orderId));
+    const querySnapshot = await getDocs(q);
+    if (!querySnapshot.empty) {
+        const docId = querySnapshot.docs[0].id;
+        const orderRef = doc(db, "orders", docId);
+        await updateDoc(orderRef, { [flag]: true });
+    }
+  };
+
+  const setDeliveryAsRated = useCallback((orderId: string) => setRatedFlag(orderId, 'isDeliveryRated'), []);
+  const setSellerAsRated = useCallback((orderId: string) => setRatedFlag(orderId, 'isSellerRated'), []);
+  const setBuyerAsRated = useCallback((orderId: string) => setRatedFlag(orderId, 'isBuyerRated'), []);
 
   const value = useMemo(() => ({
     orders,

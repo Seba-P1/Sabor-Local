@@ -1,7 +1,19 @@
 
-
 import type { User as FirebaseUser } from "firebase/auth";
 import type { User as FirebaseAdminUser } from "firebase-admin/auth";
+
+export type UserRole = 'buyer' | 'seller' | 'delivery' | 'admin';
+
+export interface UserProfile {
+    id: string;
+    name: string;
+    email: string;
+    phone: string;
+    role: UserRole;
+    sellerId?: string; // Present if role is 'seller'
+    reputation?: Reputation;
+}
+
 
 export type User = FirebaseUser | FirebaseAdminUser | null;
 
@@ -22,7 +34,6 @@ export interface Seller {
   bio: string;
   shippingPrice?: number;
   reputation?: Reputation;
-  // Campos para la integración con Mercado Pago OAuth
   mp_access_token?: string;
   mp_refresh_token?: string;
   mp_user_id?: number;
@@ -40,8 +51,8 @@ export interface Product {
   stock: number;
   isActive: boolean;
   dataAiHint?: string;
-  seller: Seller; 
-  units_per_product: number; // e.g., 1 for a single item, 12 for a dozen
+  seller: { id: string, name?: string, avatar?: string }; // Keep it simple for embedding
+  units_per_product: number;
   flavors?: string[];
 }
 
@@ -53,7 +64,7 @@ export interface SelectedFlavor {
 export interface CartItem {
   productId: string;
   productName: string;
-  quantity: number; // How many of this product (e.g., 2 dozens)
+  quantity: number;
   basePrice: number;
   selected_flavors: SelectedFlavor[];
   totalPrice: number;
@@ -62,9 +73,9 @@ export interface CartItem {
 
 export interface OrderItem {
   id: string;
-  name: string; // Product name at time of order
-  quantity: number; // How many sets (e.g., 2 for two dozens)
-  price: number; // Storing price at time of order for one SET
+  name: string;
+  quantity: number;
+  price: number;
   flavors?: SelectedFlavor[];
   units_per_product: number;
 }
@@ -76,6 +87,7 @@ export interface Buyer {
     email: string;
     phone: string;
     reputation?: Reputation;
+    role: 'buyer' | 'seller'; // Explicit role for security rules
 }
 
 export type OrderStatus = 'pendiente' | 'aceptado' | 'entregado' | 'cancelado';
@@ -83,7 +95,7 @@ export type PaymentStatus = 'pending' | 'approved' | 'rejected';
 
 export interface Order {
     id: string;
-    buyer: Buyer;
+    buyer: { id: string; name: string; email: string; phone: string };
     sellerId: string;
     items: OrderItem[];
     totalPrice: number;
@@ -113,7 +125,7 @@ export type ShippingAlertStatus = 'pending' | 'accepted' | 'completed' | 'cancel
 export interface ShippingAlert {
     id: string;
     orderId: string;
-    seller: Seller;
+    seller: { id: string, name: string, address: string, phone: string };
     deliveryPersonId: string | null;
     deliveryAddress: string;
     items: OrderItem[];
@@ -148,71 +160,69 @@ export interface CartContextType {
   clearCart: () => void;
   cartCount: number;
   totalPrice: number;
-  decreaseStock: (productId: string, quantity: number) => void;
+  decreaseStock: (sellerId: string, productId: string, quantity: number) => void;
 }
 
 export interface ProductContextType {
   products: Product[];
-  addProduct: (product: Omit<Product, 'id' | 'seller'>, seller: Seller) => void;
-  removeProduct: (productId: string) => void;
-  updateProduct: (product: Product) => void;
-  decreaseStock: (productId: string, quantity: number) => void;
-  getProductById: (id: string) => Product | null;
+  addProduct: (product: Omit<Product, 'id' | 'seller'>, seller: Seller) => Promise<void>;
+  removeProduct: (sellerId: string, productId: string) => Promise<void>;
+  updateProduct: (sellerId: string, productId: string, product: Partial<Product>) => Promise<void>;
+  decreaseStock: (sellerId: string, productId: string, quantity: number) => Promise<void>;
+  getProductById: (id: string) => Promise<Product | null>;
   isLoaded: boolean;
 }
 
 export interface SellerContextType {
   sellers: Seller[];
-  getSellerById: (id: string) => Seller | null;
-  updateSeller: (seller: Seller) => void;
-  addSellerRating: (sellerId: string, newRating: number) => void;
+  getSellerById: (id: string) => Promise<Seller | null>;
+  updateSeller: (sellerId: string, sellerData: Partial<Omit<Seller, 'id'>>) => Promise<void>;
+  addSellerRating: (sellerId: string, newRating: number) => Promise<void>;
   isLoaded: boolean;
 }
 
 export interface OrderContextType {
     orders: Order[];
-    addOrder: (order: Omit<Order, 'createdAt' | 'items'> & { items: OrderItem[] }) => void;
-    updateOrderStatus: (orderId: string, status: OrderStatus, deliveryPersonId?: string | null) => void;
-    updateOrderPaymentStatus: (orderId: string, paymentStatus: PaymentStatus, showToast?: () => void) => void;
-    getOrderById: (id: string) => Order | null;
-    setDeliveryAsRated: (orderId: string) => void;
-    setSellerAsRated: (orderId: string) => void;
-    setBuyerAsRated: (orderId: string) => void;
+    addOrder: (order: Omit<Order, 'createdAt' | 'items'> & { items: OrderItem[] }) => Promise<void>;
+    updateOrderStatus: (orderId: string, status: OrderStatus, deliveryPersonId?: string | null) => Promise<void>;
+    updateOrderPaymentStatus: (orderId: string, paymentStatus: PaymentStatus) => Promise<void>;
+    getOrderById: (id: string) => Promise<Order | null>;
+    setDeliveryAsRated: (orderId: string) => Promise<void>;
+    setSellerAsRated: (orderId: string) => Promise<void>;
+    setBuyerAsRated: (orderId: string) => Promise<void>;
     isLoaded: boolean;
 }
 
 export interface BuyerContextType {
-  buyers: Buyer[];
-  getBuyerById: (id: string) => Buyer | null;
-  updateBuyer: (buyer: Buyer) => void;
-  addBuyerRating: (buyerId: string, newRating: number) => void;
+  getBuyerById: (id: string) => Promise<Buyer | null>;
+  updateBuyer: (buyerId: string, buyerData: Partial<Omit<Buyer, 'id'>>) => Promise<void>;
+  addBuyerRating: (buyerId: string, newRating: number) => Promise<void>;
+  isLoaded: boolean;
 }
 
 export interface DeliveryPersonContextType {
     deliveryPersons: DeliveryPerson[];
-    getDeliveryPersonById: (id: string) => DeliveryPerson | null;
-    updateDeliveryPerson: (person: DeliveryPerson) => void;
-    setAvailability: (id: string, isAvailable: boolean) => void;
-    addRating: (id: string, newRating: number) => void;
+    getDeliveryPersonById: (id: string) => Promise<DeliveryPerson | null>;
+    updateDeliveryPerson: (personId: string, personData: Partial<DeliveryPerson>) => Promise<void>;
+    setAvailability: (id: string, isAvailable: boolean) => Promise<void>;
+    addRating: (id: string, newRating: number) => Promise<void>;
     isLoaded: boolean;
 }
 
 export interface ShippingAlertContextType {
     shippingAlerts: ShippingAlert[];
-    createShippingAlert: (data: Omit<ShippingAlert, 'id' | 'status' | 'createdAt' | 'deliveryPersonId'>) => void;
-    acceptShippingAlert: (alertId: string, deliveryPersonId: string) => void;
-    updateShippingAlertStatus: (alertId: string, status: ShippingAlertStatus) => void;
+    createShippingAlert: (data: Omit<ShippingAlert, 'id' | 'status' | 'createdAt' | 'deliveryPersonId'>) => Promise<void>;
+    acceptShippingAlert: (alertId: string, deliveryPersonId: string) => Promise<void>;
+    updateShippingAlertStatus: (alertId: string, status: ShippingAlertStatus) => Promise<void>;
     isLoaded: boolean;
 }
 
 export interface RatingContextType {
     ratings: Rating[];
-    addRating: (ratingData: Omit<Rating, 'id' | 'createdAt'>) => void;
-    getRatingsForUser: (userId: string) => Rating[];
+    addRating: (ratingData: Omit<Rating, 'id' | 'createdAt'>) => Promise<void>;
+    getRatingsForUser: (userId: string) => Promise<Rating[]>;
 }
 
-
-// Seller form might not always include all seller fields
 export type SellerFormValues = Partial<Omit<Seller, 'id'>> & {
     avatar?: FileList | string;
 };

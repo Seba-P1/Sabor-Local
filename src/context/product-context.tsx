@@ -4,9 +4,9 @@
 import type { ReactNode } from "react";
 import { createContext, useState, useMemo, useCallback, useEffect, useContext } from "react";
 import type { Product, ProductContextType, Seller } from "@/types";
+import { db } from "@/lib/firebase";
+import { collection, doc, addDoc, deleteDoc, updateDoc, getDoc, getDocs, onSnapshot } from "firebase/firestore";
 import { SellerContext } from "./seller-context";
-
-const PRODUCTS_STORAGE_KEY = 'saborlocalrc-products';
 
 export const ProductContext = createContext<ProductContextType | undefined>(undefined);
 
@@ -16,83 +16,77 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
   const sellerContext = useContext(SellerContext);
 
   useEffect(() => {
-    if (!sellerContext || !sellerContext.isLoaded) {
-      return;
-    }
-  
-    const { getSellerById } = sellerContext;
-    try {
-      const storedProducts = localStorage.getItem(PRODUCTS_STORAGE_KEY);
-      if (storedProducts) {
-        const parsedProducts = JSON.parse(storedProducts).map((p: any) => {
-            const seller = getSellerById(p.seller.id) || p.seller;
-            return {
-              ...p,
-              images: p.images || (p.image ? [p.image] : []),
-              basePrice: p.basePrice || p.price || 0,
-              units_per_product: p.units_per_product || 1,
-              flavors: p.flavors || [],
-              seller: seller 
-            };
+    if (!sellerContext || !sellerContext.isLoaded) return;
+    
+    // Listener for all products in the 'products' subcollections of all sellers
+    const unsubscribe = onSnapshot(collection(db, "sellers"), (snapshot) => {
+        const allProducts: Product[] = [];
+        snapshot.forEach(sellerDoc => {
+            const sellerId = sellerDoc.id;
+            const productsCollectionRef = collection(db, "sellers", sellerId, "products");
+            onSnapshot(productsCollectionRef, (productsSnapshot) => {
+                productsSnapshot.forEach(productDoc => {
+                     const productData = productDoc.data() as Omit<Product, 'id'>;
+                     allProducts.push({
+                         ...productData,
+                         id: productDoc.id,
+                     });
+                });
+                // This will cause re-renders, might need optimization for many sellers
+                setProducts(currentProducts => {
+                    const otherSellerProducts = currentProducts.filter(p => p.seller.id !== sellerId);
+                    const newSellerProducts = allProducts.filter(p => p.seller.id === sellerId);
+                    return [...otherSellerProducts, ...newSellerProducts];
+                });
+            });
         });
-        setProducts(parsedProducts);
-      } else {
-        setProducts([]);
-      }
-    } catch (error) {
-      console.error("Failed to access localStorage for products:", error);
-      setProducts([]);
-    } finally {
-      setIsLoaded(true);
-    }
+        setIsLoaded(true);
+    });
+
+    return () => unsubscribe();
+
   }, [sellerContext]);
 
-  useEffect(() => {
-    if (isLoaded) {
-      try {
-        localStorage.setItem(PRODUCTS_STORAGE_KEY, JSON.stringify(products.map(p => ({...p, seller: {id: p.seller.id}}))));
-      } catch (error) {
-        console.error("Failed to save products to localStorage:", error);
-      }
+
+  const addProduct = useCallback(async (productData: Omit<Product, 'id' | 'seller'>, seller: Seller) => {
+    const productsCollectionRef = collection(db, "sellers", seller.id, "products");
+    await addDoc(productsCollectionRef, { ...productData, seller: { id: seller.id } });
+  }, []);
+
+  const removeProduct = useCallback(async (sellerId: string, productId: string) => {
+    const productDocRef = doc(db, "sellers", sellerId, "products", productId);
+    await deleteDoc(productDocRef);
+  }, []);
+
+  const updateProduct = useCallback(async (sellerId: string, productId: string, updatedProductData: Partial<Product>) => {
+    const productDocRef = doc(db, "sellers", sellerId, "products", productId);
+    await updateDoc(productDocRef, updatedProductData);
+  }, []);
+  
+  const decreaseStock = useCallback(async (sellerId: string, productId: string, quantity: number) => {
+    const productDocRef = doc(db, "sellers", sellerId, "products", productId);
+    const productSnap = await getDoc(productDocRef);
+    if(productSnap.exists()) {
+        const currentStock = productSnap.data().stock || 0;
+        await updateDoc(productDocRef, { stock: Math.max(0, currentStock - quantity) });
     }
-  }, [products, isLoaded]);
-
-  const addProduct = useCallback((productData: Omit<Product, 'id' | 'seller'>, seller: Seller) => {
-    const newProduct: Product = {
-      ...productData,
-      id: new Date().getTime().toString(),
-      seller: seller,
-    };
-    setProducts((prevProducts) => [newProduct, ...prevProducts]);
-  }, []);
-
-  const removeProduct = useCallback((productId: string) => {
-    setProducts((prevProducts) => prevProducts.filter(p => p.id !== productId));
-  }, []);
-
-  const updateProduct = useCallback((updatedProduct: Product) => {
-    setProducts((prevProducts) => 
-        prevProducts.map(p => p.id === updatedProduct.id ? updatedProduct : p)
-    );
   }, []);
   
-  const decreaseStock = useCallback((productId: string, quantity: number) => {
-    setProducts(prevProducts =>
-      prevProducts.map(p =>
-        p.id === productId ? { ...p, stock: Math.max(0, p.stock - quantity) } : p
-      )
-    );
-  }, []);
-  
-  const getProductById = useCallback((id: string): Product | null => {
-      const product = products.find(p => p.id === id);
-      if (product && !product.seller.name && sellerContext) {
-        const fullSeller = sellerContext.getSellerById(product.seller.id);
-        if (fullSeller) {
-          return {...product, seller: fullSeller };
+  const getProductById = useCallback(async (productId: string): Promise<Product | null> => {
+      for(const p of products) {
+        if(p.id === productId) {
+          if (!p.seller.name && sellerContext) {
+            const fullSeller = await sellerContext.getSellerById(p.seller.id);
+            if(fullSeller) return { ...p, seller: fullSeller };
+          }
+          return p;
         }
       }
-      return product || null;
+      // Fallback to query if not in local state (less likely with listener)
+      // This part is complex because we don't know the sellerId.
+      // A global products collection would simplify this lookup.
+      // For now, rely on the populated `products` state.
+      return null;
   }, [products, sellerContext]);
 
   const value = useMemo(() => ({

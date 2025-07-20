@@ -57,16 +57,26 @@ export function CartSheet({ children }: { children: ReactNode }) {
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [orderId, setOrderId] = useState<string | null>(null);
+  const [sellerInfo, setSellerInfo] = useState<Seller | null>(null);
 
-  const getSellerInfo = (): Seller | null => {
-    if (!cartItems || cartItems.length === 0) return null;
-    const firstItem = cartItems[0];
-    const product = getProductById(firstItem.productId);
-    if (!product) return null;
-    return getSellerById(product.seller.id);
-  }
+  useEffect(() => {
+    const fetchSellerInfo = async () => {
+      if (!cartItems || cartItems.length === 0) {
+        setSellerInfo(null);
+        return;
+      };
+      const firstItem = cartItems[0];
+      const product = await getProductById(firstItem.productId);
+      if (!product) {
+        setSellerInfo(null);
+        return;
+      }
+      const seller = await getSellerById(product.seller.id);
+      setSellerInfo(seller);
+    }
+    fetchSellerInfo();
+  }, [cartItems, getSellerById, getProductById]);
 
-  const sellerInfo = useMemo(() => getSellerInfo(), [cartItems, getSellerById, getProductById]);
   
   const shippingCost = useMemo(() => {
     if (shippingOption === 'delivery' && sellerInfo?.shippingPrice) {
@@ -139,7 +149,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
          return;
       }
 
-      const buyerInfo = getBuyerById(user.uid);
+      const buyerInfo = await getBuyerById(user.uid);
       
       const orderItems: OrderItem[] = cartItems.map(item => ({
         id: item.productId,
@@ -150,7 +160,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
         units_per_product: item.units_per_product,
       }));
 
-      addOrder({
+      await addOrder({
         id: newOrderId,
         buyer: {
           id: user.uid,
@@ -167,7 +177,6 @@ export function CartSheet({ children }: { children: ReactNode }) {
         paymentStatus: 'pending'
       });
       
-      // Redirect to Mercado Pago Checkout Pro
       router.push(data.init_point);
 
     } catch (error: any) {
@@ -205,8 +214,17 @@ export function CartSheet({ children }: { children: ReactNode }) {
         <ScrollArea className="flex-1">
             <div className="flex flex-col gap-6 p-4 sm:p-6">
             {cartItems.map((item) => {
-              const product = getProductById(item.productId);
-              if (!product) return null;
+              const [product, setProduct] = useState<Product | null>(null);
+              
+              useEffect(() => {
+                const fetchProduct = async () => {
+                  const p = await getProductById(item.productId);
+                  setProduct(p);
+                }
+                fetchProduct();
+              }, [item.productId]);
+
+              if (!product) return null; // or a skeleton loader
               const itemIdentifier = getCartItemIdentifier(item);
             return (
               <div key={itemIdentifier} className="flex items-start space-x-4">

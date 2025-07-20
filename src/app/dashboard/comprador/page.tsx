@@ -64,8 +64,21 @@ function GeneralRating({ order, roleToRate, onRated }: { order: Order, roleToRat
     const [hoverRating, setHoverRating] = useState(0);
     const [currentRating, setCurrentRating] = useState(0);
     const [comment, setComment] = useState('');
+    const [ratedUser, setRatedUser] = useState<Seller | Buyer | null>(null);
 
-    const ratedUser = roleToRate === 'seller' ? getSellerById(order.sellerId) : getBuyerById(order.buyer.id);
+    useEffect(() => {
+        const fetchRatedUser = async () => {
+            let user;
+            if (roleToRate === 'seller') {
+                user = await getSellerById(order.sellerId);
+            } else {
+                user = await getBuyerById(order.buyer.id);
+            }
+            setRatedUser(user);
+        };
+        fetchRatedUser();
+    }, [order, getSellerById, getBuyerById, roleToRate]);
+    
     const ratedRole = roleToRate === 'seller' ? 'vendedor' : 'comprador';
 
     const handleRating = () => {
@@ -130,12 +143,14 @@ export default function BuyerDashboardPage() {
   const { user, loading } = useAuth();
   const router = useRouter();
   const { orders, updateOrderStatus, setSellerAsRated } = useOrders();
-  const { getBuyerById, updateBuyer } = useBuyers();
-  const { getSellerById } = useSellers();
-  const { getRatingsForUser } = useRatings();
+  const { getBuyerById, updateBuyer, isLoaded: buyersLoaded } = useBuyers();
+  const { getSellerById, isLoaded: sellersLoaded } = useSellers();
+  const { getRatingsForUser, isLoaded: ratingsLoaded } = useRatings();
   const { toast } = useToast();
   const [currentBuyer, setCurrentBuyer] = useState<Buyer | null>(null);
   const [buyerRatings, setBuyerRatings] = useState<Rating[]>([]);
+  const [buyerOrders, setBuyerOrders] = useState<Order[]>([]);
+  const [sellersMap, setSellersMap] = useState<Map<string, Seller>>(new Map());
 
   const {
     register,
@@ -153,40 +168,73 @@ export default function BuyerDashboardPage() {
   }, [user, loading, router]);
 
   useEffect(() => {
-    if (user) {
-      const buyerData = getBuyerById(user.uid);
-      if (buyerData) {
-        setCurrentBuyer(buyerData);
-        setBuyerRatings(getRatingsForUser(user.uid));
-        reset(buyerData);
-      } else {
-        const newBuyer = {
-          id: user.uid,
-          name: user.displayName || 'Comprador Anónimo',
-          email: user.email || '',
-          phone: '',
-          reputation: { average: 0, count: 0 }
-        };
-        updateBuyer(newBuyer);
-        setCurrentBuyer(newBuyer);
-        reset(newBuyer);
+    if (user && buyersLoaded) {
+      const fetchBuyerData = async () => {
+        let buyerData = await getBuyerById(user.uid);
+        if (buyerData) {
+          setCurrentBuyer(buyerData);
+          reset(buyerData);
+        } else {
+          const newBuyer: Omit<Buyer, 'id'> = {
+            name: user.displayName || 'Comprador Anónimo',
+            email: user.email || '',
+            phone: '',
+            reputation: { average: 0, count: 0 },
+            role: 'buyer',
+          };
+          await updateBuyer(user.uid, newBuyer);
+          setCurrentBuyer({ id: user.uid, ...newBuyer });
+          reset({ id: user.uid, ...newBuyer });
+        }
       }
+      fetchBuyerData();
     }
-  }, [user, getBuyerById, updateBuyer, reset, getRatingsForUser]);
+  }, [user, buyersLoaded, getBuyerById, updateBuyer, reset]);
 
-  if (loading || !user || !currentBuyer) {
+  useEffect(() => {
+      if(user && ratingsLoaded) {
+          const fetchRatings = async () => {
+              const ratings = await getRatingsForUser(user.uid);
+              setBuyerRatings(ratings);
+          }
+          fetchRatings();
+      }
+  }, [user, ratingsLoaded, getRatingsForUser]);
+
+  useEffect(() => {
+    if(user && orders.length > 0) {
+      const filteredOrders = orders
+        .filter(o => o.buyer.id === user.uid)
+        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      setBuyerOrders(filteredOrders);
+    }
+  }, [user, orders]);
+  
+  useEffect(() => {
+    const fetchSellers = async () => {
+        const sellerIds = [...new Set(buyerOrders.map(o => o.sellerId))];
+        const newSellersMap = new Map<string, Seller>();
+        for (const id of sellerIds) {
+            const seller = await getSellerById(id);
+            if (seller) {
+                newSellersMap.set(id, seller);
+            }
+        }
+        setSellersMap(newSellersMap);
+    };
+    if (buyerOrders.length > 0 && sellersLoaded) {
+        fetchSellers();
+    }
+  }, [buyerOrders, sellersLoaded, getSellerById]);
+
+  if (loading || !user || !currentBuyer || !buyersLoaded) {
     return <AuthLoader />;
   }
 
-  const buyerOrders = orders
-    .filter(o => o.buyer.id === user.uid)
-    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-
-  const onProfileSubmit: SubmitHandler<BuyerFormValues> = (data) => {
+  const onProfileSubmit: SubmitHandler<BuyerFormValues> = async (data) => {
     if (currentBuyer) {
-      const updatedBuyer = { ...currentBuyer, ...data };
-      updateBuyer(updatedBuyer);
-      setCurrentBuyer(updatedBuyer);
+      await updateBuyer(currentBuyer.id, { name: data.name, phone: data.phone });
+      setCurrentBuyer(prev => prev ? { ...prev, ...data } : null);
       toast({ title: "Perfil actualizado", description: "Tu información se ha guardado." });
     }
   };
@@ -275,7 +323,7 @@ export default function BuyerDashboardPage() {
                                 {buyerOrders.map(order => {
                                     if (!order.status || !statusConfig[order.status]) return null;
                                     const { icon: StatusIcon, label: statusLabel, color } = statusConfig[order.status];
-                                    const seller = getSellerById(order.sellerId);
+                                    const seller = sellersMap.get(order.sellerId);
                                     return (
                                         <Card key={order.id} className="p-4">
                                             <div className="flex flex-col sm:flex-row justify-between items-start gap-4">

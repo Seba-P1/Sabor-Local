@@ -1,10 +1,9 @@
 
-
 "use client";
 
 import type { ReactNode } from "react";
 import { createContext, useState, useEffect, useMemo, useContext, useCallback, useRef } from "react";
-import type { Product, CartItem, CartContextType, SelectedFlavor } from "@/types";
+import type { Product, CartItem, CartContextType } from "@/types";
 import { ProductContext } from "./product-context";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
@@ -16,7 +15,6 @@ const getCartItemIdentifier = (item: CartItem): string => {
         .map(f => `${f.name}x${f.quantity}`)
         .sort()
         .join(',');
-    // Identifier is now simpler: just product ID and flavors.
     return `${item.productId}::${item.quantity}::${flavorsId}`;
 }
 
@@ -80,8 +78,8 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
 
   const { decreaseStock: decreaseProductStock, getProductById } = productContext;
 
-  const addToCart = useCallback((itemToAdd: CartItem) => {
-    const product = getProductById(itemToAdd.productId);
+  const addToCart = useCallback(async (itemToAdd: CartItem) => {
+    const product = await getProductById(itemToAdd.productId);
     
     if (!product || !product.isActive) {
         toast({ variant: 'destructive', title: "Producto no disponible" });
@@ -94,16 +92,14 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     }
 
     if (cartItems.length > 0) {
-      const firstItemInCart = getProductById(cartItems[0].productId);
-      if (firstItemInCart && firstItemInCart.seller.id !== product.seller.id) {
+      const firstProductInCart = await getProductById(cartItems[0].productId);
+      if (firstProductInCart && firstProductInCart.seller.id !== product.seller.id) {
           toast({ variant: 'destructive', title: "Carrito de otro vendedor", description: "Solo puedes agregar productos de un mismo vendedor a la vez." });
           return;
       }
     }
     
     setCartItems((prevItems) => {
-      // For this simplified model, we always add as a new item,
-      // as each item can have unique flavor combinations.
       return [...prevItems, itemToAdd];
     });
   }, [getProductById, cartItems, toast]);
@@ -114,16 +110,16 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     );
   };
 
-  const updateQuantity = (itemIdentifier: string, newQuantity: number) => {
+  const updateQuantity = async (itemIdentifier: string, newQuantity: number) => {
     if (newQuantity <= 0) {
         removeFromCart(itemIdentifier);
         return;
     }
     
     setCartItems(prevItems => 
-      prevItems.map(item => {
+      Promise.all(prevItems.map(async item => {
         if (getCartItemIdentifier(item) === itemIdentifier) {
-          const product = getProductById(item.productId);
+          const product = await getProductById(item.productId);
           if (!product) return item; // Should not happen
 
           if (newQuantity > product.stock) {
@@ -138,6 +134,8 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
           };
         }
         return item;
+      })).then(newItems => {
+        setCartItems(newItems);
       })
     );
   };
