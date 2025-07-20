@@ -23,7 +23,7 @@ import { ProductCard } from "@/components/product-card";
 
 function SellerCard({ seller }: { seller: Seller }) {
   return (
-    <div className="w-full sm:w-[400px] flex-shrink-0">
+    <div className="w-full sm:w-[260px] flex-shrink-0">
       <Link href={`/vendedor/${seller.id}`} className="group block">
         <Card className="overflow-hidden transition-all duration-300 hover:shadow-lg dark:hover:border-primary/20 rounded-xl h-24">
           <div className="flex h-full">
