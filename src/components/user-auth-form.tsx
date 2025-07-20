@@ -10,7 +10,6 @@ import {
   signInWithEmailAndPassword,
   GoogleAuthProvider,
   signInWithRedirect,
-  getRedirectResult,
   type User,
 } from "firebase/auth";
 import { auth, db } from "@/lib/firebase";
@@ -23,9 +22,8 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
-import { Skeleton } from "./ui/skeleton";
 import type { UserProfile } from "@/types";
-import { AuthLoader } from "./auth-loader";
+import { useAuth } from "@/hooks/use-auth";
 
 const loginSchema = z.object({
   email: z.string().email({ message: "Por favor, ingresa un email válido." }),
@@ -40,39 +38,13 @@ const registerSchema = z.object({
 type LoginFormValues = z.infer<typeof loginSchema>;
 type RegisterFormValues = z.infer<typeof registerSchema>;
 
-const GOOGLE_AUTH_KEY = 'google-auth-in-progress';
 
 export function UserAuthForm() {
   const [isLoading, setIsLoading] = React.useState<boolean>(false);
   const [error, setError] = React.useState<string | null>(null);
   const router = useRouter();
   const searchParams = useSearchParams();
-
-  React.useEffect(() => {
-    // This effect runs only once on component mount to check for a redirect result.
-    const checkRedirect = async () => {
-      // Check if we are in the middle of a Google Auth redirect
-      if (sessionStorage.getItem(GOOGLE_AUTH_KEY) !== 'true') {
-        setIsLoading(false); // Not a Google redirect, stop loading.
-        return;
-      }
-
-      setIsLoading(true); // We are expecting a result, so show loader.
-      try {
-        const result = await getRedirectResult(auth);
-        if (result) {
-          await handleAuthSuccess(result.user);
-        }
-      } catch (err: any) {
-        handleAuthError(err);
-      } finally {
-        // Clean up regardless of outcome
-        sessionStorage.removeItem(GOOGLE_AUTH_KEY);
-        setIsLoading(false);
-      }
-    };
-    checkRedirect();
-  }, []); // Empty dependency array ensures it runs once on mount.
+  const { handleAuthSuccess } = useAuth(); // Usamos la función del contexto
 
   const {
     register: registerLogin,
@@ -90,47 +62,10 @@ export function UserAuthForm() {
     resolver: zodResolver(registerSchema),
   });
 
-  const handleAuthSuccess = async (user: User) => {
-    const userRef = doc(db, "users", user.uid);
-    const docSnap = await getDoc(userRef);
-    
-    const idToken = await user.getIdToken();
-    await fetch('/api/auth/session', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ idToken }),
-    });
-
-    if (docSnap.exists()) {
-      const userProfile = docSnap.data() as UserProfile;
-      const redirectUrl = searchParams.get('redirect');
-      if (redirectUrl) {
-          router.push(redirectUrl);
-      } else {
-          switch (userProfile.role) {
-            case 'seller':
-              router.push('/dashboard/vendedor');
-              break;
-            case 'delivery':
-              router.push('/dashboard/repartidor');
-              break;
-            case 'buyer':
-            default:
-              router.push('/dashboard/comprador');
-              break;
-          }
-      }
-    } else {
-      const redirect = searchParams.get('redirect') || '/';
-      router.push(`/welcome?redirect=${encodeURIComponent(redirect)}`);
-    }
-    router.refresh();
-  }
-
-
   const handleAuthError = (err: any) => {
+    // Si el usuario cierra el popup, no lo consideramos un error a mostrar.
     if (err.code === "auth/popup-closed-by-user") {
-      return; // Do not show an error, just stop the loading state.
+      return;
     }
 
     console.error("Firebase Auth Error:", err.code, err.message);
@@ -189,21 +124,14 @@ export function UserAuthForm() {
     setIsLoading(true);
     setError(null);
     try {
-      sessionStorage.setItem(GOOGLE_AUTH_KEY, 'true');
       const provider = new GoogleAuthProvider();
+      // Inicia el flujo de redirección. La lógica para capturar el resultado ahora está en AuthProvider.
       await signInWithRedirect(auth, provider);
-      // The redirect will happen, and the useEffect will handle the result on the next page load.
     } catch (err) {
       handleAuthError(err);
       setIsLoading(false);
-      sessionStorage.removeItem(GOOGLE_AUTH_KEY);
     }
   };
-  
-  // Show full-page loader if we're in the middle of a Google redirect flow.
-  if (isLoading) {
-    return <AuthLoader />;
-  }
   
   return (
     <div className="grid gap-6">
