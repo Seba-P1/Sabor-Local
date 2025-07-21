@@ -69,3 +69,4 @@ export async function GET(req: NextRequest) {
         return NextResponse.redirect(new URL('/dashboard/vendedor?mp_status=error_token', req.url));
     }
 }
+
