@@ -183,7 +183,7 @@ export function ProductCard({ product }: ProductCardProps) {
   const { addToCart } = useCart();
   const { toast } = useToast();
 
-  const [quantity, setQuantity] = useState(0);
+  const [quantity, setQuantity] = useState(1);
   const [selectedFlavors, setSelectedFlavors] = useState<SelectedFlavor[]>([]);
   
   const hasFlavors = useMemo(() => product.flavors && product.flavors.length > 0 && product.units_per_product > 0, [product]);
@@ -216,7 +216,7 @@ export function ProductCard({ product }: ProductCardProps) {
     };
     
     addToCart(cartItem);
-    setQuantity(0);
+    setQuantity(1);
     setSelectedFlavors([]);
   };
   
@@ -224,7 +224,7 @@ export function ProductCard({ product }: ProductCardProps) {
     e.preventDefault(); // Evita que el Link se active
     setQuantity(prev => {
         const newQuantity = prev + change;
-        if (newQuantity < 0) return 0;
+        if (newQuantity < 1) return 1;
         if (newQuantity > product.stock) {
             toast({ variant: 'destructive', title: 'Stock insuficiente' });
             return prev;
@@ -258,7 +258,7 @@ export function ProductCard({ product }: ProductCardProps) {
                 <div className="flex items-center gap-1">
                     <p className="font-bold text-sm">{formatPrice(product.basePrice)}</p>
                     <div className="flex items-center gap-1 ml-2">
-                        <Button variant="outline" size="icon" className="h-7 w-7" onClick={(e) => handleQuantityChange(e, -1)} disabled={!hasStock || quantity === 0}>
+                        <Button variant="outline" size="icon" className="h-7 w-7" onClick={(e) => handleQuantityChange(e, -1)} disabled={!hasStock || quantity <= 1}>
                             <Minus className="h-3 w-3" />
                         </Button>
                         <span className="w-6 text-center font-bold text-sm">{quantity}</span>
