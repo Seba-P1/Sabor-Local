@@ -23,9 +23,9 @@ export const OrderProvider = ({ children }: { children: ReactNode }) => {
     }
 
     // Listener for orders where the current user is the buyer
-    const buyerQuery = query(collection(db, "orders"), where("buyer.id", "==", user.uid), orderBy("createdAt", "desc"));
+    const buyerQuery = query(collection(db, "orders"), where("buyer.id", "==", user.uid), orderBy("createdAt", "asc"));
     const unsubscribeBuyer = onSnapshot(buyerQuery, (querySnapshot) => {
-      const buyerOrders = querySnapshot.docs.map(doc => ({ ...doc.data() } as Order));
+      const buyerOrders = querySnapshot.docs.map(doc => ({ ...doc.data() } as Order)).reverse();
       setOrders(prevOrders => {
         const otherOrders = prevOrders.filter(o => o.buyer.id !== user.uid);
         const newOrders = [...buyerOrders, ...otherOrders];
@@ -41,9 +41,9 @@ export const OrderProvider = ({ children }: { children: ReactNode }) => {
     });
 
     // Listener for orders where the current user is the seller
-    const sellerQuery = query(collection(db, "orders"), where("sellerId", "==", user.uid), orderBy("createdAt", "desc"));
+    const sellerQuery = query(collection(db, "orders"), where("sellerId", "==", user.uid), orderBy("createdAt", "asc"));
     const unsubscribeSeller = onSnapshot(sellerQuery, (querySnapshot) => {
-      const sellerOrders = querySnapshot.docs.map(doc => ({ ...doc.data() } as Order));
+      const sellerOrders = querySnapshot.docs.map(doc => ({ ...doc.data() } as Order)).reverse();
        setOrders(prevOrders => {
         const otherOrders = prevOrders.filter(o => o.sellerId !== user.uid);
         const newOrders = [...sellerOrders, ...otherOrders];
