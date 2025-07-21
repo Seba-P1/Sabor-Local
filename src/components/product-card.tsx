@@ -196,12 +196,12 @@ export function ProductCard({ product }: ProductCardProps) {
   
   const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault(); // Evita que el Link se active
-    if (quantity === 0) {
+    if (quantity < 1) {
         toast({ variant: 'destructive', title: 'Selecciona una cantidad' });
         return;
     }
      if (hasFlavors && selectedFlavors.length === 0) {
-        toast({ variant: 'destructive', title: 'Faltan sabores', description: 'Por favor, elige los sabores antes de agregar al carrito.' });
+        toast({ variant: 'destructive', title: '¡Elegí el sabor!' });
         return;
     }
 
@@ -275,7 +275,7 @@ export function ProductCard({ product }: ProductCardProps) {
                             totalUnitsToSelect={totalUnitsToSelect}
                             onConfirm={setSelectedFlavors}
                             trigger={
-                                <Button variant="outline" size="sm" className="text-xs h-8" disabled={!hasStock || quantity === 0}>
+                                <Button variant="outline" size="sm" className="text-xs h-8" disabled={!hasStock || quantity < 1}>
                                     Elegir Sabor
                                 </Button>
                             }
@@ -286,7 +286,7 @@ export function ProductCard({ product }: ProductCardProps) {
                         size="sm"
                         className="bg-primary hover:bg-primary/90 text-primary-foreground text-xs h-8" 
                         onClick={handleAddToCart} 
-                        disabled={!hasStock || quantity === 0 || (hasFlavors && selectedFlavors.length === 0)}
+                        disabled={!hasStock || quantity < 1 || (hasFlavors && selectedFlavors.length === 0)}
                     >
                       <ShoppingCart className="h-3 w-3 mr-1" />
                       Agregar
