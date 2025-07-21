@@ -81,6 +81,7 @@ export const AuthProvider = ({
 
     switch (err.code) {
       case "auth/popup-closed-by-user":
+        setAuthError(null);
         setLoading(false);
         return;
       case "auth/invalid-credential":
