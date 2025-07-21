@@ -173,20 +173,11 @@ export default function Home() {
   }, [searchQuery, selectedCategory]);
 
 
-  if (loading) {
-      return <AuthLoader />;
+  if (loading || !user) {
+    return <AuthLoader />;
   }
-
-  if (!user) {
-    return (
-      <div className="flex flex-col min-h-screen bg-background">
-        <Header />
-        <main className="flex-grow">
-          <PantallaDeOportunidad />
-        </main>
-      </div>
-    );
-  }
+  
+  const isAppEmpty = products.length === 0;
 
   return (
     <div className="flex flex-col min-h-screen bg-background">
@@ -194,6 +185,8 @@ export default function Home() {
       <main className="flex-grow">
         {!productsLoaded || !sellersLoaded ? (
           <HomeSkeleton />
+        ) : isAppEmpty ? (
+          <PantallaDeOportunidad />
         ) : (
           <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-12">
 
