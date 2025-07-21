@@ -24,10 +24,9 @@ export async function GET(req: NextRequest) {
             method: 'POST',
             headers: { 
                 "Content-Type": "application/json",
-                "Authorization": `Bearer ${CLIENT_SECRET}`
+                "Authorization": `Bearer ${process.env.MERCADOPAGO_ACCESS_TOKEN}`
             },
             body: JSON.stringify({
-                client_id: CLIENT_ID,
                 client_secret: CLIENT_SECRET,
                 grant_type: "authorization_code",
                 code: code,
