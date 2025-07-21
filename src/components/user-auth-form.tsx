@@ -27,7 +27,6 @@ const registerSchema = z.object({
 type LoginFormValues = z.infer<typeof loginSchema>;
 type RegisterFormValues = z.infer<typeof registerSchema>;
 
-
 export function UserAuthForm() {
   const { 
     loginWithEmail, 
@@ -55,11 +54,11 @@ export function UserAuthForm() {
 
   const onLogin = (data: LoginFormValues) => {
     loginWithEmail(data.email, data.password);
-  }
+  };
 
   const onRegister = (data: RegisterFormValues) => {
     registerWithEmail(data.email, data.password);
-  }
+  };
 
   return (
     <div className="grid gap-6">

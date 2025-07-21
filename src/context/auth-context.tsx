@@ -9,7 +9,7 @@ import {
   getRedirectResult,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
-  signInWithRedirect,
+  signInWithPopup,
   GoogleAuthProvider
 } from "firebase/auth";
 import { auth, db } from "@/lib/firebase";
@@ -91,7 +91,7 @@ export const AuthProvider = ({
         setAuthError("Email o contraseña incorrectos.");
         break;
       case "auth/email-already-in-use":
-        setAuthError("Ya existe una cuenta con este email.");
+        setAuthError("Ya existe una cuenta con este email. Por favor, intenta ingresar.");
         break;
       case 'auth/operation-not-allowed':
         setAuthError("El método de inicio de sesión no está habilitado.");
@@ -107,27 +107,17 @@ export const AuthProvider = ({
   }, []);
 
   useEffect(() => {
-    getRedirectResult(auth)
-      .then((result) => {
-        if (result) {
-          handleAuthSuccess(result.user);
-        } else {
-          setLoading(false); 
-        }
-      })
-      .catch((error) => {
-        handleAuthError(error);
-        setLoading(false);
-      });
-
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
         setUser(firebaseUser);
+        if(loading) {
+          setLoading(false);
+        }
         const idToken = firebaseUser ? await firebaseUser.getIdToken() : null;
         await updateSession(idToken);
     });
     
     return () => unsubscribe();
-  }, [handleAuthSuccess, handleAuthError]);
+  }, [loading]);
 
   const loginWithEmail = async (email: string, password: string) => {
     setLoading(true);
@@ -146,8 +136,14 @@ export const AuthProvider = ({
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       await handleAuthSuccess(userCredential.user);
-    } catch (error) {
-      handleAuthError(error);
+    } catch (error: any) {
+      if (error.code === 'auth/email-already-in-use') {
+        // Smart auth: if user exists, try to log them in instead.
+        setAuthError("Ya tienes una cuenta. Intentando iniciar sesión...");
+        await loginWithEmail(email, password);
+      } else {
+        handleAuthError(error);
+      }
     }
   };
 
@@ -156,12 +152,12 @@ export const AuthProvider = ({
     setAuthError(null);
     const provider = new GoogleAuthProvider();
     try {
-      await signInWithRedirect(auth, provider);
+      const result = await signInWithPopup(auth, provider);
+      await handleAuthSuccess(result.user);
     } catch (error) {
       handleAuthError(error);
     }
   };
-
 
   const value = useMemo(() => ({ 
     user, 
@@ -172,7 +168,8 @@ export const AuthProvider = ({
     loginWithEmail,
     registerWithEmail,
     loginWithGoogle,
-  }), [user, loading, authError, searchQuery]);
+    isLoading: loading,
+  }), [user, loading, authError, searchQuery, handleAuthSuccess, handleAuthError]);
   
   if (loading) {
     return <AuthLoader />;
