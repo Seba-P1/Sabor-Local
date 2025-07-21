@@ -47,11 +47,12 @@ const nextConfig: NextConfig = {
     NEXT_PUBLIC_BASE_URL: process.env.NEXT_PUBLIC_BASE_URL,
     
     // Server-side variables are automatically available in Node.js environment on the server
-    MERCADOPAGO_CLIENT_ID: "3101254940365966",
+    MERCADOPAGO_CLIENT_ID: process.env.MERCADOPAGO_CLIENT_ID,
     MERCADOPAGO_CLIENT_SECRET: process.env.MERCADOPAGO_CLIENT_SECRET,
     MERCADOPAGO_ACCESS_TOKEN: process.env.MERCADOPAGO_ACCESS_TOKEN,
     FIREBASE_PRIVATE_KEY: process.env.FIREBASE_PRIVATE_KEY,
     FIREBASE_CLIENT_EMAIL: process.env.FIREBASE_CLIENT_EMAIL,
+    FIREBASE_PROJECT_ID: process.env.FIREBASE_PROJECT_ID,
   },
 };
 
