@@ -25,7 +25,6 @@ import Image from "next/image";
 import { useTheme } from "next-themes";
 import { useState, useEffect } from "react";
 import { Skeleton } from "./ui/skeleton";
-import { clearAppData } from "@/lib/data/clear-data";
 
 export function Header() {
   const { user, loading, setSearchQuery, searchQuery } = useAuth();
@@ -42,7 +41,7 @@ export function Header() {
     if (!auth) return;
     try {
       await signOut(auth);
-      clearAppData();
+      clearCart();
       router.push('/login');
     } catch (error) {
       console.error("Error signing out: ", error);
