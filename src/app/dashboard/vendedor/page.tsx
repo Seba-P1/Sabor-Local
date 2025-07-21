@@ -84,7 +84,7 @@ const sellerSchema = z.object({
     required_error: "Debes seleccionar un tipo de perfil.",
   }),
   bio: z.string().max(200, "La descripción no puede superar los 200 caracteres.").optional(),
-  phone: z.string().regex(/^[0-9-+\s()]*$/, "Número de teléfono inválido.").optional(),
+  phone: z.string().regex(/^[0-9-+\\s()]*$/, "Número de teléfono inválido.").optional(),
   address: z.string().min(10, "La dirección debe tener al menos 10 caracteres.").optional(),
   shippingPrice: z.coerce.number().min(0, "El costo de envío no puede ser negativo.").optional(),
   avatar: z
