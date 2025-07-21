@@ -25,7 +25,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { Phone, MapPin, Package, Bell, Bike, User, CheckCircle, Clock, Star } from 'lucide-react';
+import { Phone, MapPin, Package, Bell, Bike, User, CheckCircle, Clock, Star, Loader2 } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
@@ -52,11 +52,14 @@ type DeliveryPersonFormValues = z.infer<typeof deliveryPersonSchema>;
 export default function DeliveryPersonDashboardPage() {
   const { user, loading } = useAuth();
   const router = useRouter();
-  const { shippingAlerts, acceptShippingAlert, updateShippingAlertStatus } = useShippingAlerts();
-  const { getDeliveryPersonById, updateDeliveryPerson, setAvailability } = useDeliveryPersons();
+  const { acceptShippingAlert, updateShippingAlertStatus, getAvailableAlerts, getAlertsByDeliveryPerson } = useShippingAlerts();
+  const { getDeliveryPersonById, updateDeliveryPerson, setAvailability, isLoaded: deliveryPersonLoaded } = useDeliveryPersons();
   const { updateOrderStatus } = useOrders();
   const { toast } = useToast();
   const [currentPerson, setCurrentPerson] = useState<DeliveryPerson | null>(null);
+  const [availableAlerts, setAvailableAlerts] = useState<ShippingAlert[]>([]);
+  const [myAcceptedAlerts, setMyAcceptedAlerts] = useState<ShippingAlert[]>([]);
+  const [isFetchingAlerts, setIsFetchingAlerts] = useState(false);
 
   const {
     register,
@@ -74,28 +77,60 @@ export default function DeliveryPersonDashboardPage() {
   }, [user, loading, router]);
 
   useEffect(() => {
-    if (user) {
-      let personData = getDeliveryPersonById(user.uid);
-      if (personData) {
-        setCurrentPerson(personData);
-        reset(personData);
-      } else {
-        // Create a new delivery person profile if it doesn't exist
-        const newPerson = {
-          id: user.uid,
-          name: user.displayName || 'Repartidor Anónimo',
-          email: user.email || '',
-          phone: '',
-          avatar: user.photoURL || `https://placehold.co/100x100.png`,
-          isAvailable: false,
-          rating: { average: 0, count: 0 }
-        };
-        updateDeliveryPerson(newPerson);
-        setCurrentPerson(newPerson);
-        reset(newPerson);
+    if (user && deliveryPersonLoaded) {
+      const fetchPersonData = async () => {
+        let personData = await getDeliveryPersonById(user.uid);
+        if (personData) {
+          setCurrentPerson(personData);
+          reset(personData);
+        } else {
+          // Create a new delivery person profile if it doesn't exist
+          const newPerson: Omit<DeliveryPerson, 'id'> = {
+            name: user.displayName || 'Repartidor Anónimo',
+            email: user.email || '',
+            phone: '',
+            avatar: user.photoURL || `https://placehold.co/100x100.png`,
+            isAvailable: false,
+            rating: { average: 0, count: 0 }
+          };
+          await updateDeliveryPerson({id: user.uid, ...newPerson});
+          setCurrentPerson({id: user.uid, ...newPerson});
+          reset({id: user.uid, ...newPerson});
+        }
       }
+      fetchPersonData();
     }
-  }, [user, getDeliveryPersonById, updateDeliveryPerson, reset]);
+  }, [user, getDeliveryPersonById, updateDeliveryPerson, reset, deliveryPersonLoaded]);
+
+
+  useEffect(() => {
+    const fetchAlerts = async () => {
+        if (!currentPerson) return;
+        setIsFetchingAlerts(true);
+        try {
+            if (currentPerson.isAvailable) {
+                const available = await getAvailableAlerts();
+                setAvailableAlerts(available);
+            } else {
+                setAvailableAlerts([]);
+            }
+            const accepted = await getAlertsByDeliveryPerson(currentPerson.id);
+            setMyAcceptedAlerts(accepted.filter(a => a.status === 'accepted'));
+        } catch(error) {
+            console.error("Error fetching alerts:", error);
+            toast({ variant: 'destructive', title: "Error", description: "No se pudieron cargar las alertas de envío."})
+        } finally {
+            setIsFetchingAlerts(false);
+        }
+    }
+    
+    // Fetch immediately and then set an interval
+    fetchAlerts();
+    const intervalId = setInterval(fetchAlerts, 30000); // Poll every 30 seconds
+    return () => clearInterval(intervalId);
+
+  }, [currentPerson, getAvailableAlerts, getAlertsByDeliveryPerson, toast]);
+
 
   if (loading || !user || !currentPerson) {
     return <AuthLoader />;
@@ -113,6 +148,7 @@ export default function DeliveryPersonDashboardPage() {
   const handleAvailabilityChange = (isAvailable: boolean) => {
     if(currentPerson) {
         setAvailability(currentPerson.id, isAvailable);
+        setCurrentPerson(prev => prev ? { ...prev, isAvailable } : null);
         toast({
             title: isAvailable ? "¡Estás disponible!" : "Ahora no estás disponible",
             description: isAvailable ? "Empezarás a ver nuevas alertas de envío." : "No recibirás nuevas alertas.",
@@ -120,9 +156,10 @@ export default function DeliveryPersonDashboardPage() {
     }
   }
 
-  const handleMarkAsDelivered = (alert: ShippingAlert) => {
-    updateOrderStatus(alert.orderId, 'entregado', alert.deliveryPersonId);
-    updateShippingAlertStatus(alert.id, 'completed');
+  const handleMarkAsDelivered = async (alert: ShippingAlert) => {
+    await updateOrderStatus(alert.orderId, 'entregado', alert.deliveryPersonId);
+    await updateShippingAlertStatus(alert.id, 'completed');
+    setMyAcceptedAlerts(prev => prev.filter(a => a.id !== alert.id));
     toast({
         title: "¡Entrega completada!",
         description: "Se ha notificado al comprador para que valore tu servicio."
@@ -136,9 +173,6 @@ export default function DeliveryPersonDashboardPage() {
   const formatDate = (dateString: string) => {
     return format(new Date(dateString), "dd 'de' MMMM, HH:mm", { locale: es });
   };
-  
-  const availableAlerts = shippingAlerts.filter(a => a.status === 'pending');
-  const myAcceptedAlerts = shippingAlerts.filter(a => a.deliveryPersonId === currentPerson?.id && a.status === 'accepted');
 
   return (
     <div className="flex flex-col min-h-screen bg-muted/20">
@@ -205,7 +239,10 @@ export default function DeliveryPersonDashboardPage() {
             <TabsContent value="alerts" className="mt-4">
                 <Card className="shadow-md">
                     <CardHeader>
-                        <CardTitle>Alertas de Envío Disponibles</CardTitle>
+                        <CardTitle className="flex items-center gap-2">
+                          Alertas de Envío Disponibles
+                          {isFetchingAlerts && <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />}
+                        </CardTitle>
                         <CardDescription>Estos son los envíos que puedes aceptar ahora mismo.</CardDescription>
                     </CardHeader>
                     <CardContent>
@@ -268,7 +305,7 @@ export default function DeliveryPersonDashboardPage() {
                                 ))}
                             </div>
                         ) : (
-                            currentPerson.isAvailable && <Alert className="max-w-md mx-auto">
+                            currentPerson.isAvailable && !isFetchingAlerts && <Alert className="max-w-md mx-auto">
                                 <Bell className="h-4 w-4" />
                                 <AlertTitle>¡No hay envíos disponibles!</AlertTitle>
                                 <AlertDescription>

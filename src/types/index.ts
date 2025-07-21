@@ -188,7 +188,6 @@ export interface ProductContextType {
 }
 
 export interface SellerContextType {
-  sellers: Seller[];
   getSellerById: (id: string) => Promise<Seller | null>;
   updateSeller: (sellerId: string, sellerData: Partial<Omit<Seller, 'id'>>) => Promise<void>;
   addSellerRating: (sellerId: string, newRating: number) => Promise<void>;
@@ -223,10 +222,12 @@ export interface DeliveryPersonContextType {
 }
 
 export interface ShippingAlertContextType {
-    shippingAlerts: ShippingAlert[];
     createShippingAlert: (data: Omit<ShippingAlert, 'id' | 'status' | 'createdAt' | 'deliveryPersonId'>) => void;
     acceptShippingAlert: (alertId: string, deliveryPersonId: string) => void;
     updateShippingAlertStatus: (alertId: string, status: ShippingAlertStatus) => void;
+    getAlertsBySeller: (sellerId: string) => Promise<ShippingAlert[]>;
+    getAlertsByDeliveryPerson: (personId: string) => Promise<ShippingAlert[]>;
+    getAvailableAlerts: () => Promise<ShippingAlert[]>;
     isLoaded: boolean;
 }
 

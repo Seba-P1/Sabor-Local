@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { useForm, type SubmitHandler, Controller, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -281,7 +281,7 @@ export default function SellerDashboardPage() {
   const { products, addProduct, removeProduct, updateProduct, getProductById, isLoaded: productsLoaded } = useProducts();
   const { getSellerById, updateSeller: updateSellerInContext, isLoaded: sellersLoaded } = useSellers();
   const { orders, updateOrderStatus, setBuyerAsRated } = useOrders();
-  const { shippingAlerts, createShippingAlert } = useShippingAlerts();
+  const { createShippingAlert, getAlertsBySeller } = useShippingAlerts();
   const { getRatingsForUser, isLoaded: ratingsLoaded } = useRatings();
   const [currentSeller, setCurrentSeller] = useState<Seller | null>(null);
   const [sellerRatings, setSellerRatings] = useState<Rating[]>([]);
@@ -293,6 +293,7 @@ export default function SellerDashboardPage() {
   const { toast } = useToast();
   const [isEditingShipping, setIsEditingShipping] = useState(false);
   const [activeTab, setActiveTab] = useState("profile");
+  const [sellerActiveAlerts, setSellerActiveAlerts] = useState<ShippingAlert[]>([]);
 
   const {
     register: registerProduct,
@@ -394,6 +395,20 @@ export default function SellerDashboardPage() {
     }
   }, [searchParams, router, toast]);
 
+  const fetchSellerAlerts = useCallback(async () => {
+    if (user) {
+      const alerts = await getAlertsBySeller(user.uid);
+      setSellerActiveAlerts(alerts.filter(a => a.status !== 'completed' && a.status !== 'cancelled'));
+    }
+  }, [user, getAlertsBySeller]);
+
+  useEffect(() => {
+      fetchSellerAlerts();
+      const interval = setInterval(fetchSellerAlerts, 30000); // Poll every 30 seconds
+      return () => clearInterval(interval);
+  }, [fetchSellerAlerts]);
+
+
   if (loading || !user || !currentSeller || !productsLoaded) {
     return <AuthLoader />;
   }
@@ -404,11 +419,9 @@ export default function SellerDashboardPage() {
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
   const ordersReadyForShipping = sellerOrders.filter(
-    o => o.status === 'aceptado' && o.shippingOption === 'delivery' && !shippingAlerts.some(sa => sa.orderId === o.id)
+    o => o.status === 'aceptado' && o.shippingOption === 'delivery' && !sellerActiveAlerts.some(sa => sa.orderId === o.id)
   );
   
-  const sellerActiveAlerts = shippingAlerts.filter(a => a.seller.id === user.uid);
-
   const pendingOrdersCount = sellerOrders.filter(o => o.status === 'pendiente' && o.paymentStatus === 'approved').length;
 
   const handleMercadoPagoConnect = () => {
@@ -574,6 +587,7 @@ export default function SellerDashboardPage() {
         items: order.items,
         total: order.totalPrice
     });
+    fetchSellerAlerts();
     toast({
         title: "Alerta de envío creada",
         description: "Los repartidores disponibles han sido notificados."

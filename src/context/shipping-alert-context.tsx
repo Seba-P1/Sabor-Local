@@ -6,72 +6,20 @@ import { createContext, useState, useMemo, useCallback, useEffect, useContext } 
 import type { ShippingAlert, ShippingAlertContextType, ShippingAlertStatus } from "@/types";
 import { OrderContext } from "./order-context";
 import { db } from "@/lib/firebase";
-import { collection, addDoc, updateDoc, onSnapshot, query, doc, getDoc, where } from "firebase/firestore";
+import { collection, addDoc, updateDoc, onSnapshot, query, doc, getDoc, where, getDocs } from "firebase/firestore";
 import { useAuth } from "@/hooks/use-auth";
 
 export const ShippingAlertContext = createContext<ShippingAlertContextType | undefined>(undefined);
 
 export const ShippingAlertProvider = ({ children }: { children: ReactNode }) => {
-  const [shippingAlerts, setShippingAlerts] = useState<ShippingAlert[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
   const orderContext = useContext(OrderContext);
   const { user } = useAuth();
 
   useEffect(() => {
-    if (!user) {
-        setShippingAlerts([]);
-        setIsLoaded(true);
-        return;
-    }
-
-    // Listener for alerts assigned to the current delivery person
-    const deliveryQuery = query(collection(db, "shippingAlerts"), where("deliveryPersonId", "==", user.uid));
-    const unsubscribeDelivery = onSnapshot(deliveryQuery, (snapshot) => {
-        const userAlerts = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ShippingAlert));
-         setShippingAlerts(prev => {
-            const otherAlerts = prev.filter(a => a.deliveryPersonId !== user.uid);
-            return [...otherAlerts, ...userAlerts].filter((alert, index, self) => index === self.findIndex(a => a.id === alert.id));
-        });
-        setIsLoaded(true);
-    }, (error) => {
-        console.error("Error fetching user shipping alerts:", error);
-        setIsLoaded(true);
-    });
-    
-    // Listener for alerts created by the current seller
-    const sellerQuery = query(collection(db, "shippingAlerts"), where("seller.id", "==", user.uid));
-    const unsubscribeSeller = onSnapshot(sellerQuery, (snapshot) => {
-        const sellerAlerts = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ShippingAlert));
-        setShippingAlerts(prev => {
-            const otherAlerts = prev.filter(a => a.seller.id !== user.uid);
-            return [...otherAlerts, ...sellerAlerts].filter((alert, index, self) => index === self.findIndex(a => a.id === alert.id));
-        });
-        setIsLoaded(true);
-    }, (error) => {
-        console.error("Error fetching seller shipping alerts:", error);
-        setIsLoaded(true);
-    });
-
-
-    // Listener for available alerts (for delivery persons)
-    const availableQuery = query(collection(db, "shippingAlerts"), where("status", "==", "pending"));
-    const unsubscribeAvailable = onSnapshot(availableQuery, (snapshot) => {
-        const availableAlerts = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ShippingAlert));
-        setShippingAlerts(prev => {
-            const otherAlerts = prev.filter(a => a.status !== 'pending');
-            return [...otherAlerts, ...availableAlerts].filter((alert, index, self) => index === self.findIndex(a => a.id === alert.id));
-        });
-        setIsLoaded(true);
-    }, (error) => {
-        console.error("Error fetching available shipping alerts:", error);
-        setIsLoaded(true);
-    });
-
-    return () => {
-        unsubscribeDelivery();
-        unsubscribeSeller();
-        unsubscribeAvailable();
-    };
+    // Global listeners have been removed to prevent permission-denied errors.
+    // Alerts will now be fetched on-demand by the components that need them.
+    setIsLoaded(true);
   }, [user]);
 
 
@@ -107,14 +55,35 @@ export const ShippingAlertProvider = ({ children }: { children: ReactNode }) => 
     const alertRef = doc(db, "shippingAlerts", alertId);
     await updateDoc(alertRef, { status });
   }, []);
+  
+  const getAlertsBySeller = useCallback(async (sellerId: string): Promise<ShippingAlert[]> => {
+    const q = query(collection(db, "shippingAlerts"), where("seller.id", "==", sellerId));
+    const snapshot = await getDocs(q);
+    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ShippingAlert));
+  }, []);
+  
+  const getAlertsByDeliveryPerson = useCallback(async (personId: string): Promise<ShippingAlert[]> => {
+    const q = query(collection(db, "shippingAlerts"), where("deliveryPersonId", "==", personId));
+    const snapshot = await getDocs(q);
+    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ShippingAlert));
+  }, []);
+
+  const getAvailableAlerts = useCallback(async (): Promise<ShippingAlert[]> => {
+    const q = query(collection(db, "shippingAlerts"), where("status", "==", "pending"));
+    const snapshot = await getDocs(q);
+    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ShippingAlert));
+  }, []);
+
 
   const value = useMemo(() => ({
-    shippingAlerts,
     createShippingAlert,
     acceptShippingAlert,
     updateShippingAlertStatus,
+    getAlertsBySeller,
+    getAlertsByDeliveryPerson,
+    getAvailableAlerts,
     isLoaded,
-  }), [shippingAlerts, createShippingAlert, acceptShippingAlert, updateShippingAlertStatus, isLoaded]);
+  }), [createShippingAlert, acceptShippingAlert, updateShippingAlertStatus, getAlertsBySeller, getAlertsByDeliveryPerson, getAvailableAlerts, isLoaded]);
 
   return (
     <ShippingAlertContext.Provider value={value}>
