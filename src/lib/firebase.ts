@@ -1,7 +1,7 @@
 
 import { initializeApp, getApps, getApp, type FirebaseOptions, type FirebaseApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
-import { getFirestore, initializeFirestore, CACHE_SIZE_UNLIMITED } from "firebase/firestore";
+import { getFirestore, initializeFirestore, CACHE_SIZE_UNLIMITED, enableIndexedDbPersistence } from "firebase/firestore";
 
 // Using environment variables for Firebase config for security and flexibility
 const firebaseConfig: FirebaseOptions = {
@@ -28,10 +28,22 @@ if (getApps().length === 0) {
 
 const auth = getAuth(app);
 
-// Initialize Firestore with offline persistence enabled
-const db = initializeFirestore(app, {
-  cacheSizeBytes: CACHE_SIZE_UNLIMITED
-});
+// Initialize Firestore with robust offline persistence
+const db = getFirestore(app);
+
+try {
+    enableIndexedDbPersistence(db)
+        .then(() => console.log("Firebase persistence enabled"))
+        .catch((err) => {
+            if (err.code == 'failed-precondition') {
+                console.warn("Firebase persistence failed: Multiple tabs open. Persistence will be enabled in the first tab only.");
+            } else if (err.code == 'unimplemented') {
+                console.warn("Firebase persistence failed: The current browser does not support all of the features required.");
+            }
+        });
+} catch (error) {
+    console.error("Error enabling Firebase persistence:", error);
+}
 
 
 export { app, auth, db };
