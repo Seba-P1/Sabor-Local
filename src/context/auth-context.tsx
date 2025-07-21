@@ -6,7 +6,6 @@ import { createContext, useEffect, useState, useMemo, useCallback } from "react"
 import type { User } from "firebase/auth";
 import { 
   onAuthStateChanged, 
-  getRedirectResult,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   signInWithPopup,
@@ -97,7 +96,7 @@ export const AuthProvider = ({
         setAuthError("El método de inicio de sesión no está habilitado.");
         break;
       case 'auth/unauthorized-domain':
-        setAuthError(`Este dominio no está autorizado en Firebase.`);
+        setAuthError(`Error: El dominio de esta aplicación no está autorizado para operaciones de Firebase. Ve a la consola de Firebase -> Authentication -> Settings -> Authorized domains y agrega el dominio desde el cual estás ejecutando la aplicación.`);
         break;
       default:
         setAuthError(`Ocurrió un error. Por favor, intenta de nuevo.`);
@@ -170,13 +169,9 @@ export const AuthProvider = ({
     isLoading: loading,
   }), [user, loading, authError, searchQuery, handleAuthSuccess, handleAuthError, loginWithEmail, registerWithEmail, loginWithGoogle]);
   
-  if (loading) {
-    return <AuthLoader />;
-  }
-
   return (
     <AuthContext.Provider value={value}>
-      {children}
+      {loading ? <AuthLoader /> : children}
     </AuthContext.Provider>
   );
 };
