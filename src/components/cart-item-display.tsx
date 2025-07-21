@@ -1,0 +1,95 @@
+
+"use client";
+
+import { useState, useEffect } from 'react';
+import Image from 'next/image';
+import { useCart } from '@/hooks/use-cart';
+import { useProducts } from '@/hooks/use-products';
+import { Button } from '@/components/ui/button';
+import { getCartItemIdentifier } from './cart-sheet';
+import type { Product, CartItem } from '@/types';
+import { Trash2, Plus, Minus } from 'lucide-react';
+import { Skeleton } from './ui/skeleton';
+
+interface CartItemDisplayProps {
+  item: CartItem;
+}
+
+export function CartItemDisplay({ item }: CartItemDisplayProps) {
+  const { getProductById } = useProducts();
+  const { updateQuantity, removeFromCart } = useCart();
+  const [product, setProduct] = useState<Product | null>(null);
+
+  useEffect(() => {
+    const fetchProduct = async () => {
+      const p = await getProductById(item.productId);
+      setProduct(p);
+    };
+    fetchProduct();
+  }, [item.productId, getProductById]);
+
+  if (!product) {
+    return (
+        <div className="flex items-start space-x-4">
+            <Skeleton className="h-16 w-16 sm:h-20 sm:w-20 rounded-md" />
+            <div className="flex flex-1 flex-col gap-2 self-start">
+                <Skeleton className="h-5 w-3/4" />
+                <Skeleton className="h-4 w-1/2" />
+                 <div className="flex items-center space-x-2 mt-2">
+                    <Skeleton className="h-7 w-20" />
+                    <Skeleton className="h-7 w-16 flex-grow" />
+                    <Skeleton className="h-8 w-8" />
+                 </div>
+            </div>
+        </div>
+    );
+  }
+
+  const formatPrice = (price: number) => {
+    return price.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0 });
+  };
+  
+  const itemIdentifier = getCartItemIdentifier(item);
+
+  return (
+    <div key={itemIdentifier} className="flex items-start space-x-4">
+      <div className="relative h-16 w-16 sm:h-20 sm:w-20 flex-shrink-0 overflow-hidden rounded-md">
+        <Image
+          src={product.images[0]}
+          alt={product.name}
+          fill
+          className="object-cover"
+          data-ai-hint={product.dataAiHint}
+        />
+      </div>
+      <div className="flex flex-1 flex-col gap-1 self-start">
+        <span className="font-medium line-clamp-1">{product.name}</span>
+
+        {item.selected_flavors.length > 0 && (
+          <ul className="text-xs text-muted-foreground list-disc pl-4 mt-1">
+            {item.selected_flavors.map(f => (
+              <li key={f.name}>{f.quantity}x {f.name}</li>
+            ))}
+          </ul>
+        )}
+
+        <div className="flex items-center space-x-2 mt-2">
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => updateQuantity(itemIdentifier, item.quantity - 1)}>
+              <Minus className="h-3 w-3" />
+            </Button>
+            <span className="font-bold text-base">{item.quantity}</span>
+            <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => updateQuantity(itemIdentifier, item.quantity + 1)}>
+              <Plus className="h-3 w-3" />
+            </Button>
+          </div>
+          <span className="font-semibold flex-grow text-right">{formatPrice(item.totalPrice)}</span>
+          <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => removeFromCart(itemIdentifier)}>
+            <Trash2 className="h-4 w-4" />
+            <span className="sr-only">Remove</span>
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}

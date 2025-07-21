@@ -4,7 +4,6 @@
 import Image from "next/image";
 import { useCart } from "@/hooks/use-cart";
 import { useAuth } from "@/hooks/use-auth";
-import { useOrders } from "@/hooks/use-orders";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -29,11 +28,12 @@ import type { Seller, OrderItem, Product, CartItem, OrderItemForApi } from "@/ty
 import { useBuyers } from "@/hooks/use-buyers";
 import { useProducts } from "@/hooks/use-products";
 import { useRouter } from "next/navigation";
+import { CartItemDisplay } from "./cart-item-display";
 
 
 type CartView = 'cart' | 'shipping' | 'payment';
 
-const getCartItemIdentifier = (item: CartItem): string => {
+export const getCartItemIdentifier = (item: CartItem): string => {
     const flavorsId = item.selected_flavors
         .map(f => `${f.name}x${f.quantity}`)
         .sort()
@@ -42,7 +42,7 @@ const getCartItemIdentifier = (item: CartItem): string => {
 }
 
 export function CartSheet({ children }: { children: ReactNode }) {
-  const { cartItems, removeFromCart, updateQuantity, cartCount, totalPrice: subtotal } = useCart();
+  const { cartItems, totalPrice: subtotal } = useCart();
   const { getSellerById } = useSellers();
   const { getBuyerById } = useBuyers();
   const { user } = useAuth();
@@ -202,60 +202,9 @@ export function CartSheet({ children }: { children: ReactNode }) {
      <>
         <ScrollArea className="flex-1">
             <div className="flex flex-col gap-6 p-4 sm:p-6">
-            {cartItems.map((item) => {
-              const [product, setProduct] = useState<Product | null>(null);
-              
-              useEffect(() => {
-                const fetchProduct = async () => {
-                  const p = await getProductById(item.productId);
-                  setProduct(p);
-                }
-                fetchProduct();
-              }, [item.productId, getProductById]);
-
-              if (!product) return null; // or a skeleton loader
-              const itemIdentifier = getCartItemIdentifier(item);
-            return (
-              <div key={itemIdentifier} className="flex items-start space-x-4">
-                  <div className="relative h-16 w-16 sm:h-20 sm:w-20 flex-shrink-0 overflow-hidden rounded-md">
-                  <Image
-                      src={product.images[0]}
-                      alt={product.name}
-                      fill
-                      className="object-cover"
-                      data-ai-hint={product.dataAiHint}
-                  />
-                  </div>
-                  <div className="flex flex-1 flex-col gap-1 self-start">
-                    <span className="font-medium line-clamp-1">{product.name}</span>
-                    
-                    {item.selected_flavors.length > 0 && (
-                        <ul className="text-xs text-muted-foreground list-disc pl-4 mt-1">
-                            {item.selected_flavors.map(f => (
-                                <li key={f.name}>{f.quantity}x {f.name}</li>
-                            ))}
-                        </ul>
-                    )}
-
-                    <div className="flex items-center space-x-2 mt-2">
-                        <div className="flex items-center gap-2">
-                            <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => updateQuantity(itemIdentifier, item.quantity - 1)}>
-                                <Minus className="h-3 w-3" />
-                            </Button>
-                            <span className="font-bold text-base">{item.quantity}</span>
-                            <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => updateQuantity(itemIdentifier, item.quantity + 1)}>
-                                <Plus className="h-3 w-3" />
-                            </Button>
-                        </div>
-                        <span className="font-semibold flex-grow text-right">{formatPrice(item.totalPrice)}</span>
-                        <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => removeFromCart(itemIdentifier)}>
-                            <Trash2 className="h-4 w-4" />
-                            <span className="sr-only">Remove</span>
-                        </Button>
-                    </div>
-                  </div>
-              </div>
-            )})}
+              {cartItems.map((item) => (
+                <CartItemDisplay key={getCartItemIdentifier(item)} item={item} />
+              ))}
             </div>
         </ScrollArea>
         <Separator />
@@ -348,7 +297,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
   );
 
   const renderContent = () => {
-    if (cartCount === 0) {
+    if (cartItems.length === 0) {
          return (
           <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center p-6">
             <ShoppingCart className="h-12 w-12 text-muted-foreground" />
@@ -373,7 +322,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
       <SheetContent className="flex w-full flex-col p-0 sm:max-w-lg">
         <SheetHeader className="p-4 sm:p-6 pb-0">
           <SheetTitle>
-            {view === 'cart' && `Carrito (${cartCount})`}
+            {view === 'cart' && `Carrito (${cartItems.reduce((acc, item) => acc + item.quantity, 0)})`}
             {view === 'shipping' && 'Detalles de Entrega'}
           </SheetTitle>
         </SheetHeader>
