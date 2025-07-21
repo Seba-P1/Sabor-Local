@@ -1,0 +1,61 @@
+
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+  
+    // Función para verificar si el usuario está autenticado
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Los perfiles de usuario solo pueden ser leídos o modificados por su propio dueño.
+    match /users/{userId} {
+      allow read, update, delete: if request.auth.uid == userId;
+      allow create: if isSignedIn();
+    }
+    
+    // Los vendedores pueden ser leídos por cualquiera (perfil público)
+    // pero solo modificados por el dueño.
+    match /sellers/{sellerId} {
+      allow read: if true;
+      allow create, update, delete: if isSignedIn() && request.auth.uid == sellerId;
+      
+      // Los productos pueden ser leídos por cualquiera.
+      // Solo el vendedor dueño puede crearlos, actualizarlos o eliminarlos.
+      match /products/{productId} {
+        allow read: if true;
+        allow create, update, delete: if isSignedIn() && request.auth.uid == sellerId;
+      }
+    }
+    
+    // Los repartidores pueden ser leídos por usuarios autenticados.
+    // Solo el dueño puede modificar su perfil.
+    match /deliveryPersons/{deliveryPersonId} {
+        allow read: if isSignedIn();
+        allow create, update, delete: if isSignedIn() && request.auth.uid == deliveryPersonId;
+    }
+
+    // Los pedidos solo pueden ser creados por usuarios autenticados.
+    // Solo el comprador o el vendedor pueden leer o actualizar el pedido.
+    match /orders/{orderId} {
+      allow create: if isSignedIn();
+      allow read, update: if isSignedIn() && (request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId);
+    }
+    
+    // Las alertas de envío pueden ser creadas por vendedores.
+    // Leídas por repartidores.
+    // Aceptadas/actualizadas por repartidores autenticados.
+    match /shippingAlerts/{alertId} {
+        allow create: if isSignedIn(); // Asumimos que el backend valida que es un vendedor
+        allow read, update: if isSignedIn(); // Se podría restringir más al rol 'delivery'
+    }
+
+    // Las calificaciones pueden ser creadas por usuarios autenticados.
+    // Leídas por cualquiera para calcular reputaciones.
+    match /ratings/{ratingId} {
+        allow create: if isSignedIn();
+        allow read: if true;
+    }
+  }
+}
