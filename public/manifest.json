@@ -1,7 +1,7 @@
 {
   "name": "SaborLocalRC",
   "short_name": "SaborLocal",
-  "description": "Tu delivery de comida local. Conecta con los mejores sabores de Río Colorado.",
+  "description": "Tu delivery de comida local en Río Colorado. Conectamos cocineros con clientes.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#FFFFFF",
@@ -10,24 +10,13 @@
     {
       "src": "/icon-192x192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     },
     {
       "src": "/icon-512x512.png",
       "sizes": "512x512",
       "type": "image/png"
-    },
-    {
-      "src": "/icon-maskable-192x192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "maskable"
-    },
-    {
-      "src": "/icon-maskable-512x512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
     }
   ]
 }

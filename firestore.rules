@@ -2,65 +2,84 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // Users can read their own profile, admins can read any.
-    match /users/{userId} {
-      allow read: if request.auth != null && request.auth.uid == userId;
-      allow write: if request.auth != null && request.auth.uid == userId;
-    }
-    
-    // Sellers: Publicly readable, only writable by the owner.
-    match /sellers/{sellerId} {
-      allow read;
-      allow write: if request.auth != null && request.auth.uid == sellerId;
-    }
-    
-    // Products: Publicly readable, only writable by the owner seller.
-    match /sellers/{sellerId}/products/{productId} {
-       allow read;
-       allow create, update, delete: if request.auth != null && request.auth.uid == sellerId;
-    }
-    
-    // Allow collection group queries on products for public listing.
-    match /{path=**}/products/{productId} {
-      allow read;
-    }
-    
-    // DeliveryPersons: Only readable by themselves.
-    match /deliveryPersons/{deliveryPersonId} {
-        allow read, write: if request.auth != null && request.auth.uid == deliveryPersonId;
-    }
-    
-    // Orders: Only readable/writable by the buyer or the seller.
-    match /orders/{orderId} {
-      allow read: if request.auth != null && (request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId);
-      allow create: if request.auth != null && request.auth.uid == request.resource.data.buyer.id;
-      allow update: if request.auth != null && (request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId);
-    }
-    
-    // ShippingAlerts:
-    match /shippingAlerts/{alertId} {
-      // Allow creation if user is authenticated (seller)
-      allow create: if request.auth != null;
-      // Allow read if user is the seller, the assigned delivery person, or if the alert is pending
-      allow read: if request.auth != null && (
-                      request.auth.uid == resource.data.seller.id || 
-                      request.auth.uid == resource.data.deliveryPersonId
-                  );
-      // Allow listing of PENDING alerts for any authenticated user (delivery person)
-      allow list: if request.auth != null && request.query.where.status == 'pending';
-      // Allow update if user is the assigned delivery person or the seller
-      allow update: if request.auth != null && (
-                      request.auth.uid == resource.data.seller.id || 
-                      (request.auth.uid == request.resource.data.deliveryPersonId && resource.data.deliveryPersonId == null) || // Accepting the alert
-                      (request.auth.uid == resource.data.deliveryPersonId) // Updating status
-                    );
+
+    // Helper function to check if a user exists and has a specific role.
+    function userHasRole(userId, role) {
+      return exists(/databases/$(database)/documents/users/$(userId)) &&
+             get(/databases/$(database)/documents/users/$(userId)).data.role == role;
     }
 
-    // Ratings: Writable by any authenticated user, readable by anyone.
+    // --- Users Collection ---
+    // Public read is denied. Users can only read their own profile.
+    // Users can create their own profile document.
+    // Users can only update their own profile document.
+    match /users/{userId} {
+      allow read, update: if request.auth.uid == userId;
+      allow create: if request.auth.uid == userId &&
+                      request.resource.data.id == userId &&
+                      request.resource.data.keys().hasAll(['id', 'name', 'email', 'phone', 'role', 'reputation']) &&
+                      request.resource.data.role in ['buyer', 'seller', 'delivery'];
+    }
+
+    // --- Sellers Collection ---
+    // Public profiles are readable by anyone.
+    // Only authenticated users who are 'sellers' can create their own seller profile.
+    // A seller can only update their own profile.
+    match /sellers/{sellerId} {
+      allow read: if true;
+      allow create: if request.auth.uid == sellerId && userHasRole(request.auth.uid, 'seller');
+      allow update: if request.auth.uid == sellerId;
+
+      // --- Products Subcollection ---
+      // Products are publicly readable.
+      // Only the seller who owns the subcollection can manage products.
+      match /products/{productId} {
+        allow read: if true;
+        allow create, update, delete: if request.auth.uid == sellerId;
+      }
+    }
+    
+    // --- Collection Group for Products ---
+    // Allows public listing of all products across all sellers.
+    match /{path=**}/products/{productId} {
+        allow read: if true;
+    }
+
+    // --- Delivery Persons Collection ---
+    // Profiles are not public.
+    // Only an authenticated user can read their own delivery person profile.
+    // Only a user with 'delivery' role can create their profile.
+    match /deliveryPersons/{personId} {
+        allow read, update: if request.auth.uid == personId;
+        allow create: if request.auth.uid == personId && userHasRole(request.auth.uid, 'delivery');
+    }
+
+    // --- Orders Collection ---
+    // Orders can only be read by the buyer or the seller.
+    // Orders can only be created by the buyer.
+    // Orders can only be updated by the seller (status change) or buyer (rating flags).
+    match /orders/{orderId} {
+      allow read: if request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId;
+      allow create: if request.auth.uid == request.resource.data.buyer.id;
+      allow update: if (request.auth.uid == resource.data.sellerId) || (request.auth.uid == resource.data.buyer.id);
+    }
+
+    // --- Shipping Alerts Collection ---
+    // Delivery persons can list pending alerts.
+    // A seller or the assigned delivery person can read a specific alert.
+    match /shippingAlerts/{alertId} {
+      allow list: if request.auth.uid != null && userHasRole(request.auth.uid, 'delivery') && 'status' in request.query.where;
+      allow read: if request.auth.uid == resource.data.seller.id || request.auth.uid == resource.data.deliveryPersonId;
+      allow create: if request.auth.uid == request.resource.data.seller.id;
+      allow update: if request.auth.uid == request.resource.data.deliveryPersonId; // Only delivery person can accept/complete
+    }
+    
+    // --- Ratings Collection ---
+    // Ratings are not publicly listable.
+    // A user can only read ratings they have made or received.
     match /ratings/{ratingId} {
-        allow read;
-        allow create: if request.auth != null && request.auth.uid == request.resource.data.ratedByUserId;
+        allow read: if request.auth.uid == resource.data.ratedByUserId || request.auth.uid == resource.data.ratedUserId;
+        allow create: if request.auth.uid == request.resource.data.ratedByUserId;
     }
   }
 }
