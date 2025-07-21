@@ -1,61 +1,43 @@
-
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-  
-    // Función para verificar si el usuario está autenticado
-    function isSignedIn() {
-      return request.auth != null;
-    }
 
-    // Los perfiles de usuario solo pueden ser leídos o modificados por su propio dueño.
+    // Users: Can read/update their own profile. Can create a profile if authenticated.
     match /users/{userId} {
-      allow read, update, delete: if request.auth.uid == userId;
-      allow create: if isSignedIn();
+      allow read, update: if request.auth != null && request.auth.uid == userId;
+      allow create: if request.auth != null;
     }
-    
-    // Los vendedores pueden ser leídos por cualquiera (perfil público)
-    // pero solo modificados por el dueño.
+
+    // Sellers: Anyone can read seller profiles. Only the owner can edit.
     match /sellers/{sellerId} {
-      allow read: if true;
-      allow create, update, delete: if isSignedIn() && request.auth.uid == sellerId;
-      
-      // Los productos pueden ser leídos por cualquiera.
-      // Solo el vendedor dueño puede crearlos, actualizarlos o eliminarlos.
-      match /products/{productId} {
-        allow read: if true;
-        allow create, update, delete: if isSignedIn() && request.auth.uid == sellerId;
-      }
-    }
-    
-    // Los repartidores pueden ser leídos por usuarios autenticados.
-    // Solo el dueño puede modificar su perfil.
-    match /deliveryPersons/{deliveryPersonId} {
-        allow read: if isSignedIn();
-        allow create, update, delete: if isSignedIn() && request.auth.uid == deliveryPersonId;
+      allow read;
+      allow create, update: if request.auth != null && request.auth.uid == sellerId;
     }
 
-    // Los pedidos solo pueden ser creados por usuarios autenticados.
-    // Solo el comprador o el vendedor pueden leer o actualizar el pedido.
+    // Products: Anyone can read products. Only the seller can manage them.
+    match /sellers/{sellerId}/products/{productId} {
+      allow read;
+      allow create, update, delete: if request.auth != null && request.auth.uid == sellerId;
+    }
+
+    // Orders: Can only be accessed by the buyer or the seller.
     match /orders/{orderId} {
-      allow create: if isSignedIn();
-      allow read, update: if isSignedIn() && (request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId);
+       allow read, update: if request.auth != null && (request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId);
+       allow create: if request.auth != null;
     }
     
-    // Las alertas de envío pueden ser creadas por vendedores.
-    // Leídas por repartidores.
-    // Aceptadas/actualizadas por repartidores autenticados.
+    // Shipping Alerts: Can be read by anyone authenticated, but only managed by the seller.
     match /shippingAlerts/{alertId} {
-        allow create: if isSignedIn(); // Asumimos que el backend valida que es un vendedor
-        allow read, update: if isSignedIn(); // Se podría restringir más al rol 'delivery'
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && request.auth.uid == request.resource.data.seller.id;
+      allow update: if request.auth != null; // Allows delivery person to accept. More specific rules needed for prod.
     }
-
-    // Las calificaciones pueden ser creadas por usuarios autenticados.
-    // Leídas por cualquiera para calcular reputaciones.
+    
+    // Ratings: Can be read by anyone, can be created by authenticated users.
     match /ratings/{ratingId} {
-        allow create: if isSignedIn();
-        allow read: if true;
+      allow read;
+      allow create: if request.auth != null;
     }
   }
 }

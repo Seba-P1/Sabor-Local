@@ -20,13 +20,6 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     if (!sellerContext || !sellerContext.isLoaded) return;
     
-    // Only set up listener if user is logged in
-    if (!user) {
-        setProducts([]);
-        setIsLoaded(true);
-        return;
-    }
-
     const q = query(collectionGroup(db, 'products'));
     const unsubscribe = onSnapshot(q, async (querySnapshot) => {
         const productsList: Product[] = [];
@@ -66,7 +59,7 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
     });
 
     return () => unsubscribe();
-  }, [sellerContext, user]);
+  }, [sellerContext]);
 
   const addProduct = useCallback(async (productData: Omit<Product, 'id' | 'seller'>, seller: Seller) => {
     const productsCollectionRef = collection(db, "sellers", seller.id, "products");
@@ -84,15 +77,20 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
   }, []);
   
   const getProductById = useCallback(async (productId: string): Promise<Product | null> => {
-    const product = products.find(p => p.id === productId);
-    if(product) return product;
+    // First, try to find it in the already loaded products for efficiency
+    const foundProduct = products.find(p => p.id === productId);
+    if(foundProduct) return foundProduct;
 
-    const q = query(collectionGroup(db, 'products'), where(doc(db, 'products', productId).id, '==', productId));
+    // If not found, query Firestore directly. This is a fallback.
+    // Note: This could be slow if there are many product collections.
+    const q = query(collectionGroup(db, 'products'), where(document.Id, '==', productId));
     const snapshot = await getDocs(q);
+
     if (!snapshot.empty) {
         const productDoc = snapshot.docs[0];
         const productData = productDoc.data() as Omit<Product, 'id' | 'seller'>;
         const sellerId = productDoc.ref.parent.parent?.id;
+
         if(sellerContext && sellerId){
              const sellerInfo = await sellerContext.getSellerById(sellerId);
               if (sellerInfo) {
