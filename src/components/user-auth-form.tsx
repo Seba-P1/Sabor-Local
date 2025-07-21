@@ -5,16 +5,7 @@ import * as React from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import {
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
-  GoogleAuthProvider,
-  signInWithRedirect,
-  type User,
-} from "firebase/auth";
-import { auth, db } from "@/lib/firebase";
-import { useRouter, useSearchParams } from "next/navigation";
-import { doc, getDoc } from "firebase/firestore";
+import { useAuth } from "@/hooks/use-auth";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,9 +13,6 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
-import type { UserProfile } from "@/types";
-import { AuthLoader } from "./auth-loader";
-import { useAuth } from "@/hooks/use-auth";
 
 const loginSchema = z.object({
   email: z.string().email({ message: "Por favor, ingresa un email válido." }),
@@ -40,22 +28,15 @@ type LoginFormValues = z.infer<typeof loginSchema>;
 type RegisterFormValues = z.infer<typeof registerSchema>;
 
 
-async function updateSession(idToken: string | null) {
-  await fetch('/api/auth/session', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ idToken }),
-  });
-}
-
-
 export function UserAuthForm() {
-  const [isLoading, setIsLoading] = React.useState<boolean>(false);
-  const [error, setError] = React.useState<string | null>(null);
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const { isCheckingAuthResult } = useAuth();
-
+  const { 
+    loginWithEmail, 
+    registerWithEmail, 
+    loginWithGoogle, 
+    authError,
+    isLoading 
+  } = useAuth();
+  
   const {
     register: registerLogin,
     handleSubmit: handleLoginSubmit,
@@ -72,110 +53,14 @@ export function UserAuthForm() {
     resolver: zodResolver(registerSchema),
   });
 
-
-  const handleAuthSuccess = React.useCallback(async (authedUser: User) => {
-    setIsLoading(true);
-    const idToken = await authedUser.getIdToken();
-    await updateSession(idToken);
-    
-    const userRef = doc(db, "users", authedUser.uid);
-    const docSnap = await getDoc(userRef);
-
-    if (docSnap.exists()) {
-      const userProfile = docSnap.data() as UserProfile;
-      const redirectUrl = searchParams.get('redirect');
-      if (redirectUrl) {
-          router.push(redirectUrl);
-      } else {
-          switch (userProfile.role) {
-            case 'seller':
-              router.push('/dashboard/vendedor');
-              break;
-            case 'delivery':
-              router.push('/dashboard/repartidor');
-              break;
-            case 'buyer':
-            default:
-              router.push('/');
-              break;
-          }
-      }
-    } else {
-      const redirect = searchParams.get('redirect') || '/';
-      router.push(`/welcome?redirect=${encodeURIComponent(redirect)}`);
-    }
-    router.refresh();
-  }, [router, searchParams]);
-
-  const handleAuthError = (err: any) => {
-    // This specific error code means the user closed the popup. It's not a "real" error.
-    if (err.code === "auth/popup-closed-by-user") {
-        return; 
-    }
-    
-    console.error("Firebase Auth Error:", err.code, err.message);
-
-    switch (err.code) {
-      case "auth/invalid-credential":
-      case "auth/user-not-found":
-      case "auth/wrong-password":
-        setError("Email o contraseña incorrectos.");
-        break;
-      case "auth/email-already-in-use":
-        setError("Ya existe una cuenta con este email.");
-        break;
-      case 'auth/operation-not-allowed':
-        setError("El método de inicio de sesión no está habilitado.");
-        break;
-      case 'auth/unauthorized-domain':
-        setError(`Este dominio no está autorizado en Firebase.`);
-        break;
-      default:
-        setError(`Ocurrió un error. Por favor, intenta de nuevo.`);
-        break;
-    }
-  };
-
-  const onLogin = async (data: LoginFormValues) => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const userCredential = await signInWithEmailAndPassword(auth, data.email, data.password);
-      await handleAuthSuccess(userCredential.user);
-    } catch (err) {
-      handleAuthError(err);
-    } finally {
-        setIsLoading(false);
-    }
-  };
-
-  const onRegister = async (data: RegisterFormValues) => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const userCredential = await createUserWithEmailAndPassword(auth, data.email, data.password);
-      await handleAuthSuccess(userCredential.user);
-    } catch (err) {
-      handleAuthError(err);
-    } finally {
-        setIsLoading(false);
-    }
-  };
-  
-  const handleGoogleSignIn = async () => {
-    setIsLoading(true);
-    setError(null);
-    const provider = new GoogleAuthProvider();
-    await signInWithRedirect(auth, provider).catch(err => {
-      handleAuthError(err);
-      setIsLoading(false);
-    });
-  };
-  
-  if (isCheckingAuthResult) {
-    return <AuthLoader />;
+  const onLogin = (data: LoginFormValues) => {
+    loginWithEmail(data.email, data.password);
   }
-  
+
+  const onRegister = (data: RegisterFormValues) => {
+    registerWithEmail(data.email, data.password);
+  }
+
   return (
     <div className="grid gap-6">
        <Tabs defaultValue="login" className="w-full">
@@ -225,11 +110,11 @@ export function UserAuthForm() {
         </TabsContent>
       </Tabs>
       
-      {error && (
+      {authError && (
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />
           <AlertTitle>Error de autenticación</AlertTitle>
-          <AlertDescription>{error}</AlertDescription>
+          <AlertDescription>{authError}</AlertDescription>
         </Alert>
       )}
 
@@ -243,7 +128,7 @@ export function UserAuthForm() {
           </span>
         </div>
       </div>
-      <Button variant="outline" type="button" disabled={isLoading} onClick={handleGoogleSignIn}>
+      <Button variant="outline" type="button" disabled={isLoading} onClick={loginWithGoogle}>
         {isLoading ? (
           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
         ) : (
