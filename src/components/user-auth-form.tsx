@@ -2,7 +2,7 @@
 "use client";
 
 import * as React from "react";
-import { useForm } from "react-hook-form";
+import { useForm, type SubmitHandler } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useAuth } from "@/hooks/use-auth";
@@ -14,18 +14,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 
-const loginSchema = z.object({
+const authSchema = z.object({
   email: z.string().email({ message: "Por favor, ingresa un email válido." }),
   password: z.string().min(6, { message: "La contraseña debe tener al menos 6 caracteres." }),
 });
 
-const registerSchema = z.object({
-  email: z.string().email({ message: "Por favor, ingresa un email válido." }),
-  password: z.string().min(6, { message: "La contraseña debe tener al menos 6 caracteres." }),
-});
-
-type LoginFormValues = z.infer<typeof loginSchema>;
-type RegisterFormValues = z.infer<typeof registerSchema>;
+type AuthFormValues = z.infer<typeof authSchema>;
 
 export function UserAuthForm() {
   const { 
@@ -33,84 +27,67 @@ export function UserAuthForm() {
     registerWithEmail, 
     loginWithGoogle, 
     authError,
-    isLoading 
+    setAuthError, // Get the setter to clear the error on new tab selection
+    isLoading: isAuthLoading // Use the global loading state for OAuth
   } = useAuth();
   
-  const {
-    register: registerLogin,
-    handleSubmit: handleLoginSubmit,
-    formState: { errors: loginErrors },
-  } = useForm<LoginFormValues>({
-    resolver: zodResolver(loginSchema),
-  });
+  const [activeTab, setActiveTab] = React.useState('login');
 
   const {
-    register: registerRegister,
-    handleSubmit: handleRegisterSubmit,
-    formState: { errors: registerErrors },
-  } = useForm<RegisterFormValues>({
-    resolver: zodResolver(registerSchema),
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+    reset,
+  } = useForm<AuthFormValues>({
+    resolver: zodResolver(authSchema),
   });
 
-  const onLogin = (data: LoginFormValues) => {
-    loginWithEmail(data.email, data.password);
+  const handleTabChange = (value: string) => {
+    setActiveTab(value);
+    setAuthError(null); // Clear previous errors when switching tabs
+    reset(); // Reset form fields and errors
   };
 
-  const onRegister = (data: RegisterFormValues) => {
-    registerWithEmail(data.email, data.password);
+  const onSubmit: SubmitHandler<AuthFormValues> = async (data) => {
+    if (activeTab === 'login') {
+      await loginWithEmail(data.email, data.password);
+    } else {
+      await registerWithEmail(data.email, data.password);
+    }
   };
+
+  const isFormDisabled = isSubmitting || isAuthLoading;
 
   return (
     <div className="grid gap-6">
-       <Tabs defaultValue="login" className="w-full">
+       <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
         <TabsList className="grid w-full grid-cols-2">
           <TabsTrigger value="login">Ingresar</TabsTrigger>
           <TabsTrigger value="register">Registrarse</TabsTrigger>
         </TabsList>
-        <TabsContent value="login">
-          <form onSubmit={handleLoginSubmit(onLogin)}>
+        
+        <form onSubmit={handleSubmit(onSubmit)} className="mt-4">
             <div className="grid gap-4">
               <div className="grid gap-2">
-                <Label htmlFor="email-login">Email</Label>
-                <Input id="email-login" placeholder="nombre@ejemplo.com" type="email" autoComplete="email" disabled={isLoading} {...registerLogin("email")} />
-                {loginErrors.email && <p className="text-sm text-destructive">{loginErrors.email.message}</p>}
+                <Label htmlFor="email">Email</Label>
+                <Input id="email" placeholder="nombre@ejemplo.com" type="email" autoComplete="email" disabled={isFormDisabled} {...register("email")} />
+                {errors.email && <p className="text-sm text-destructive">{errors.email.message}</p>}
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="password-login">Contraseña</Label>
-                <Input id="password-login" type="password" disabled={isLoading} {...registerLogin("password")} />
-                {loginErrors.password && <p className="text-sm text-destructive">{loginErrors.password.message}</p>}
+                <Label htmlFor="password">Contraseña</Label>
+                <Input id="password" type="password" disabled={isFormDisabled} {...register("password")} />
+                {errors.password && <p className="text-sm text-destructive">{errors.password.message}</p>}
               </div>
-              <Button disabled={isLoading} className="mt-2">
-                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Ingresar
+              <Button disabled={isFormDisabled} className="mt-2">
+                {(isSubmitting) && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {activeTab === 'login' ? 'Ingresar' : 'Crear cuenta'}
               </Button>
             </div>
           </form>
-        </TabsContent>
-        <TabsContent value="register">
-          <form onSubmit={handleRegisterSubmit(onRegister)}>
-            <div className="grid gap-4">
-              <div className="grid gap-2">
-                <Label htmlFor="email-register">Email</Label>
-                <Input id="email-register" placeholder="nombre@ejemplo.com" type="email" autoComplete="email" disabled={isLoading} {...registerRegister("email")} />
-                {registerErrors.email && <p className="text-sm text-destructive">{registerErrors.email.message}</p>}
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="password-register">Contraseña</Label>
-                <Input id="password-register" type="password" disabled={isLoading} {...registerRegister("password")} />
-                {registerErrors.password && <p className="text-sm text-destructive">{registerErrors.password.message}</p>}
-              </div>
-              <Button disabled={isLoading} className="mt-2">
-                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Crear cuenta
-              </Button>
-            </div>
-          </form>
-        </TabsContent>
       </Tabs>
       
       {authError && (
-        <Alert variant="destructive">
+        <Alert variant="destructive" className="mt-4">
           <AlertCircle className="h-4 w-4" />
           <AlertTitle>Error de autenticación</AlertTitle>
           <AlertDescription>{authError}</AlertDescription>
@@ -127,8 +104,8 @@ export function UserAuthForm() {
           </span>
         </div>
       </div>
-      <Button variant="outline" type="button" disabled={isLoading} onClick={loginWithGoogle}>
-        {isLoading ? (
+      <Button variant="outline" type="button" disabled={isFormDisabled} onClick={loginWithGoogle}>
+        {isAuthLoading ? (
           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
         ) : (
           <svg className="mr-2 h-4 w-4" viewBox="0 0 48 48">

@@ -160,6 +160,7 @@ export interface AuthContextType {
   user: User | null;
   loading: boolean;
   authError: string | null;
+  setAuthError: (error: string | null) => void;
   searchQuery?: string;
   setSearchQuery?: (query: string) => void;
   loginWithEmail: (email: string, pass: string) => Promise<void>;
