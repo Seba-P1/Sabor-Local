@@ -215,7 +215,6 @@ export interface BuyerContextType {
 }
 
 export interface DeliveryPersonContextType {
-    deliveryPersons: DeliveryPerson[];
     getDeliveryPersonById: (id: string) => Promise<DeliveryPerson | null>;
     updateDeliveryPerson: (person: DeliveryPerson) => void;
     setAvailability: (id: string, isAvailable: boolean) => void;

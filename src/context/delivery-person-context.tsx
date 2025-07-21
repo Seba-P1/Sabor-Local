@@ -17,47 +17,37 @@ export const DeliveryPersonProvider = ({ children }: { children: ReactNode }) =>
   const { user } = useAuth();
 
    useEffect(() => {
-    if (!user) {
-        setDeliveryPersons([]);
-        setIsLoaded(true);
-        return;
-    }
-    
-    const deliveryPersonsCollectionRef = collection(db, "users");
-    // This is not optimal as it fetches all users, but works for MVP.
-    // A better approach would be a dedicated 'deliveryPersons' collection or querying by role.
-    const unsubscribe = onSnapshot(deliveryPersonsCollectionRef, (snapshot) => {
-        const deliveryList = snapshot.docs
-          .map(doc => ({ id: doc.id, ...doc.data() } as DeliveryPerson))
-          .filter(u => u.role === 'delivery');
-        setDeliveryPersons(deliveryList);
-        setIsLoaded(true);
-    });
-
-    return () => unsubscribe();
+    // Global listener removed to prevent permission issues and improve performance.
+    // Data will be fetched on demand.
+    setIsLoaded(true);
   }, [user]);
 
   const getDeliveryPersonById = useCallback(async (id: string): Promise<DeliveryPerson | null> => {
-    const docRef = doc(db, "users", id);
-    const docSnap = await getDoc(docRef);
-    if (docSnap.exists() && docSnap.data().role === 'delivery') {
-      return { id: docSnap.id, ...docSnap.data() } as DeliveryPerson;
+    try {
+        const docRef = doc(db, "deliveryPersons", id);
+        const docSnap = await getDoc(docRef);
+        if (docSnap.exists()) {
+          return { id: docSnap.id, ...docSnap.data() } as DeliveryPerson;
+        }
+        return null;
+    } catch (error) {
+        console.error(`Error fetching delivery person ${id}:`, error);
+        return null;
     }
-    return null;
   }, []);
 
   const updateDeliveryPerson = useCallback(async (person: DeliveryPerson) => {
-    const docRef = doc(db, "users", person.id);
+    const docRef = doc(db, "deliveryPersons", person.id);
     await setDoc(docRef, person, { merge: true });
   }, []);
 
   const setAvailability = useCallback(async (id: string, isAvailable: boolean) => {
-     const docRef = doc(db, "users", id);
+     const docRef = doc(db, "deliveryPersons", id);
      await updateDoc(docRef, { isAvailable });
   }, []);
 
   const addRating = useCallback(async (id: string, newRating: number) => {
-    const docRef = doc(db, "users", id);
+    const docRef = doc(db, "deliveryPersons", id);
     const docSnap = await getDoc(docRef);
 
     if (docSnap.exists()) {
@@ -75,13 +65,12 @@ export const DeliveryPersonProvider = ({ children }: { children: ReactNode }) =>
   }, []);
 
   const value = useMemo(() => ({
-    deliveryPersons,
     getDeliveryPersonById,
     updateDeliveryPerson,
     setAvailability,
     addRating,
     isLoaded,
-  }), [deliveryPersons, getDeliveryPersonById, updateDeliveryPerson, setAvailability, addRating, isLoaded]);
+  }), [getDeliveryPersonById, updateDeliveryPerson, setAvailability, addRating, isLoaded]);
 
   return (
     <DeliveryPersonContext.Provider value={value}>

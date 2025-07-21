@@ -39,7 +39,7 @@ import {
 } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PlusCircle, UtensilsCrossed, Upload, User as UserIcon, Trash2, Edit, ShoppingBag, Contact, Truck, Store, Package, Clock, CheckCircle, XCircle, CookingPot, Phone, Settings, Link as LinkIcon, CheckCircle2, Send, Bell, UserCheck, Star, MessageSquareQuote, Copy } from "lucide-react";
-import type { Product, Seller, Order, OrderStatus, SellerType, ShippingAlert, Rating, OrderItem } from "@/types";
+import type { Product, Seller, Order, OrderStatus, SellerType, ShippingAlert, Rating, OrderItem, DeliveryPerson } from "@/types";
 import { useProducts } from "@/hooks/use-products";
 import { useSellers } from "@/hooks/use-sellers";
 import { useOrders } from "@/hooks/use-orders";
@@ -235,6 +235,45 @@ function MercadoPagoConnectCard({ seller, onConnect }: { seller: Seller, onConne
 }
 
 
+function ActiveShippingAlertCard({ alert }: { alert: ShippingAlert }) {
+  const [deliveryPerson, setDeliveryPerson] = useState<DeliveryPerson | null>(null);
+  const { getDeliveryPersonById } = useDeliveryPersons();
+
+  useEffect(() => {
+    const fetchPerson = async () => {
+      if (alert.deliveryPersonId) {
+        const person = await getDeliveryPersonById(alert.deliveryPersonId);
+        setDeliveryPerson(person);
+      }
+    };
+    fetchPerson();
+  }, [alert.deliveryPersonId, getDeliveryPersonById]);
+  
+  const formatPrice = (price: number) => {
+    return price.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0 });
+  };
+
+  return (
+    <Card className="p-4">
+      <p className="font-semibold">Destino: {alert.deliveryAddress}</p>
+      <p className="text-sm text-muted-foreground">Total: {formatPrice(alert.total)}</p>
+      <Separator className="my-2" />
+      {alert.status === 'pending' && (
+        <Badge variant="secondary" className="flex items-center gap-2"><Bell/>Buscando repartidor...</Badge>
+      )}
+      {alert.status === 'accepted' && deliveryPerson && (
+        <div className="flex items-center gap-2 text-green-600">
+          <UserCheck />
+          <div>
+            <p className="font-semibold">Repartidor asignado: {deliveryPerson.name}</p>
+            <p className="text-sm">Teléfono: {deliveryPerson.phone}</p>
+          </div>
+        </div>
+      )}
+    </Card>
+  )
+}
+
 export default function SellerDashboardPage() {
   const { user, loading } = useAuth();
   const router = useRouter();
@@ -243,7 +282,6 @@ export default function SellerDashboardPage() {
   const { getSellerById, updateSeller: updateSellerInContext, isLoaded: sellersLoaded } = useSellers();
   const { orders, updateOrderStatus, setBuyerAsRated } = useOrders();
   const { shippingAlerts, createShippingAlert } = useShippingAlerts();
-  const { getDeliveryPersonById } = useDeliveryPersons();
   const { getRatingsForUser, isLoaded: ratingsLoaded } = useRatings();
   const [currentSeller, setCurrentSeller] = useState<Seller | null>(null);
   const [sellerRatings, setSellerRatings] = useState<Rating[]>([]);
@@ -368,6 +406,8 @@ export default function SellerDashboardPage() {
   const ordersReadyForShipping = sellerOrders.filter(
     o => o.status === 'aceptado' && o.shippingOption === 'delivery' && !shippingAlerts.some(sa => sa.orderId === o.id)
   );
+  
+  const sellerActiveAlerts = shippingAlerts.filter(a => a.seller.id === user.uid);
 
   const pendingOrdersCount = sellerOrders.filter(o => o.status === 'pendiente' && o.paymentStatus === 'approved').length;
 
@@ -1098,30 +1138,11 @@ export default function SellerDashboardPage() {
                         <Separator />
                         <div>
                             <h3 className="font-semibold mb-2">Alertas de Envío Activas</h3>
-                            {shippingAlerts.filter(a => a.seller.id === currentSeller.id).length > 0 ? (
+                            {sellerActiveAlerts.length > 0 ? (
                                 <div className="space-y-4">
-                                    {shippingAlerts.filter(a => a.seller.id === currentSeller.id).map(alert => {
-                                        const deliveryPerson = alert.deliveryPersonId ? getDeliveryPersonById(alert.deliveryPersonId) : null;
-                                        return (
-                                            <Card key={alert.id} className="p-4">
-                                                <p className="font-semibold">Destino: {alert.deliveryAddress}</p>
-                                                <p className="text-sm text-muted-foreground">Total: {formatPrice(alert.total)}</p>
-                                                <Separator className="my-2" />
-                                                {alert.status === 'pending' && (
-                                                    <Badge variant="secondary" className="flex items-center gap-2"><Bell/>Buscando repartidor...</Badge>
-                                                )}
-                                                {alert.status === 'accepted' && deliveryPerson && (
-                                                    <div className="flex items-center gap-2 text-green-600">
-                                                        <UserCheck />
-                                                        <div>
-                                                            <p className="font-semibold">Repartidor asignado: {deliveryPerson.name}</p>
-                                                            <p className="text-sm">Teléfono: {deliveryPerson.phone}</p>
-                                                        </div>
-                                                    </div>
-                                                )}
-                                            </Card>
-                                        )
-                                    })}
+                                    {sellerActiveAlerts.map(alert => (
+                                      <ActiveShippingAlertCard key={alert.id} alert={alert} />
+                                    ))}
                                 </div>
                             ) : (
                                 <p className="text-sm text-muted-foreground">No tienes alertas de envío activas.</p>
