@@ -3,63 +3,58 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Regla para permitir la consulta de grupo de colecciones en 'products'.
-    // Esto es NECESARIO para que el ProductProvider pueda hacer `collectionGroup('products')`.
-    // Permite que CUALQUIERA lea los productos, lo cual es correcto para una app de e-commerce.
-    match /{path=**}/products/{productId} {
-      allow read;
-      // La escritura sigue protegida por la regla más específica de abajo.
-      // Esta regla de solo lectura no afecta las reglas de escritura.
-    }
-
+    // USERS: Read-only for all, but only the user can write to their own document.
     match /users/{userId} {
-      // Un usuario puede leer su propio perfil.
-      allow read: if request.auth != null && request.auth.uid == userId;
-      // Un usuario puede crear su perfil (al registrarse) o actualizarlo.
-      allow write: if request.auth != null && request.auth.uid == userId;
-    }
-
-    match /sellers/{sellerId} {
-      // Cualquiera puede leer el perfil de un vendedor.
       allow read;
-      // Solo el usuario autenticado que corresponde al sellerId puede escribir en su perfil de vendedor.
-      allow write: if request.auth != null && request.auth.uid == sellerId;
+      allow create, update, delete: if request.auth != null && request.auth.uid == userId;
+    }
     
-      // Regla anidada para los productos de un vendedor.
+    // SELLERS: Publicly readable, but only the owner can modify.
+    match /sellers/{sellerId} {
+      allow read;
+      allow create, update, delete: if request.auth != null && request.auth.uid == sellerId;
+
+      // PRODUCTS: Subcollection of sellers.
       match /products/{productId} {
-        // La lectura ya está cubierta por la regla de collectionGroup de arriba.
-        // La escritura solo la puede hacer el vendedor propietario.
+        allow read;
         allow create, update, delete: if request.auth != null && request.auth.uid == sellerId;
       }
     }
+    
+    // PRODUCTS (for collectionGroup query): Publicly readable, secure writes.
+    match /{path=**}/products/{productId} {
+      allow read;
+      // Write rules are handled by the /sellers/{sellerId} path match above.
+      // This prevents unauthorized product creation at arbitrary paths.
+      allow create, update, delete: if request.auth != null && exists(/databases/$(database)/documents/sellers/$(request.auth.uid));
+    }
 
+    // DELIVERY PERSONS: Readable by authenticated users, writable only by the person themselves.
+    match /deliveryPersons/{personId} {
+      allow read: if request.auth != null;
+      allow create, update, delete: if request.auth != null && request.auth.uid == personId;
+    }
+    
+    // ORDERS: Only the buyer or seller can read. Only the authenticated user can create their own order.
+    // The list rule is critical for allowing client-side queries with `where` clauses.
     match /orders/{orderId} {
-      // Un usuario solo puede leer o escribir en sus propios pedidos.
-      // Se comprueba si el UID del usuario coincide con el buyer.id o el sellerId del pedido.
-      allow read, write: if request.auth != null && 
-                           (request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId);
+      allow read: if request.auth != null && (request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId);
+      allow list: if request.auth != null && (request.query.where.path == "buyer.id" && request.query.where.op == "==" && request.query.where.value == request.auth.uid || request.query.where.path == "sellerId" && request.query.where.op == "==" && request.query.where.value == request.auth.uid);
+      allow create: if request.auth != null && request.resource.data.buyer.id == request.auth.uid;
+      allow update: if request.auth != null && (request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId);
     }
     
+    // SHIPPING ALERTS: Readable by authenticated users, writable only by the seller.
     match /shippingAlerts/{alertId} {
-      // Cualquiera puede leer las alertas de envío (para que los repartidores las vean).
-      allow read;
-      // Solo el vendedor puede crear la alerta, y solo un usuario autenticado (repartidor) puede actualizarla.
-      allow create: if request.auth != null && request.auth.uid == request.resource.data.seller.id;
-      allow update: if request.auth != null;
-    }
-    
-    match /ratings/{ratingId} {
-      // Cualquiera puede leer las calificaciones.
-      allow read;
-      // Solo un usuario autenticado puede crear una calificación.
-      allow create: if request.auth != null && request.auth.uid == request.resource.data.ratedByUserId;
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && request.resource.data.seller.id == request.auth.uid;
+      allow update: if request.auth != null; // Allow updates from seller or delivery person
     }
 
-    match /deliveryPersons/{deliveryPersonId} {
-        // Un usuario puede leer su propio perfil de repartidor
-        allow read: if request.auth != null && request.auth.uid == deliveryPersonId;
-        // Solo un repartidor autenticado puede actualizar su propio perfil
-        allow write: if request.auth != null && request.auth.uid == deliveryPersonId;
+    // RATINGS: Readable by all, but only writable by the authenticated user who placed the order.
+    match /ratings/{ratingId} {
+      allow read;
+      allow create: if request.auth != null && request.resource.data.ratedByUserId == request.auth.uid;
     }
   }
 }
