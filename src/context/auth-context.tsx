@@ -81,7 +81,6 @@ export const AuthProvider = ({
 
     switch (err.code) {
       case "auth/popup-closed-by-user":
-        // This is not a real error, so we just ignore it and stop loading.
         setLoading(false);
         return;
       case "auth/invalid-credential":
@@ -136,12 +135,7 @@ export const AuthProvider = ({
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       await handleAuthSuccess(userCredential.user);
     } catch (error: any) {
-      if (error.code === 'auth/email-already-in-use') {
-        setAuthError("Ya tienes una cuenta. Intentando iniciar sesión...");
-        await loginWithEmail(email, password);
-      } else {
         handleAuthError(error);
-      }
     }
   };
 
