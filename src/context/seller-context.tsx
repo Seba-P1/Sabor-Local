@@ -6,23 +6,33 @@ import { createContext, useState, useMemo, useCallback, useEffect } from "react"
 import type { Seller, SellerContextType } from "@/types";
 import { db } from "@/lib/firebase";
 import { collection, doc, getDoc, getDocs, updateDoc, setDoc, onSnapshot } from "firebase/firestore";
+import { useAuth } from "@/hooks/use-auth";
 
 export const SellerContext = createContext<SellerContextType | undefined>(undefined);
 
 export const SellerProvider = ({ children }: { children: ReactNode }) => {
   const [sellers, setSellers] = useState<Seller[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
+  const { user } = useAuth();
 
   useEffect(() => {
+    if (!user) {
+        setSellers([]);
+        setIsLoaded(true);
+        return;
+    }
     const sellersCollectionRef = collection(db, "sellers");
     const unsubscribe = onSnapshot(sellersCollectionRef, (snapshot) => {
         const sellersList = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Seller));
         setSellers(sellersList);
         setIsLoaded(true);
+    }, (error) => {
+        console.error("Error fetching sellers:", error);
+        setIsLoaded(true);
     });
 
     return () => unsubscribe();
-  }, []);
+  }, [user]);
 
   const getSellerById = useCallback(async (id: string): Promise<Seller | null> => {
     const docRef = doc(db, "sellers", id);

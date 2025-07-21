@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { createContext, useState, useMemo, useCallback, useEffect } from "react";
 import type { Order, OrderContextType, OrderStatus, PaymentStatus, OrderItem } from "@/types";
 import { db } from "@/lib/firebase";
-import { collection, addDoc, doc, updateDoc, getDoc, getDocs, query, orderBy, where, onSnapshot } from "firebase/firestore";
+import { collection, addDoc, doc, updateDoc, getDoc, getDocs, query, orderBy, where, onSnapshot, setDoc } from "firebase/firestore";
 import { useAuth } from "@/hooks/use-auth";
 
 export const OrderContext = createContext<OrderContextType | undefined>(undefined);
@@ -35,6 +35,9 @@ export const OrderProvider = ({ children }: { children: ReactNode }) => {
         );
       });
       setIsLoaded(true);
+    }, (error) => {
+        console.error("Error fetching buyer orders:", error);
+        setIsLoaded(true);
     });
 
     // Listener for orders where the current user is the seller
@@ -50,6 +53,9 @@ export const OrderProvider = ({ children }: { children: ReactNode }) => {
         );
       });
       setIsLoaded(true);
+    }, (error) => {
+        console.error("Error fetching seller orders:", error);
+        setIsLoaded(true);
     });
 
     return () => {

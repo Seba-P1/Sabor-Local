@@ -16,7 +16,7 @@ import { auth, db } from "@/lib/firebase";
 import type { AuthContextType, UserProfile } from "@/types";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AuthLoader } from "@/components/auth-loader";
-import { doc, getDoc } from "firebase/firestore";
+import { doc, getDoc, setDoc } from "firebase/firestore";
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
@@ -138,7 +138,6 @@ export const AuthProvider = ({
       await handleAuthSuccess(userCredential.user);
     } catch (error: any) {
       if (error.code === 'auth/email-already-in-use') {
-        // Smart auth: if user exists, try to log them in instead.
         setAuthError("Ya tienes una cuenta. Intentando iniciar sesión...");
         await loginWithEmail(email, password);
       } else {
@@ -169,7 +168,7 @@ export const AuthProvider = ({
     registerWithEmail,
     loginWithGoogle,
     isLoading: loading,
-  }), [user, loading, authError, searchQuery, handleAuthSuccess, handleAuthError]);
+  }), [user, loading, authError, searchQuery, handleAuthSuccess, handleAuthError, loginWithEmail, registerWithEmail, loginWithGoogle]);
   
   if (loading) {
     return <AuthLoader />;

@@ -6,15 +6,22 @@ import { createContext, useState, useMemo, useCallback, useEffect } from "react"
 import type { Buyer, BuyerContextType } from "@/types";
 import { db } from "@/lib/firebase";
 import { doc, getDoc, setDoc, updateDoc } from "firebase/firestore";
+import { useAuth } from "@/hooks/use-auth";
 
 export const BuyerContext = createContext<BuyerContextType | undefined>(undefined);
 
 export const BuyerProvider = ({ children }: { children: ReactNode }) => {
   const [isLoaded, setIsLoaded] = useState(false);
-
+  const { user } = useAuth();
+  
   useEffect(() => {
+    if (!user) {
+        setIsLoaded(true);
+        return;
+    }
+    // Logic to fetch initial data for an authenticated user can go here
     setIsLoaded(true);
-  }, []);
+  }, [user]);
 
   const getBuyerById = useCallback(async (id: string): Promise<Buyer | null> => {
     const docRef = doc(db, "users", id);

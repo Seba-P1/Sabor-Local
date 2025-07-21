@@ -9,9 +9,9 @@ import { BuyerContext } from "./buyer-context";
 import { SellerContext } from "./seller-context";
 import { OrderContext } from "./order-context";
 import { db } from "@/lib/firebase";
-import { collection, addDoc, onSnapshot, query, where, getDocs } from "firebase/firestore";
+import { collection, addDoc, onSnapshot, query, where, getDocs, orderBy } from "firebase/firestore";
 import { useAuth } from "@/hooks/use-auth";
-import { useDeliveryPersons } from "@/hooks/use-delivery-persons";
+import { DeliveryPersonContext } from "./delivery-person-context";
 
 export const RatingContext = createContext<RatingContextType | undefined>(undefined);
 
@@ -23,7 +23,7 @@ export const RatingProvider = ({ children }: { children: ReactNode }) => {
   
   const buyerContext = useContext(BuyerContext);
   const sellerContext = useContext(SellerContext);
-  const deliveryPersonContext = useContext(useDeliveryPersons);
+  const deliveryPersonContext = useContext(DeliveryPersonContext);
   const orderContext = useContext(OrderContext);
 
   useEffect(() => {
@@ -33,13 +33,13 @@ export const RatingProvider = ({ children }: { children: ReactNode }) => {
         return;
     }
 
-    // This listener is not ideal for scaling, as it fetches all ratings.
-    // A better approach would be to query ratings for specific users when needed.
-    // For now, it works for the MVP.
     const q = query(collection(db, "ratings"));
     const unsubscribe = onSnapshot(q, (snapshot) => {
         const allRatings = snapshot.docs.map(doc => doc.data() as Rating);
         setRatings(allRatings);
+        setIsLoaded(true);
+    }, (error) => {
+        console.error("Error fetching ratings:", error);
         setIsLoaded(true);
     });
 

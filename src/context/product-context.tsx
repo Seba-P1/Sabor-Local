@@ -7,6 +7,7 @@ import type { Product, ProductContextType, Seller } from "@/types";
 import { db } from "@/lib/firebase";
 import { collection, doc, addDoc, deleteDoc, updateDoc, getDoc, getDocs, onSnapshot, collectionGroup, query, where } from "firebase/firestore";
 import { SellerContext } from "./seller-context";
+import { useAuth } from "@/hooks/use-auth";
 
 export const ProductContext = createContext<ProductContextType | undefined>(undefined);
 
@@ -14,10 +15,18 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
   const [products, setProducts] = useState<Product[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
   const sellerContext = useContext(SellerContext);
+  const { user } = useAuth();
 
   useEffect(() => {
     if (!sellerContext || !sellerContext.isLoaded) return;
     
+    // Only set up listener if user is logged in
+    if (!user) {
+        setProducts([]);
+        setIsLoaded(true);
+        return;
+    }
+
     const q = query(collectionGroup(db, 'products'));
     const unsubscribe = onSnapshot(q, async (querySnapshot) => {
         const productsList: Product[] = [];
@@ -51,10 +60,13 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
         }
         setProducts(productsList);
         setIsLoaded(true);
+    }, (error) => {
+        console.error("Error fetching products:", error);
+        setIsLoaded(true);
     });
 
     return () => unsubscribe();
-  }, [sellerContext]);
+  }, [sellerContext, user]);
 
   const addProduct = useCallback(async (productData: Omit<Product, 'id' | 'seller'>, seller: Seller) => {
     const productsCollectionRef = collection(db, "sellers", seller.id, "products");
@@ -72,13 +84,10 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
   }, []);
   
   const getProductById = useCallback(async (productId: string): Promise<Product | null> => {
-    // This is inefficient and will be slow with many products.
-    // A better approach would be to query Firestore directly if not found in local state.
     const product = products.find(p => p.id === productId);
     if(product) return product;
 
-    // Fallback to a direct query if not in the list (might happen with stale data)
-    const q = query(collectionGroup(db, 'products'), where('__name__', '==', productId));
+    const q = query(collectionGroup(db, 'products'), where(doc(db, 'products', productId).id, '==', productId));
     const snapshot = await getDocs(q);
     if (!snapshot.empty) {
         const productDoc = snapshot.docs[0];

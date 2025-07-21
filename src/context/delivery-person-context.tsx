@@ -6,6 +6,7 @@ import { createContext, useState, useMemo, useCallback, useEffect } from "react"
 import type { DeliveryPerson, DeliveryPersonContextType } from "@/types";
 import { db } from "@/lib/firebase";
 import { doc, getDoc, setDoc, updateDoc, onSnapshot, collection } from "firebase/firestore";
+import { useAuth } from "@/hooks/use-auth";
 
 
 export const DeliveryPersonContext = createContext<DeliveryPersonContextType | undefined>(undefined);
@@ -13,8 +14,15 @@ export const DeliveryPersonContext = createContext<DeliveryPersonContextType | u
 export const DeliveryPersonProvider = ({ children }: { children: ReactNode }) => {
   const [deliveryPersons, setDeliveryPersons] = useState<DeliveryPerson[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
+  const { user } = useAuth();
 
    useEffect(() => {
+    if (!user) {
+        setDeliveryPersons([]);
+        setIsLoaded(true);
+        return;
+    }
+    
     const deliveryPersonsCollectionRef = collection(db, "users");
     // This is not optimal as it fetches all users, but works for MVP.
     // A better approach would be a dedicated 'deliveryPersons' collection or querying by role.
@@ -27,7 +35,7 @@ export const DeliveryPersonProvider = ({ children }: { children: ReactNode }) =>
     });
 
     return () => unsubscribe();
-  }, []);
+  }, [user]);
 
   const getDeliveryPersonById = useCallback(async (id: string): Promise<DeliveryPerson | null> => {
     const docRef = doc(db, "users", id);

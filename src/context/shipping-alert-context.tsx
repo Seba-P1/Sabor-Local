@@ -6,7 +6,8 @@ import { createContext, useState, useMemo, useCallback, useEffect, useContext } 
 import type { ShippingAlert, ShippingAlertContextType, ShippingAlertStatus } from "@/types";
 import { OrderContext } from "./order-context";
 import { db } from "@/lib/firebase";
-import { collection, addDoc, updateDoc, onSnapshot, query, doc, where, getDocs } from "firebase/firestore";
+import { collection, addDoc, updateDoc, onSnapshot, query, doc, getDoc } from "firebase/firestore";
+import { useAuth } from "@/hooks/use-auth";
 
 export const ShippingAlertContext = createContext<ShippingAlertContextType | undefined>(undefined);
 
@@ -14,16 +15,25 @@ export const ShippingAlertProvider = ({ children }: { children: ReactNode }) => 
   const [shippingAlerts, setShippingAlerts] = useState<ShippingAlert[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
   const orderContext = useContext(OrderContext);
+  const { user } = useAuth();
 
   useEffect(() => {
+    if (!user) {
+        setShippingAlerts([]);
+        setIsLoaded(true);
+        return;
+    }
     const q = query(collection(db, "shippingAlerts"));
     const unsubscribe = onSnapshot(q, (snapshot) => {
         const alertsList = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ShippingAlert));
         setShippingAlerts(alertsList);
         setIsLoaded(true);
+    }, (error) => {
+        console.error("Error fetching shipping alerts:", error);
+        setIsLoaded(true);
     });
     return () => unsubscribe();
-  }, []);
+  }, [user]);
 
 
   const createShippingAlert = useCallback(async (data: Omit<ShippingAlert, 'id' | 'status' | 'createdAt' | 'deliveryPersonId'>) => {
