@@ -3,41 +3,63 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Users: Can read/update their own profile. Can create a profile if authenticated.
+    // Regla para permitir la consulta de grupo de colecciones en 'products'.
+    // Esto es NECESARIO para que el ProductProvider pueda hacer `collectionGroup('products')`.
+    // Permite que CUALQUIERA lea los productos, lo cual es correcto para una app de e-commerce.
+    match /{path=**}/products/{productId} {
+      allow read;
+      // La escritura sigue protegida por la regla más específica de abajo.
+      // Esta regla de solo lectura no afecta las reglas de escritura.
+    }
+
     match /users/{userId} {
-      allow read, update: if request.auth != null && request.auth.uid == userId;
-      allow create: if request.auth != null;
+      // Un usuario puede leer su propio perfil.
+      allow read: if request.auth != null && request.auth.uid == userId;
+      // Un usuario puede crear su perfil (al registrarse) o actualizarlo.
+      allow write: if request.auth != null && request.auth.uid == userId;
     }
 
-    // Sellers: Anyone can read seller profiles. Only the owner can edit.
     match /sellers/{sellerId} {
+      // Cualquiera puede leer el perfil de un vendedor.
       allow read;
-      allow create, update: if request.auth != null && request.auth.uid == sellerId;
+      // Solo el usuario autenticado que corresponde al sellerId puede escribir en su perfil de vendedor.
+      allow write: if request.auth != null && request.auth.uid == sellerId;
+    
+      // Regla anidada para los productos de un vendedor.
+      match /products/{productId} {
+        // La lectura ya está cubierta por la regla de collectionGroup de arriba.
+        // La escritura solo la puede hacer el vendedor propietario.
+        allow create, update, delete: if request.auth != null && request.auth.uid == sellerId;
+      }
     }
 
-    // Products: Anyone can read products. Only the seller can manage them.
-    match /sellers/{sellerId}/products/{productId} {
-      allow read;
-      allow create, update, delete: if request.auth != null && request.auth.uid == sellerId;
-    }
-
-    // Orders: Can only be accessed by the buyer or the seller.
     match /orders/{orderId} {
-       allow read, update: if request.auth != null && (request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId);
-       allow create: if request.auth != null;
+      // Un usuario solo puede leer o escribir en sus propios pedidos.
+      // Se comprueba si el UID del usuario coincide con el buyer.id o el sellerId del pedido.
+      allow read, write: if request.auth != null && 
+                           (request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId);
     }
     
-    // Shipping Alerts: Can be read by anyone authenticated, but only managed by the seller.
     match /shippingAlerts/{alertId} {
-      allow read: if request.auth != null;
+      // Cualquiera puede leer las alertas de envío (para que los repartidores las vean).
+      allow read;
+      // Solo el vendedor puede crear la alerta, y solo un usuario autenticado (repartidor) puede actualizarla.
       allow create: if request.auth != null && request.auth.uid == request.resource.data.seller.id;
-      allow update: if request.auth != null; // Allows delivery person to accept. More specific rules needed for prod.
+      allow update: if request.auth != null;
     }
     
-    // Ratings: Can be read by anyone, can be created by authenticated users.
     match /ratings/{ratingId} {
+      // Cualquiera puede leer las calificaciones.
       allow read;
-      allow create: if request.auth != null;
+      // Solo un usuario autenticado puede crear una calificación.
+      allow create: if request.auth != null && request.auth.uid == request.resource.data.ratedByUserId;
+    }
+
+    match /deliveryPersons/{deliveryPersonId} {
+        // Un usuario puede leer su propio perfil de repartidor
+        allow read: if request.auth != null && request.auth.uid == deliveryPersonId;
+        // Solo un repartidor autenticado puede actualizar su propio perfil
+        allow write: if request.auth != null && request.auth.uid == deliveryPersonId;
     }
   }
 }
