@@ -13,17 +13,30 @@ export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const sessionCookie = request.cookies.get('session')?.value || '';
 
-  // API absoluta URL para el fetch
-  const verifyUrl = new URL('/api/auth/verify-session', request.url);
+  let isAuthenticated = false;
 
-  const response = await fetch(verifyUrl, {
-    method: 'POST',
-    headers: {
-      'Cookie': `session=${sessionCookie}`
+  // Solo verificar la sesión si la cookie existe
+  if (sessionCookie) {
+    const verifyUrl = new URL('/api/auth/verify-session', request.url);
+    try {
+      const response = await fetch(verifyUrl, {
+        method: 'POST',
+        headers: {
+          'Cookie': `session=${sessionCookie}`
+        }
+      });
+      
+      if (response.ok) {
+        const data = await response.json();
+        isAuthenticated = data.isAuthenticated;
+      }
+    } catch (error) {
+        console.error('Error verifying session in middleware:', error);
+        // Tratar el error como no autenticado
+        isAuthenticated = false;
     }
-  });
+  }
 
-  const { isAuthenticated } = await response.json();
 
   // Si el usuario está autenticado y trata de ir a /login, redirigir a la página principal
   if (isAuthenticated && pathname === '/login') {
