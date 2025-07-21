@@ -16,7 +16,6 @@ import { DeliveryPersonContext } from "./delivery-person-context";
 export const RatingContext = createContext<RatingContextType | undefined>(undefined);
 
 export const RatingProvider = ({ children }: { children: ReactNode }) => {
-  const [ratings, setRatings] = useState<Rating[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
   const { user } = useAuth();
   const { toast } = useToast();
@@ -26,25 +25,11 @@ export const RatingProvider = ({ children }: { children: ReactNode }) => {
   const deliveryPersonContext = useContext(DeliveryPersonContext);
   const orderContext = useContext(OrderContext);
 
+  // The global listener for all ratings has been removed.
+  // Ratings will now be fetched on-demand.
   useEffect(() => {
-    if(!user) {
-        setRatings([]);
-        setIsLoaded(true);
-        return;
-    }
-
-    const q = query(collection(db, "ratings"));
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-        const allRatings = snapshot.docs.map(doc => doc.data() as Rating);
-        setRatings(allRatings);
-        setIsLoaded(true);
-    }, (error) => {
-        console.error("Error fetching ratings:", error);
-        setIsLoaded(true);
-    });
-
-    return () => unsubscribe();
-  }, [user]);
+    setIsLoaded(true);
+  }, []);
 
   const addRating = useCallback(async (ratingData: Omit<Rating, 'id' | 'createdAt'>) => {
     if (!buyerContext || !sellerContext || !orderContext || !deliveryPersonContext) return;
@@ -80,17 +65,17 @@ export const RatingProvider = ({ children }: { children: ReactNode }) => {
   }, [buyerContext, sellerContext, orderContext, deliveryPersonContext, toast]);
   
   const getRatingsForUser = useCallback(async (userId: string): Promise<Rating[]> => {
+    if (!userId) return [];
     const q = query(collection(db, "ratings"), where("ratedUserId", "==", userId), orderBy("createdAt", "desc"));
     const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map(doc => doc.data() as Rating);
+    return querySnapshot.docs.map(doc => ({id: doc.id, ...doc.data()} as Rating));
   }, []);
 
   const value = useMemo(() => ({
-    ratings,
     addRating,
     getRatingsForUser,
     isLoaded
-  }), [ratings, addRating, getRatingsForUser, isLoaded]);
+  }), [addRating, getRatingsForUser, isLoaded]);
 
   return (
     <RatingContext.Provider value={value}>

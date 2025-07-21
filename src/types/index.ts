@@ -232,7 +232,6 @@ export interface ShippingAlertContextType {
 }
 
 export interface RatingContextType {
-    ratings: Rating[];
     addRating: (ratingData: Omit<Rating, 'id' | 'createdAt'>) => Promise<void>;
     getRatingsForUser: (userId: string) => Promise<Rating[]>;
     isLoaded: boolean;
