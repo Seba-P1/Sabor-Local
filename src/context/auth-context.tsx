@@ -31,11 +31,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [searchQuery, setSearchQuery] = useState('');
 
   const handleAuthError = useCallback((err: any) => {
+    // This is not a real error, but a user action. We should ignore it silently.
+    if (err.code === 'auth/popup-closed-by-user') {
+        return;
+    }
+
     console.error("Firebase Auth Error:", err.code, err.message);
     switch (err.code) {
-      case "auth/popup-closed-by-user":
-        setAuthError(null);
-        break;
       case "auth/invalid-credential":
       case "auth/user-not-found":
       case "auth/wrong-password":
