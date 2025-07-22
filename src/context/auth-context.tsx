@@ -74,11 +74,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setAuthError(null);
     try {
       await action;
-      // Success is handled by the onAuthStateChanged listener
+      // On success, the onAuthStateChanged listener will handle setting user 
+      // and setting isLoading to false.
     } catch (error) {
       handleAuthError(error);
     } finally {
-      // The listener will set loading to false once the state is confirmed
+      // This is crucial for failed attempts. If the auth action fails (e.g., wrong password),
+      // the onAuthStateChanged listener won't fire. This `finally` block ensures
+      // that the loading state is always reset, allowing the user to try again.
+      setIsLoading(false);
     }
   }, [handleAuthError]);
 
@@ -106,7 +110,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     registerWithEmail,
     loginWithGoogle,
     isLoading: isLoading, // Keep this for compatibility with UserAuthForm
-  }), [user, isLoading, authError, searchQuery, loginWithEmail, registerWithEmail, loginWithGoogle]);
+  }), [user, isLoading, authError, searchQuery, performAuthAction]);
   
   return (
     <AuthContext.Provider value={value}>
