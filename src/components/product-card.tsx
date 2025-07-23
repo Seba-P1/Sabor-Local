@@ -155,7 +155,7 @@ function VariantSelectionDialog({ product, quantity, onConfirm, trigger }: Varia
                                         <div>
                                             <Label htmlFor={`option-${option.id}`}>{option.label}</Label>
                                             <p className="text-xs text-muted-foreground">
-                                                {option.extraPrice > 0 ? `+${formatPrice(option.extraPrice)}` : 'Sin costo extra'} - Stock: {option.stock}
+                                                Stock: {option.stock}
                                             </p>
                                         </div>
                                         <div className="flex items-center gap-2">
@@ -243,18 +243,7 @@ export function ProductCard({ product }: ProductCardProps) {
   
   const hasVariants = useMemo(() => product.variants && product.variants.length > 0, [product]);
 
-  const variantsPrice = useMemo(() => {
-    if (!hasVariants) return 0;
-    return selectedVariants.reduce((total, group) => {
-        const groupInfo = product.variants.find(v => v.variantGroup === group.variantGroup);
-        if (!groupInfo) return total;
-        
-        return total + group.selectedOptions.reduce((groupTotal, option) => {
-            const optionInfo = groupInfo.options.find(o => o.id === option.id);
-            return groupTotal + (optionInfo?.extraPrice || 0) * option.quantity;
-        }, 0);
-    }, 0);
-  }, [selectedVariants, product.variants, hasVariants]);
+  const variantsPrice = 0; // Simplified
   
   const totalPrice = useMemo(() => (product.basePrice * quantity) + (variantsPrice * quantity), [quantity, product.basePrice, variantsPrice]);
   
@@ -372,3 +361,5 @@ export function ProductCard({ product }: ProductCardProps) {
     </Card>
   );
 }
+
+    

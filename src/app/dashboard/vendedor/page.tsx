@@ -70,7 +70,6 @@ const imageSchema = z.union([
 const variantOptionSchema = z.object({
   id: z.string().min(1),
   label: z.string().min(1, "El nombre de la opción no puede estar vacío."),
-  extraPrice: z.coerce.number().min(0, "El precio extra no puede ser negativo.").default(0),
   stock: z.coerce.number().int().min(0, "El stock no puede ser negativo.").default(0),
 });
 
@@ -824,7 +823,7 @@ export default function SellerDashboardPage() {
 
                                 </Card>
                             ))}
-                             <Button type="button" variant="outline" size="sm" onClick={() => appendVariantGroup({ variantGroup: '', type: 'multi', selectionCount: 1, options: [{id: crypto.randomUUID(), label: '', extraPrice: 0, stock: 0}] })}>
+                             <Button type="button" variant="outline" size="sm" onClick={() => appendVariantGroup({ variantGroup: '', type: 'multi', selectionCount: 1, options: [{id: crypto.randomUUID(), label: '', stock: 0}] })}>
                                 <PlusCircle className="mr-2"/>
                                 Agregar Grupo de Variantes
                             </Button>
@@ -1312,19 +1311,11 @@ function VariantOptions({ groupIndex, control }: { groupIndex: number, control: 
              <Label>Opciones</Label>
             {fields.map((optionField, optionIndex) => (
                 <div key={optionField.id} className="grid grid-cols-12 gap-2 items-center">
-                    <div className="col-span-4 space-y-1">
+                    <div className="col-span-8 space-y-1">
                         <Label htmlFor={`variants.${groupIndex}.options.${optionIndex}.label`} className="sr-only">Opción</Label>
                         <Input
                             placeholder="Nombre Opción"
                             {...control.register(`variants.${groupIndex}.options.${optionIndex}.label`)}
-                        />
-                    </div>
-                    <div className="col-span-3 space-y-1">
-                         <Label htmlFor={`variants.${groupIndex}.options.${optionIndex}.extraPrice`} className="sr-only">Precio Extra</Label>
-                        <Input
-                            type="number"
-                            placeholder="Precio Extra"
-                            {...control.register(`variants.${groupIndex}.options.${optionIndex}.extraPrice`)}
                         />
                     </div>
                     <div className="col-span-3 space-y-1">
@@ -1335,7 +1326,7 @@ function VariantOptions({ groupIndex, control }: { groupIndex: number, control: 
                             {...control.register(`variants.${groupIndex}.options.${optionIndex}.stock`)}
                         />
                     </div>
-                     <div className="col-span-2 flex justify-end">
+                     <div className="col-span-1 flex justify-end">
                         <Button type="button" variant="ghost" size="icon" onClick={() => remove(optionIndex)}>
                             <Trash2 className="h-4 w-4 text-destructive" />
                         </Button>
@@ -1347,7 +1338,7 @@ function VariantOptions({ groupIndex, control }: { groupIndex: number, control: 
                 variant="outline"
                 size="sm"
                 className="mt-2"
-                onClick={() => append({ id: crypto.randomUUID(), label: '', extraPrice: 0, stock: 0 })}
+                onClick={() => append({ id: crypto.randomUUID(), label: '', stock: 0 })}
             >
                 <PlusCircle className="mr-2" />
                 Agregar Opción
@@ -1356,3 +1347,4 @@ function VariantOptions({ groupIndex, control }: { groupIndex: number, control: 
     );
 }
 
+    

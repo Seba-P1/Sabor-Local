@@ -44,7 +44,6 @@ export interface Seller {
 export interface VariantOption {
     id: string; // e.g., 'carne_suave'
     label: string; // e.g., 'Carne Suave'
-    extraPrice: number; // e.g., 0 or 50 for a premium flavor
     stock: number;
 }
 
@@ -256,3 +255,5 @@ export interface RatingContextType {
 export type SellerFormValues = Partial<Omit<Seller, 'id'>> & {
     avatar?: FileList | string;
 };
+
+    
