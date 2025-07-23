@@ -10,7 +10,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { useCart } from "@/hooks/use-cart";
-import { useToast } from "@/hooks/use-toast";
 import { ShoppingCart, Plus, Minus, ChefHat, Settings2 } from "lucide-react";
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from "./ui/dialog";
@@ -20,6 +19,7 @@ import { Badge } from "./ui/badge";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "./ui/carousel";
+import { useToast } from "@/hooks/use-toast";
 
 interface ProductCardProps {
   product: Product;
@@ -65,7 +65,6 @@ function VariantSelectionDialog({ product, baseQuantity, onConfirm, trigger }: V
             if (type === 'base') newBaseQty += change;
             if (type === 'extra') newExtraQty += change;
             
-            // Prevent negative quantities
             if (newBaseQty < 0 || newExtraQty < 0) return prev;
             
             const totalForThisOption = newBaseQty + newExtraQty;
@@ -95,15 +94,13 @@ function VariantSelectionDialog({ product, baseQuantity, onConfirm, trigger }: V
             }
 
             if (group.type === 'single' && type === 'base' && change > 0) {
-                 // Deselect other options in single-choice group
                 groupSelection.selectedOptions.forEach((o: any) => o.quantity = 0);
-                optionSelection.quantity = baseQuantity;
+                optionSelection.quantity = 1;
             } else {
                 optionSelection.quantity = newBaseQty;
             }
             optionSelection.extraQuantity = newExtraQty;
-
-            // Filter out options with zero quantity
+            
             groupSelection.selectedOptions = groupSelection.selectedOptions.filter((o: any) => (o.quantity || 0) > 0 || (o.extraQuantity || 0) > 0);
             
             return newSelectedVariants.filter((g: SelectedVariant) => g.selectedOptions.length > 0);
@@ -151,7 +148,6 @@ function VariantSelectionDialog({ product, baseQuantity, onConfirm, trigger }: V
     const handleOpenChange = (open: boolean) => {
         setIsDialogOpen(open);
         if (!open) {
-           // Reset state if dialog is closed without confirmation
            setSelectedVariants([]);
         }
     };
@@ -247,7 +243,7 @@ const ProductImageDialog = ({ product }: { product: Product }) => {
     return (
         <Dialog>
             <DialogTrigger asChild>
-                <div className="relative h-full w-32 flex-shrink-0 rounded-l-xl overflow-hidden cursor-pointer">
+                <div className="relative w-full md:w-32 flex-shrink-0 aspect-video md:aspect-auto md:h-full rounded-t-xl md:rounded-l-xl md:rounded-t-none overflow-hidden cursor-pointer">
                     <Image
                         src={product.images[0]}
                         alt={product.name}
@@ -293,10 +289,9 @@ const ProductImageDialog = ({ product }: { product: Product }) => {
 export function ProductCard({ product }: ProductCardProps) {
   const { addToCart } = useCart();
   const [quantity, setQuantity] = useState(1);
-  const [finalPrice, setFinalPrice] = useState(product.basePrice * quantity);
 
-  useEffect(() => {
-    setFinalPrice(product.basePrice * quantity);
+  const finalPrice = useMemo(() => {
+    return product.basePrice * quantity;
   }, [quantity, product.basePrice]);
   
   const hasVariants = useMemo(() => product.variants && product.variants.length > 0, [product]);
@@ -341,14 +336,16 @@ export function ProductCard({ product }: ProductCardProps) {
   const hasStock = product.stock > 0;
 
   return (
-    <Card className="w-full flex flex-row overflow-hidden transition-all duration-300 hover:shadow-lg dark:hover:border-primary/20 rounded-xl group">
+    <Card className="w-full flex flex-col md:flex-row overflow-hidden transition-all duration-300 hover:shadow-lg dark:hover:border-primary/20 rounded-xl group">
         <ProductImageDialog product={product} />
         <div className="p-3 flex flex-col flex-grow">
             <div className="flex-grow">
                 <Link href={`/vendedor/${product.seller.id}`} className="hover:underline">
                     <CardTitle className="font-bold text-base leading-tight">{product.name}</CardTitle>
                 </Link>
-                <p className="text-xs text-muted-foreground line-clamp-2 mt-1">{product.description}</p>
+                {product.description && (
+                    <p className="text-xs text-muted-foreground line-clamp-2 mt-1">{product.description}</p>
+                )}
                 <Link href={`/vendedor/${product.seller.id}`} className="hover:underline">
                     <p className="text-xs font-medium text-muted-foreground hover:text-primary transition-colors flex items-center gap-1 mt-1">
                         <ChefHat className="h-3 w-3" /> {product.seller.name}
