@@ -75,13 +75,13 @@ function VariantSelectionDialog({ product, quantity, onConfirm, trigger }: Varia
             }
             
             if (group.type === 'single') {
-                 groupSelection.selectedOptions = [{ id: option.id, label: option.label, quantity: 1 }];
+                 groupSelection.selectedOptions = [{ id: option.id, label: option.label, quantity: 1, extraPrice: option.extraPrice }];
             } else {
                  if (newQuantity > 0) {
                     if (optionSelection) {
                         optionSelection.quantity = newQuantity;
                     } else {
-                        groupSelection.selectedOptions.push({ id: option.id, label: option.label, quantity: newQuantity });
+                        groupSelection.selectedOptions.push({ id: option.id, label: option.label, quantity: newQuantity, extraPrice: option.extraPrice });
                     }
                 } else {
                     groupSelection.selectedOptions = groupSelection.selectedOptions.filter(o => o.id !== option.id);
@@ -243,9 +243,11 @@ export function ProductCard({ product }: ProductCardProps) {
   
   const hasVariants = useMemo(() => product.variants && product.variants.length > 0, [product]);
 
-  const variantsPrice = 0; // Simplified
+  const variantsPrice = useMemo(() => {
+    return selectedVariants.flatMap(v => v.selectedOptions).reduce((sum, o) => sum + (o.extraPrice * o.quantity), 0);
+  }, [selectedVariants]);
   
-  const totalPrice = useMemo(() => (product.basePrice * quantity) + (variantsPrice * quantity), [quantity, product.basePrice, variantsPrice]);
+  const totalPrice = useMemo(() => (product.basePrice * quantity) + (variantsPrice), [quantity, product.basePrice, variantsPrice]);
   
   const isSelectionComplete = useMemo(() => {
     if (!hasVariants) return true; // No variants, always complete
@@ -340,7 +342,7 @@ export function ProductCard({ product }: ProductCardProps) {
                             trigger={
                                 <Button variant="outline" size="sm" className="text-xs h-8" disabled={!hasStock || quantity < 1}>
                                     <Settings2 className="h-3 w-3 mr-1"/>
-                                    Opciones
+                                    Elegir Sabor
                                 </Button>
                             }
                         />
@@ -361,5 +363,3 @@ export function ProductCard({ product }: ProductCardProps) {
     </Card>
   );
 }
-
-    

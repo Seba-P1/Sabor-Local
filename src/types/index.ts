@@ -45,6 +45,7 @@ export interface VariantOption {
     id: string; // e.g., 'carne_suave'
     label: string; // e.g., 'Carne Suave'
     stock: number;
+    extraPrice: number;
 }
 
 export interface VariantGroup {
@@ -75,6 +76,7 @@ export interface SelectedVariant {
       id: string;
       label: string;
       quantity: number;
+      extraPrice: number;
   }[];
 }
 
@@ -255,5 +257,3 @@ export interface RatingContextType {
 export type SellerFormValues = Partial<Omit<Seller, 'id'>> & {
     avatar?: FileList | string;
 };
-
-    
