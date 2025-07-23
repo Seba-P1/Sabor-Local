@@ -8,16 +8,9 @@ import type { Product, CartItem, CartContextType, SelectedVariant } from "@/type
 import { ProductContext } from "./product-context";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
+import { getCartItemIdentifier } from "@/lib/utils";
 
 const CART_STORAGE_KEY = 'saborlocalrc-cart';
-
-const getCartItemIdentifier = (item: CartItem): string => {
-    const variantsId = item.selected_variants
-        .flatMap(v => v.selectedOptions.map(o => `${v.variantGroup}:${o.id}:${o.quantity}:${o.extraQuantity || 0}`))
-        .sort()
-        .join(';');
-    return `${item.productId}::${variantsId || 'no-variant'}`;
-}
 
 
 export const CartContext = createContext<CartContextType | undefined>(undefined);

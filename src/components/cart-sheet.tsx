@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import Image from "next/image";
@@ -29,17 +30,10 @@ import { useBuyers } from "@/hooks/use-buyers";
 import { useProducts } from "@/hooks/use-products";
 import { useRouter } from "next/navigation";
 import { CartItemDisplay } from "./cart-item-display";
+import { getCartItemIdentifier } from "@/lib/utils";
 
 
 type CartView = 'cart' | 'shipping' | 'payment';
-
-export const getCartItemIdentifier = (item: CartItem): string => {
-    const variantsId = item.selected_variants
-        .map(v => `${v.variantGroup}:${v.selectedOptions.map(o => `${o.id}x${o.quantity}`).sort().join(',')}`)
-        .sort()
-        .join(';');
-    return `${item.productId}::${variantsId}`;
-}
 
 export function CartSheet({ children }: { children: ReactNode }) {
   const { cartItems, totalPrice: subtotal } = useCart();

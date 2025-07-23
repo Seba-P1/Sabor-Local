@@ -7,10 +7,10 @@ import Image from 'next/image';
 import { useCart } from '@/hooks/use-cart';
 import { useProducts } from '@/hooks/use-products';
 import { Button } from '@/components/ui/button';
-import { getCartItemIdentifier } from './cart-sheet';
 import type { Product, CartItem } from '@/types';
 import { Trash2, Plus, Minus } from 'lucide-react';
 import { Skeleton } from './ui/skeleton';
+import { getCartItemIdentifier } from '@/lib/utils';
 
 interface CartItemDisplayProps {
   item: CartItem;
@@ -103,5 +103,3 @@ export function CartItemDisplay({ item }: CartItemDisplayProps) {
     </div>
   );
 }
-
-    
