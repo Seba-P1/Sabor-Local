@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { MercadoPagoConfig, Preference } from 'mercadopago';
 import { doc, getDoc, runTransaction, collection, addDoc, query, where, documentId, getDocs } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import type { Seller, OrderItemForApi, OrderItem, Product, Order } from '@/types';
+import type { Seller, OrderItemForApi, OrderItem, Product, Order, VariantGroup } from '@/types';
 import { z } from 'zod';
 
 const OrderItemApiSchema = z.object({
@@ -67,27 +67,27 @@ async function createPreferenceAndUpdateOrder(
 
     // --- Firestore Transaction ---
     await runTransaction(db, async (transaction) => {
+        // Fetch all products at once to reduce reads inside the loop
         const productIds = validatedData.items.map(item => item.id);
         const productsRef = collection(db, `sellers/${validatedData.sellerId}/products`);
         const q = query(productsRef, where(documentId(), "in", productIds));
-        const productDocs = await getDocs(q);
-
-        const productsMap = new Map(productDocs.docs.map(doc => [doc.id, doc.data() as Product]));
+        const productDocsSnap = await transaction.get(q);
+        
+        const productsMap = new Map(productDocsSnap.docs.map(doc => [doc.id, doc.data() as Product]));
 
         for (const item of validatedData.items) {
             const productRef = doc(db, `sellers/${validatedData.sellerId}/products`, item.id);
-            const productSnap = await transaction.get(productRef);
+            const productData = productsMap.get(item.id);
 
-            if (!productSnap.exists()) {
+            if (!productData) {
                 throw new Error(`Producto "${item.name}" no encontrado.`);
             }
-
-            const productData = productSnap.data() as Product;
 
             if (!productData.isActive) {
                 throw new Error(`Producto "${item.name}" ya no está disponible.`);
             }
-            
+
+            // CRITICAL FIX: Calculate total item price including extras
             let totalItemPrice = productData.basePrice;
             if (item.variants) {
                  item.variants.forEach(variantGroup => {
@@ -96,26 +96,53 @@ async function createPreferenceAndUpdateOrder(
                         variantGroup.selectedOptions.forEach(selectedOpt => {
                              const originalOption = originalGroup.options.find(o => o.id === selectedOpt.id);
                              if(originalOption && originalOption.extraUnitPrice && selectedOpt.extraQuantity) {
+                                 // Add extra cost for each "extra" unit of this option
                                  totalItemPrice += selectedOpt.extraQuantity * originalOption.extraUnitPrice;
                              }
                         });
                     }
                 });
             }
-            
-            const totalStockRequired = item.quantity; // Simplified check
-            if (productData.stock < totalStockRequired) {
-                throw new Error(`Stock insuficiente para "${item.name}". Solo quedan ${productData.stock}.`);
+
+            // CRITICAL FIX: Update stock at the variant level, not the general product level.
+            if (item.variants && item.variants.length > 0) {
+                 const updatedVariants = [...productData.variants];
+                 
+                 for (const variantGroup of item.variants) {
+                    for (const selectedOpt of variantGroup.selectedOptions) {
+                        const groupIndex = updatedVariants.findIndex(v => v.variantGroup === variantGroup.variantGroup);
+                        if(groupIndex === -1) throw new Error(`Grupo de variante ${variantGroup.variantGroup} no encontrado.`);
+
+                        const optionIndex = updatedVariants[groupIndex].options.findIndex(o => o.id === selectedOpt.id);
+                        if(optionIndex === -1) throw new Error(`Opción de variante ${selectedOpt.label} no encontrada.`);
+
+                        const originalOption = updatedVariants[groupIndex].options[optionIndex];
+                        const requiredStockForOption = (selectedOpt.quantity || 0) + (selectedOpt.extraQuantity || 0);
+                        
+                        if (originalOption.stock < requiredStockForOption) {
+                            throw new Error(`Stock insuficiente para la opción "${selectedOpt.label}". Solo quedan ${originalOption.stock}.`);
+                        }
+                        
+                        updatedVariants[groupIndex].options[optionIndex].stock -= requiredStockForOption;
+                    }
+                 }
+                 // Update the variants array for the product in the transaction
+                 transaction.update(productRef, { variants: updatedVariants });
+            } else {
+                // Fallback to general stock if no variants are involved
+                const totalStockRequired = item.quantity;
+                if (productData.stock < totalStockRequired) {
+                    throw new Error(`Stock insuficiente para "${item.name}". Solo quedan ${productData.stock}.`);
+                }
+                const newStock = productData.stock - totalStockRequired;
+                transaction.update(productRef, { stock: newStock });
             }
-            
-            const newStock = productData.stock - totalStockRequired;
-            transaction.update(productRef, { stock: newStock });
 
             finalItemsForMP.push({
                 id: item.id,
                 title: item.name,
                 quantity: item.quantity,
-                unit_price: totalItemPrice,
+                unit_price: totalItemPrice, // Use the corrected total price
                 currency_id: 'ARS',
             });
             calculatedSubtotal += totalItemPrice * item.quantity;

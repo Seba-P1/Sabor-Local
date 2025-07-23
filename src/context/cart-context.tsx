@@ -101,20 +101,19 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         }
     }
 
-    if (cartItems.length > 0) {
-      const firstProductInCart = await getProductById(cartItems[0].productId);
-      if (firstProductInCart && firstProductInCart.seller.id !== product.seller.id) {
-          toast({ variant: 'destructive', title: "Carrito de otro vendedor", description: "Solo puedes agregar productos de un mismo vendedor a la vez." });
-          return;
-      }
-    }
-    
     setCartItems((prevItems) => {
-        const itemIdentifierToAdd = getCartItemIdentifier(itemToAdd);
-        const existingItemIndex = prevItems.findIndex(i => getCartItemIdentifier(i) === itemIdentifierToAdd);
+        // If the cart has items from a different seller, clear it first.
+        const mustClearCart = prevItems.length > 0 && prevItems[0].sellerId !== product.seller.id;
+        if (mustClearCart) {
+            toast({ variant: 'destructive', title: "Carrito de otro vendedor", description: "Solo puedes agregar productos de un mismo vendedor a la vez. Tu carrito ha sido vaciado." });
+        }
+        const currentItems = mustClearCart ? [] : prevItems;
 
-        if(existingItemIndex > -1) {
-            const newItems = [...prevItems];
+        const itemIdentifierToAdd = getCartItemIdentifier(itemToAdd);
+        const existingItemIndex = currentItems.findIndex(i => getCartItemIdentifier(i) === itemIdentifierToAdd);
+
+        if (existingItemIndex > -1) {
+            const newItems = [...currentItems];
             const existingItem = newItems[existingItemIndex];
             const newQuantity = existingItem.quantity + itemToAdd.quantity;
             const newTotalPrice = existingItem.totalPrice + itemToAdd.totalPrice;
@@ -122,9 +121,9 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
             newItems[existingItemIndex] = { ...existingItem, quantity: newQuantity, totalPrice: newTotalPrice };
             return newItems;
         }
-        return [...prevItems, itemToAdd];
+        return [...currentItems, { ...itemToAdd, sellerId: product.seller.id }];
     });
-  }, [getProductById, cartItems, toast]);
+  }, [getProductById, toast]);
 
   const removeFromCart = (itemIdentifier: string) => {
     setCartItems((prevItems) =>

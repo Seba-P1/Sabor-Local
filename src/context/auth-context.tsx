@@ -79,7 +79,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       await action;
     } catch (error) {
       handleAuthError(error);
+      setIsSubmitting(false); // Make sure loading state is reset on error
+      throw error; // Re-throw error so calling components can react if needed
     } finally {
+      // The loading state is managed by onAuthStateChanged, but we can set this one to false
+      // for email/pass actions specifically. OAuth loading state is harder to track here.
       setIsSubmitting(false);
     }
   }, [handleAuthError]);
@@ -97,13 +101,19 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     provider.setCustomParameters({
       prompt: 'select_account'
     });
-    await performAuthAction(signInWithPopup(auth, provider));
+    // For OAuth, loading is managed by the redirection and onAuthStateChanged
+    setIsSubmitting(true);
+    signInWithPopup(auth, provider).catch(error => {
+      handleAuthError(error);
+    }).finally(() => {
+      setIsSubmitting(false);
+    });
   };
 
   const value = useMemo(() => ({ 
     user, 
     loading,
-    isLoading: isSubmitting,
+    isLoading: isSubmitting || loading, // Combine both loading states
     authError,
     setAuthError,
     searchQuery, 
@@ -111,7 +121,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     loginWithEmail,
     registerWithEmail,
     loginWithGoogle,
-  }), [user, loading, isSubmitting, authError, searchQuery]);
+  }), [user, loading, isSubmitting, authError, searchQuery, handleAuthError]);
   
   return (
     <AuthContext.Provider value={value}>

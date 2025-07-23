@@ -85,6 +85,7 @@ export interface SelectedVariant {
 export interface CartItem {
   productId: string;
   productName: string;
+  sellerId?: string;
   quantity: number; // This represents the number of "main products", e.g., 2 dozens
   basePrice: number;
   selected_variants: SelectedVariant[];
@@ -177,6 +178,7 @@ export interface Rating {
 export interface AuthContextType {
   user: User | null;
   loading: boolean;
+  isLoading: boolean;
   authError: string | null;
   setAuthError: (error: string | null) => void;
   searchQuery?: string;
