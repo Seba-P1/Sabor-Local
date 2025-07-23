@@ -343,29 +343,26 @@ export function ProductCard({ product }: ProductCardProps) {
   return (
     <Card className="w-full flex flex-row overflow-hidden transition-all duration-300 hover:shadow-lg dark:hover:border-primary/20 rounded-xl group">
         <ProductImageDialog product={product} />
-        <div className="p-2 flex flex-col justify-center flex-grow gap-1">
-            <div className="flex justify-between items-start">
-                <div className="flex-grow">
-                  <Link href={`/vendedor/${product.seller.id}`} className="hover:underline">
-                    <CardTitle className="font-bold text-sm leading-tight">{product.name}</CardTitle>
-                  </Link>
-                  <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5">{product.description}</p>
-                  <Link href={`/vendedor/${product.seller.id}`} className="hover:underline">
+        <div className="p-3 flex flex-col flex-grow">
+            {/* Top section with title and description */}
+            <div className="flex-grow">
+                <Link href={`/vendedor/${product.seller.id}`} className="hover:underline">
+                    <CardTitle className="font-bold text-base leading-tight">{product.name}</CardTitle>
+                </Link>
+                <p className="text-xs text-muted-foreground line-clamp-2 mt-1">{product.description}</p>
+                <Link href={`/vendedor/${product.seller.id}`} className="hover:underline">
                     <p className="text-xs font-medium text-muted-foreground hover:text-primary transition-colors flex items-center gap-1 mt-1">
                         <ChefHat className="h-3 w-3" /> {product.seller.name}
                     </p>
-                  </Link>
-                </div>
-                <div className="text-right flex-shrink-0 pr-1">
-                    <span className="text-xs text-muted-foreground">Total</span>
-                    <p className="font-bold text-sm">{hasVariants ? 'desde ' : ''}{formatPrice(finalPrice)}</p>
-                </div>
+                </Link>
             </div>
             
-            <div className="flex items-center justify-between mt-auto gap-2">
-                <div className="flex items-center gap-1">
-                    <p className="font-bold text-sm">{formatPrice(product.basePrice)}</p>
-                    <div className="flex items-center gap-1 ml-2">
+            {/* Bottom section with controls */}
+            <div className="flex flex-wrap items-center justify-between gap-2 mt-2">
+                {/* Price and quantity controls on the left */}
+                <div className="flex items-center gap-2">
+                    <p className="font-bold text-base">{hasVariants ? 'desde ' : ''}{formatPrice(product.basePrice)}</p>
+                    <div className="flex items-center gap-1">
                         <Button variant="outline" size="icon" className="h-7 w-7" onClick={(e) => handleQuantityChange(e, -1)} disabled={!hasStock || quantity <= 1}>
                             <Minus className="h-3 w-3" />
                         </Button>
@@ -376,7 +373,8 @@ export function ProductCard({ product }: ProductCardProps) {
                     </div>
                 </div>
                 
-                <div className="flex items-center gap-1" onClick={(e) => e.preventDefault()}>
+                {/* Add to cart / options button on the right */}
+                <div className="flex items-center" onClick={(e) => e.preventDefault()}>
                     {hasVariants ? (
                         <VariantSelectionDialog
                             product={product}
@@ -406,7 +404,3 @@ export function ProductCard({ product }: ProductCardProps) {
     </Card>
   );
 }
-
-    
-
-    
