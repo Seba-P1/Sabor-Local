@@ -8,6 +8,7 @@ import type { Seller } from '@/types';
 const CLIENT_ID = process.env.MERCADOPAGO_CLIENT_ID;
 const CLIENT_SECRET = process.env.MERCADOPAGO_CLIENT_SECRET;
 const REDIRECT_URI = `${process.env.NEXT_PUBLIC_BASE_URL}/api/mercadopago/oauth/callback`;
+const APP_ACCESS_TOKEN = process.env.MERCADOPAGO_ACCESS_TOKEN;
 
 export async function GET(req: NextRequest) {
     const searchParams = req.nextUrl.searchParams;
@@ -17,6 +18,10 @@ export async function GET(req: NextRequest) {
     if (!code || !sellerId) {
         return NextResponse.redirect(new URL('/dashboard/vendedor?mp_status=error_params', req.url));
     }
+     if (!APP_ACCESS_TOKEN) {
+        console.error("[OAuth Error] Falta el Access Token principal de la aplicación en la configuración.");
+        return NextResponse.redirect(new URL('/dashboard/vendedor?mp_status=error_config', req.url));
+    }
 
     try {
         console.log(`[OAuth Callback] Iniciando para vendedor ${sellerId} con código ${code}`);
@@ -24,7 +29,7 @@ export async function GET(req: NextRequest) {
             method: 'POST',
             headers: { 
                 "Content-Type": "application/json",
-                "Authorization": `Bearer ${process.env.MERCADOPAGO_ACCESS_TOKEN}`
+                "Authorization": `Bearer ${APP_ACCESS_TOKEN}`
             },
             body: JSON.stringify({
                 client_secret: CLIENT_SECRET,
@@ -69,4 +74,3 @@ export async function GET(req: NextRequest) {
         return NextResponse.redirect(new URL('/dashboard/vendedor?mp_status=error_token', req.url));
     }
 }
-
