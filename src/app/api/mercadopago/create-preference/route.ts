@@ -11,8 +11,15 @@ const OrderItemApiSchema = z.object({
   quantity: z.number().int().positive(),
   name: z.string(), // name can be trusted as it's for display in MP
   price: z.number().positive(),
-  flavors: z.array(z.object({ name: z.string(), quantity: z.number() })).optional(),
-  units_per_product: z.number().int().positive(),
+  variants: z.array(z.object({
+    variantGroup: z.string(),
+    selectedOptions: z.array(z.object({
+      id: z.string(),
+      label: z.string(),
+      quantity: z.number(),
+      extraQuantity: z.number().optional()
+    }))
+  })).optional(),
 });
 
 const RequestBodySchema = z.object({
@@ -41,10 +48,17 @@ async function createPreferenceAndUpdateOrder(
     }
     const sellerData = sellerDoc.data() as Seller;
     const shippingCost = sellerData.shippingPrice || 0;
-    const accessToken = sellerData.mp_access_token;
+    const sellerAccessToken = sellerData.mp_access_token;
 
-    if (!accessToken) {
+    if (!sellerAccessToken) {
         throw new Error('El vendedor no tiene una cuenta de Mercado Pago conectada.');
+    }
+    
+    // --- Marketplace Commission Logic ---
+    const MARKETPLACE_FEE_PERCENTAGE = 0.088; // 8.8%
+    const appAccessToken = process.env.MERCADOPAGO_ACCESS_TOKEN;
+    if (!appAccessToken) {
+        throw new Error('La configuración del marketplace no está completa (falta Access Token).');
     }
     
     let finalItemsForMP: any[] = [];
@@ -56,7 +70,7 @@ async function createPreferenceAndUpdateOrder(
         const productIds = validatedData.items.map(item => item.id);
         const productsRef = collection(db, `sellers/${validatedData.sellerId}/products`);
         const q = query(productsRef, where(documentId(), "in", productIds));
-        const productDocs = await getDocs(q); // getDocs is allowed in transactions
+        const productDocs = await getDocs(q);
 
         const productsMap = new Map(productDocs.docs.map(doc => [doc.id, doc.data() as Product]));
 
@@ -73,27 +87,40 @@ async function createPreferenceAndUpdateOrder(
             if (!productData.isActive) {
                 throw new Error(`Producto "${item.name}" ya no está disponible.`);
             }
-
-            if (productData.stock < item.quantity) {
+            
+            let totalItemPrice = productData.basePrice;
+            if (item.variants) {
+                 item.variants.forEach(variantGroup => {
+                    const originalGroup = productData.variants.find(v => v.variantGroup === variantGroup.variantGroup);
+                    if (originalGroup) {
+                        variantGroup.selectedOptions.forEach(selectedOpt => {
+                             const originalOption = originalGroup.options.find(o => o.id === selectedOpt.id);
+                             if(originalOption && originalOption.extraUnitPrice && selectedOpt.extraQuantity) {
+                                 totalItemPrice += selectedOpt.extraQuantity * originalOption.extraUnitPrice;
+                             }
+                        });
+                    }
+                });
+            }
+            
+            const totalStockRequired = item.quantity; // Simplified check
+            if (productData.stock < totalStockRequired) {
                 throw new Error(`Stock insuficiente para "${item.name}". Solo quedan ${productData.stock}.`);
             }
             
-            // Decrease stock
-            const newStock = productData.stock - item.quantity;
+            const newStock = productData.stock - totalStockRequired;
             transaction.update(productRef, { stock: newStock });
 
-            // Add to items for Mercado Pago preference
             finalItemsForMP.push({
                 id: item.id,
                 title: item.name,
                 quantity: item.quantity,
-                unit_price: Number(productData.basePrice),
+                unit_price: totalItemPrice,
                 currency_id: 'ARS',
             });
-            calculatedSubtotal += productData.basePrice * item.quantity;
+            calculatedSubtotal += totalItemPrice * item.quantity;
         }
 
-        // Add shipping as an item if applicable
         if (validatedData.shippingOption === 'delivery' && shippingCost > 0) {
             finalItemsForMP.push({
                 id: 'shipping',
@@ -104,14 +131,12 @@ async function createPreferenceAndUpdateOrder(
             });
         }
         
-        // Create the order document within the transaction
         const orderItems: OrderItem[] = validatedData.items.map(item => ({
             id: item.id,
             name: item.name,
             quantity: item.quantity,
             price: item.price,
-            flavors: item.flavors,
-            units_per_product: item.units_per_product,
+            variants: item.variants,
         }));
         
         const newOrder: Omit<Order, 'id'> = {
@@ -127,28 +152,32 @@ async function createPreferenceAndUpdateOrder(
         };
         
         const orderRef = doc(collection(db, "orders"));
-        newOrderId = orderRef.id; // Get the auto-generated ID
+        newOrderId = orderRef.id; 
         transaction.set(orderRef, { ...newOrder, id: newOrderId });
     });
     // --- End of Transaction ---
 
-    const client = new MercadoPagoConfig({ accessToken });
+    // The marketplace creator's access token is used to create the preference
+    const client = new MercadoPagoConfig({ accessToken: appAccessToken });
     const preference = new Preference(client);
+
+    const marketplaceFee = Math.floor(calculatedSubtotal * MARKETPLACE_FEE_PERCENTAGE);
 
     const preferenceBody = {
         items: finalItemsForMP,
-        purpose: 'wallet_purchase' as 'wallet_purchase',
+        purpose: 'marketplace_purchase' as 'marketplace_purchase',
         back_urls: {
             success: `${process.env.NEXT_PUBLIC_BASE_URL}/payment-status?status=success&order_id=${newOrderId}`,
             failure: `${process.env.NEXT_PUBLIC_BASE_URL}/payment-status?status=failure&order_id=${newOrderId}`,
             pending: `${process.env.NEXT_PUBLIC_BASE_URL}/payment-status?status=pending&order_id=${newOrderId}`,
         },
         auto_return: 'approved' as 'approved',
-        notification_url: `${process.env.NEXT_PUBLIC_BASE_URL}/api/mercadopago/webhook?seller_id=${validatedData.sellerId}`,
+        notification_url: `${process.env.NEXT_PUBLIC_BASE_URL}/api/mercadopago/webhook?source_news=ipn`,
         external_reference: newOrderId,
+        marketplace_fee: marketplaceFee,
     };
     
-    const result = await preference.create({ body: preferenceBody });
+    const result = await preference.create({ body: preferenceBody, requestOptions: { idempotencyKey: newOrderId } });
 
     return { preferenceId: result.id!, init_point: result.init_point!, orderId: newOrderId };
 }
@@ -168,8 +197,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ id: preferenceId, init_point: init_point, orderId: orderId });
 
   } catch (error: any) {
-    console.error('Error al crear preferencia de Mercado Pago:', error.message);
-    // Use 409 Conflict for business logic errors (like out of stock)
+    console.error('Error al crear preferencia de Mercado Pago:', error);
     if (error.message.includes('Stock insuficiente') || error.message.includes('no está disponible')) {
         return NextResponse.json({ message: error.message }, { status: 409 });
     }
