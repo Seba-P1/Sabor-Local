@@ -7,7 +7,7 @@ import Image from 'next/image';
 import { useCart } from '@/hooks/use-cart';
 import { useProducts } from '@/hooks/use-products';
 import { Button } from '@/components/ui/button';
-import type { Product, CartItem } from '@/types';
+import type { Product, CartItem, SelectedVariant } from '@/types';
 import { Trash2, Plus, Minus } from 'lucide-react';
 import { Skeleton } from './ui/skeleton';
 import { getCartItemIdentifier } from '@/lib/utils';
@@ -68,20 +68,25 @@ export function CartItemDisplay({ item }: CartItemDisplayProps) {
 
         {item.selected_variants && item.selected_variants.length > 0 && (
           <ul className="text-xs text-muted-foreground list-disc pl-4 mt-1 space-y-0.5">
-            {item.selected_variants.map(variantGroup => (
+            {item.selected_variants.map(variantGroup => 
               variantGroup.selectedOptions.map(option => {
-                const baseText = option.quantity > 0 ? `${option.quantity}x ${option.label}` : '';
-                const extraText = option.extraQuantity && option.extraQuantity > 0 ? ` (+${option.extraQuantity} extra)` : '';
-                if (!baseText && !extraText) return null;
-                return (
-                  <li key={option.id}>
-                    {baseText}{extraText && <span className="font-semibold">{extraText}</span>}
-                  </li>
-                )
+                if (option.quantity > 0) {
+                   return <li key={`${option.id}-base`}>{option.quantity}x {option.label}</li>;
+                }
+                return null;
               })
-            ))}
+            )}
+            {item.selected_variants.map(variantGroup => 
+              variantGroup.selectedOptions.map(option => {
+                 if (option.extraQuantity && option.extraQuantity > 0) {
+                    return <li key={`${option.id}-extra`}>{option.extraQuantity}x {option.label} <span className="font-semibold">(extra)</span></li>
+                 }
+                 return null;
+              })
+            )}
           </ul>
         )}
+
 
         <div className="flex items-center space-x-2 mt-2">
           <div className="flex items-center gap-2">
