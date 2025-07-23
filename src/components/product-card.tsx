@@ -192,11 +192,6 @@ function VariantSelectionDialog({ product, baseQuantity, onConfirm, trigger }: V
                                                 <p className="text-xs text-muted-foreground">
                                                     Stock: {option.stock}
                                                 </p>
-                                                {option.extraUnitPrice && option.extraUnitPrice > 0 ? (
-                                                  <p className="text-xs text-muted-foreground">
-                                                      Extra: {formatPrice(option.extraUnitPrice)}
-                                                  </p>
-                                                ) : null}
                                             </div>
                                             <div className="flex items-center gap-2">
                                                 <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => handleOptionChange(group, option, -1, 'base')} disabled={baseQty === 0}>
@@ -248,14 +243,24 @@ const ProductImageDialog = ({ product }: { product: Product }) => {
     return (
         <Dialog>
             <DialogTrigger asChild>
-                 <div className="w-full md:w-48 flex-shrink-0 aspect-video md:aspect-square relative rounded-t-xl md:rounded-l-xl md:rounded-t-none overflow-hidden cursor-pointer group-hover:opacity-90 transition-opacity">
-                    <Image
-                        src={product.images[0]}
-                        alt={product.name}
-                        fill
-                        className="object-cover"
-                        data-ai-hint={product.dataAiHint}
-                    />
+                <div className="w-full md:w-48 flex-shrink-0 relative rounded-t-xl md:rounded-l-xl md:rounded-t-none overflow-hidden cursor-pointer group-hover:opacity-90 transition-opacity aspect-video md:aspect-square">
+                    <Carousel className="w-full h-full">
+                        <CarouselContent>
+                            {product.images.map((img, index) => (
+                                <CarouselItem key={index}>
+                                    <div className="relative aspect-square w-full h-full">
+                                        <Image src={img} alt={`${product.name} - image ${index + 1}`} fill className="object-cover" />
+                                    </div>
+                                </CarouselItem>
+                            ))}
+                        </CarouselContent>
+                        {product.images.length > 1 && (
+                            <>
+                                <CarouselPrevious className="absolute left-2 top-1/2 -translate-y-1/2" />
+                                <CarouselNext className="absolute right-2 top-1/2 -translate-y-1/2" />
+                            </>
+                        )}
+                    </Carousel>
                     {(!product.stock || product.stock <= 0) && (
                         <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
                             <Badge variant="destructive" className="text-xs font-bold">AGOTADO</Badge>
@@ -344,7 +349,7 @@ export function ProductCard({ product }: ProductCardProps) {
                 <Link href={`/vendedor/${product.seller.id}`} className="hover:underline">
                     <CardTitle className="font-bold text-base leading-tight">{product.name}</CardTitle>
                 </Link>
-                {product.description && (
+                 {product.description && (
                     <p className="text-xs text-muted-foreground line-clamp-2 mt-1">{product.description}</p>
                 )}
                 <Link href={`/vendedor/${product.seller.id}`} className="hover:underline">
@@ -398,4 +403,3 @@ export function ProductCard({ product }: ProductCardProps) {
     </Card>
   );
 }
-

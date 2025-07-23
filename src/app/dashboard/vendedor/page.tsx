@@ -64,8 +64,8 @@ const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
 
 const imageSchema = z.union([
-  z.string().url(),
-  z.any().refine(file => file instanceof File, "Debe ser un archivo.")
+  z.string().url("URL inválida"),
+  z.instanceof(File).refine(file => file.size <= MAX_FILE_SIZE, `El tamaño máximo es 5MB.`).refine(file => ACCEPTED_IMAGE_TYPES.includes(file.type), "Formato de imagen no válido.")
 ]);
 
 const variantOptionSchema = z.object({
