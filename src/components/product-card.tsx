@@ -192,6 +192,11 @@ function VariantSelectionDialog({ product, baseQuantity, onConfirm, trigger }: V
                                                 <p className="text-xs text-muted-foreground">
                                                     Stock: {option.stock}
                                                 </p>
+                                                {option.extraUnitPrice && option.extraUnitPrice > 0 ? (
+                                                  <p className="text-xs text-muted-foreground">
+                                                      Extra: {formatPrice(option.extraUnitPrice)}
+                                                  </p>
+                                                ) : null}
                                             </div>
                                             <div className="flex items-center gap-2">
                                                 <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => handleOptionChange(group, option, -1, 'base')} disabled={baseQty === 0}>
@@ -243,12 +248,12 @@ const ProductImageDialog = ({ product }: { product: Product }) => {
     return (
         <Dialog>
             <DialogTrigger asChild>
-                 <div className="relative md:w-48 flex-shrink-0 aspect-video md:aspect-square rounded-t-xl md:rounded-l-xl md:rounded-t-none overflow-hidden cursor-pointer">
+                 <div className="w-full md:w-48 flex-shrink-0 aspect-video md:aspect-square relative rounded-t-xl md:rounded-l-xl md:rounded-t-none overflow-hidden cursor-pointer group-hover:opacity-90 transition-opacity">
                     <Image
                         src={product.images[0]}
                         alt={product.name}
                         fill
-                        className="object-cover transition-transform duration-300 group-hover:scale-105"
+                        className="object-cover"
                         data-ai-hint={product.dataAiHint}
                     />
                     {(!product.stock || product.stock <= 0) && (
@@ -393,3 +398,4 @@ export function ProductCard({ product }: ProductCardProps) {
     </Card>
   );
 }
+
