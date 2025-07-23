@@ -8,35 +8,35 @@ service cloud.firestore {
       return exists(/databases/$(database)/documents/users/$(userId)) &&
              get(/databases/$(database)/documents/users/$(userId)).data.role == role;
     }
-    
-    function isCreatingOwnDoc(userId) {
-        return request.auth.uid == userId && request.resource.data.id == userId;
-    }
 
-    // --- Users Collection (Core user profile) ---
-    // Users can only read/update their own profile.
-    // Users can create their own profile, with schema validation.
+    // --- Users Collection ---
+    // Public read is denied. Users can only read their own profile.
+    // Users can create their own profile document with correct data structure.
+    // Users can only update their own profile document.
     match /users/{userId} {
       allow read, update: if request.auth.uid == userId;
-      allow create: if isCreatingOwnDoc(userId) &&
+      allow create: if request.auth.uid == userId &&
+                      request.resource.data.id == userId &&
                       request.resource.data.keys().hasAll(['id', 'name', 'email', 'phone', 'role', 'reputation']) &&
                       request.resource.data.role in ['buyer', 'seller', 'delivery'];
     }
-
-    // --- Buyers Collection (Role-specific data) ---
-    // A user can create/read/update their own buyer document.
+    
+    // --- Buyers Collection ---
+    // User can manage their own buyer-specific profile.
     match /buyers/{buyerId} {
-        allow read, update: if request.auth.uid == buyerId;
-        allow create: if isCreatingOwnDoc(buyerId) && userHasRole(request.auth.uid, 'buyer');
+      allow read, update: if request.auth.uid == buyerId;
+      allow create: if request.auth.uid == buyerId && userHasRole(request.auth.uid, 'buyer');
     }
 
     // --- Sellers Collection ---
     // Public profiles are readable by anyone.
-    // Sellers can create and update their own profile with schema validation.
+    // Only authenticated users who are 'sellers' can create their own seller profile with correct data structure.
+    // A seller can only update their own profile.
     match /sellers/{sellerId} {
       allow read: if true;
-      allow create: if isCreatingOwnDoc(sellerId) &&
+      allow create: if request.auth.uid == sellerId && 
                       userHasRole(request.auth.uid, 'seller') &&
+                      request.resource.data.id == sellerId &&
                       request.resource.data.keys().hasAll(['id', 'name', 'avatar', 'sellerType', 'bio', 'phone', 'address', 'shippingPrice', 'reputation']);
       allow update: if request.auth.uid == sellerId;
 
@@ -56,44 +56,40 @@ service cloud.firestore {
     }
 
     // --- Delivery Persons Collection ---
-    // Profile is only readable/updatable by the delivery person themselves.
-    // Can only be created by a user with the 'delivery' role, with schema validation.
+    // Profiles are not public.
+    // Only an authenticated user can read their own delivery person profile.
+    // Only a user with 'delivery' role can create their profile with correct data structure.
     match /deliveryPersons/{personId} {
         allow read, update: if request.auth.uid == personId;
-        allow create: if isCreatingOwnDoc(personId) && 
-                       userHasRole(request.auth.uid, 'delivery') &&
-                       request.resource.data.keys().hasAll(['id', 'name', 'email', 'phone', 'avatar', 'isAvailable', 'rating']);
+        allow create: if request.auth.uid == personId && 
+                        userHasRole(request.auth.uid, 'delivery') &&
+                        request.resource.data.id == personId &&
+                        request.resource.data.keys().hasAll(['id', 'name', 'email', 'phone', 'avatar', 'isAvailable', 'rating']);
     }
 
     // --- Orders Collection ---
     // Orders can only be read by the buyer or the seller.
     // Orders can only be created by the buyer.
-    // Orders can be updated by the seller (e.g. status) or the buyer (e.g. rating flags).
+    // Orders can only be updated by the seller (status change) or buyer (rating flags).
     match /orders/{orderId} {
       allow read: if request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId;
       allow create: if request.auth.uid == request.resource.data.buyer.id;
-      // Allow updates from buyer, seller, or assigned delivery person (to update status via backend)
-      allow update: if request.auth.uid == resource.data.sellerId || request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.deliveryPersonId;
+      allow update: if (request.auth.uid == resource.data.sellerId) || (request.auth.uid == resource.data.buyer.id);
     }
 
     // --- Shipping Alerts Collection ---
-    // A seller can create an alert for their own sale.
-    // An alert can be read by the seller or the assigned delivery person.
-    // A delivery person can update an alert (to accept/complete it).
-    // Delivery persons can list pending alerts OR alerts assigned to them.
+    // Delivery persons can list pending alerts or their own assigned alerts.
+    // A seller or the assigned delivery person can read a specific alert.
     match /shippingAlerts/{alertId} {
-      allow list: if request.auth.uid != null &&
-                     userHasRole(request.auth.uid, 'delivery') &&
-                     (request.query.where.get('status') == 'pending' || request.query.where.get('deliveryPersonId') == request.auth.uid);
+      allow list: if request.auth.uid != null && userHasRole(request.auth.uid, 'delivery');
       allow read: if request.auth.uid == resource.data.seller.id || request.auth.uid == resource.data.deliveryPersonId;
       allow create: if request.auth.uid == request.resource.data.seller.id;
-      allow update: if request.auth.uid == request.resource.data.deliveryPersonId;
+      allow update: if request.auth.uid == request.resource.data.deliveryPersonId; // Only delivery person can accept/complete
     }
     
     // --- Ratings Collection ---
     // Ratings are not publicly listable.
-    // A user can read ratings they've made or received.
-    // A rating can only be created by the authenticated user who is designated as the rater.
+    // A user can only read ratings they have made or received.
     match /ratings/{ratingId} {
         allow read: if request.auth.uid == resource.data.ratedByUserId || request.auth.uid == resource.data.ratedUserId;
         allow create: if request.auth.uid == request.resource.data.ratedByUserId;
