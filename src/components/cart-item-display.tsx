@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -65,10 +66,19 @@ export function CartItemDisplay({ item }: CartItemDisplayProps) {
       <div className="flex flex-1 flex-col gap-1 self-start">
         <span className="font-medium line-clamp-1">{item.quantity}x {product.name}</span>
 
-        {item.selected_variants.length > 0 && (
-          <ul className="text-xs text-muted-foreground list-disc pl-4 mt-1">
-            {item.selected_variants.flatMap(v => v.selectedOptions).map(opt => (
-              <li key={opt.id}>{opt.quantity}x {opt.label}</li>
+        {item.selected_variants && item.selected_variants.length > 0 && (
+          <ul className="text-xs text-muted-foreground list-disc pl-4 mt-1 space-y-0.5">
+            {item.selected_variants.map(variantGroup => (
+              variantGroup.selectedOptions.map(option => {
+                const baseText = option.quantity > 0 ? `${option.quantity}x ${option.label}` : '';
+                const extraText = option.extraQuantity && option.extraQuantity > 0 ? ` (+${option.extraQuantity} extra)` : '';
+                if (!baseText && !extraText) return null;
+                return (
+                  <li key={option.id}>
+                    {baseText}{extraText && <span className="font-semibold">{extraText}</span>}
+                  </li>
+                )
+              })
             ))}
           </ul>
         )}
@@ -84,7 +94,7 @@ export function CartItemDisplay({ item }: CartItemDisplayProps) {
             </Button>
           </div>
           <span className="font-semibold flex-grow text-right">{formatPrice(item.totalPrice)}</span>
-          <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => removeFromCart(itemIdentifier)}>
+          <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground" onClick={() => removeFromCart(itemIdentifier)}>
             <Trash2 className="h-4 w-4" />
             <span className="sr-only">Remove</span>
           </Button>
@@ -93,3 +103,5 @@ export function CartItemDisplay({ item }: CartItemDisplayProps) {
     </div>
   );
 }
+
+    
