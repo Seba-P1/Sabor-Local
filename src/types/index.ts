@@ -158,9 +158,8 @@ export interface Rating {
 
 export interface AuthContextType {
   user: User | null;
-  userProfile: UserProfile | null | undefined; // undefined: not loaded, null: loaded but no profile
   loading: boolean;
-  isProfileLoading: boolean;
+  isLoading: boolean; // Renamed from isSubmitting for clarity in login form
   authError: string | null;
   setAuthError: (error: string | null) => void;
   searchQuery?: string;

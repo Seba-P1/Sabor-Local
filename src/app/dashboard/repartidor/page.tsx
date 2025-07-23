@@ -50,8 +50,8 @@ const deliveryPersonSchema = z.object({
 type DeliveryPersonFormValues = z.infer<typeof deliveryPersonSchema>;
 
 export default function DeliveryPersonDashboardPage() {
-  useRequireProfile();
-  const { user, userProfile } = useAuth();
+  const { userProfile, isLoading } = useRequireProfile();
+  const { user } = useAuth();
   const { acceptShippingAlert, updateShippingAlertStatus, getAvailableAlerts, getAlertsByDeliveryPerson } = useShippingAlerts();
   const { getDeliveryPersonById, updateDeliveryPerson, setAvailability, isLoaded: deliveryPersonLoaded } = useDeliveryPersons();
   const { updateOrderStatus } = useOrders();
@@ -112,7 +112,7 @@ export default function DeliveryPersonDashboardPage() {
   }, [currentPerson, getAvailableAlerts, getAlertsByDeliveryPerson, toast]);
 
 
-  if (!user || !currentPerson) {
+  if (isLoading || !currentPerson) {
     return <AuthLoader />;
   }
 

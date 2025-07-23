@@ -13,18 +13,32 @@ import type { UserProfile, UserRole } from "@/types";
 import { AuthLoader } from "@/components/auth-loader";
 
 export default function WelcomePage() {
-    const { user, userProfile, loading: authLoading, isProfileLoading } = useAuth();
+    const { user, loading: authLoading } = useAuth();
     const router = useRouter();
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [existingProfileCheck, setExistingProfileCheck] = useState(true);
 
     useEffect(() => {
-        // If the user has an auth record AND we have already confirmed they have a profile,
-        // they don't belong on the welcome page. Redirect them to the home page.
-        if (user && userProfile) {
-            router.push('/');
+        // Al cargar, verificar si el usuario ya tiene un perfil para evitar que
+        // un usuario existente que llega aquí por error se quede atascado.
+        if (user) {
+            const checkProfile = async () => {
+                const userRef = doc(db, "users", user.uid);
+                const docSnap = await getDoc(userRef);
+                if (docSnap.exists()) {
+                    // Si el perfil ya existe, no debería estar aquí. Redirigir a la página principal.
+                    router.push('/');
+                } else {
+                    // No hay perfil, puede quedarse.
+                    setExistingProfileCheck(false);
+                }
+            };
+            checkProfile();
+        } else if (!authLoading) {
+            // Si no hay usuario y la carga de auth ha terminado, redirigir a login.
+            router.push('/login');
         }
-    }, [user, userProfile, router]);
-
+    }, [user, authLoading, router]);
 
     const handleRoleSelection = async (role: UserRole) => {
         if (!user || isSubmitting) return;
@@ -77,9 +91,10 @@ export default function WelcomePage() {
                 });
             }
             
+            // Paso crucial: crear el documento del perfil de usuario.
             await setDoc(userRef, newUserProfile);
 
-            // Redirect after successful profile creation
+            // Redirigir explícitamente DESPUÉS de que todo se haya creado.
             if (role === 'seller') {
                 router.push('/dashboard/vendedor?new_seller=true');
             } else if (role === 'delivery') {
@@ -96,7 +111,7 @@ export default function WelcomePage() {
         }
     };
 
-    if (authLoading || isProfileLoading || userProfile) {
+    if (authLoading || existingProfileCheck) {
         return <AuthLoader />;
     }
 

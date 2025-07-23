@@ -140,8 +140,8 @@ function GeneralRating({ order, roleToRate, onRated }: { order: Order, roleToRat
 
 
 export default function BuyerDashboardPage() {
-  useRequireProfile();
-  const { user, userProfile } = useAuth();
+  const { userProfile, isLoading } = useRequireProfile();
+  const { user } = useAuth();
   const { orders, updateOrderStatus, setSellerAsRated } = useOrders();
   const { updateBuyer } = useBuyers();
   const { getSellerById, isLoaded: sellersLoaded } = useSellers();
@@ -203,7 +203,7 @@ export default function BuyerDashboardPage() {
     }
   }, [buyerOrders, sellersLoaded, getSellerById]);
 
-  if (!user || !userProfile) {
+  if (isLoading || !userProfile) {
     return <AuthLoader />;
   }
 

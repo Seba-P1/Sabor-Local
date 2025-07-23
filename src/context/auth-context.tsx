@@ -11,9 +11,8 @@ import {
   signInWithPopup,
   GoogleAuthProvider
 } from "firebase/auth";
-import { auth, db } from "@/lib/firebase";
-import { doc, getDoc } from "firebase/firestore";
-import type { AuthContextType, UserProfile } from "@/types";
+import { auth } from "@/lib/firebase";
+import type { AuthContextType } from "@/types";
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
@@ -27,9 +26,8 @@ async function updateSession(idToken: string | null) {
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
-  const [userProfile, setUserProfile] = useState<UserProfile | null | undefined>(undefined);
-  const [loading, setLoading] = useState(true); // Manages the initial auth check
-  const [isProfileLoading, setProfileLoading] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -64,21 +62,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setUser(firebaseUser);
       setLoading(false);
       
-      if (firebaseUser) {
-        setProfileLoading(true);
-        const userRef = doc(db, "users", firebaseUser.uid);
-        const docSnap = await getDoc(userRef);
-        if (docSnap.exists()) {
-          setUserProfile(docSnap.data() as UserProfile);
-        } else {
-          setUserProfile(null); // User exists but has no profile document
-        }
-        setProfileLoading(false);
-      } else {
-        setUserProfile(null);
-        setProfileLoading(false);
-      }
-
       const idToken = firebaseUser ? await firebaseUser.getIdToken() : null;
       await updateSession(idToken);
     });
@@ -87,14 +70,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const performAuthAction = useCallback(async (action: Promise<any>) => {
-    setLoading(true);
+    setIsSubmitting(true);
     setAuthError(null);
     try {
       await action;
     } catch (error) {
       handleAuthError(error);
     } finally {
-      setLoading(false);
+      setIsSubmitting(false);
     }
   }, [handleAuthError]);
 
@@ -113,9 +96,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const value = useMemo(() => ({ 
     user, 
-    userProfile,
     loading,
-    isProfileLoading,
+    isLoading: isSubmitting, // Renombrado para claridad en el formulario de login
     authError,
     setAuthError,
     searchQuery, 
@@ -123,7 +105,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     loginWithEmail,
     registerWithEmail,
     loginWithGoogle,
-  }), [user, userProfile, loading, isProfileLoading, authError, searchQuery, performAuthAction]);
+  }), [user, loading, isSubmitting, authError, searchQuery, performAuthAction]);
   
   return (
     <AuthContext.Provider value={value}>

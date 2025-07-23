@@ -19,6 +19,7 @@ import { PREDEFINED_CATEGORIES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { initMercadoPago } from '@mercadopago/sdk-react';
 import { ProductCard } from "@/components/product-card";
+import { useRequireProfile } from "@/hooks/use-require-profile";
 
 
 function SellerCard({ seller }: { seller: Seller }) {
@@ -114,7 +115,8 @@ const HomeSkeleton = () => (
 
 
 export default function Home() {
-  const { user, loading, searchQuery, setSearchQuery } = useAuth();
+  const { isLoading } = useRequireProfile();
+  const { searchQuery, setSearchQuery } = useAuth();
   const { products, isLoaded: productsLoaded } = useProducts();
   const { getSellerById, isLoaded: sellersLoaded } = useSellers();
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
@@ -186,7 +188,7 @@ export default function Home() {
   }, [searchQuery, selectedCategory]);
 
 
-  if (loading || !user) {
+  if (isLoading) {
     return <AuthLoader />;
   }
   

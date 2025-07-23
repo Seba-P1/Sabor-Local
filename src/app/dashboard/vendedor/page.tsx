@@ -276,8 +276,8 @@ function ActiveShippingAlertCard({ alert }: { alert: ShippingAlert }) {
 }
 
 export default function SellerDashboardPage() {
-  useRequireProfile();
-  const { user, userProfile } = useAuth();
+  const { isLoading } = useRequireProfile();
+  const { user } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { products, addProduct, removeProduct, updateProduct, getProductById, isLoaded: productsLoaded } = useProducts();
@@ -355,7 +355,7 @@ export default function SellerDashboardPage() {
       }
       loadSellerData();
     }
-  }, [user, userProfile, sellersLoaded, ratingsLoaded, getSellerById, resetSellerForm, getRatingsForUser, searchParams, router]);
+  }, [user, sellersLoaded, ratingsLoaded, getSellerById, resetSellerForm, getRatingsForUser, searchParams, router]);
 
   useEffect(() => {
     const mpStatus = searchParams.get('mp_status');
@@ -392,7 +392,7 @@ export default function SellerDashboardPage() {
   }, [fetchSellerAlerts]);
 
 
-  if (!user || !currentSeller || !productsLoaded) {
+  if (isLoading || !currentSeller || !productsLoaded) {
     return <AuthLoader />;
   }
   
