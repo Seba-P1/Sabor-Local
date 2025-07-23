@@ -28,7 +28,7 @@ export function UserAuthForm() {
     loginWithGoogle, 
     authError,
     setAuthError, // Get the setter to clear the error on new tab selection
-    isLoading: isAuthLoading // Use the global loading state for OAuth
+    isLoading // Use the global loading state for OAuth
   } = useAuth();
   
   const [activeTab, setActiveTab] = React.useState('login');
@@ -56,7 +56,7 @@ export function UserAuthForm() {
     }
   };
 
-  const isFormDisabled = isSubmitting || isAuthLoading;
+  const isFormDisabled = isSubmitting || isLoading;
 
   return (
     <div className="grid gap-6">
@@ -105,7 +105,7 @@ export function UserAuthForm() {
         </div>
       </div>
       <Button variant="outline" type="button" disabled={isFormDisabled} onClick={loginWithGoogle}>
-        {isAuthLoading ? (
+        {isLoading ? (
           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
         ) : (
           <svg className="mr-2 h-4 w-4" viewBox="0 0 48 48">

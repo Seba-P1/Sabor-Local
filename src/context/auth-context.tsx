@@ -37,6 +37,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
     console.error("Firebase Auth Error:", err.code, err.message);
     switch (err.code) {
+      case "auth/api-key-not-valid.-please-pass-a-valid-api-key.":
+         setAuthError("La clave de API de Firebase no es válida. Revisa la configuración.");
+         break;
       case "auth/invalid-credential":
       case "auth/user-not-found":
       case "auth/wrong-password":
@@ -91,13 +94,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const loginWithGoogle = async () => {
     const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({
+      prompt: 'select_account'
+    });
     await performAuthAction(signInWithPopup(auth, provider));
   };
 
   const value = useMemo(() => ({ 
     user, 
     loading,
-    isLoading: isSubmitting, // Renombrado para claridad en el formulario de login
+    isLoading: isSubmitting,
     authError,
     setAuthError,
     searchQuery, 
@@ -105,7 +111,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     loginWithEmail,
     registerWithEmail,
     loginWithGoogle,
-  }), [user, loading, isSubmitting, authError, searchQuery, performAuthAction]);
+  }), [user, loading, isSubmitting, authError, searchQuery]);
   
   return (
     <AuthContext.Provider value={value}>
