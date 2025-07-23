@@ -100,8 +100,8 @@ function VariantSelectionDialog({ product, baseQuantity, onConfirm, trigger }: V
                 optionSelection.quantity = 1;
             } else {
                 optionSelection.quantity = newBaseQty;
-                optionSelection.extraQuantity = newExtraQty;
             }
+            optionSelection.extraQuantity = newExtraQty;
 
             // Filter out options with zero quantity
             groupSelection.selectedOptions = groupSelection.selectedOptions.filter((o: any) => (o.quantity || 0) > 0 || (o.extraQuantity || 0) > 0);
@@ -208,16 +208,16 @@ function VariantSelectionDialog({ product, baseQuantity, onConfirm, trigger }: V
                                             </div>
                                         </div>
                                          {option.extraUnitPrice && option.extraUnitPrice > 0 && (
-                                            <div className="flex items-center justify-between pl-4 mt-2 py-2 bg-muted/50 rounded-md">
-                                                <div className="text-sm text-muted-foreground px-2">
+                                            <div className="flex items-center justify-between pl-2 pr-1 mt-2 py-1 bg-muted rounded-md">
+                                                <div className="text-xs text-muted-foreground px-2">
                                                     <p>Añadir extra ({formatPrice(option.extraUnitPrice)} c/u)</p>
                                                 </div>
-                                                <div className="flex items-center gap-2 pr-2">
-                                                    <Button variant="outline" size="icon" className="h-7 w-7 bg-white" onClick={() => handleOptionChange(group, option, -1, 'extra')} disabled={extraQty === 0}>
+                                                <div className="flex items-center gap-1">
+                                                    <Button variant="outline" size="icon" className="h-6 w-6 bg-white" onClick={() => handleOptionChange(group, option, -1, 'extra')} disabled={extraQty === 0}>
                                                         <Minus className="h-3 w-3" />
                                                     </Button>
-                                                    <span className="w-8 text-center font-bold text-base">{extraQty}</span>
-                                                    <Button variant="outline" size="icon" className="h-7 w-7 bg-white" onClick={() => handleOptionChange(group, option, 1, 'extra')} disabled={(baseQty + extraQty) >= option.stock}>
+                                                    <span className="w-6 text-center font-bold text-sm">{extraQty}</span>
+                                                    <Button variant="outline" size="icon" className="h-6 w-6 bg-white" onClick={() => handleOptionChange(group, option, 1, 'extra')} disabled={(baseQty + extraQty) >= option.stock}>
                                                         <Plus className="h-3 w-3" />
                                                     </Button>
                                                 </div>
