@@ -9,6 +9,8 @@ import { db } from '@/lib/firebase';
 import type { UserProfile } from '@/types';
 import { AuthLoader } from '@/components/auth-loader';
 
+const PUBLIC_PAGES = ['/login', '/welcome'];
+
 /**
  * This provider orchestrates the user session after authentication.
  * It's responsible for checking if a user profile exists and redirecting
@@ -25,10 +27,12 @@ export function UserSessionProvider({ children }: { children: React.ReactNode })
   useEffect(() => {
     // Don't do anything until Firebase auth has loaded.
     if (authLoading) {
+      setIsSessionChecked(false);
       return;
     }
 
-    // If there's no user, the session is "checked" and they can see public pages.
+    // If there's no user, the session is "checked".
+    // Let the middleware handle redirects to /login for protected pages.
     if (!user) {
       setIsSessionChecked(true);
       return;
@@ -36,34 +40,41 @@ export function UserSessionProvider({ children }: { children: React.ReactNode })
 
     // If there is a user, we need to check their profile state.
     const checkUserProfile = async () => {
+      // If we are already on a public page like /welcome, don't do anything.
+      // Let the page handle its own logic.
+      if (PUBLIC_PAGES.includes(pathname)) {
+        setIsSessionChecked(true);
+        return;
+      }
+    
       const userRef = doc(db, "users", user.uid);
-      const docSnap = await getDoc(userRef);
+      try {
+        const docSnap = await getDoc(userRef);
 
-      const isPublicPage = ['/login', '/welcome'].includes(pathname);
-
-      if (docSnap.exists()) {
-        // User has a profile, redirect them away from login/welcome pages
-        if (isPublicPage) {
-          const redirectUrl = searchParams.get('redirect') || '/';
-          router.push(redirectUrl);
-        }
-      } else {
-        // User is new, force redirect to welcome page to create a profile.
-        if (pathname !== '/welcome') {
+        if (docSnap.exists()) {
+          // User has a profile, session is checked and valid.
+          // No redirect is needed from here, they can access the page they requested.
+        } else {
+          // User is authenticated but has NO PROFILE.
+          // Force redirect to welcome page to create a profile.
           const redirect = pathname !== '/' ? `?redirect=${encodeURIComponent(pathname)}` : '';
           router.push(`/welcome${redirect}`);
         }
+      } catch (error) {
+        console.error("Error checking user profile:", error);
+        // In case of error, we treat the session as checked to avoid getting stuck.
+      } finally {
+        // Mark the session as fully checked
+        setIsSessionChecked(true);
       }
-      // Mark the session as fully checked
-      setIsSessionChecked(true);
     };
 
     checkUserProfile();
 
-  }, [user, authLoading, router, pathname, searchParams]);
+  }, [user, authLoading, router, pathname]);
 
   // Show a loader until the initial auth check AND the session profile check are complete.
-  if (authLoading || !isSessionChecked) {
+  if (!isSessionChecked) {
     return <AuthLoader />;
   }
   

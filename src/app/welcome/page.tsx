@@ -25,7 +25,7 @@ export default function WelcomePage() {
     }, [user, authLoading, router]);
 
     const handleRoleSelection = async (role: UserRole) => {
-        if (!user) return;
+        if (!user || isLoading) return;
         setIsLoading(true);
         
         try {
@@ -64,17 +64,36 @@ export default function WelcomePage() {
                     isAvailable: false,
                     rating: { average: 0, count: 0 }
                 });
+            } else if (role === 'buyer') {
+                 await setDoc(doc(db, "buyers", user.uid), {
+                    id: user.uid,
+                    name: newUserProfile.name,
+                    email: user.email,
+                    phone: '',
+                    role: 'buyer',
+                    reputation: { average: 0, count: 0 }
+                });
             }
             
             await setDoc(userRef, newUserProfile);
 
-            const redirect = searchParams.get('redirect') || '/';
-            router.push(redirect);
+            const redirect = searchParams.get('redirect');
+            if (role === 'seller') {
+                router.push('/dashboard/vendedor?new_seller=true');
+            } else if (role === 'delivery') {
+                router.push('/dashboard/repartidor');
+            } else if (role === 'buyer') {
+                router.push('/dashboard/comprador');
+            }
+            else {
+                router.push(redirect || '/');
+            }
 
         } catch (error) {
             console.error("Error creating user profile:", error);
-            setIsLoading(false);
             // Optionally: show an error toast to the user
+        } finally {
+            setIsLoading(false);
         }
     };
 
