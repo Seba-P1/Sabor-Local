@@ -450,7 +450,7 @@ export default function SellerDashboardPage() {
     if(!currentSeller) return;
     try {
         const imageDataUrls = await Promise.all(
-          data.images.map(image => {
+          (data.images as (string | File)[]).map(image => {
             if (typeof image === 'string') return image;
             if (image instanceof File) return readFileAsDataURL(image);
             return null;
@@ -749,12 +749,16 @@ export default function SellerDashboardPage() {
                                 <Label>Vistas Previas</Label>
                                 <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
                                   {imageFields.map((field, index) => {
-                                    if (!field) return null;
-                                    const previewUrl = typeof field.value === 'string' 
-                                        ? field.value 
-                                        : (field.value instanceof File ? URL.createObjectURL(field.value) : null);
+                                    const fileOrUrl = (field as any).value || field;
+                                    let previewUrl;
                                     
-                                    if (!previewUrl) return null;
+                                    if (typeof fileOrUrl === 'string') {
+                                        previewUrl = fileOrUrl;
+                                    } else if (fileOrUrl instanceof File) {
+                                        previewUrl = URL.createObjectURL(fileOrUrl);
+                                    } else {
+                                        return null;
+                                    }
 
                                     return (
                                       <div key={field.id} className="relative aspect-square rounded-md overflow-hidden border">
@@ -1357,3 +1361,4 @@ function VariantOptions({ groupIndex, control }: { groupIndex: number, control: 
 }
 
     
+
