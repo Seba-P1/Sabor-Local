@@ -242,32 +242,30 @@ function VariantSelectionDialog({ product, baseQuantity, onConfirm, trigger }: V
 const ProductImageDialog = ({ product }: { product: Product }) => {
     return (
         <Dialog>
-            <DialogTrigger asChild>
-                <div className="w-full md:w-48 flex-shrink-0 relative rounded-t-xl md:rounded-l-xl md:rounded-t-none overflow-hidden cursor-pointer group-hover:opacity-90 transition-opacity aspect-video md:aspect-square">
-                    <Carousel className="w-full h-full">
-                        <CarouselContent>
-                            {product.images.map((img, index) => (
-                                <CarouselItem key={index}>
-                                    <div className="relative aspect-square w-full h-full">
-                                        <Image src={img} alt={`${product.name} - image ${index + 1}`} fill className="object-cover" />
-                                    </div>
-                                </CarouselItem>
-                            ))}
-                        </CarouselContent>
-                        {product.images.length > 1 && (
-                            <>
-                                <CarouselPrevious className="absolute left-2 top-1/2 -translate-y-1/2" />
-                                <CarouselNext className="absolute right-2 top-1/2 -translate-y-1/2" />
-                            </>
-                        )}
-                    </Carousel>
-                    {(!product.stock || product.stock <= 0) && (
-                        <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
-                            <Badge variant="destructive" className="text-xs font-bold">AGOTADO</Badge>
-                        </div>
-                    )}
-                </div>
-            </DialogTrigger>
+            <Carousel className="w-full md:w-48 flex-shrink-0 relative rounded-t-xl md:rounded-l-xl md:rounded-t-none overflow-hidden group-hover:opacity-90 transition-opacity">
+                <DialogTrigger asChild>
+                    <CarouselContent>
+                        {product.images.map((img, index) => (
+                            <CarouselItem key={index}>
+                                <div className="relative aspect-video md:aspect-square w-full h-full cursor-pointer">
+                                    <Image src={img} alt={`${product.name} - image ${index + 1}`} fill className="object-cover" />
+                                </div>
+                            </CarouselItem>
+                        ))}
+                    </CarouselContent>
+                </DialogTrigger>
+                {product.images.length > 1 && (
+                    <>
+                        <CarouselPrevious className="absolute left-2 top-1/2 -translate-y-1/2 z-10" />
+                        <CarouselNext className="absolute right-2 top-1/2 -translate-y-1/2 z-10" />
+                    </>
+                )}
+                {(!product.stock || product.stock <= 0) && (
+                    <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
+                        <Badge variant="destructive" className="text-xs font-bold">AGOTADO</Badge>
+                    </div>
+                )}
+            </Carousel>
             <DialogContent className="max-w-md p-0 border-0">
                 <DialogHeader className="sr-only">
                     <DialogTitle>{product.name}</DialogTitle>
