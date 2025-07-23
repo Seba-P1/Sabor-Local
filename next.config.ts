@@ -1,3 +1,4 @@
+
 import type {NextConfig} from 'next';
 
 const nextConfig: NextConfig = {
@@ -27,11 +28,6 @@ const nextConfig: NextConfig = {
         port: '',
         pathname: '/**',
       },
-    ],
-  },
-  experimental: {
-    allowedDevOrigins: [
-      'https://3000-firebase-studio-1752538178742.cluster-2xfkbshw5rfguuk5qupw267afs.cloudworkstations.dev',
     ],
   },
   async headers() {
