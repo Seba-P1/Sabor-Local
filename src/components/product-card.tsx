@@ -247,7 +247,7 @@ const ProductImageDialog = ({ product }: { product: Product }) => {
     return (
         <Dialog>
             <DialogTrigger asChild>
-                <div className="relative h-full w-24 flex-shrink-0 rounded-l-xl overflow-hidden cursor-pointer">
+                <div className="relative h-full w-32 flex-shrink-0 rounded-l-xl overflow-hidden cursor-pointer">
                     <Image
                         src={product.images[0]}
                         alt={product.name}
@@ -344,7 +344,6 @@ export function ProductCard({ product }: ProductCardProps) {
     <Card className="w-full flex flex-row overflow-hidden transition-all duration-300 hover:shadow-lg dark:hover:border-primary/20 rounded-xl group">
         <ProductImageDialog product={product} />
         <div className="p-3 flex flex-col flex-grow">
-            {/* Top section with title and description */}
             <div className="flex-grow">
                 <Link href={`/vendedor/${product.seller.id}`} className="hover:underline">
                     <CardTitle className="font-bold text-base leading-tight">{product.name}</CardTitle>
@@ -357,9 +356,7 @@ export function ProductCard({ product }: ProductCardProps) {
                 </Link>
             </div>
             
-            {/* Bottom section with controls */}
             <div className="flex flex-wrap items-center justify-between gap-2 mt-2">
-                {/* Price and quantity controls on the left */}
                 <div className="flex items-center gap-2">
                     <p className="font-bold text-base">{hasVariants ? 'desde ' : ''}{formatPrice(product.basePrice)}</p>
                     <div className="flex items-center gap-1">
@@ -373,7 +370,6 @@ export function ProductCard({ product }: ProductCardProps) {
                     </div>
                 </div>
                 
-                {/* Add to cart / options button on the right */}
                 <div className="flex items-center" onClick={(e) => e.preventDefault()}>
                     {hasVariants ? (
                         <VariantSelectionDialog
