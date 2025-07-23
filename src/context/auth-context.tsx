@@ -11,8 +11,9 @@ import {
   signInWithPopup,
   GoogleAuthProvider
 } from "firebase/auth";
-import { auth } from "@/lib/firebase";
-import type { AuthContextType } from "@/types";
+import { auth, db } from "@/lib/firebase";
+import { doc, getDoc } from "firebase/firestore";
+import type { AuthContextType, UserProfile } from "@/types";
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
@@ -26,16 +27,16 @@ async function updateSession(idToken: string | null) {
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState(true); // Manages the initial auth check
+  const [userProfile, setUserProfile] = useState<UserProfile | null | undefined>(undefined);
+  const [loading, setLoading] = useState(true); // Manages the initial auth check
+  const [isProfileLoading, setProfileLoading] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
 
   const handleAuthError = useCallback((err: any) => {
-    // This is not a real error, but a user action. We should ignore it silently.
     if (err.code === 'auth/popup-closed-by-user') {
         return;
     }
-
     console.error("Firebase Auth Error:", err.code, err.message);
     switch (err.code) {
       case "auth/invalid-credential":
@@ -61,7 +62,23 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       setUser(firebaseUser);
-      setIsLoading(false);
+      setLoading(false);
+      
+      if (firebaseUser) {
+        setProfileLoading(true);
+        const userRef = doc(db, "users", firebaseUser.uid);
+        const docSnap = await getDoc(userRef);
+        if (docSnap.exists()) {
+          setUserProfile(docSnap.data() as UserProfile);
+        } else {
+          setUserProfile(null); // User exists but has no profile document
+        }
+        setProfileLoading(false);
+      } else {
+        setUserProfile(null);
+        setProfileLoading(false);
+      }
+
       const idToken = firebaseUser ? await firebaseUser.getIdToken() : null;
       await updateSession(idToken);
     });
@@ -70,19 +87,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const performAuthAction = useCallback(async (action: Promise<any>) => {
-    setIsLoading(true);
+    setLoading(true);
     setAuthError(null);
     try {
       await action;
-      // On success, the onAuthStateChanged listener will handle setting user 
-      // and setting isLoading to false.
     } catch (error) {
       handleAuthError(error);
     } finally {
-      // This is crucial for failed attempts. If the auth action fails (e.g., wrong password),
-      // the onAuthStateChanged listener won't fire. This `finally` block ensures
-      // that the loading state is always reset, allowing the user to try again.
-      setIsLoading(false);
+      setLoading(false);
     }
   }, [handleAuthError]);
 
@@ -101,7 +113,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const value = useMemo(() => ({ 
     user, 
-    loading: isLoading,
+    userProfile,
+    loading,
+    isProfileLoading,
     authError,
     setAuthError,
     searchQuery, 
@@ -109,8 +123,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     loginWithEmail,
     registerWithEmail,
     loginWithGoogle,
-    isLoading: isLoading, // Keep this for compatibility with UserAuthForm
-  }), [user, isLoading, authError, searchQuery, performAuthAction]);
+  }), [user, userProfile, loading, isProfileLoading, authError, searchQuery, performAuthAction]);
   
   return (
     <AuthContext.Provider value={value}>

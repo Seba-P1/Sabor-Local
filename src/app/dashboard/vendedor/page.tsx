@@ -56,6 +56,7 @@ import { useShippingAlerts } from "@/hooks/use-shipping-alerts";
 import { useDeliveryPersons } from "@/hooks/use-delivery-persons";
 import { useRatings } from "@/hooks/use-ratings";
 import { useBuyers } from "@/hooks/use-buyers";
+import { useRequireProfile } from "@/hooks/use-require-profile";
 
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
@@ -275,7 +276,8 @@ function ActiveShippingAlertCard({ alert }: { alert: ShippingAlert }) {
 }
 
 export default function SellerDashboardPage() {
-  const { user, loading } = useAuth();
+  useRequireProfile();
+  const { user, userProfile } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { products, addProduct, removeProduct, updateProduct, getProductById, isLoaded: productsLoaded } = useProducts();
@@ -334,45 +336,26 @@ export default function SellerDashboardPage() {
   });
 
   useEffect(() => {
-    if (!loading && !user) {
-      router.push("/login?redirect=/dashboard/vendedor");
-    }
-  }, [user, loading, router]);
-  
-  useEffect(() => {
     if(user && sellersLoaded && ratingsLoaded) {
       const loadSellerData = async () => {
         let sellerData = await getSellerById(user.uid);
-        if (!sellerData) {
-          sellerData = {
-            id: user.uid,
-            name: user.displayName || user.email || 'Vendedor Anónimo',
-            sellerType: 'cocinero' as SellerType,
-            avatar: user.photoURL || `https://placehold.co/100x100.png`,
-            bio: '',
-            phone: '',
-            address: '',
-            shippingPrice: 0,
-            reputation: { average: 0, count: 0 }
-          };
-          await updateSellerInContext(user.uid, sellerData);
-        }
-        
-        const ratings = await getRatingsForUser(user.uid);
-        setSellerRatings(ratings);
-        setCurrentSeller(sellerData);
-        resetSellerForm(sellerData);
-        setAvatarPreview(sellerData.avatar);
-        setIsEditingShipping(!sellerData.shippingPrice && sellerData.shippingPrice !== 0);
+        if (sellerData) {
+          const ratings = await getRatingsForUser(user.uid);
+          setSellerRatings(ratings);
+          setCurrentSeller(sellerData);
+          resetSellerForm(sellerData);
+          setAvatarPreview(sellerData.avatar);
+          setIsEditingShipping(!sellerData.shippingPrice && sellerData.shippingPrice !== 0);
 
-        if (searchParams.get('new_seller') === 'true' && !sellerData.mp_access_token) {
-          setActiveTab("profile");
-          router.replace('/dashboard/vendedor');
+          if (searchParams.get('new_seller') === 'true' && !sellerData.mp_access_token) {
+            setActiveTab("profile");
+            router.replace('/dashboard/vendedor');
+          }
         }
       }
       loadSellerData();
     }
-  }, [user, sellersLoaded, ratingsLoaded, getSellerById, resetSellerForm, updateSellerInContext, getRatingsForUser, searchParams, router]);
+  }, [user, userProfile, sellersLoaded, ratingsLoaded, getSellerById, resetSellerForm, getRatingsForUser, searchParams, router]);
 
   useEffect(() => {
     const mpStatus = searchParams.get('mp_status');
@@ -409,7 +392,7 @@ export default function SellerDashboardPage() {
   }, [fetchSellerAlerts]);
 
 
-  if (loading || !user || !currentSeller || !productsLoaded) {
+  if (!user || !currentSeller || !productsLoaded) {
     return <AuthLoader />;
   }
   

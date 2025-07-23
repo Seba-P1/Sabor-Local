@@ -158,7 +158,9 @@ export interface Rating {
 
 export interface AuthContextType {
   user: User | null;
+  userProfile: UserProfile | null | undefined; // undefined: not loaded, null: loaded but no profile
   loading: boolean;
+  isProfileLoading: boolean;
   authError: string | null;
   setAuthError: (error: string | null) => void;
   searchQuery?: string;
@@ -166,7 +168,6 @@ export interface AuthContextType {
   loginWithEmail: (email: string, pass: string) => Promise<void>;
   registerWithEmail: (email: string, pass: string) => Promise<void>;
   loginWithGoogle: () => Promise<void>;
-  isLoading: boolean;
 }
 
 export interface CartContextType {

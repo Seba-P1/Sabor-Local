@@ -12,7 +12,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { useOrders } from '@/hooks/use-orders';
 import { useBuyers } from '@/hooks/use-buyers';
 import type { Order, OrderStatus, Buyer, Seller, Rating, OrderItem } from '@/types';
-import { useRouter } from 'next/navigation';
+import { useRequireProfile } from '@/hooks/use-require-profile';
 
 import { Header } from '@/components/header';
 import { AuthLoader } from '@/components/auth-loader';
@@ -140,14 +140,13 @@ function GeneralRating({ order, roleToRate, onRated }: { order: Order, roleToRat
 
 
 export default function BuyerDashboardPage() {
-  const { user, loading } = useAuth();
-  const router = useRouter();
+  useRequireProfile();
+  const { user, userProfile } = useAuth();
   const { orders, updateOrderStatus, setSellerAsRated } = useOrders();
-  const { getBuyerById, updateBuyer, isLoaded: buyersLoaded } = useBuyers();
+  const { updateBuyer } = useBuyers();
   const { getSellerById, isLoaded: sellersLoaded } = useSellers();
   const { getRatingsForUser, isLoaded: ratingsLoaded } = useRatings();
   const { toast } = useToast();
-  const [currentBuyer, setCurrentBuyer] = useState<Buyer | null>(null);
   const [buyerRatings, setBuyerRatings] = useState<Rating[]>([]);
   const [buyerOrders, setBuyerOrders] = useState<Order[]>([]);
   const [sellersMap, setSellersMap] = useState<Map<string, Seller>>(new Map());
@@ -162,34 +161,11 @@ export default function BuyerDashboardPage() {
   });
 
   useEffect(() => {
-    if (!loading && !user) {
-      router.push('/login?redirect=/dashboard/comprador');
+    if (userProfile) {
+      reset({ name: userProfile.name, phone: userProfile.phone });
     }
-  }, [user, loading, router]);
+  }, [userProfile, reset]);
 
-  useEffect(() => {
-    if (user && buyersLoaded) {
-      const fetchBuyerData = async () => {
-        let buyerData = await getBuyerById(user.uid);
-        if (buyerData) {
-          setCurrentBuyer(buyerData);
-          reset(buyerData);
-        } else {
-          const newBuyer: Omit<Buyer, 'id'> = {
-            name: user.displayName || 'Comprador Anónimo',
-            email: user.email || '',
-            phone: '',
-            reputation: { average: 0, count: 0 },
-            role: 'buyer',
-          };
-          await updateBuyer(user.uid, newBuyer);
-          setCurrentBuyer({ id: user.uid, ...newBuyer });
-          reset({ id: user.uid, ...newBuyer });
-        }
-      }
-      fetchBuyerData();
-    }
-  }, [user, buyersLoaded, getBuyerById, updateBuyer, reset]);
 
   useEffect(() => {
       if(user && ratingsLoaded) {
@@ -227,14 +203,13 @@ export default function BuyerDashboardPage() {
     }
   }, [buyerOrders, sellersLoaded, getSellerById]);
 
-  if (loading || !user || !currentBuyer || !buyersLoaded) {
+  if (!user || !userProfile) {
     return <AuthLoader />;
   }
 
   const onProfileSubmit: SubmitHandler<BuyerFormValues> = async (data) => {
-    if (currentBuyer) {
-      await updateBuyer(currentBuyer.id, { name: data.name, phone: data.phone });
-      setCurrentBuyer(prev => prev ? { ...prev, ...data } : null);
+    if (user) {
+      await updateBuyer(user.uid, { name: data.name, phone: data.phone });
       toast({ title: "Perfil actualizado", description: "Tu información se ha guardado." });
     }
   };
@@ -281,8 +256,8 @@ export default function BuyerDashboardPage() {
                                 <h3 className="text-lg font-semibold">Mi Reputación</h3>
                                  <div className="flex items-center gap-2 text-muted-foreground mt-2">
                                     <Star className="h-5 w-5 text-yellow-500 fill-yellow-500" />
-                                    <span className="font-bold text-lg">{currentBuyer.reputation?.average.toFixed(1) ?? 'N/A'}</span>
-                                    <span className="text-sm">({currentBuyer.reputation?.count ?? 0} calificaciones)</span>
+                                    <span className="font-bold text-lg">{userProfile.reputation?.average.toFixed(1) ?? 'N/A'}</span>
+                                    <span className="text-sm">({userProfile.reputation?.count ?? 0} calificaciones)</span>
                                 </div>
                             </div>
                              <div>

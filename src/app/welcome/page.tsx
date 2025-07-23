@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
 import { useState, useEffect } from "react";
 import { doc, setDoc } from "firebase/firestore";
@@ -13,20 +13,22 @@ import type { UserProfile, UserRole } from "@/types";
 import { AuthLoader } from "@/components/auth-loader";
 
 export default function WelcomePage() {
-    const { user, loading: authLoading } = useAuth();
+    const { user, userProfile, loading: authLoading, isProfileLoading } = useAuth();
     const router = useRouter();
-    const searchParams = useSearchParams();
-    const [isLoading, setIsLoading] = useState(false);
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
     useEffect(() => {
-        if (!authLoading && !user) {
-            router.push('/login');
+        // If the user has an auth record AND we have already confirmed they have a profile,
+        // they don't belong on the welcome page. Redirect them to the home page.
+        if (user && userProfile) {
+            router.push('/');
         }
-    }, [user, authLoading, router]);
+    }, [user, userProfile, router]);
+
 
     const handleRoleSelection = async (role: UserRole) => {
-        if (!user || isLoading) return;
-        setIsLoading(true);
+        if (!user || isSubmitting) return;
+        setIsSubmitting(true);
         
         try {
             const userRef = doc(db, "users", user.uid);
@@ -77,27 +79,24 @@ export default function WelcomePage() {
             
             await setDoc(userRef, newUserProfile);
 
-            const redirect = searchParams.get('redirect');
+            // Redirect after successful profile creation
             if (role === 'seller') {
                 router.push('/dashboard/vendedor?new_seller=true');
             } else if (role === 'delivery') {
                 router.push('/dashboard/repartidor');
             } else if (role === 'buyer') {
-                router.push('/dashboard/comprador');
-            }
-            else {
-                router.push(redirect || '/');
+                 router.push('/dashboard/comprador');
+            } else {
+                 router.push('/');
             }
 
         } catch (error) {
             console.error("Error creating user profile:", error);
-            // Optionally: show an error toast to the user
-        } finally {
-            setIsLoading(false);
+            setIsSubmitting(false);
         }
     };
 
-    if (authLoading || !user) {
+    if (authLoading || isProfileLoading || userProfile) {
         return <AuthLoader />;
     }
 
@@ -122,8 +121,8 @@ export default function WelcomePage() {
                         <p className="text-muted-foreground mb-6 flex-grow">
                             Descubrí sabores únicos cerca tuyo.
                         </p>
-                        <Button size="lg" className="w-full font-bold" disabled={isLoading}>
-                             {isLoading ? <Loader2 className="animate-spin"/> : 'Elegir'}
+                        <Button size="lg" className="w-full font-bold" disabled={isSubmitting}>
+                             {isSubmitting ? <Loader2 className="animate-spin"/> : 'Elegir'}
                         </Button>
                     </Card>
                     <Card 
@@ -137,8 +136,8 @@ export default function WelcomePage() {
                         <p className="text-muted-foreground mb-6 flex-grow">
                             Creá tu tienda online gratis y llegá a más clientes.
                         </p>
-                         <Button size="lg" className="w-full font-bold" disabled={isLoading}>
-                             {isLoading ? <Loader2 className="animate-spin"/> : 'Elegir'}
+                         <Button size="lg" className="w-full font-bold" disabled={isSubmitting}>
+                             {isSubmitting ? <Loader2 className="animate-spin"/> : 'Elegir'}
                         </Button>
                     </Card>
                     <Card 
@@ -152,8 +151,8 @@ export default function WelcomePage() {
                         <p className="text-muted-foreground mb-6 flex-grow">
                             Ganá dinero en tu tiempo libre entregando pedidos.
                         </p>
-                        <Button size="lg" className="w-full font-bold" disabled={isLoading}>
-                             {isLoading ? <Loader2 className="animate-spin"/> : 'Elegir'}
+                        <Button size="lg" className="w-full font-bold" disabled={isSubmitting}>
+                             {isSubmitting ? <Loader2 className="animate-spin"/> : 'Elegir'}
                         </Button>
                     </Card>
                 </div>

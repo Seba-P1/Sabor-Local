@@ -12,7 +12,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { useShippingAlerts } from '@/hooks/use-shipping-alerts';
 import { useDeliveryPersons } from '@/hooks/use-delivery-persons';
 import type { DeliveryPerson, ShippingAlert } from '@/types';
-import { useRouter } from 'next/navigation';
+import { useRequireProfile } from '@/hooks/use-require-profile';
 
 import { Header } from '@/components/header';
 import { AuthLoader } from '@/components/auth-loader';
@@ -50,8 +50,8 @@ const deliveryPersonSchema = z.object({
 type DeliveryPersonFormValues = z.infer<typeof deliveryPersonSchema>;
 
 export default function DeliveryPersonDashboardPage() {
-  const { user, loading } = useAuth();
-  const router = useRouter();
+  useRequireProfile();
+  const { user, userProfile } = useAuth();
   const { acceptShippingAlert, updateShippingAlertStatus, getAvailableAlerts, getAlertsByDeliveryPerson } = useShippingAlerts();
   const { getDeliveryPersonById, updateDeliveryPerson, setAvailability, isLoaded: deliveryPersonLoaded } = useDeliveryPersons();
   const { updateOrderStatus } = useOrders();
@@ -71,36 +71,17 @@ export default function DeliveryPersonDashboardPage() {
   });
 
   useEffect(() => {
-    if (!loading && !user) {
-      router.push('/login?redirect=/dashboard/repartidor');
-    }
-  }, [user, loading, router]);
-
-  useEffect(() => {
     if (user && deliveryPersonLoaded) {
       const fetchPersonData = async () => {
         let personData = await getDeliveryPersonById(user.uid);
         if (personData) {
           setCurrentPerson(personData);
           reset(personData);
-        } else {
-          // Create a new delivery person profile if it doesn't exist
-          const newPerson: Omit<DeliveryPerson, 'id'> = {
-            name: user.displayName || 'Repartidor Anónimo',
-            email: user.email || '',
-            phone: '',
-            avatar: user.photoURL || `https://placehold.co/100x100.png`,
-            isAvailable: false,
-            rating: { average: 0, count: 0 }
-          };
-          await updateDeliveryPerson({id: user.uid, ...newPerson});
-          setCurrentPerson({id: user.uid, ...newPerson});
-          reset({id: user.uid, ...newPerson});
         }
       }
       fetchPersonData();
     }
-  }, [user, getDeliveryPersonById, updateDeliveryPerson, reset, deliveryPersonLoaded]);
+  }, [user, userProfile, getDeliveryPersonById, reset, deliveryPersonLoaded]);
 
 
   useEffect(() => {
@@ -124,15 +105,14 @@ export default function DeliveryPersonDashboardPage() {
         }
     }
     
-    // Fetch immediately and then set an interval
     fetchAlerts();
-    const intervalId = setInterval(fetchAlerts, 30000); // Poll every 30 seconds
+    const intervalId = setInterval(fetchAlerts, 30000); 
     return () => clearInterval(intervalId);
 
   }, [currentPerson, getAvailableAlerts, getAlertsByDeliveryPerson, toast]);
 
 
-  if (loading || !user || !currentPerson) {
+  if (!user || !currentPerson) {
     return <AuthLoader />;
   }
 
