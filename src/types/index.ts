@@ -1,4 +1,5 @@
 
+
 import type { User as FirebaseUser } from "firebase/auth";
 import type { User as FirebaseAdminUser } from "firebase-admin/auth";
 
@@ -45,6 +46,7 @@ export interface VariantOption {
     id: string; // e.g., 'carne_suave'
     label: string; // e.g., 'Carne Suave'
     stock: number;
+    extraUnitPrice?: number; // Precio por unidad extra
 }
 
 export interface VariantGroup {
@@ -74,7 +76,8 @@ export interface SelectedVariant {
   selectedOptions: {
       id: string;
       label: string;
-      quantity: number;
+      quantity: number; // Cantidad base (incluida en el precio)
+      extraQuantity?: number; // Unidades extra (con costo adicional)
   }[];
 }
 
@@ -255,5 +258,3 @@ export interface RatingContextType {
 export type SellerFormValues = Partial<Omit<Seller, 'id'>> & {
     avatar?: FileList | string;
 };
-
-    

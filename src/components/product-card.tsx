@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import Image from "next/image";
@@ -11,7 +12,7 @@ import {
 import { useCart } from "@/hooks/use-cart";
 import { useToast } from "@/hooks/use-toast";
 import { ShoppingCart, Plus, Minus, ChefHat, Settings2 } from "lucide-react";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from "./ui/dialog";
 import { Label } from "./ui/label";
 import { Separator } from "./ui/separator";
@@ -27,16 +28,20 @@ interface ProductCardProps {
 interface VariantSelectionDialogProps {
   product: Product;
   quantity: number;
-  onConfirm: (variants: SelectedVariant[]) => void;
+  onConfirm: (variants: SelectedVariant[], totalPrice: number) => void;
   trigger: React.ReactNode;
 }
+
+const formatPrice = (price: number) => {
+    return price.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0 });
+};
 
 function VariantSelectionDialog({ product, quantity, onConfirm, trigger }: VariantSelectionDialogProps) {
     const [selectedVariants, setSelectedVariants] = useState<SelectedVariant[]>([]);
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const { toast } = useToast();
 
-    const handleOptionChange = (group: VariantGroup, option: VariantOption, change: number) => {
+    const handleOptionChange = (group: VariantGroup, option: VariantOption, change: number, type: 'base' | 'extra') => {
         setSelectedVariants(prev => {
             const newSelectedVariants = [...prev];
             let groupSelection = newSelectedVariants.find(v => v.variantGroup === group.variantGroup);
@@ -47,59 +52,83 @@ function VariantSelectionDialog({ product, quantity, onConfirm, trigger }: Varia
             }
 
             let optionSelection = groupSelection.selectedOptions.find(o => o.id === option.id);
-            const currentQuantity = optionSelection?.quantity || 0;
-            const newQuantity = currentQuantity + change;
 
-            if (newQuantity < 0) return prev; // Cannot go below 0
+            if (!optionSelection) {
+                optionSelection = { id: option.id, label: option.label, quantity: 0, extraQuantity: 0 };
+                groupSelection.selectedOptions.push(optionSelection);
+            }
 
-            // Check against individual option stock
-            if (newQuantity > option.stock) {
-                 toast({
+            const baseQuantity = optionSelection.quantity || 0;
+            const extraQuantity = optionSelection.extraQuantity || 0;
+
+            let newBaseQuantity = baseQuantity;
+            let newExtraQuantity = extraQuantity;
+
+            if (type === 'base') newBaseQuantity += change;
+            if (type === 'extra') newExtraQuantity += change;
+
+            if (newBaseQuantity < 0 || newExtraQuantity < 0) return prev;
+
+            const totalForThisOption = newBaseQuantity + newExtraQuantity;
+            if (totalForThisOption > option.stock) {
+                toast({
                     variant: "destructive",
                     title: `Stock insuficiente para ${option.label}`,
-                    description: `Solo quedan ${option.stock} unidades.`,
+                    description: `Solo quedan ${option.stock} unidades en total.`,
                 });
                 return prev;
             }
 
-            const totalForGroup = groupSelection.selectedOptions.reduce((sum, o) => sum + (o.id === option.id ? newQuantity : o.quantity), 0);
+            const totalForGroup = groupSelection.selectedOptions.reduce((sum, o) => {
+                const bq = o.id === option.id ? newBaseQuantity : (o.quantity || 0);
+                return sum + bq;
+            }, 0);
+            
             const totalUnitsToSelect = quantity * group.selectionCount;
 
-            if (group.type === 'multi' && totalForGroup > totalUnitsToSelect) {
-                 toast({
+            if (group.type === 'multi' && type === 'base' && totalForGroup > totalUnitsToSelect) {
+                toast({
                     variant: "destructive",
                     title: `Límite alcanzado para ${group.variantGroup}`,
-                    description: `Puedes elegir hasta ${totalUnitsToSelect} opciones en total.`,
+                    description: `Puedes elegir hasta ${totalUnitsToSelect} opciones base.`,
                 });
                 return prev;
             }
-            
+
             if (group.type === 'single') {
-                 groupSelection.selectedOptions = [{ id: option.id, label: option.label, quantity: 1 }];
+                 groupSelection.selectedOptions = [{ id: option.id, label: option.label, quantity: 1, extraQuantity: 0 }];
             } else {
-                 if (newQuantity > 0) {
-                    if (optionSelection) {
-                        optionSelection.quantity = newQuantity;
-                    } else {
-                        groupSelection.selectedOptions.push({ id: option.id, label: option.label, quantity: newQuantity });
-                    }
-                } else {
-                    groupSelection.selectedOptions = groupSelection.selectedOptions.filter(o => o.id !== option.id);
-                }
+                optionSelection.quantity = newBaseQuantity;
+                optionSelection.extraQuantity = newExtraQuantity;
             }
 
-            return newSelectedVariants;
+            return newSelectedVariants.filter(g => g.selectedOptions.some(o => (o.quantity || 0) > 0 || (o.extraQuantity || 0) > 0));
         });
     };
-
-    const isSelectionComplete = useMemo(() => {
-        return product.variants.every(group => {
+    
+    const { finalPrice, isSelectionComplete } = useMemo(() => {
+        let extraPrice = 0;
+        const isComplete = product.variants.every(group => {
             const groupSelection = selectedVariants.find(v => v.variantGroup === group.variantGroup);
             if (!groupSelection) return false;
-            const totalSelected = groupSelection.selectedOptions.reduce((sum, o) => sum + o.quantity, 0);
-            return totalSelected === quantity * group.selectionCount;
+            
+            const totalBaseSelected = groupSelection.selectedOptions.reduce((sum, o) => sum + (o.quantity || 0), 0);
+            
+            groupSelection.selectedOptions.forEach(opt => {
+                const originalOption = group.options.find(o => o.id === opt.id);
+                if (originalOption && opt.extraQuantity) {
+                    extraPrice += opt.extraQuantity * (originalOption.extraUnitPrice || 0);
+                }
+            });
+
+            return totalBaseSelected === quantity * group.selectionCount;
         });
-    }, [selectedVariants, product.variants, quantity]);
+        
+        return {
+            finalPrice: (product.basePrice * quantity) + extraPrice,
+            isSelectionComplete: isComplete,
+        };
+    }, [selectedVariants, product, quantity]);
 
 
     const handleConfirmClick = () => {
@@ -111,14 +140,14 @@ function VariantSelectionDialog({ product, quantity, onConfirm, trigger }: Varia
             });
             return;
         }
-        onConfirm(selectedVariants);
+        onConfirm(selectedVariants, finalPrice);
         setIsDialogOpen(false);
     };
 
     const handleOpenChange = (open: boolean) => {
         setIsDialogOpen(open);
         if (!open) {
-            setSelectedVariants([]); // Reset on close
+            setSelectedVariants([]);
         }
     };
     
@@ -129,54 +158,79 @@ function VariantSelectionDialog({ product, quantity, onConfirm, trigger }: Varia
                 <DialogHeader>
                     <DialogTitle>Elige las opciones para {product.name}</DialogTitle>
                     <DialogDescription>
-                        Completa tu selección para continuar con la compra.
+                        Completa tu selección y añade extras si lo deseas.
                     </DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4 py-4 max-h-[60vh] overflow-y-auto">
                    {product.variants.map(group => {
                        const groupSelection = selectedVariants.find(v => v.variantGroup === group.variantGroup);
-                       const totalSelectedForGroup = groupSelection?.selectedOptions.reduce((sum, o) => sum + o.quantity, 0) || 0;
+                       const totalSelectedForGroup = groupSelection?.selectedOptions.reduce((sum, o) => sum + (o.quantity || 0), 0) || 0;
                        const totalRequiredForGroup = quantity * group.selectionCount;
 
                        return (
-                        <div key={group.variantGroup} className="px-6">
-                            <div className="flex justify-between items-center bg-muted p-2 rounded-md mb-4 sticky top-0">
+                        <div key={group.variantGroup} className="px-1 sm:px-4">
+                            <div className="flex justify-between items-center bg-muted p-2 rounded-md mb-4 sticky top-0 z-10">
                                 <div>
                                     <span className="text-sm font-medium">{group.variantGroup}</span>
-                                    <p className="text-xs text-muted-foreground">Debes elegir {totalRequiredForGroup}.</p>
+                                    <p className="text-xs text-muted-foreground">Selección base: {totalRequiredForGroup}</p>
                                 </div>
                                 <span className={cn("font-bold text-sm", totalSelectedForGroup === totalRequiredForGroup ? "text-green-600" : "text-destructive")}>
                                     {totalSelectedForGroup} / {totalRequiredForGroup}
                                 </span>
                             </div>
                             <div className="space-y-3">
-                                {group.options.map(option => (
-                                    <div key={option.id} className="flex items-center justify-between">
-                                        <div>
-                                            <Label htmlFor={`option-${option.id}`}>{option.label}</Label>
-                                            <p className="text-xs text-muted-foreground">
-                                                Stock: {option.stock}
-                                            </p>
+                                {group.options.map(option => {
+                                    const currentSelection = groupSelection?.selectedOptions.find(o => o.id === option.id);
+                                    const baseQty = currentSelection?.quantity || 0;
+                                    const extraQty = currentSelection?.extraQuantity || 0;
+                                    return(
+                                    <div key={option.id}>
+                                        <div className="flex items-center justify-between">
+                                            <div>
+                                                <Label htmlFor={`option-${option.id}`}>{option.label}</Label>
+                                                <p className="text-xs text-muted-foreground">
+                                                    Stock: {option.stock}
+                                                </p>
+                                            </div>
+                                            <div className="flex items-center gap-2">
+                                                <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => handleOptionChange(group, option, -1, 'base')} disabled={baseQty === 0}>
+                                                    <Minus className="h-4 w-4" />
+                                                </Button>
+                                                <span className="w-10 text-center font-bold text-lg">{baseQty}</span>
+                                                <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => handleOptionChange(group, option, 1, 'base')} disabled={totalSelectedForGroup >= totalRequiredForGroup || (baseQty + extraQty) >= option.stock}>
+                                                    <Plus className="h-4 w-4" />
+                                                </Button>
+                                            </div>
                                         </div>
-                                        <div className="flex items-center gap-2">
-                                            <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => handleOptionChange(group, option, -1)} disabled={(groupSelection?.selectedOptions.find(o => o.id === option.id)?.quantity || 0) === 0}>
-                                                <Minus className="h-4 w-4" />
-                                            </Button>
-                                            <span className="w-10 text-center font-bold text-lg">{groupSelection?.selectedOptions.find(o => o.id === option.id)?.quantity || 0}</span>
-                                            <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => handleOptionChange(group, option, 1)} disabled={totalSelectedForGroup >= totalRequiredForGroup || option.stock === 0}>
-                                                <Plus className="h-4 w-4" />
-                                            </Button>
-                                        </div>
+                                         {option.extraUnitPrice && option.extraUnitPrice > 0 && (
+                                            <div className="flex items-center justify-between pl-4 mt-2">
+                                                <div className="text-sm text-muted-foreground">
+                                                    <p>Añadir extra ({formatPrice(option.extraUnitPrice)} c/u)</p>
+                                                </div>
+                                                <div className="flex items-center gap-2">
+                                                    <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => handleOptionChange(group, option, -1, 'extra')} disabled={extraQty === 0}>
+                                                        <Minus className="h-3 w-3" />
+                                                    </Button>
+                                                    <span className="w-8 text-center font-bold text-base">{extraQty}</span>
+                                                    <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => handleOptionChange(group, option, 1, 'extra')} disabled={(baseQty + extraQty) >= option.stock}>
+                                                        <Plus className="h-3 w-3" />
+                                                    </Button>
+                                                </div>
+                                            </div>
+                                        )}
+                                        <Separator className="mt-3"/>
                                     </div>
-                                ))}
+                                    )
+                                })}
                             </div>
                         </div>
                        )
                    })}
                 </div>
-                <DialogFooter>
-                    <Button onClick={handleConfirmClick} disabled={!isSelectionComplete} className="w-full">
-                        Confirmar Selección
+                 <DialogFooter className="flex-col sm:flex-row sm:justify-between items-center border-t pt-4">
+                    <p className="font-bold text-lg">Total: {formatPrice(finalPrice)}</p>
+                    <Button onClick={handleConfirmClick} disabled={!isSelectionComplete} className="w-full sm:w-auto">
+                        Confirmar y Agregar
                     </Button>
                 </DialogFooter>
             </DialogContent>
@@ -230,42 +284,23 @@ const ProductImageDialog = ({ product }: { product: Product }) => {
     )
 }
 
-const formatPrice = (price: number) => {
-    return price.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0 });
-};
 
 export function ProductCard({ product }: ProductCardProps) {
   const { addToCart } = useCart();
-  const { toast } = useToast();
-
+  
   const [quantity, setQuantity] = useState(1);
   const [selectedVariants, setSelectedVariants] = useState<SelectedVariant[]>([]);
+  const [finalPrice, setFinalPrice] = useState(product.basePrice);
+
+  useEffect(() => {
+    setFinalPrice(product.basePrice * quantity);
+    setSelectedVariants([]);
+  }, [quantity, product.basePrice]);
   
   const hasVariants = useMemo(() => product.variants && product.variants.length > 0, [product]);
 
-  const totalPrice = useMemo(() => (product.basePrice * quantity), [quantity, product.basePrice]);
-  
-  const isSelectionComplete = useMemo(() => {
-    if (!hasVariants) return true; // No variants, always complete
-    return product.variants.every(group => {
-        const groupSelection = selectedVariants.find(v => v.variantGroup === group.variantGroup);
-        if (!groupSelection) return false;
-        const totalSelected = groupSelection.selectedOptions.reduce((sum, o) => sum + o.quantity, 0);
-        return totalSelected === quantity * group.selectionCount;
-    });
-  }, [selectedVariants, product.variants, quantity, hasVariants]);
-
-  
   const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault(); 
-    if (quantity < 1) {
-        toast({ variant: 'destructive', title: 'Selecciona una cantidad' });
-        return;
-    }
-     if (hasVariants && !isSelectionComplete) {
-        toast({ variant: 'destructive', title: 'Completa la selección', description: "Debes elegir todas las opciones requeridas." });
-        return;
-    }
 
     const cartItem: CartItem = {
         productId: product.id,
@@ -273,7 +308,7 @@ export function ProductCard({ product }: ProductCardProps) {
         quantity: quantity,
         basePrice: product.basePrice,
         selected_variants: selectedVariants,
-        totalPrice: totalPrice,
+        totalPrice: finalPrice,
     };
     
     addToCart(cartItem);
@@ -286,12 +321,7 @@ export function ProductCard({ product }: ProductCardProps) {
     setQuantity(prev => {
         const newQuantity = prev + change;
         if (newQuantity < 1) return 1;
-        if (newQuantity > product.stock) {
-            toast({ variant: 'destructive', title: 'Stock insuficiente' });
-            return prev;
-        }
-        // Reset variants if quantity changes, as the required number of selections changes too
-        setSelectedVariants([]);
+        if (newQuantity > product.stock) return prev;
         return newQuantity;
     })
   };
@@ -311,7 +341,7 @@ export function ProductCard({ product }: ProductCardProps) {
                 </div>
                 <div className="text-right flex-shrink-0 pr-1">
                     <span className="text-xs text-muted-foreground">Total</span>
-                    <p className="font-bold text-sm">{formatPrice(totalPrice)}</p>
+                    <p className="font-bold text-sm">{formatPrice(finalPrice)}</p>
                 </div>
             </div>
             
@@ -323,36 +353,40 @@ export function ProductCard({ product }: ProductCardProps) {
                             <Minus className="h-3 w-3" />
                         </Button>
                         <span className="w-6 text-center font-bold text-sm">{quantity}</span>
-                        <Button variant="outline" size="icon" className="h-7 w-7" onClick={(e) => handleQuantityChange(e, 1)} disabled={!hasStock}>
+                        <Button variant="outline" size="icon" className="h-7 w-7" onClick={(e) => handleQuantityChange(e, 1)} disabled={!hasStock || quantity >= product.stock}>
                             <Plus className="h-3 w-3" />
                         </Button>
                     </div>
                 </div>
                 
                 <div className="flex items-center gap-1" onClick={(e) => e.preventDefault()}>
-                    {hasVariants && (
+                    {hasVariants ? (
                         <VariantSelectionDialog
                             product={product}
                             quantity={quantity}
-                            onConfirm={setSelectedVariants}
+                            onConfirm={(variants, totalPrice) => {
+                                setSelectedVariants(variants);
+                                setFinalPrice(totalPrice);
+                                // The actual add to cart will be handled by the main button
+                            }}
                             trigger={
-                                <Button variant="outline" size="sm" className="text-xs h-8" disabled={!hasStock || quantity < 1}>
+                                <Button variant="destructive" size="sm" className="text-xs h-8" disabled={!hasStock}>
                                     <Settings2 className="h-3 w-3 mr-1"/>
-                                    Elegir Sabor
+                                    Elegir Opciones
                                 </Button>
                             }
                         />
+                    ) : (
+                        <Button 
+                            size="sm"
+                            className="bg-primary hover:bg-primary/90 text-primary-foreground text-xs h-8" 
+                            onClick={handleAddToCart} 
+                            disabled={!hasStock}
+                        >
+                          <ShoppingCart className="h-3 w-3 mr-1" />
+                          Agregar
+                        </Button>
                     )}
-
-                    <Button 
-                        size="sm"
-                        className="bg-primary hover:bg-primary/90 text-primary-foreground text-xs h-8" 
-                        onClick={handleAddToCart} 
-                        disabled={!hasStock || quantity < 1 || !isSelectionComplete}
-                    >
-                      <ShoppingCart className="h-3 w-3 mr-1" />
-                      Agregar
-                    </Button>
                 </div>
             </div>
         </Link>

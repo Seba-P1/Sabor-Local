@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useRef, useEffect, useCallback } from "react";
@@ -39,7 +40,7 @@ import {
 } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PlusCircle, UtensilsCrossed, Upload, User as UserIcon, Trash2, Edit, ShoppingBag, Contact, Truck, Store, Package, Clock, CheckCircle, XCircle, CookingPot, Phone, Settings, Link as LinkIcon, CheckCircle2, Send, Bell, UserCheck, Star, MessageSquareQuote, Copy } from "lucide-react";
-import type { Product, Seller, Order, OrderStatus, SellerType, ShippingAlert, Rating, OrderItem, DeliveryPerson, VariantGroup } from "@/types";
+import type { Product, Seller, Order, OrderStatus, SellerType, ShippingAlert, Rating, OrderItem, DeliveryPerson, VariantGroup, VariantOption } from "@/types";
 import { useProducts } from "@/hooks/use-products";
 import { useSellers } from "@/hooks/use-sellers";
 import { useOrders } from "@/hooks/use-orders";
@@ -71,6 +72,7 @@ const variantOptionSchema = z.object({
   id: z.string().min(1),
   label: z.string().min(1, "El nombre de la opción no puede estar vacío."),
   stock: z.coerce.number().int().min(0, "El stock no puede ser negativo.").default(0),
+  extraUnitPrice: z.coerce.number().int().min(0, "El precio extra no puede ser negativo.").default(0),
 });
 
 const variantGroupSchema = z.object({
@@ -823,7 +825,7 @@ export default function SellerDashboardPage() {
 
                                 </Card>
                             ))}
-                             <Button type="button" variant="outline" size="sm" onClick={() => appendVariantGroup({ variantGroup: '', type: 'multi', selectionCount: 1, options: [{id: crypto.randomUUID(), label: '', stock: 0}] })}>
+                             <Button type="button" variant="outline" size="sm" onClick={() => appendVariantGroup({ variantGroup: '', type: 'multi', selectionCount: 1, options: [{id: crypto.randomUUID(), label: '', stock: 0, extraUnitPrice: 0}] })}>
                                 <PlusCircle className="mr-2"/>
                                 Agregar Grupo de Variantes
                             </Button>
@@ -1311,19 +1313,26 @@ function VariantOptions({ groupIndex, control }: { groupIndex: number, control: 
              <Label>Opciones</Label>
             {fields.map((optionField, optionIndex) => (
                 <div key={optionField.id} className="grid grid-cols-12 gap-2 items-center">
-                    <div className="col-span-8 space-y-1">
-                        <Label htmlFor={`variants.${groupIndex}.options.${optionIndex}.label`} className="sr-only">Opción</Label>
+                    <div className="col-span-5 space-y-1">
                         <Input
                             placeholder="Nombre Opción"
                             {...control.register(`variants.${groupIndex}.options.${optionIndex}.label`)}
                         />
                     </div>
                     <div className="col-span-3 space-y-1">
-                         <Label htmlFor={`variants.${groupIndex}.options.${optionIndex}.stock`} className="sr-only">Stock</Label>
                         <Input
                             type="number"
                             placeholder="Stock"
                             {...control.register(`variants.${groupIndex}.options.${optionIndex}.stock`)}
+                        />
+                    </div>
+                    <div className="col-span-3 space-y-1 relative">
+                         <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">$</span>
+                        <Input
+                            type="number"
+                            placeholder="Precio Extra"
+                            className="pl-6"
+                            {...control.register(`variants.${groupIndex}.options.${optionIndex}.extraUnitPrice`)}
                         />
                     </div>
                      <div className="col-span-1 flex justify-end">
@@ -1338,7 +1347,7 @@ function VariantOptions({ groupIndex, control }: { groupIndex: number, control: 
                 variant="outline"
                 size="sm"
                 className="mt-2"
-                onClick={() => append({ id: crypto.randomUUID(), label: '', stock: 0 })}
+                onClick={() => append({ id: crypto.randomUUID(), label: '', stock: 0, extraUnitPrice: 0 })}
             >
                 <PlusCircle className="mr-2" />
                 Agregar Opción

@@ -1,9 +1,10 @@
 
+
 "use client";
 
 import type { ReactNode } from "react";
 import { createContext, useState, useEffect, useMemo, useContext, useCallback, useRef } from "react";
-import type { Product, CartItem, CartContextType } from "@/types";
+import type { Product, CartItem, CartContextType, SelectedVariant } from "@/types";
 import { ProductContext } from "./product-context";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
@@ -12,10 +13,10 @@ const CART_STORAGE_KEY = 'saborlocalrc-cart';
 
 const getCartItemIdentifier = (item: CartItem): string => {
     const variantsId = item.selected_variants
-        .map(v => `${v.variantGroup}:${v.selectedOptions.map(o => `${o.id}x${o.quantity}`).sort().join(',')}`)
+        .flatMap(v => v.selectedOptions.map(o => `${v.variantGroup}:${o.id}:${o.quantity}:${o.extraQuantity || 0}`))
         .sort()
         .join(';');
-    return `${item.productId}::${variantsId}`;
+    return `${item.productId}::${variantsId || 'no-variant'}`;
 }
 
 
@@ -91,17 +92,20 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         return;
     }
 
-    const quantityInCart = cartItems
-      .filter(item => item.productId === itemToAdd.productId)
-      .reduce((sum, item) => sum + item.quantity, 0);
-
-    if (quantityInCart + itemToAdd.quantity > product.stock) {
-        toast({ 
-            variant: 'destructive', 
-            title: "Stock insuficiente",
-            description: `Solo quedan ${product.stock} unidades disponibles. Ya tienes ${quantityInCart} en tu carrito.`
-        });
-        return;
+    // Comprehensive stock check for variants
+    for (const group of itemToAdd.selected_variants) {
+        for (const selectedOpt of group.selectedOptions) {
+            const variantGroup = product.variants.find(vg => vg.variantGroup === group.variantGroup);
+            const variantOption = variantGroup?.options.find(vo => vo.id === selectedOpt.id);
+            if (!variantOption || (selectedOpt.quantity + (selectedOpt.extraQuantity || 0)) > variantOption.stock) {
+                 toast({ 
+                    variant: 'destructive', 
+                    title: "Stock insuficiente",
+                    description: `No hay suficiente stock para la opción "${selectedOpt.label}".`
+                });
+                return;
+            }
+        }
     }
 
     if (cartItems.length > 0) {
@@ -114,14 +118,16 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     
     setCartItems((prevItems) => {
         const itemIdentifierToAdd = getCartItemIdentifier(itemToAdd);
-        const existingItem = prevItems.find(i => getCartItemIdentifier(i) === itemIdentifierToAdd);
+        const existingItemIndex = prevItems.findIndex(i => getCartItemIdentifier(i) === itemIdentifierToAdd);
 
-        if(existingItem) {
-            return prevItems.map(i => 
-                getCartItemIdentifier(i) === itemIdentifierToAdd
-                    ? { ...i, quantity: i.quantity + itemToAdd.quantity, totalPrice: i.totalPrice + itemToAdd.totalPrice }
-                    : i
-            );
+        if(existingItemIndex > -1) {
+            const newItems = [...prevItems];
+            const existingItem = newItems[existingItemIndex];
+            const newQuantity = existingItem.quantity + itemToAdd.quantity;
+            const newTotalPrice = existingItem.totalPrice + itemToAdd.totalPrice;
+
+            newItems[existingItemIndex] = { ...existingItem, quantity: newQuantity, totalPrice: newTotalPrice };
+            return newItems;
         }
         return [...prevItems, itemToAdd];
     });
@@ -156,10 +162,11 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       setCartItems(prevItems => 
           prevItems.map(item => {
               if (getCartItemIdentifier(item) === itemIdentifier) {
+                  const pricePerUnit = item.totalPrice / item.quantity;
                   return {
                       ...item,
                       quantity: newQuantity,
-                      totalPrice: newQuantity * item.basePrice
+                      totalPrice: newQuantity * pricePerUnit,
                   };
               }
               return item;
@@ -202,5 +209,3 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     </CartContext.Provider>
   );
 };
-
-    
