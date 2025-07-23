@@ -243,7 +243,7 @@ const ProductImageDialog = ({ product }: { product: Product }) => {
     return (
         <Dialog>
             <DialogTrigger asChild>
-                <div className="relative w-full md:w-32 flex-shrink-0 aspect-video md:aspect-auto md:h-full rounded-t-xl md:rounded-l-xl md:rounded-t-none overflow-hidden cursor-pointer">
+                 <div className="relative md:w-48 flex-shrink-0 aspect-video md:aspect-square rounded-t-xl md:rounded-l-xl md:rounded-t-none overflow-hidden cursor-pointer">
                     <Image
                         src={product.images[0]}
                         alt={product.name}
@@ -290,12 +290,6 @@ export function ProductCard({ product }: ProductCardProps) {
   const { addToCart } = useCart();
   const [quantity, setQuantity] = useState(1);
 
-  const finalPrice = useMemo(() => {
-    return product.basePrice * quantity;
-  }, [quantity, product.basePrice]);
-  
-  const hasVariants = useMemo(() => product.variants && product.variants.length > 0, [product]);
-
   const handleAddToCart = useCallback((variants: SelectedVariant[], price: number) => {
     const cartItem: CartItem = {
         productId: product.id,
@@ -311,6 +305,7 @@ export function ProductCard({ product }: ProductCardProps) {
 
   const handleSimpleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault();
+    const finalPrice = product.basePrice * quantity;
     const cartItem: CartItem = {
       productId: product.id,
       productName: product.name,
@@ -334,6 +329,7 @@ export function ProductCard({ product }: ProductCardProps) {
   };
 
   const hasStock = product.stock > 0;
+  const hasVariants = useMemo(() => product.variants && product.variants.length > 0, [product]);
 
   return (
     <Card className="w-full flex flex-col md:flex-row overflow-hidden transition-all duration-300 hover:shadow-lg dark:hover:border-primary/20 rounded-xl group">
@@ -353,7 +349,7 @@ export function ProductCard({ product }: ProductCardProps) {
                 </Link>
             </div>
             
-            <div className="flex flex-wrap items-center justify-between gap-2 mt-2">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mt-2">
                 <div className="flex items-center gap-2">
                     <p className="font-bold text-base">{hasVariants ? 'desde ' : ''}{formatPrice(product.basePrice)}</p>
                     <div className="flex items-center gap-1">
@@ -374,7 +370,7 @@ export function ProductCard({ product }: ProductCardProps) {
                             baseQuantity={quantity}
                             onConfirm={handleAddToCart}
                             trigger={
-                                <Button size="sm" className="text-xs h-8 bg-primary hover:bg-primary/90 text-primary-foreground" disabled={!hasStock}>
+                                <Button size="sm" className="text-xs h-8 bg-primary hover:bg-primary/90 text-primary-foreground w-full sm:w-auto" disabled={!hasStock}>
                                     <Settings2 className="h-3 w-3 mr-1"/>
                                     Elegir Opciones
                                 </Button>
@@ -383,7 +379,7 @@ export function ProductCard({ product }: ProductCardProps) {
                     ) : (
                         <Button 
                             size="sm"
-                            className="bg-primary hover:bg-primary/90 text-primary-foreground text-xs h-8" 
+                            className="bg-primary hover:bg-primary/90 text-primary-foreground text-xs h-8 w-full sm:w-auto" 
                             onClick={handleSimpleAddToCart} 
                             disabled={!hasStock}
                         >
