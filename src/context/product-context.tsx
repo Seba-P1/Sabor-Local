@@ -46,7 +46,8 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
                             id: sellerInfo.id,
                             name: sellerInfo.name,
                             avatar: sellerInfo.avatar
-                        }
+                        },
+                        variants: productData.variants || [],
                     });
                 }
             }
@@ -101,7 +102,8 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
                             id: sellerInfo.id,
                             name: sellerInfo.name,
                             avatar: sellerInfo.avatar
-                        }
+                        },
+                        variants: productData.variants || [],
                     };
                 }
         }

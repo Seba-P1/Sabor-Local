@@ -63,12 +63,12 @@ export function CartItemDisplay({ item }: CartItemDisplayProps) {
         />
       </div>
       <div className="flex flex-1 flex-col gap-1 self-start">
-        <span className="font-medium line-clamp-1">{product.name}</span>
+        <span className="font-medium line-clamp-1">{item.quantity}x {product.name}</span>
 
-        {item.selected_flavors.length > 0 && (
+        {item.selected_variants.length > 0 && (
           <ul className="text-xs text-muted-foreground list-disc pl-4 mt-1">
-            {item.selected_flavors.map(f => (
-              <li key={f.name}>{f.quantity}x {f.name}</li>
+            {item.selected_variants.flatMap(v => v.selectedOptions).map(opt => (
+              <li key={opt.id}>{opt.quantity}x {opt.label}</li>
             ))}
           </ul>
         )}

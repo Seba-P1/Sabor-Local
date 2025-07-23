@@ -41,6 +41,21 @@ export interface Seller {
   mp_connected_at?: string;
 }
 
+export interface VariantOption {
+    id: string; // e.g., 'carne_suave'
+    label: string; // e.g., 'Carne Suave'
+    extraPrice: number; // e.g., 0 or 50 for a premium flavor
+    stock: number;
+}
+
+export interface VariantGroup {
+    variantGroup: string; // e.g., 'Sabores' or 'Tamaño'
+    type: 'single' | 'multi'; // 'single' for radio buttons, 'multi' for checkboxes/counters
+    selectionCount: number; // e.g., 1 for size, or 12 for a dozen empanadas
+    options: VariantOption[];
+}
+
+
 export interface Product {
   id: string;
   name: string;
@@ -48,27 +63,30 @@ export interface Product {
   basePrice: number;
   images: string[];
   category: string;
-  stock: number;
+  stock: number; // General stock, variants can override
   isActive: boolean;
   dataAiHint?: string;
-  seller: { id: string, name?: string, avatar?: string }; // Keep it simple for embedding
-  units_per_product: number;
-  flavors?: string[];
+  seller: { id: string, name?: string, avatar?: string };
+  variants: VariantGroup[];
 }
 
-export interface SelectedFlavor {
-  name: string;
-  quantity: number;
+export interface SelectedVariant {
+  variantGroup: string;
+  selectedOptions: {
+      id: string;
+      label: string;
+      quantity: number;
+  }[];
 }
+
 
 export interface CartItem {
   productId: string;
   productName: string;
-  quantity: number;
+  quantity: number; // This represents the number of "main products", e.g., 2 dozens
   basePrice: number;
-  selected_flavors: SelectedFlavor[];
+  selected_variants: SelectedVariant[];
   totalPrice: number;
-  units_per_product: number;
 }
 
 // This type is used for displaying items in the UI (e.g., order history)
@@ -77,8 +95,7 @@ export interface OrderItem {
   name: string;
   quantity: number;
   price: number; // The price at the time of purchase
-  flavors?: SelectedFlavor[];
-  units_per_product: number;
+  variants?: SelectedVariant[];
 }
 
 // This type is sent to the backend to create a preference. It's minimal and secure.
@@ -87,8 +104,7 @@ export interface OrderItemForApi {
     quantity: number;
     name: string; // Name is for display purposes on Mercado Pago's checkout
     price: number;
-    flavors?: SelectedFlavor[];
-    units_per_product: number;
+    variants?: SelectedVariant[];
 }
 
 
@@ -159,7 +175,6 @@ export interface Rating {
 export interface AuthContextType {
   user: User | null;
   loading: boolean;
-  isLoading: boolean; // Renamed from isSubmitting for clarity in login form
   authError: string | null;
   setAuthError: (error: string | null) => void;
   searchQuery?: string;

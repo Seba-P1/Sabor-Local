@@ -39,7 +39,7 @@ import {
 } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PlusCircle, UtensilsCrossed, Upload, User as UserIcon, Trash2, Edit, ShoppingBag, Contact, Truck, Store, Package, Clock, CheckCircle, XCircle, CookingPot, Phone, Settings, Link as LinkIcon, CheckCircle2, Send, Bell, UserCheck, Star, MessageSquareQuote, Copy } from "lucide-react";
-import type { Product, Seller, Order, OrderStatus, SellerType, ShippingAlert, Rating, OrderItem, DeliveryPerson } from "@/types";
+import type { Product, Seller, Order, OrderStatus, SellerType, ShippingAlert, Rating, OrderItem, DeliveryPerson, VariantGroup } from "@/types";
 import { useProducts } from "@/hooks/use-products";
 import { useSellers } from "@/hooks/use-sellers";
 import { useOrders } from "@/hooks/use-orders";
@@ -67,6 +67,21 @@ const imageSchema = z.union([
   z.any().refine(file => file instanceof File, "Debe ser un archivo.")
 ]);
 
+const variantOptionSchema = z.object({
+  id: z.string().min(1),
+  label: z.string().min(1, "El nombre de la opción no puede estar vacío."),
+  extraPrice: z.coerce.number().min(0, "El precio extra no puede ser negativo.").default(0),
+  stock: z.coerce.number().int().min(0, "El stock no puede ser negativo.").default(0),
+});
+
+const variantGroupSchema = z.object({
+    variantGroup: z.string().min(1, "El nombre del grupo no puede estar vacío."),
+    type: z.enum(['single', 'multi']),
+    selectionCount: z.coerce.number().int().min(1, "Debe ser al menos 1.").default(1),
+    options: z.array(variantOptionSchema).min(1, "Debe haber al menos una opción."),
+});
+
+
 const productSchema = z.object({
   name: z.string().min(3, "El nombre debe tener al menos 3 caracteres."),
   description: z.string().min(10, "La descripción debe tener al menos 10 caracteres."),
@@ -75,8 +90,7 @@ const productSchema = z.object({
   category: z.string().min(1, "Debes seleccionar una categoría."),
   isActive: z.boolean().default(true),
   images: z.array(imageSchema).min(1, "Se requiere al menos una imagen."),
-  units_per_product: z.coerce.number().int().min(1, "Debe ser al menos 1.").default(1),
-  flavors: z.array(z.object({ value: z.string().min(1, "El sabor no puede estar vacío.") })).optional(),
+  variants: z.array(variantGroupSchema).optional(),
 });
 
 const sellerSchema = z.object({
@@ -302,14 +316,14 @@ export default function SellerDashboardPage() {
     handleSubmit: handleProductSubmit,
     reset: resetProductForm,
     control: productControl,
+    watch: watchProduct,
     formState: { errors: productErrors },
   } = useForm<ProductFormValues>({
     resolver: zodResolver(productSchema),
     defaultValues: {
         isActive: true,
         images: [],
-        units_per_product: 1,
-        flavors: [],
+        variants: [],
     }
   });
 
@@ -318,9 +332,9 @@ export default function SellerDashboardPage() {
     name: "images"
   });
 
-  const { fields: flavorFields, append: appendFlavor, remove: removeFlavor } = useFieldArray({
+  const { fields: variantGroupFields, append: appendVariantGroup, remove: removeVariantGroup } = useFieldArray({
     control: productControl,
-    name: "flavors"
+    name: "variants"
   });
 
 
@@ -449,9 +463,7 @@ export default function SellerDashboardPage() {
             return;
         }
         
-        const finalFlavors = data.flavors?.map(f => f.value) || [];
-        
-        const productData = {
+        const productData: Omit<Product, 'id' | 'seller'> = {
             name: data.name,
             description: data.description,
             basePrice: data.basePrice,
@@ -460,8 +472,7 @@ export default function SellerDashboardPage() {
             images: finalImages,
             stock: data.stock,
             dataAiHint: `${data.category} ${data.name}`.toLowerCase().substring(0, 20),
-            units_per_product: data.units_per_product,
-            flavors: finalFlavors,
+            variants: data.variants || [],
         };
 
         if (editingProduct) {
@@ -472,7 +483,7 @@ export default function SellerDashboardPage() {
              toast({ title: "¡Producto agregado!", description: `${productData.name} ya está a la venta.` });
         }
       
-        resetProductForm({isActive: true, images: [], units_per_product: 1, flavors: []});
+        resetProductForm({isActive: true, images: [], variants: []});
         setEditingProduct(null);
         setIsFormOpen(false);
 
@@ -524,8 +535,7 @@ export default function SellerDashboardPage() {
     const fullProduct = await getProductById(product.id);
     if(!fullProduct) return;
     setEditingProduct(fullProduct);
-    const flavorsToFields = fullProduct.flavors?.map(f => ({ value: f })) || [];
-    resetProductForm({...fullProduct, images: fullProduct.images || [], flavors: flavorsToFields });
+    resetProductForm({...fullProduct, images: fullProduct.images || [], variants: fullProduct.variants || [] });
     setIsFormOpen(true);
   };
   
@@ -538,8 +548,7 @@ export default function SellerDashboardPage() {
         description: '', 
         basePrice: 0, 
         stock: 0, 
-        units_per_product: 1,
-        flavors: []
+        variants: []
     });
     setIsFormOpen(true);
   }
@@ -548,7 +557,7 @@ export default function SellerDashboardPage() {
     setIsFormOpen(false);
     setTimeout(() => {
       setEditingProduct(null);
-      resetProductForm({isActive: true, images: [], units_per_product: 1, flavors: []});
+      resetProductForm({isActive: true, images: [], variants: []});
     }, 300);
   }
   
@@ -579,17 +588,15 @@ export default function SellerDashboardPage() {
 
    const handleLoadTemplate = async (productId: string) => {
     if (!productId) {
-      resetProductForm({isActive: true, images: [], name: '', description: '', basePrice: 0, stock: 0, units_per_product: 1, flavors: []});
+      resetProductForm({isActive: true, images: [], name: '', description: '', basePrice: 0, stock: 0, variants: []});
       return;
     };
     const templateProduct = await getProductById(productId);
     if (templateProduct) {
-      const flavorsToFields = templateProduct.flavors?.map(f => ({ value: f })) || [];
       resetProductForm({
         ...templateProduct,
         stock: 0, // Reset stock to avoid carrying over old value
         isActive: true,
-        flavors: flavorsToFields,
       });
       toast({title: "Plantilla cargada", description: `Datos de "${templateProduct.name}" listos para usar.`})
     }
@@ -631,7 +638,7 @@ export default function SellerDashboardPage() {
         )}
 
         <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-            <DialogContent className="sm:max-w-2xl" onInteractOutside={handleCloseDialog} onEscapeKeyDown={handleCloseDialog}>
+            <DialogContent className="sm:max-w-4xl" onInteractOutside={handleCloseDialog} onEscapeKeyDown={handleCloseDialog}>
                  <form onSubmit={handleProductSubmit(onProductSubmit)} className="flex flex-col h-full overflow-hidden">
                     <DialogHeader>
                         <DialogTitle>{editingProduct ? 'Editar Producto' : 'Nuevo Producto'}</DialogTitle>
@@ -655,23 +662,13 @@ export default function SellerDashboardPage() {
                               </Select>
                           </div>
                         )}
-                        <div className="space-y-2">
-                                <Label htmlFor="name">Nombre del Producto</Label>
-                                <Input id="name" {...registerProduct("name")} />
-                                {productErrors.name && <p className="text-sm text-destructive">{productErrors.name.message}</p>}
-                        </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="description">Descripción</Label>
-                            <Textarea id="description" {...registerProduct("description")} />
-                            {productErrors.description && <p className="text-sm text-destructive">{productErrors.description.message}</p>}
-                        </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div className="space-y-2">
-                                <Label htmlFor="basePrice">Precio del Producto</Label>
-                                <Input id="basePrice" type="number" step="1" {...registerProduct("basePrice")} />
-                                {productErrors.basePrice && <p className="text-sm text-destructive">{productErrors.basePrice.message}</p>}
+                                    <Label htmlFor="name">Nombre del Producto</Label>
+                                    <Input id="name" {...registerProduct("name")} />
+                                    {productErrors.name && <p className="text-sm text-destructive">{productErrors.name.message}</p>}
                             </div>
-                            <div className="space-y-2">
+                             <div className="space-y-2">
                                 <Label htmlFor="category">Categoría</Label>
                                 <Controller
                                     name="category"
@@ -692,19 +689,25 @@ export default function SellerDashboardPage() {
                                 {productErrors.category && <p className="text-sm text-destructive">{productErrors.category.message}</p>}
                             </div>
                         </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="description">Descripción</Label>
+                            <Textarea id="description" {...registerProduct("description")} />
+                            {productErrors.description && <p className="text-sm text-destructive">{productErrors.description.message}</p>}
+                        </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div className="space-y-2">
-                                <Label htmlFor="stock">Stock</Label>
+                                <Label htmlFor="basePrice">Precio Base</Label>
+                                <Input id="basePrice" type="number" step="1" {...registerProduct("basePrice")} />
+                                {productErrors.basePrice && <p className="text-sm text-destructive">{productErrors.basePrice.message}</p>}
+                            </div>
+                           
+                            <div className="space-y-2">
+                                <Label htmlFor="stock">Stock General</Label>
                                 <Input id="stock" type="number" step="1" {...registerProduct("stock")} />
                                 {productErrors.stock && <p className="text-sm text-destructive">{productErrors.stock.message}</p>}
                             </div>
-                             <div className="space-y-2">
-                                <Label htmlFor="units_per_product">Unidades por Producto</Label>
-                                <Input id="units_per_product" type="number" step="1" {...registerProduct("units_per_product")} />
-                                <p className="text-xs text-muted-foreground">Ej: 1 para una unidad, 12 para una docena.</p>
-                                {productErrors.units_per_product && <p className="text-sm text-destructive">{productErrors.units_per_product.message}</p>}
-                            </div>
                         </div>
+                        
                         <div className="space-y-2">
                             <Label htmlFor="images">Imágenes</Label>
                             <Button
@@ -772,22 +775,58 @@ export default function SellerDashboardPage() {
                         )}
                         
                         <Separator />
+
+                        {/* Variants Section */}
                         <div className="space-y-4">
                             <div>
-                                <Label>Sabores Disponibles (Opcional)</Label>
-                                <p className="text-xs text-muted-foreground">Lista de sabores para que el cliente elija. Ej: Carne, Pollo, Verdura.</p>
+                                <h3 className="text-lg font-medium">Variantes de Producto</h3>
+                                <p className="text-sm text-muted-foreground">Define opciones como sabores, tamaños o extras. Cada opción puede tener su propio stock y precio adicional.</p>
                             </div>
-                            {flavorFields.map((field, index) => (
-                                <div key={field.id} className="flex items-center gap-2">
-                                    <Input placeholder={`Sabor ${index + 1}`} {...registerProduct(`flavors.${index}.value`)} />
-                                    <Button type="button" variant="ghost" size="icon" onClick={() => removeFlavor(index)}>
-                                        <Trash2 className="h-4 w-4 text-destructive" />
-                                    </Button>
-                                </div>
+
+                            {variantGroupFields.map((groupField, groupIndex) => (
+                                <Card key={groupField.id} className="p-4 bg-muted/50">
+                                    <div className="flex justify-between items-center mb-4">
+                                        <h4 className="font-semibold">Grupo de Variantes</h4>
+                                        <Button type="button" variant="ghost" size="icon" onClick={() => removeVariantGroup(groupIndex)}>
+                                            <Trash2 className="h-4 w-4 text-destructive" />
+                                        </Button>
+                                    </div>
+                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                        <div className="space-y-2">
+                                            <Label>Nombre del Grupo (ej: Sabores)</Label>
+                                            <Input {...registerProduct(`variants.${groupIndex}.variantGroup`)} />
+                                        </div>
+                                        <div className="space-y-2">
+                                            <Label>Tipo de Selección</Label>
+                                             <Controller
+                                                name={`variants.${groupIndex}.type`}
+                                                control={productControl}
+                                                render={({ field }) => (
+                                                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                                        <SelectTrigger><SelectValue/></SelectTrigger>
+                                                        <SelectContent>
+                                                            <SelectItem value="single">Única</SelectItem>
+                                                            <SelectItem value="multi">Múltiple</SelectItem>
+                                                        </SelectContent>
+                                                    </Select>
+                                                )}
+                                            />
+                                        </div>
+                                        <div className="space-y-2">
+                                            <Label>N° de Opciones a Elegir</Label>
+                                            <Input type="number" {...registerProduct(`variants.${groupIndex}.selectionCount`)} />
+                                        </div>
+                                    </div>
+
+                                    <Separator className="my-4"/>
+                                    
+                                    <VariantOptions control={productControl} groupIndex={groupIndex} />
+
+                                </Card>
                             ))}
-                             <Button type="button" variant="outline" size="sm" onClick={() => appendFlavor({ value: '' })}>
+                             <Button type="button" variant="outline" size="sm" onClick={() => appendVariantGroup({ variantGroup: '', type: 'multi', selectionCount: 1, options: [{id: crypto.randomUUID(), label: '', extraPrice: 0, stock: 0}] })}>
                                 <PlusCircle className="mr-2"/>
-                                Agregar Sabor
+                                Agregar Grupo de Variantes
                             </Button>
                         </div>
 
@@ -1025,9 +1064,9 @@ export default function SellerDashboardPage() {
                                                          return (
                                                             <li key={item.id}>
                                                                 {item.quantity}x {item.name} ({formatPrice(item.price)} c/u)
-                                                                {item.flavors && item.flavors.length > 0 && (
+                                                                {item.variants && item.variants.length > 0 && (
                                                                     <ul className="list-[circle] pl-5 text-xs">
-                                                                        {item.flavors.map(v => <li key={v.name}>{v.quantity}x {v.name}</li>)}
+                                                                        {item.variants.flatMap(v => v.selectedOptions).map(opt => <li key={opt.id}>{opt.quantity}x {opt.label}</li>)}
                                                                     </ul>
                                                                 )}
                                                             </li>
@@ -1261,3 +1300,59 @@ export default function SellerDashboardPage() {
     </div>
   );
 }
+
+function VariantOptions({ groupIndex, control }: { groupIndex: number, control: any }) {
+    const { fields, append, remove } = useFieldArray({
+        control,
+        name: `variants.${groupIndex}.options`
+    });
+
+    return (
+        <div className="space-y-3">
+             <Label>Opciones</Label>
+            {fields.map((optionField, optionIndex) => (
+                <div key={optionField.id} className="grid grid-cols-12 gap-2 items-center">
+                    <div className="col-span-4 space-y-1">
+                        <Label htmlFor={`variants.${groupIndex}.options.${optionIndex}.label`} className="sr-only">Opción</Label>
+                        <Input
+                            placeholder="Nombre Opción"
+                            {...control.register(`variants.${groupIndex}.options.${optionIndex}.label`)}
+                        />
+                    </div>
+                    <div className="col-span-3 space-y-1">
+                         <Label htmlFor={`variants.${groupIndex}.options.${optionIndex}.extraPrice`} className="sr-only">Precio Extra</Label>
+                        <Input
+                            type="number"
+                            placeholder="Precio Extra"
+                            {...control.register(`variants.${groupIndex}.options.${optionIndex}.extraPrice`)}
+                        />
+                    </div>
+                    <div className="col-span-3 space-y-1">
+                         <Label htmlFor={`variants.${groupIndex}.options.${optionIndex}.stock`} className="sr-only">Stock</Label>
+                        <Input
+                            type="number"
+                            placeholder="Stock"
+                            {...control.register(`variants.${groupIndex}.options.${optionIndex}.stock`)}
+                        />
+                    </div>
+                     <div className="col-span-2 flex justify-end">
+                        <Button type="button" variant="ghost" size="icon" onClick={() => remove(optionIndex)}>
+                            <Trash2 className="h-4 w-4 text-destructive" />
+                        </Button>
+                    </div>
+                </div>
+            ))}
+             <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="mt-2"
+                onClick={() => append({ id: crypto.randomUUID(), label: '', extraPrice: 0, stock: 0 })}
+            >
+                <PlusCircle className="mr-2" />
+                Agregar Opción
+            </Button>
+        </div>
+    );
+}
+

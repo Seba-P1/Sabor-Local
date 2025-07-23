@@ -2,7 +2,7 @@
 "use client";
 
 import Image from "next/image";
-import type { Product, CartItem, SelectedFlavor } from "@/types";
+import type { Product, CartItem, SelectedVariant, VariantGroup, VariantOption } from "@/types";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/card";
 import { useCart } from "@/hooks/use-cart";
 import { useToast } from "@/hooks/use-toast";
-import { ShoppingCart, Plus, Minus, ChefHat } from "lucide-react";
+import { ShoppingCart, Plus, Minus, ChefHat, Settings2 } from "lucide-react";
 import { useState, useMemo } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from "./ui/dialog";
 import { Label } from "./ui/label";
@@ -24,65 +24,101 @@ interface ProductCardProps {
   product: Product;
 }
 
-interface FlavorSelectionDialogProps {
+interface VariantSelectionDialogProps {
   product: Product;
-  totalUnitsToSelect: number;
-  onConfirm: (flavors: SelectedFlavor[]) => void;
+  quantity: number;
+  onConfirm: (variants: SelectedVariant[]) => void;
   trigger: React.ReactNode;
 }
 
-function FlavorSelectionDialog({ product, totalUnitsToSelect, onConfirm, trigger }: FlavorSelectionDialogProps) {
-    const [flavorQuantities, setFlavorQuantities] = useState<Record<string, number>>({});
+function VariantSelectionDialog({ product, quantity, onConfirm, trigger }: VariantSelectionDialogProps) {
+    const [selectedVariants, setSelectedVariants] = useState<SelectedVariant[]>([]);
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const { toast } = useToast();
 
-    const totalSelectedFlavors = useMemo(() => {
-        return Object.values(flavorQuantities).reduce((sum, q) => sum + (q || 0), 0);
-    }, [flavorQuantities]);
-    
-    const isFlavorSelectionValid = useMemo(() => {
-        return totalSelectedFlavors === totalUnitsToSelect;
-    }, [totalSelectedFlavors, totalUnitsToSelect]);
+    const handleOptionChange = (group: VariantGroup, option: VariantOption, change: number) => {
+        setSelectedVariants(prev => {
+            const newSelectedVariants = [...prev];
+            let groupSelection = newSelectedVariants.find(v => v.variantGroup === group.variantGroup);
 
-    const handleFlavorChange = (flavor: string, change: number) => {
-        setFlavorQuantities(prev => {
-            const current = prev[flavor] || 0;
-            const newQuantity = current + change;
-            if (newQuantity < 0) return prev;
+            if (!groupSelection) {
+                groupSelection = { variantGroup: group.variantGroup, selectedOptions: [] };
+                newSelectedVariants.push(groupSelection);
+            }
 
-            const newTotal = totalSelectedFlavors - current + newQuantity;
-            if (newTotal > totalUnitsToSelect) {
+            let optionSelection = groupSelection.selectedOptions.find(o => o.id === option.id);
+            const currentQuantity = optionSelection?.quantity || 0;
+            const newQuantity = currentQuantity + change;
+
+            if (newQuantity < 0) return prev; // Cannot go below 0
+
+            // Check against individual option stock
+            if (newQuantity > option.stock) {
                  toast({
                     variant: "destructive",
-                    title: `Límite alcanzado`,
-                    description: `Puedes elegir hasta ${totalUnitsToSelect} sabores en total.`,
+                    title: `Stock insuficiente para ${option.label}`,
+                    description: `Solo quedan ${option.stock} unidades.`,
                 });
                 return prev;
             }
-            return { ...prev, [flavor]: newQuantity };
+
+            const totalForGroup = groupSelection.selectedOptions.reduce((sum, o) => sum + (o.id === option.id ? newQuantity : o.quantity), 0);
+            const totalUnitsToSelect = quantity * group.selectionCount;
+
+            if (group.type === 'multi' && totalForGroup > totalUnitsToSelect) {
+                 toast({
+                    variant: "destructive",
+                    title: `Límite alcanzado para ${group.variantGroup}`,
+                    description: `Puedes elegir hasta ${totalUnitsToSelect} opciones en total.`,
+                });
+                return prev;
+            }
+            
+            if (group.type === 'single') {
+                 groupSelection.selectedOptions = [{ id: option.id, label: option.label, quantity: 1 }];
+            } else {
+                 if (newQuantity > 0) {
+                    if (optionSelection) {
+                        optionSelection.quantity = newQuantity;
+                    } else {
+                        groupSelection.selectedOptions.push({ id: option.id, label: option.label, quantity: newQuantity });
+                    }
+                } else {
+                    groupSelection.selectedOptions = groupSelection.selectedOptions.filter(o => o.id !== option.id);
+                }
+            }
+
+            return newSelectedVariants;
         });
     };
 
+    const isSelectionComplete = useMemo(() => {
+        return product.variants.every(group => {
+            const groupSelection = selectedVariants.find(v => v.variantGroup === group.variantGroup);
+            if (!groupSelection) return false;
+            const totalSelected = groupSelection.selectedOptions.reduce((sum, o) => sum + o.quantity, 0);
+            return totalSelected === quantity * group.selectionCount;
+        });
+    }, [selectedVariants, product.variants, quantity]);
+
+
     const handleConfirmClick = () => {
-        if (!isFlavorSelectionValid) {
+        if (!isSelectionComplete) {
              toast({
                 variant: "destructive",
                 title: "Selección incompleta",
-                description: `Debes seleccionar exactamente ${totalUnitsToSelect} sabores.`,
+                description: `Revisa las opciones. Debes completar la selección para cada grupo.`,
             });
             return;
         }
-        const selected_flavors: SelectedFlavor[] = Object.entries(flavorQuantities)
-            .filter(([, quantity]) => quantity > 0)
-            .map(([name, quantity]) => ({ name, quantity }));
-        onConfirm(selected_flavors);
+        onConfirm(selectedVariants);
         setIsDialogOpen(false);
     };
 
     const handleOpenChange = (open: boolean) => {
         setIsDialogOpen(open);
         if (!open) {
-            setFlavorQuantities({}); // Reset on close
+            setSelectedVariants([]); // Reset on close
         }
     };
     
@@ -91,40 +127,56 @@ function FlavorSelectionDialog({ product, totalUnitsToSelect, onConfirm, trigger
             <DialogTrigger asChild>{trigger}</DialogTrigger>
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>Elige los sabores de {product.name}</DialogTitle>
+                    <DialogTitle>Elige las opciones para {product.name}</DialogTitle>
                     <DialogDescription>
-                        Selecciona un total de {totalUnitsToSelect} unidades para tu pedido.
+                        Completa tu selección para continuar con la compra.
                     </DialogDescription>
                 </DialogHeader>
-                <div className="space-y-4 py-4 max-h-[50vh] overflow-y-auto">
-                    <div className="px-6">
-                        <div className="flex justify-between items-center bg-muted p-2 rounded-md mb-4 sticky top-0">
-                            <span className="text-sm font-medium">Sabores seleccionados:</span>
-                            <span className={cn("font-bold text-sm", isFlavorSelectionValid ? "text-green-600" : "text-destructive")}>
-                                {totalSelectedFlavors} / {totalUnitsToSelect}
-                            </span>
-                        </div>
-                        <div className="space-y-3">
-                            {product.flavors!.map(flavor => (
-                                <div key={flavor} className="flex items-center justify-between">
-                                    <Label htmlFor={`flavor-${flavor}`}>{flavor}</Label>
-                                    <div className="flex items-center gap-2">
-                                        <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => handleFlavorChange(flavor, -1)} disabled={(flavorQuantities[flavor] || 0) === 0}>
-                                            <Minus className="h-4 w-4" />
-                                        </Button>
-                                        <span className="w-10 text-center font-bold text-lg">{flavorQuantities[flavor] || 0}</span>
-                                        <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => handleFlavorChange(flavor, 1)} disabled={totalSelectedFlavors >= totalUnitsToSelect}>
-                                            <Plus className="h-4 w-4" />
-                                        </Button>
-                                    </div>
+                <div className="space-y-4 py-4 max-h-[60vh] overflow-y-auto">
+                   {product.variants.map(group => {
+                       const groupSelection = selectedVariants.find(v => v.variantGroup === group.variantGroup);
+                       const totalSelectedForGroup = groupSelection?.selectedOptions.reduce((sum, o) => sum + o.quantity, 0) || 0;
+                       const totalRequiredForGroup = quantity * group.selectionCount;
+
+                       return (
+                        <div key={group.variantGroup} className="px-6">
+                            <div className="flex justify-between items-center bg-muted p-2 rounded-md mb-4 sticky top-0">
+                                <div>
+                                    <span className="text-sm font-medium">{group.variantGroup}</span>
+                                    <p className="text-xs text-muted-foreground">Debes elegir {totalRequiredForGroup}.</p>
                                 </div>
-                            ))}
+                                <span className={cn("font-bold text-sm", totalSelectedForGroup === totalRequiredForGroup ? "text-green-600" : "text-destructive")}>
+                                    {totalSelectedForGroup} / {totalRequiredForGroup}
+                                </span>
+                            </div>
+                            <div className="space-y-3">
+                                {group.options.map(option => (
+                                    <div key={option.id} className="flex items-center justify-between">
+                                        <div>
+                                            <Label htmlFor={`option-${option.id}`}>{option.label}</Label>
+                                            <p className="text-xs text-muted-foreground">
+                                                {option.extraPrice > 0 ? `+${formatPrice(option.extraPrice)}` : 'Sin costo extra'} - Stock: {option.stock}
+                                            </p>
+                                        </div>
+                                        <div className="flex items-center gap-2">
+                                            <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => handleOptionChange(group, option, -1)} disabled={(groupSelection?.selectedOptions.find(o => o.id === option.id)?.quantity || 0) === 0}>
+                                                <Minus className="h-4 w-4" />
+                                            </Button>
+                                            <span className="w-10 text-center font-bold text-lg">{groupSelection?.selectedOptions.find(o => o.id === option.id)?.quantity || 0}</span>
+                                            <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => handleOptionChange(group, option, 1)} disabled={totalSelectedForGroup >= totalRequiredForGroup || option.stock === 0}>
+                                                <Plus className="h-4 w-4" />
+                                            </Button>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
                         </div>
-                    </div>
+                       )
+                   })}
                 </div>
                 <DialogFooter>
-                    <Button onClick={handleConfirmClick} disabled={!isFlavorSelectionValid} className="w-full">
-                        Confirmar Sabores
+                    <Button onClick={handleConfirmClick} disabled={!isSelectionComplete} className="w-full">
+                        Confirmar Selección
                     </Button>
                 </DialogFooter>
             </DialogContent>
@@ -178,30 +230,53 @@ const ProductImageDialog = ({ product }: { product: Product }) => {
     )
 }
 
+const formatPrice = (price: number) => {
+    return price.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0 });
+};
 
 export function ProductCard({ product }: ProductCardProps) {
   const { addToCart } = useCart();
   const { toast } = useToast();
 
   const [quantity, setQuantity] = useState(1);
-  const [selectedFlavors, setSelectedFlavors] = useState<SelectedFlavor[]>([]);
+  const [selectedVariants, setSelectedVariants] = useState<SelectedVariant[]>([]);
   
-  const hasFlavors = useMemo(() => product.flavors && product.flavors.length > 0 && product.units_per_product > 0, [product]);
-  const totalUnitsToSelect = useMemo(() => quantity * product.units_per_product, [quantity, product.units_per_product]);
-  const totalPrice = useMemo(() => quantity * product.basePrice, [quantity, product.basePrice]);
+  const hasVariants = useMemo(() => product.variants && product.variants.length > 0, [product]);
+
+  const variantsPrice = useMemo(() => {
+    if (!hasVariants) return 0;
+    return selectedVariants.reduce((total, group) => {
+        const groupInfo = product.variants.find(v => v.variantGroup === group.variantGroup);
+        if (!groupInfo) return total;
+        
+        return total + group.selectedOptions.reduce((groupTotal, option) => {
+            const optionInfo = groupInfo.options.find(o => o.id === option.id);
+            return groupTotal + (optionInfo?.extraPrice || 0) * option.quantity;
+        }, 0);
+    }, 0);
+  }, [selectedVariants, product.variants, hasVariants]);
   
-  const formatPrice = (price: number) => {
-    return price.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0 });
-  };
+  const totalPrice = useMemo(() => (product.basePrice * quantity) + (variantsPrice * quantity), [quantity, product.basePrice, variantsPrice]);
+  
+  const isSelectionComplete = useMemo(() => {
+    if (!hasVariants) return true; // No variants, always complete
+    return product.variants.every(group => {
+        const groupSelection = selectedVariants.find(v => v.variantGroup === group.variantGroup);
+        if (!groupSelection) return false;
+        const totalSelected = groupSelection.selectedOptions.reduce((sum, o) => sum + o.quantity, 0);
+        return totalSelected === quantity * group.selectionCount;
+    });
+  }, [selectedVariants, product.variants, quantity, hasVariants]);
+
   
   const handleAddToCart = (e: React.MouseEvent) => {
-    e.preventDefault(); // Evita que el Link se active
+    e.preventDefault(); 
     if (quantity < 1) {
         toast({ variant: 'destructive', title: 'Selecciona una cantidad' });
         return;
     }
-     if (hasFlavors && selectedFlavors.length === 0) {
-        toast({ variant: 'destructive', title: '¡Elegí el sabor!' });
+     if (hasVariants && !isSelectionComplete) {
+        toast({ variant: 'destructive', title: 'Completa la selección', description: "Debes elegir todas las opciones requeridas." });
         return;
     }
 
@@ -210,18 +285,17 @@ export function ProductCard({ product }: ProductCardProps) {
         productName: product.name,
         quantity: quantity,
         basePrice: product.basePrice,
-        selected_flavors: selectedFlavors,
+        selected_variants: selectedVariants,
         totalPrice: totalPrice,
-        units_per_product: product.units_per_product,
     };
     
     addToCart(cartItem);
     setQuantity(1);
-    setSelectedFlavors([]);
+    setSelectedVariants([]);
   };
   
   const handleQuantityChange = (e: React.MouseEvent, change: number) => {
-    e.preventDefault(); // Evita que el Link se active
+    e.preventDefault(); 
     setQuantity(prev => {
         const newQuantity = prev + change;
         if (newQuantity < 1) return 1;
@@ -229,8 +303,8 @@ export function ProductCard({ product }: ProductCardProps) {
             toast({ variant: 'destructive', title: 'Stock insuficiente' });
             return prev;
         }
-        // Reset flavors if quantity changes, as the required number of flavors changes too
-        setSelectedFlavors([]);
+        // Reset variants if quantity changes, as the required number of selections changes too
+        setSelectedVariants([]);
         return newQuantity;
     })
   };
@@ -269,14 +343,15 @@ export function ProductCard({ product }: ProductCardProps) {
                 </div>
                 
                 <div className="flex items-center gap-1" onClick={(e) => e.preventDefault()}>
-                    {hasFlavors && (
-                        <FlavorSelectionDialog
+                    {hasVariants && (
+                        <VariantSelectionDialog
                             product={product}
-                            totalUnitsToSelect={totalUnitsToSelect}
-                            onConfirm={setSelectedFlavors}
+                            quantity={quantity}
+                            onConfirm={setSelectedVariants}
                             trigger={
                                 <Button variant="outline" size="sm" className="text-xs h-8" disabled={!hasStock || quantity < 1}>
-                                    Elegir Sabor
+                                    <Settings2 className="h-3 w-3 mr-1"/>
+                                    Opciones
                                 </Button>
                             }
                         />
@@ -286,7 +361,7 @@ export function ProductCard({ product }: ProductCardProps) {
                         size="sm"
                         className="bg-primary hover:bg-primary/90 text-primary-foreground text-xs h-8" 
                         onClick={handleAddToCart} 
-                        disabled={!hasStock || quantity < 1 || (hasFlavors && selectedFlavors.length === 0)}
+                        disabled={!hasStock || quantity < 1 || !isSelectionComplete}
                     >
                       <ShoppingCart className="h-3 w-3 mr-1" />
                       Agregar

@@ -34,11 +34,11 @@ import { CartItemDisplay } from "./cart-item-display";
 type CartView = 'cart' | 'shipping' | 'payment';
 
 export const getCartItemIdentifier = (item: CartItem): string => {
-    const flavorsId = item.selected_flavors
-        .map(f => `${f.name}x${f.quantity}`)
+    const variantsId = item.selected_variants
+        .map(v => `${v.variantGroup}:${v.selectedOptions.map(o => `${o.id}x${o.quantity}`).sort().join(',')}`)
         .sort()
-        .join(',');
-    return `${item.productId}::${flavorsId}`;
+        .join(';');
+    return `${item.productId}::${variantsId}`;
 }
 
 export function CartSheet({ children }: { children: ReactNode }) {
@@ -123,8 +123,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
         name: item.productName,
         quantity: item.quantity,
         price: item.basePrice,
-        flavors: item.selected_flavors,
-        units_per_product: item.units_per_product,
+        variants: item.selected_variants,
       }));
 
       const response = await fetch('/api/mercadopago/create-preference', {

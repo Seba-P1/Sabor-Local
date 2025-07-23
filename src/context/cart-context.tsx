@@ -11,11 +11,11 @@ import { useAuth } from "@/hooks/use-auth";
 const CART_STORAGE_KEY = 'saborlocalrc-cart';
 
 const getCartItemIdentifier = (item: CartItem): string => {
-    const flavorsId = item.selected_flavors
-        .map(f => `${f.name}x${f.quantity}`)
+    const variantsId = item.selected_variants
+        .map(v => `${v.variantGroup}:${v.selectedOptions.map(o => `${o.id}x${o.quantity}`).sort().join(',')}`)
         .sort()
-        .join(',');
-    return `${item.productId}::${flavorsId}`;
+        .join(';');
+    return `${item.productId}::${variantsId}`;
 }
 
 
