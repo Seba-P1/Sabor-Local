@@ -97,7 +97,7 @@ function VariantSelectionDialog({ product, baseQuantity, onConfirm, trigger }: V
             if (group.type === 'single' && type === 'base' && change > 0) {
                  // Deselect other options in single-choice group
                 groupSelection.selectedOptions.forEach((o: any) => o.quantity = 0);
-                optionSelection.quantity = 1;
+                optionSelection.quantity = baseQuantity;
             } else {
                 optionSelection.quantity = newBaseQty;
             }
@@ -341,7 +341,7 @@ export function ProductCard({ product }: ProductCardProps) {
   const hasStock = product.stock > 0;
 
   return (
-    <Card className="w-full flex flex-row overflow-hidden transition-all duration-300 hover:shadow-lg dark:hover:border-primary/20 rounded-xl group h-24">
+    <Card className="w-full flex flex-row overflow-hidden transition-all duration-300 hover:shadow-lg dark:hover:border-primary/20 rounded-xl group">
         <ProductImageDialog product={product} />
         <div className="p-2 flex flex-col justify-center flex-grow gap-1">
             <div className="flex justify-between items-start">
@@ -349,8 +349,9 @@ export function ProductCard({ product }: ProductCardProps) {
                   <Link href={`/vendedor/${product.seller.id}`} className="hover:underline">
                     <CardTitle className="font-bold text-sm leading-tight">{product.name}</CardTitle>
                   </Link>
+                  <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5">{product.description}</p>
                   <Link href={`/vendedor/${product.seller.id}`} className="hover:underline">
-                    <p className="text-xs font-medium text-muted-foreground hover:text-primary transition-colors flex items-center gap-1">
+                    <p className="text-xs font-medium text-muted-foreground hover:text-primary transition-colors flex items-center gap-1 mt-1">
                         <ChefHat className="h-3 w-3" /> {product.seller.name}
                     </p>
                   </Link>
@@ -405,5 +406,7 @@ export function ProductCard({ product }: ProductCardProps) {
     </Card>
   );
 }
+
+    
 
     
