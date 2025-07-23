@@ -156,11 +156,10 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       setCartItems(prevItems => 
           prevItems.map(item => {
               if (getCartItemIdentifier(item) === itemIdentifier) {
-                  const variantsPrice = item.selected_variants.flatMap(v => v.selectedOptions).reduce((sum, o) => sum + (o.extraPrice * o.quantity), 0);
                   return {
                       ...item,
                       quantity: newQuantity,
-                      totalPrice: (newQuantity * item.basePrice) + variantsPrice
+                      totalPrice: newQuantity * item.basePrice
                   };
               }
               return item;
@@ -203,3 +202,5 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     </CartContext.Provider>
   );
 };
+
+    

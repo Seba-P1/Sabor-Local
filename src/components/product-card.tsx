@@ -75,13 +75,13 @@ function VariantSelectionDialog({ product, quantity, onConfirm, trigger }: Varia
             }
             
             if (group.type === 'single') {
-                 groupSelection.selectedOptions = [{ id: option.id, label: option.label, quantity: 1, extraPrice: option.extraPrice }];
+                 groupSelection.selectedOptions = [{ id: option.id, label: option.label, quantity: 1 }];
             } else {
                  if (newQuantity > 0) {
                     if (optionSelection) {
                         optionSelection.quantity = newQuantity;
                     } else {
-                        groupSelection.selectedOptions.push({ id: option.id, label: option.label, quantity: newQuantity, extraPrice: option.extraPrice });
+                        groupSelection.selectedOptions.push({ id: option.id, label: option.label, quantity: newQuantity });
                     }
                 } else {
                     groupSelection.selectedOptions = groupSelection.selectedOptions.filter(o => o.id !== option.id);
@@ -243,11 +243,7 @@ export function ProductCard({ product }: ProductCardProps) {
   
   const hasVariants = useMemo(() => product.variants && product.variants.length > 0, [product]);
 
-  const variantsPrice = useMemo(() => {
-    return selectedVariants.flatMap(v => v.selectedOptions).reduce((sum, o) => sum + (o.extraPrice * o.quantity), 0);
-  }, [selectedVariants]);
-  
-  const totalPrice = useMemo(() => (product.basePrice * quantity) + (variantsPrice), [quantity, product.basePrice, variantsPrice]);
+  const totalPrice = useMemo(() => (product.basePrice * quantity), [quantity, product.basePrice]);
   
   const isSelectionComplete = useMemo(() => {
     if (!hasVariants) return true; // No variants, always complete
@@ -363,3 +359,5 @@ export function ProductCard({ product }: ProductCardProps) {
     </Card>
   );
 }
+
+    
