@@ -11,7 +11,7 @@ import { es } from 'date-fns/locale';
 import { useAuth } from '@/hooks/use-auth';
 import { useOrders } from '@/hooks/use-orders';
 import { useBuyers } from '@/hooks/use-buyers';
-import type { Order, OrderStatus, Buyer, Seller, Rating, OrderItem } from '@/types';
+import type { Order, OrderStatus, Buyer, Seller, Rating, OrderItem, SelectedVariant } from '@/types';
 import { useRequireProfile } from '@/hooks/use-require-profile';
 
 import { Header } from '@/components/header';
@@ -321,9 +321,9 @@ export default function BuyerDashboardPage() {
                                                     {order.items.map((item: OrderItem) => (
                                                         <li key={item.id}>
                                                             {item.quantity}x {item.name} ({formatPrice(item.price)} c/u)
-                                                            {item.flavors && item.flavors.length > 0 && (
+                                                            {item.variants && item.variants.length > 0 && (
                                                                 <ul className="list-[circle] pl-5 text-xs">
-                                                                    {item.flavors.map(v => <li key={v.name}>{v.quantity}x {v.name}</li>)}
+                                                                     {item.variants.flatMap(v => v.selectedOptions).map(opt => <li key={opt.id}>{opt.quantity}x {opt.label}</li>)}
                                                                 </ul>
                                                             )}
                                                         </li>

@@ -98,7 +98,7 @@ export interface OrderItem {
   name: string;
   quantity: number;
   price: number; // The price at the time of purchase
-  variants?: SelectedVariant[];
+  variants: SelectedVariant[];
 }
 
 // This type is sent to the backend to create a preference. It's minimal and secure.
@@ -257,6 +257,6 @@ export interface RatingContextType {
     isLoaded: boolean;
 }
 
-export type SellerFormValues = Partial<Omit<Seller, 'id'>> & {
-    avatar?: FileList | string;
+export type SellerFormValues = Partial<Omit<Seller, 'id' | 'avatar'>> & {
+    avatar?: FileList | string | null;
 };
