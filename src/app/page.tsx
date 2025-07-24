@@ -115,12 +115,11 @@ const HomeSkeleton = () => (
 
 
 export default function Home() {
-  const { isLoading } = useRequireProfile();
+  const { isLoading: isAuthLoading } = useAuth();
   const { searchQuery, setSearchQuery } = useAuth();
   const { products, isLoaded: productsLoaded } = useProducts();
-  const { getSellerById, isLoaded: sellersLoaded } = useSellers();
+  const { sellers, isLoaded: sellersLoaded } = useSellers();
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-  const [uniqueSellersWithProducts, setUniqueSellersWithProducts] = useState<Seller[]>([]);
 
   useEffect(() => {
     initMercadoPago(process.env.NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY!, { locale: 'es-AR' });
@@ -157,25 +156,10 @@ export default function Home() {
     return results;
   }, [activeProducts, selectedCategory, searchQuery]);
   
-  useEffect(() => {
-    const fetchSellers = async () => {
-        if (!sellersLoaded || filteredProducts.length === 0) {
-            setUniqueSellersWithProducts([]);
-            return;
-        };
-
-        const productSellerIds = new Set(filteredProducts.map(p => p.seller.id));
-        const sellersData: Seller[] = [];
-        for (const id of productSellerIds) {
-            const seller = await getSellerById(id);
-            if (seller) {
-                sellersData.push(seller);
-            }
-        }
-        setUniqueSellersWithProducts(sellersData);
-    };
-    fetchSellers();
-  }, [filteredProducts, getSellerById, sellersLoaded]);
+  const uniqueSellersWithProducts = useMemo(() => {
+    const sellerIds = new Set(filteredProducts.map(p => p.seller.id));
+    return sellers.filter(s => sellerIds.has(s.id));
+  }, [filteredProducts, sellers]);
 
   const categories = useMemo(() => {
     return [...PREDEFINED_CATEGORIES].sort();
@@ -188,7 +172,7 @@ export default function Home() {
   }, [searchQuery, selectedCategory]);
 
 
-  if (isLoading) {
+  if (isAuthLoading) {
     return <AuthLoader />;
   }
   

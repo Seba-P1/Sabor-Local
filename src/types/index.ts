@@ -208,6 +208,7 @@ export interface ProductContextType {
 }
 
 export interface SellerContextType {
+  sellers: Seller[];
   getSellerById: (id: string) => Promise<Seller | null>;
   updateSeller: (sellerId: string, sellerData: Partial<Omit<Seller, 'id'>>) => Promise<void>;
   addSellerRating: (sellerId: string, newRating: number) => Promise<void>;

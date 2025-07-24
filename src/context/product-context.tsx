@@ -18,10 +18,43 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
   const { user } = useAuth();
 
   useEffect(() => {
-    // Global listener removed for performance and security.
-    // Data is fetched on-demand by components.
-    setIsLoaded(true);
-  }, []);
+    if (!sellerContext || !sellerContext.isLoaded) return;
+  
+    const q = query(collectionGroup(db, 'products'));
+
+    const unsubscribe = onSnapshot(q, async (querySnapshot) => {
+        const productsData: Product[] = [];
+        
+        const sellerPromises = querySnapshot.docs.map(async (doc) => {
+            const sellerId = doc.ref.parent.parent?.id;
+            if (sellerId) {
+                const seller = await sellerContext.getSellerById(sellerId);
+                if (seller) {
+                    productsData.push({
+                        id: doc.id,
+                        ...(doc.data() as Omit<Product, 'id' | 'seller'>),
+                        seller: {
+                            id: seller.id,
+                            name: seller.name,
+                            avatar: seller.avatar
+                        },
+                        variants: doc.data().variants || []
+                    });
+                }
+            }
+        });
+
+        await Promise.all(sellerPromises);
+        setProducts(productsData.sort((a,b) => a.name.localeCompare(b.name)));
+        setIsLoaded(true);
+
+    }, (error) => {
+        console.error("Error fetching products:", error);
+        setIsLoaded(true);
+    });
+
+    return () => unsubscribe();
+  }, [sellerContext]);
 
   const addProduct = useCallback(async (productData: Omit<Product, 'id' | 'seller'>, seller: Seller) => {
     const productsCollectionRef = collection(db, "sellers", seller.id, "products");
@@ -39,8 +72,11 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
   }, []);
   
   const getProductById = useCallback(async (productId: string): Promise<Product | null> => {
-    // Note: This could be slow if there are many seller collections. 
-    // It's a trade-off for not loading all products upfront.
+    // First, try to find the product in the already loaded state
+    const existingProduct = products.find(p => p.id === productId);
+    if(existingProduct) return existingProduct;
+
+    // If not found, fetch from Firestore (fallback)
     const q = query(collectionGroup(db, 'products'), where(documentId(), '==', productId));
     
     try {
@@ -72,7 +108,7 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
     }
 
     return null;
-  }, [sellerContext]);
+  }, [products, sellerContext]);
 
   const value = useMemo(() => ({
     products,
