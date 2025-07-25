@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
 import { initMercadoPago } from '@mercadopago/sdk-react';
 import { ProductCard } from "@/components/product-card";
 import { useRequireProfile } from "@/hooks/use-require-profile";
+import { Loader2 } from "lucide-react";
 
 
 function SellerCard({ seller }: { seller: Seller }) {
@@ -117,7 +118,15 @@ const HomeSkeleton = () => (
 export default function Home() {
   const { isLoading: isAuthLoading } = useAuth();
   const { searchQuery, setSearchQuery } = useAuth();
-  const { products, isLoaded: productsLoaded } = useProducts();
+  const { 
+      products, 
+      isLoaded: productsLoaded, 
+      fetchInitialProducts, 
+      fetchMoreProducts,
+      hasMore,
+      loadingInitial,
+      loadingMore
+  } = useProducts();
   const { sellers, isLoaded: sellersLoaded } = useSellers();
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
@@ -125,12 +134,12 @@ export default function Home() {
     initMercadoPago(process.env.NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY!, { locale: 'es-AR' });
   }, []);
 
-  const activeProducts = useMemo(() => {
-    return products.filter(p => p.isActive && p.stock > 0);
-  }, [products]);
+  useEffect(() => {
+      fetchInitialProducts();
+  }, [fetchInitialProducts]);
 
   const filteredProducts = useMemo(() => {
-    let results = activeProducts;
+    let results = products;
 
     if (selectedCategory) {
       results = results.filter(p => p.category === selectedCategory);
@@ -154,7 +163,7 @@ export default function Home() {
     }
 
     return results;
-  }, [activeProducts, selectedCategory, searchQuery]);
+  }, [products, selectedCategory, searchQuery]);
   
   const uniqueSellersWithProducts = useMemo(() => {
     const sellerIds = new Set(filteredProducts.map(p => p.seller.id));
@@ -176,13 +185,13 @@ export default function Home() {
     return <AuthLoader />;
   }
   
-  const isAppEmpty = products.length === 0;
+  const isAppEmpty = products.length === 0 && !loadingInitial;
 
   return (
     <div className="flex flex-col min-h-screen bg-background">
       <Header />
       <main className="flex-grow">
-        {!productsLoaded || !sellersLoaded ? (
+        {loadingInitial ? (
           <HomeSkeleton />
         ) : isAppEmpty ? (
           <PantallaDeOportunidad />
@@ -253,7 +262,20 @@ export default function Home() {
                     )}
                  </div>
             )}
-
+             {loadingMore && (
+                <div className="flex flex-col gap-6 mt-6">
+                     {[...Array(3)].map((_,i) => (
+                        <Skeleton key={i} className="h-48 w-full rounded-xl" />
+                     ))}
+                </div>
+             )}
+            {hasMore && !loadingMore && (
+                <div className="mt-8 text-center">
+                    <Button onClick={fetchMoreProducts} disabled={loadingMore}>
+                        Cargar más productos
+                    </Button>
+                </div>
+            )}
           </div>
         )}
       </main>

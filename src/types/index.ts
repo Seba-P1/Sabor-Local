@@ -2,6 +2,7 @@
 
 import type { User as FirebaseUser } from "firebase/auth";
 import type { User as FirebaseAdminUser } from "firebase-admin/auth";
+import type { Timestamp } from "firebase/firestore";
 
 export type UserRole = 'buyer' | 'seller' | 'delivery' | 'admin';
 
@@ -69,6 +70,7 @@ export interface Product {
   dataAiHint?: string;
   seller: { id: string, name?: string, avatar?: string };
   variants: VariantGroup[];
+  createdAt?: Timestamp;
 }
 
 export interface SelectedVariant {
@@ -200,10 +202,18 @@ export interface CartContextType {
 
 export interface ProductContextType {
   products: Product[];
-  addProduct: (product: Omit<Product, 'id' | 'seller'>, seller: Seller) => Promise<void>;
+  sellerProducts: Product[];
+  lastVisible: any;
+  hasMore: boolean;
+  loadingInitial: boolean;
+  loadingMore: boolean;
+  addProduct: (product: Omit<Product, 'id' | 'seller' | 'createdAt'>, seller: Seller) => Promise<void>;
   removeProduct: (sellerId: string, productId: string) => Promise<void>;
   updateProduct: (sellerId: string, productId: string, product: Partial<Product>) => Promise<void>;
   getProductById: (id: string) => Promise<Product | null>;
+  getProductsBySeller: (sellerId: string) => Promise<Product[]>;
+  fetchInitialProducts: () => Promise<void>;
+  fetchMoreProducts: () => Promise<void>;
   isLoaded: boolean;
 }
 
