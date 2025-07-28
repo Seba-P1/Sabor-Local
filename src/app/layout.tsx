@@ -17,7 +17,7 @@ import { ThemeProvider } from '@/context/theme-provider';
 export const metadata: Metadata = {
   title: 'SaborLocalRC',
   description: 'Tu delivery de comida local.',
-  manifest: "/manifest.json",
+  // manifest: "/manifest.json", // Comentado para evitar errores de CORS en el entorno de desarrollo de Firebase Studio
 };
 
 export default async function RootLayout({

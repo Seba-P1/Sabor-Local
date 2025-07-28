@@ -65,9 +65,9 @@ export function Header() {
       return <Skeleton className="h-10 w-36" />;
     }
     if (theme === 'dark') {
-      return <Image src="/logo-dark.svg" alt="SaborLocalRC" width={150} height={40} className="object-contain" />;
+      return <Image src="/logo-dark.svg" alt="SaborLocalRC" width={150} height={40} className="object-contain" priority style={{height: 'auto'}} />;
     }
-    return <Image src="/logo.png" alt="SaborLocalRC" width={150} height={40} className="object-contain" />;
+    return <Image src="/logo.png" alt="SaborLocalRC" width={150} height={40} className="object-contain" priority style={{height: 'auto'}} />;
   }
 
   return (
