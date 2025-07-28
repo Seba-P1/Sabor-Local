@@ -18,114 +18,97 @@ service cloud.firestore {
     }
 
     function userHasRole(role) {
-      // Se asume que la existencia del usuario se comprueba en isSignedIn() antes de llamar a esta función.
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == role;
+      // Importante: Asume que el documento del usuario existe.
+      // En un entorno de producción, podrías querer manejar el caso en que no existe.
+      return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == role;
     }
 
     // --- Users Collection ---
     match /users/{userId} {
       allow get: if isOwner(userId);
       allow list: if false;
-      allow update: if isOwner(userId) && request.resource.data.role == resource.data.role;
+      allow update: if isOwner(userId) && request.resource.data.role == resource.data.role; // No se puede cambiar el rol
       allow create: if isOwner(userId) &&
                        request.resource.data.keys().hasAll(['id', 'name', 'email', 'phone', 'role', 'reputation']) &&
                        request.resource.data.role in ['buyer', 'seller', 'delivery'];
       allow delete: if false;
     }
-
-    // --- Buyers Collection ---
+    
+     // --- Buyers Collection ---
     match /buyers/{buyerId} {
-        allow get, update: if isOwner(buyerId);
-        allow create: if isOwner(buyerId) &&
-                         request.resource.data.keys().hasAll(['id', 'name', 'email', 'phone', 'role', 'reputation']);
-        allow delete: if false;
+      allow get: if isOwner(buyerId);
+      allow list: if false;
+      allow update: if isOwner(buyerId);
+      allow create: if isOwner(buyerId) &&
+                       request.resource.data.keys().hasAll(['id', 'name', 'email', 'phone', 'role', 'reputation']);
+      allow delete: if false;
     }
 
     // --- Sellers Collection ---
     match /sellers/{sellerId} {
       allow get, list: if true;
+
       allow update: if isOwner(sellerId) &&
-                       request.resource.data.isFeatured == resource.data.isFeatured &&
-                       request.resource.data.featuredUntil == resource.data.featuredUntil;
+                       request.resource.data.id == resource.data.id;
+
       allow create: if isOwner(sellerId) &&
                        userHasRole('seller') &&
                        request.resource.data.keys().hasAll(['id', 'name', 'avatar', 'sellerType', 'bio', 'phone', 'address', 'shippingPrice', 'reputation']);
       allow delete: if false;
 
+      // --- Products Subcollection ---
       match /products/{productId} {
-        allow read, create, update, delete: if isOwner(sellerId);
+        allow read: if true;
+        allow create, update, delete: if isOwner(sellerId);
       }
     }
     
     // --- Collection Group for Products ---
-    // Permite que la app liste productos de todos los vendedores para la página principal.
-     match /{path=**}/products/{productId} {
+    match /{path=**}/products/{productId} {
         allow read: if true;
     }
 
     // --- Delivery Persons Collection ---
     match /deliveryPersons/{personId} {
-        allow get, update: if isOwner(personId);
-        allow create: if isOwner(personId) && userHasRole('delivery');
+        allow get: if isOwner(personId);
+        allow list: if false;
+        allow update: if isOwner(personId);
+        allow create: if isOwner(personId) &&
+                         userHasRole('delivery') &&
+                         request.resource.data.keys().hasAll(['id', 'name', 'email', 'phone', 'avatar', 'isAvailable', 'rating']);
         allow delete: if false;
     }
 
     // --- Orders Collection ---
     match /orders/{orderId} {
-      allow get: if isSignedIn() && (
-                   isOwner(resource.data.buyer.id) ||
-                   isOwner(resource.data.sellerId) ||
-                   (resource.data.deliveryPersonId != null && isOwner(resource.data.deliveryPersonId))
-                 );
-      
-      // SOLUCIÓN: Permite que el vendedor o el comprador listen SUS PROPIAS órdenes.
-      // Esto es necesario para los historiales de pedidos.
-      allow list: if isSignedIn() &&
-                   ((request.query.where.sellerId == request.auth.uid) ||
-                    (request.query.where.buyer.id == request.auth.uid));
-
+      allow get: if isSignedIn() && (isOwner(resource.data.buyer.id) || isOwner(resource.data.sellerId) || (resource.data.deliveryPersonId != null && isOwner(resource.data.deliveryPersonId)));
+      // Permite al vendedor y al comprador listar sus propias órdenes
+      allow list: if isSignedIn() && (request.query.sellerId == request.auth.uid || request.query.buyer.id == request.auth.uid);
       allow create: if isSignedIn() && isOwner(request.resource.data.buyer.id);
-
       allow update: if isSignedIn() && (
-        // Vendedor puede cambiar el estado de la orden
-        (isOwner(resource.data.sellerId) && request.resource.data.status != resource.data.status) ||
-        // Comprador puede actualizar las banderas de calificación
-        (isOwner(resource.data.buyer.id) && (
-          request.resource.data.isSellerRated != resource.data.isSellerRated ||
-          request.resource.data.isDeliveryRated != resource.data.isDeliveryRated
-        )) ||
-        // Repartidor puede actualizar el estado de la entrega
-        (resource.data.deliveryPersonId != null && isOwner(resource.data.deliveryPersonId) && request.resource.data.status != resource.data.status)
+        (isOwner(resource.data.sellerId) && (request.resource.data.status != resource.data.status)) ||
+        (isOwner(resource.data.buyer.id) && (request.resource.data.isSellerRated != resource.data.isSellerRated || request.resource.data.isDeliveryRated != resource.data.isDeliveryRated))
       );
-
       allow delete: if false;
     }
 
     // --- Shipping Alerts Collection ---
     match /shippingAlerts/{alertId} {
-      allow get: if isSignedIn() && (
-                   isOwner(resource.data.seller.id) ||
-                   (resource.data.deliveryPersonId != null && isOwner(resource.data.deliveryPersonId))
-                 );
-                 
-      allow list: if isSignedIn() && userHasRole('delivery') &&
-                     (('status' in request.query.where) || ('deliveryPersonId' in request.query.where));
-
-      allow create: if isSignedIn() && isOwner(request.resource.data.seller.id) && userHasRole('seller');
-
-      allow update: if isSignedIn() && userHasRole('delivery') &&
-                     (resource.data.deliveryPersonId == null || isOwner(resource.data.deliveryPersonId));
-
+      allow get: if isSignedIn() && (isOwner(resource.data.seller.id) || (resource.data.deliveryPersonId != null && isOwner(resource.data.deliveryPersonId)));
+      allow list: if userHasRole('delivery') && (request.query.status == 'pending' || request.query.deliveryPersonId == request.auth.uid);
+      allow create: if isOwner(request.resource.data.seller.id);
+      allow update: if userHasRole('delivery') &&
+                       (resource.data.deliveryPersonId == null || isOwner(resource.data.deliveryPersonId));
       allow delete: if false;
     }
-
+    
     // --- Ratings Collection ---
     match /ratings/{ratingId} {
-        allow get: if isSignedIn(); // Las calificaciones son públicas dentro del contexto de una orden
-        allow list: if isSignedIn(); // Necesario para buscar las calificaciones de un usuario.
-        
+        allow get: if isSignedIn() && (isOwner(resource.data.ratedByUserId) || isOwner(resource.data.ratedUserId));
+        // Permite a un usuario listar las calificaciones que ha recibido.
+        allow list: if isSignedIn() && request.query.ratedUserId == request.auth.uid;
         allow create: if isSignedIn() && isOwner(request.resource.data.ratedByUserId);
-        allow update, delete: if false;
+        allow delete: if false;
     }
   }
 }
