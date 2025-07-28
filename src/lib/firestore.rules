@@ -16,89 +16,89 @@ service cloud.firestore {
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
-
+    
     function userHasRole(role) {
-      // Usar 'exists' es más seguro que 'get' para evitar errores si el doc no existe
-      return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+      return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
              get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == role;
     }
 
-    // --- Users Collection ---
+    // --- Colecciones Principales ---
+
+    // Perfil base de todos los usuarios
     match /users/{userId} {
       allow get: if isOwner(userId);
-      allow list: if false;
-      allow update: if isOwner(userId) && request.resource.data.role == resource.data.role;
+      allow update: if isOwner(userId) && 
+                       request.resource.data.role == resource.data.role &&
+                       request.resource.data.email == resource.data.email;
       allow create: if isOwner(userId) &&
                        request.resource.data.keys().hasAll(['id', 'name', 'email', 'phone', 'role', 'reputation']) &&
                        request.resource.data.role in ['buyer', 'seller', 'delivery'];
       allow delete: if false;
     }
 
-    // --- Buyers Collection ---
+    // Perfil de Comprador
     match /buyers/{buyerId} {
-        allow get: if isOwner(buyerId) || userHasRole('seller');
-        allow create: if isOwner(buyerId);
-        allow update: if isOwner(buyerId);
-        allow delete: if false;
-    }
-
-    // --- Sellers Collection ---
-    match /sellers/{sellerId} {
-      allow get, list: if true; 
-      allow update: if isOwner(sellerId) &&
-                       request.resource.data.id == resource.data.id;
-      allow create: if isOwner(sellerId) &&
-                       userHasRole('seller') &&
-                       request.resource.data.keys().hasAll(['id', 'name', 'avatar', 'sellerType', 'bio', 'phone', 'address', 'shippingPrice', 'reputation']);
+      allow get: if isOwner(buyerId) || userHasRole('seller');
+      allow create: if isOwner(buyerId) && userHasRole('buyer');
+      allow update: if isOwner(buyerId);
       allow delete: if false;
-
-      // --- Products Subcollection ---
+    }
+    
+    // Perfil de Vendedor y sus productos
+    match /sellers/{sellerId} {
+      allow get, list: if true;
+      allow create: if isOwner(sellerId) && userHasRole('seller');
+      allow update: if isOwner(sellerId) &&
+                       request.resource.data.isFeatured == resource.data.isFeatured &&
+                       request.resource.data.featuredUntil == resource.data.featuredUntil;
+      allow delete: if false;
+      
       match /products/{productId} {
         allow read: if true;
         allow create, update: if isOwner(sellerId) && request.resource.data.seller.id == sellerId;
         allow delete: if isOwner(sellerId);
       }
     }
-
-    // --- Delivery Persons Collection ---
+    
+    // Perfil de Repartidor
     match /deliveryPersons/{personId} {
-        allow get: if isSignedIn();
-        allow create, update: if isOwner(personId);
-        allow delete: if false;
+      allow get: if isOwner(personId); // Un repartidor solo puede ver su propio perfil
+      allow create: if isOwner(personId) && userHasRole('delivery');
+      allow update: if isOwner(personId);
+      allow delete: if false;
     }
-
-    // --- Orders Collection (CORREGIDO) ---
+    
+    // Pedidos
     match /orders/{orderId} {
       allow read: if isSignedIn() && (
-                    isOwner(resource.data.buyer.id) ||
-                    isOwner(resource.data.sellerId) ||
-                    (resource.data.deliveryPersonId != null && isOwner(resource.data.deliveryPersonId))
-                  );
-
+        isOwner(resource.data.buyer.id) ||
+        isOwner(resource.data.sellerId) ||
+        (resource.data.deliveryPersonId != null && isOwner(resource.data.deliveryPersonId))
+      );
+      
       allow create: if isSignedIn() && isOwner(request.resource.data.buyer.id);
-
+      
       allow update: if isSignedIn() && (
         (isOwner(resource.data.sellerId) && request.resource.data.status != resource.data.status) ||
         (isOwner(resource.data.buyer.id) && (
-          request.resource.data.isSellerRated != resource.data.isSellerRated ||
-          request.resource.data.isDeliveryRated != resource.data.isDeliveryRated
+            request.resource.data.isSellerRated != resource.data.isSellerRated ||
+            request.resource.data.isDeliveryRated != resource.data.isDeliveryRated
         ))
       );
-      
       allow delete: if false;
     }
-
-    // --- Shipping Alerts Collection ---
+    
+    // Alertas de Envío
     match /shippingAlerts/{alertId} {
-        allow get: if userHasRole('delivery') || isOwner(resource.data.seller.id);
-        allow list: if userHasRole('delivery');
-        allow create: if isOwner(request.resource.data.seller.id);
-        allow update: if userHasRole('delivery') &&
-                         (resource.data.deliveryPersonId == null || isOwner(resource.data.deliveryPersonId));
-        allow delete: if false;
+      allow get: if isSignedIn() && (isOwner(resource.data.seller.id) || resource.data.deliveryPersonId == request.auth.uid);
+      allow list: if userHasRole('delivery');
+      allow create: if isOwner(request.resource.data.seller.id) &&
+                       request.resource.data.keys().hasAll(['orderId', 'seller', 'deliveryAddress', 'items', 'total', 'status', 'createdAt', 'deliveryPersonId']);
+      allow update: if userHasRole('delivery') && (resource.data.deliveryPersonId == null || isOwner(resource.data.deliveryPersonId));
+      allow delete: if false;
     }
     
-    // --- Ratings Collection ---
+    // Calificaciones
     match /ratings/{ratingId} {
       allow read: if isSignedIn() && (isOwner(resource.data.ratedUserId) || isOwner(resource.data.ratedByUserId));
       allow create: if isSignedIn() && isOwner(request.resource.data.ratedByUserId);
