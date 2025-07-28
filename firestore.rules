@@ -4,7 +4,6 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // === REGLA DE ORO: DENEGAR TODO POR DEFECTO ===
-    // Esta regla es la base de la seguridad. Si ninguna otra regla lo permite explícitamente, el acceso es denegado.
     match /{document=**} {
       allow read, write: if false;
     }
@@ -15,138 +14,118 @@ service cloud.firestore {
     }
 
     function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
+      return request.auth.uid == userId;
     }
 
-    // `get()` consume una lectura. Para optimización a futuro, se pueden usar Custom Claims.
     function userHasRole(role) {
-      return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == role;
+      // Se asume que la existencia del usuario se comprueba en isSignedIn() antes de llamar a esta función.
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == role;
     }
 
     // --- Users Collection ---
     match /users/{userId} {
       allow get: if isOwner(userId);
-      allow list: if false; // Prohibimos explícitamente que alguien pueda listar todos los usuarios.
-
-      // Solo el dueño puede actualizar, y no puede cambiar su rol o email.
-      allow update: if isOwner(userId) &&
-                       request.resource.data.role == resource.data.role &&
-                       request.resource.data.email == resource.data.email;
-
-      // El usuario puede crear su propio perfil, validando la estructura de los datos.
+      allow list: if false;
+      allow update: if isOwner(userId) && request.resource.data.role == resource.data.role;
       allow create: if isOwner(userId) &&
-                       request.resource.data.id == userId &&
                        request.resource.data.keys().hasAll(['id', 'name', 'email', 'phone', 'role', 'reputation']) &&
                        request.resource.data.role in ['buyer', 'seller', 'delivery'];
-
-      allow delete: if false; // Un usuario no puede borrar su propio perfil.
+      allow delete: if false;
     }
 
     // --- Buyers Collection ---
     match /buyers/{buyerId} {
-        allow get: if isOwner(buyerId);
-        allow list: if false;
-
-        allow update: if isOwner(buyerId);
-        
-        allow create: if isOwner(buyerId) && userHasRole('buyer');
-
+        allow get, update: if isOwner(buyerId);
+        allow create: if isOwner(buyerId) &&
+                         request.resource.data.keys().hasAll(['id', 'name', 'email', 'phone', 'role', 'reputation']);
         allow delete: if false;
     }
 
     // --- Sellers Collection ---
     match /sellers/{sellerId} {
-      allow get, list: if true; // Los perfiles de vendedor son públicos.
-
-      // El vendedor puede actualizar su perfil, pero no promoverse a sí mismo.
+      allow get, list: if true;
       allow update: if isOwner(sellerId) &&
-                       request.resource.data.id == sellerId &&
                        request.resource.data.isFeatured == resource.data.isFeatured &&
                        request.resource.data.featuredUntil == resource.data.featuredUntil;
-
-      allow create: if isOwner(sellerId) && userHasRole('seller');
-
+      allow create: if isOwner(sellerId) &&
+                       userHasRole('seller') &&
+                       request.resource.data.keys().hasAll(['id', 'name', 'avatar', 'sellerType', 'bio', 'phone', 'address', 'shippingPrice', 'reputation']);
       allow delete: if false;
 
-      // --- Products Subcollection ---
       match /products/{productId} {
-        allow read: if true;
-        allow create, update, delete: if isOwner(sellerId);
+        allow read, create, update, delete: if isOwner(sellerId);
       }
     }
     
-    // --- Collection Group para lectura pública de productos ---
-    match /{path=**}/products/{productId} {
+    // --- Collection Group for Products ---
+    // Permite que la app liste productos de todos los vendedores para la página principal.
+     match /{path=**}/products/{productId} {
         allow read: if true;
     }
 
     // --- Delivery Persons Collection ---
-     match /deliveryPersons/{personId} {
-        allow get: if isOwner(personId);
-        allow list: if false;
-        
-        allow update: if isOwner(personId);
-        
+    match /deliveryPersons/{personId} {
+        allow get, update: if isOwner(personId);
         allow create: if isOwner(personId) && userHasRole('delivery');
-
         allow delete: if false;
     }
 
     // --- Orders Collection ---
     match /orders/{orderId} {
-      // Un pedido puede ser leído por el comprador, el vendedor o el repartidor asignado.
       allow get: if isSignedIn() && (
                    isOwner(resource.data.buyer.id) ||
                    isOwner(resource.data.sellerId) ||
                    (resource.data.deliveryPersonId != null && isOwner(resource.data.deliveryPersonId))
                  );
-      allow list: if false; // Nadie puede listar todas las órdenes.
+      
+      // SOLUCIÓN: Permite que el vendedor o el comprador listen SUS PROPIAS órdenes.
+      // Esto es necesario para los historiales de pedidos.
+      allow list: if isSignedIn() &&
+                   ((request.query.where.sellerId == request.auth.uid) ||
+                    (request.query.where.buyer.id == request.auth.uid));
 
       allow create: if isSignedIn() && isOwner(request.resource.data.buyer.id);
 
-      // Reglas de actualización granulares para máxima seguridad.
       allow update: if isSignedIn() && (
-        // El vendedor solo puede cambiar el estado del pedido.
+        // Vendedor puede cambiar el estado de la orden
         (isOwner(resource.data.sellerId) && request.resource.data.status != resource.data.status) ||
-        // El comprador solo puede marcar que ha calificado al vendedor o repartidor.
+        // Comprador puede actualizar las banderas de calificación
         (isOwner(resource.data.buyer.id) && (
-            request.resource.data.isSellerRated != resource.data.isSellerRated || 
-            request.resource.data.isDeliveryRated != resource.data.isDeliveryRated
+          request.resource.data.isSellerRated != resource.data.isSellerRated ||
+          request.resource.data.isDeliveryRated != resource.data.isDeliveryRated
         )) ||
-        // El repartidor solo puede actualizar el estado de la entrega.
-        (isOwner(resource.data.deliveryPersonId) && request.resource.data.status == 'entregado')
+        // Repartidor puede actualizar el estado de la entrega
+        (resource.data.deliveryPersonId != null && isOwner(resource.data.deliveryPersonId) && request.resource.data.status != resource.data.status)
       );
 
-      allow delete: if false; // Las órdenes son registros permanentes.
+      allow delete: if false;
     }
 
     // --- Shipping Alerts Collection ---
     match /shippingAlerts/{alertId} {
-      // El vendedor y el repartidor asignado pueden leer la alerta.
-      allow get: if isSignedIn() && (isOwner(resource.data.seller.id) || (resource.data.deliveryPersonId != null && isOwner(resource.data.deliveryPersonId)));
+      allow get: if isSignedIn() && (
+                   isOwner(resource.data.seller.id) ||
+                   (resource.data.deliveryPersonId != null && isOwner(resource.data.deliveryPersonId))
+                 );
+                 
+      allow list: if isSignedIn() && userHasRole('delivery') &&
+                     (('status' in request.query.where) || ('deliveryPersonId' in request.query.where));
 
-      // Los repartidores pueden listar las alertas disponibles o las suyas.
-      allow list: if userHasRole('delivery');
-      
-      allow create: if userHasRole('seller') && isOwner(request.resource.data.seller.id);
+      allow create: if isSignedIn() && isOwner(request.resource.data.seller.id) && userHasRole('seller');
 
-      // Un repartidor puede "aceptar" una alerta si está libre, o si es el dueño, actualizarla (marcar como completada).
-      allow update: if userHasRole('delivery') &&
-                       (resource.data.deliveryPersonId == null || isOwner(resource.data.deliveryPersonId));
+      allow update: if isSignedIn() && userHasRole('delivery') &&
+                     (resource.data.deliveryPersonId == null || isOwner(resource.data.deliveryPersonId));
 
       allow delete: if false;
     }
-    
+
     // --- Ratings Collection ---
     match /ratings/{ratingId} {
-        // La calificación puede ser leída por quien la hizo o quien la recibió.
-        allow get: if isSignedIn() && (isOwner(resource.data.ratedByUserId) || isOwner(resource.data.ratedUserId));
-        allow list: if userHasRole('admin'); // Solo un admin puede listar todas las calificaciones.
+        allow get: if isSignedIn(); // Las calificaciones son públicas dentro del contexto de una orden
+        allow list: if isSignedIn(); // Necesario para buscar las calificaciones de un usuario.
         
         allow create: if isSignedIn() && isOwner(request.resource.data.ratedByUserId);
-
-        allow delete: if false;
-        allow update: if false;
+        allow update, delete: if false;
     }
   }
 }
