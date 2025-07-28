@@ -33,30 +33,14 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        // For the Firebase Studio/Cloud Workstation dev environment proxy
-        source: '/_workstation/:path*',
+        // Apply these headers to all routes in the app.
+        // This is a broad rule to handle the Cloud Workstations proxy issues.
+        source: '/:path*',
         headers: [
-          {key: 'Access-Control-Allow-Origin', value: '*'},
-          {key: 'Access-Control-Allow-Methods', value: 'GET, POST, OPTIONS'},
-          {key: 'Access-Control-Allow-Headers', value: 'Content-Type, Authorization'},
-        ],
-      },
-      {
-        // For the Firebase Studio/Cloud Workstation dev environment proxy
-        source: '/',
-         headers: [
-          {key: 'Access-Control-Allow-Origin', value: '*'},
-          {key: 'Access-Control-Allow-Methods', value: 'GET, POST, OPTIONS'},
-          {key: 'Access-Control-Allow-Headers', value: 'Content-Type, Authorization'},
-        ],
-      },
-      {
-        // For the PWA manifest file to be accessible by the browser in the dev env
-        source: '/manifest.json',
-        headers: [
-            {key: 'Access-Control-Allow-Origin', value: '*'},
-            {key: 'Access-Control-Allow-Methods', value: 'GET, OPTIONS'},
-            {key: 'Access-Control-Allow-Headers', value: 'Content-Type'},
+          { key: 'Access-Control-Allow-Credentials', value: 'true' },
+          { key: 'Access-Control-Allow-Origin', value: '*' }, // Be more specific in production
+          { key: 'Access-Control-Allow-Methods', value: 'GET,OPTIONS,PATCH,DELETE,POST,PUT' },
+          { key: 'Access-Control-Allow-Headers', value: 'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version, Authorization' },
         ],
       },
     ];
