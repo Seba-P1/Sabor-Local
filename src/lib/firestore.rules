@@ -14,21 +14,15 @@ service cloud.firestore {
     }
 
     function isOwner(userId) {
-      return request.auth.uid == userId;
+      return isSignedIn() && request.auth.uid == userId;
     }
-    
+
     function userHasRole(role) {
-        return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == role;
+      // Usar 'exists' es más seguro que 'get' para evitar errores si el doc no existe
+      return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == role;
     }
-    
-    function isOrderOwner(order) {
-        return isOwner(order.buyer.id) || isOwner(order.sellerId);
-    }
-    
-    function isOrderParticipant(order) {
-        return isOrderOwner(order) || (order.deliveryPersonId != null && isOwner(order.deliveryPersonId));
-    }
-    
+
     // --- Users Collection ---
     match /users/{userId} {
       allow get: if isOwner(userId);
@@ -40,60 +34,67 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // --- Buyers Collection ---
+    match /buyers/{buyerId} {
+        allow get: if isOwner(buyerId) || userHasRole('seller');
+        allow create: if isOwner(buyerId);
+        allow update: if isOwner(buyerId);
+        allow delete: if false;
+    }
+
     // --- Sellers Collection ---
     match /sellers/{sellerId} {
-      allow get, list: if true;
+      allow get, list: if true; 
       allow update: if isOwner(sellerId) &&
-                       request.resource.data.id == resource.data.id &&
-                       request.resource.data.isFeatured == resource.data.isFeatured &&
-                       request.resource.data.featuredUntil == resource.data.featuredUntil;
+                       request.resource.data.id == resource.data.id;
       allow create: if isOwner(sellerId) &&
                        userHasRole('seller') &&
                        request.resource.data.keys().hasAll(['id', 'name', 'avatar', 'sellerType', 'bio', 'phone', 'address', 'shippingPrice', 'reputation']);
       allow delete: if false;
 
-      // Products Subcollection
+      // --- Products Subcollection ---
       match /products/{productId} {
         allow read: if true;
-        allow create, update, delete: if isOwner(sellerId);
+        allow create, update: if isOwner(sellerId) && request.resource.data.seller.id == sellerId;
+        allow delete: if isOwner(sellerId);
       }
     }
-    
-    // --- Buyers Collection ---
-    match /buyers/{buyerId} {
-        allow get: if isOwner(buyerId);
-        allow create: if isOwner(buyerId) && userHasRole('buyer');
-        allow update: if isOwner(buyerId);
-        allow delete: if false;
-    }
-    
-    // --- DeliveryPersons Collection ---
+
+    // --- Delivery Persons Collection ---
     match /deliveryPersons/{personId} {
-        allow get: if isOwner(personId);
-        allow list: if true; // Permitir que los vendedores vean repartidores disponibles
-        allow create: if isOwner(personId) && userHasRole('delivery');
-        allow update: if isOwner(personId);
+        allow get: if isSignedIn();
+        allow create, update: if isOwner(personId);
         allow delete: if false;
     }
 
-    // --- Orders Collection ---
+    // --- Orders Collection (CORREGIDO) ---
     match /orders/{orderId} {
-      allow read: if isSignedIn() && isOrderParticipant(resource.data);
+      allow read: if isSignedIn() && (
+                    isOwner(resource.data.buyer.id) ||
+                    isOwner(resource.data.sellerId) ||
+                    (resource.data.deliveryPersonId != null && isOwner(resource.data.deliveryPersonId))
+                  );
+
       allow create: if isSignedIn() && isOwner(request.resource.data.buyer.id);
+
       allow update: if isSignedIn() && (
         (isOwner(resource.data.sellerId) && request.resource.data.status != resource.data.status) ||
-        (isOwner(resource.data.buyer.id) && (request.resource.data.isSellerRated != resource.data.isSellerRated || request.resource.data.isDeliveryRated != resource.data.isDeliveryRated)) ||
-        (resource.data.deliveryPersonId != null && isOwner(resource.data.deliveryPersonId) && request.resource.data.status != resource.data.status)
+        (isOwner(resource.data.buyer.id) && (
+          request.resource.data.isSellerRated != resource.data.isSellerRated ||
+          request.resource.data.isDeliveryRated != resource.data.isDeliveryRated
+        ))
       );
+      
       allow delete: if false;
     }
-    
+
     // --- Shipping Alerts Collection ---
     match /shippingAlerts/{alertId} {
-        allow get: if isSignedIn();
+        allow get: if userHasRole('delivery') || isOwner(resource.data.seller.id);
         allow list: if userHasRole('delivery');
-        allow create: if userHasRole('seller') && isOwner(request.resource.data.seller.id);
-        allow update: if userHasRole('delivery') && (resource.data.deliveryPersonId == null || isOwner(resource.data.deliveryPersonId));
+        allow create: if isOwner(request.resource.data.seller.id);
+        allow update: if userHasRole('delivery') &&
+                         (resource.data.deliveryPersonId == null || isOwner(resource.data.deliveryPersonId));
         allow delete: if false;
     }
     
