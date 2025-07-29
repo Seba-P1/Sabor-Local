@@ -6,7 +6,7 @@ import { useForm, type SubmitHandler } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useAuth } from "@/hooks/use-auth";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,6 +32,8 @@ export function UserAuthForm() {
     isLoading
   } = useAuth();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const redirectUrl = searchParams.get('redirect') || '/';
   
   const [activeTab, setActiveTab] = React.useState('login');
 
@@ -50,6 +52,10 @@ export function UserAuthForm() {
     reset();
   };
 
+  const handleAuthSuccess = () => {
+    router.push(redirectUrl);
+  };
+
   const onSubmit: SubmitHandler<AuthFormValues> = async (data) => {
     let result;
     if (activeTab === 'login') {
@@ -59,14 +65,14 @@ export function UserAuthForm() {
     }
 
     if (result) {
-      router.push('/dashboard/comprador');
+      handleAuthSuccess();
     }
   };
 
   const handleGoogleLogin = async () => {
     const result = await loginWithGoogle();
     if (result) {
-      router.push('/dashboard/comprador');
+      handleAuthSuccess();
     }
   }
 
