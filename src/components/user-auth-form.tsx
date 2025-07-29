@@ -6,11 +6,12 @@ import { useForm, type SubmitHandler } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useAuth } from "@/hooks/use-auth";
+import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 
@@ -30,6 +31,7 @@ export function UserAuthForm() {
     setAuthError, // Get the setter to clear the error on new tab selection
     isLoading // Use the global loading state for OAuth
   } = useAuth();
+  const router = useRouter();
   
   const [activeTab, setActiveTab] = React.useState('login');
 
@@ -49,12 +51,29 @@ export function UserAuthForm() {
   };
 
   const onSubmit: SubmitHandler<AuthFormValues> = async (data) => {
-    if (activeTab === 'login') {
-      await loginWithEmail(data.email, data.password);
-    } else {
-      await registerWithEmail(data.email, data.password);
+    try {
+      if (activeTab === 'login') {
+        await loginWithEmail(data.email, data.password);
+      } else {
+        await registerWithEmail(data.email, data.password);
+      }
+      // On successful login or registration, redirect.
+      // The useRequireProfile hook will handle profile creation if needed.
+      router.push('/dashboard/comprador'); 
+    } catch (error) {
+      // Errors are already handled in the useAuth hook, but this catch block prevents unhandled promise rejections.
+      console.error("Auth action failed:", error);
     }
   };
+
+  const handleGoogleLogin = async () => {
+    try {
+      await loginWithGoogle();
+      router.push('/dashboard/comprador');
+    } catch (error) {
+      console.error("Google login failed:", error);
+    }
+  }
 
   const isFormDisabled = isSubmitting || isLoading;
 
@@ -104,7 +123,7 @@ export function UserAuthForm() {
           </span>
         </div>
       </div>
-      <Button variant="outline" type="button" disabled={isFormDisabled} onClick={loginWithGoogle}>
+      <Button variant="outline" type="button" disabled={isFormDisabled} onClick={handleGoogleLogin}>
         {isLoading ? (
           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
         ) : (
