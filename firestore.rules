@@ -1,3 +1,4 @@
+
 rules_version = '2';
 
 service cloud.firestore {
@@ -16,60 +17,63 @@ service cloud.firestore {
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
-    
+
     function userHasRole(role) {
       return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == role;
     }
 
-
-    // --- Colecciones Principales ---
-
+    // --- Users Collection ---
     match /users/{userId} {
       allow get: if isOwner(userId);
+      allow update: if isOwner(userId) && request.resource.data.role == resource.data.role && request.resource.data.email == resource.data.email;
       allow create: if isOwner(userId) &&
                        request.resource.data.keys().hasAll(['id', 'name', 'email', 'phone', 'role', 'reputation']) &&
                        request.resource.data.role in ['buyer', 'seller', 'delivery'];
-      allow update: if isOwner(userId) &&
-                       request.resource.data.role == resource.data.role &&
-                       request.resource.data.email == resource.data.email;
       allow delete: if false;
     }
 
+    // --- Buyers Collection ---
     match /buyers/{buyerId} {
-      allow get: if isOwner(buyerId) || userHasRole('seller');
-      allow create: if isOwner(buyerId) && userHasRole('buyer');
-      allow update: if isOwner(buyerId);
-      allow delete: if false;
+        allow get: if isOwner(buyerId) || userHasRole('seller');
+        allow create: if isOwner(buyerId);
+        allow update: if isOwner(buyerId);
+        allow delete: if false;
     }
 
+    // --- Sellers Collection ---
     match /sellers/{sellerId} {
-      allow get, list: if isSignedIn();
-      allow create: if isOwner(sellerId) && userHasRole('seller');
-      allow update: if isOwner(sellerId) &&
-                       request.resource.data.isFeatured == resource.data.isFeatured &&
-                       request.resource.data.featuredUntil == resource.data.featuredUntil;
+      allow get: if isSignedIn();
+      allow list: if true;
+      allow update: if isOwner(sellerId) && request.resource.data.id == resource.data.id && request.resource.data.isFeatured == resource.data.isFeatured && request.resource.data.featuredUntil == resource.data.featuredUntil;
+      allow create: if isOwner(sellerId) &&
+                       userHasRole('seller') &&
+                       request.resource.data.keys().hasAll(['id', 'name', 'avatar', 'sellerType', 'bio', 'phone', 'address', 'shippingPrice', 'reputation']);
       allow delete: if false;
 
-      // --- Subcolección de Productos ---
+      // --- Products Subcollection ---
       match /products/{productId} {
-        // Un producto individual puede ser leído por cualquiera si está activo.
-        allow get: if resource.data.isActive == true;
+        // CUALQUIER usuario puede leer (get y list) CUALQUIER producto
+        // SIEMPRE Y CUANDO ese producto esté marcado como activo.
+        // Esto habilita la tienda pública y las consultas collectionGroup.
+        allow read: if resource.data.isActive == true;
 
-        // Solo el vendedor dueño puede listar sus propios productos (para gestionarlos).
-        allow list: if isOwner(sellerId);
-        
-        // Solo el vendedor dueño puede crear, actualizar o borrar sus productos.
+        // La gestión (crear, actualizar, borrar) sigue siendo solo para el dueño.
+        // El vendedor también puede leer sus propios productos inactivos para gestionarlos.
+        allow list, get: if isOwner(sellerId);
         allow create, update, delete: if isOwner(sellerId);
       }
     }
-    
+
+     // --- DeliveryPersons Collection ---
     match /deliveryPersons/{personId} {
-      allow get: if isOwner(personId) || userHasRole('seller');
-      allow create: if isOwner(personId) && userHasRole('delivery');
-      allow update: if isOwner(personId);
-      allow delete: if false;
+        allow get: if isOwner(personId) || userHasRole('seller');
+        allow list: if userHasRole('seller');
+        allow create: if isOwner(personId);
+        allow update: if isOwner(personId);
+        allow delete: if false;
     }
 
+    // --- Orders Collection ---
     match /orders/{orderId} {
       allow read: if isSignedIn() && (
         isOwner(resource.data.buyer.id) ||
@@ -86,21 +90,22 @@ service cloud.firestore {
       );
       allow delete: if false;
     }
-    
+
+    // --- ShippingAlerts Collection ---
+    match /shippingAlerts/{alertId} {
+      allow get: if isSignedIn();
+      allow list: if userHasRole('delivery');
+      allow create: if isOwner(request.resource.data.seller.id) && request.resource.data.keys().hasAll(['orderId', 'seller', 'deliveryAddress', 'items', 'total', 'status', 'createdAt', 'deliveryPersonId']);
+      allow update: if userHasRole('delivery') &&
+                   (resource.data.deliveryPersonId == null || isOwner(resource.data.deliveryPersonId));
+      allow delete: if false;
+    }
+
+    // --- Ratings Collection ---
     match /ratings/{ratingId} {
       allow read: if isSignedIn() && (isOwner(resource.data.ratedUserId) || isOwner(resource.data.ratedByUserId));
       allow create: if isSignedIn() && isOwner(request.resource.data.ratedByUserId);
       allow delete: if false;
     }
-    
-    match /shippingAlerts/{alertId} {
-      allow get: if isSignedIn() && (isOwner(resource.data.seller.id) || (resource.data.deliveryPersonId != null && isOwner(resource.data.deliveryPersonId)));
-      allow list: if userHasRole('delivery');
-      allow create: if isOwner(request.resource.data.seller.id) && 
-                       request.resource.data.keys().hasAll(['orderId', 'seller', 'deliveryAddress', 'items', 'total', 'status', 'createdAt', 'deliveryPersonId']);
-      allow update: if userHasRole('delivery') && (resource.data.deliveryPersonId == null || isOwner(resource.data.deliveryPersonId));
-      allow delete: if false;
-    }
-
   }
 }
