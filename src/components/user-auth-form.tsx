@@ -33,7 +33,6 @@ export function UserAuthForm() {
   } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectUrl = searchParams.get('redirect') || '/';
   
   const [activeTab, setActiveTab] = React.useState('login');
 
@@ -53,6 +52,7 @@ export function UserAuthForm() {
   };
 
   const handleAuthSuccess = () => {
+    const redirectUrl = searchParams.get('redirect') || '/';
     router.push(redirectUrl);
   };
 

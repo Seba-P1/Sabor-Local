@@ -32,15 +32,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const handleAuthError = useCallback((err: any) => {
     if (err.code === 'auth/popup-closed-by-user') {
-        setAuthError(null); // No es un error, es una acción del usuario.
+        setAuthError(null);
         return;
     }
     console.error("Firebase Auth Error:", err.code, err.message);
     switch (err.code) {
-      case "auth/api-key-not-valid.-please-pass-a-valid-api-key.":
-         setAuthError("La clave de API de Firebase no es válida. Revisa la configuración.");
-         break;
       case "auth/invalid-credential":
+        setAuthError("La combinación de email y contraseña no es correcta. Por favor, verifica tus datos.");
+        break;
       case "auth/user-not-found":
       case "auth/wrong-password":
         setAuthError("Email o contraseña incorrectos.");
