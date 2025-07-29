@@ -1,6 +1,6 @@
 
 
-import type { User as FirebaseUser } from "firebase/auth";
+import type { User as FirebaseUser, UserCredential } from "firebase/auth";
 import type { User as FirebaseAdminUser } from "firebase-admin/auth";
 import type { Timestamp } from "firebase/firestore";
 
@@ -185,9 +185,9 @@ export interface AuthContextType {
   setAuthError: (error: string | null) => void;
   searchQuery?: string;
   setSearchQuery?: (query: string) => void;
-  loginWithEmail: (email: string, pass: string) => Promise<void>;
-  registerWithEmail: (email: string, pass: string) => Promise<void>;
-  loginWithGoogle: () => Promise<void>;
+  loginWithEmail: (email: string, pass: string) => Promise<UserCredential | null>;
+  registerWithEmail: (email: string, pass: string) => Promise<UserCredential | null>;
+  loginWithGoogle: () => Promise<UserCredential | null>;
 }
 
 export interface CartContextType {

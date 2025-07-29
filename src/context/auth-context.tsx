@@ -3,7 +3,7 @@
 
 import type { ReactNode } from "react";
 import { createContext, useEffect, useState, useMemo, useCallback } from "react";
-import type { User } from "firebase/auth";
+import type { User, UserCredential } from "firebase/auth";
 import { 
   onAuthStateChanged, 
   signInWithEmailAndPassword,
@@ -27,12 +27,12 @@ async function updateSession(idToken: string | null) {
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
 
   const handleAuthError = useCallback((err: any) => {
     if (err.code === 'auth/popup-closed-by-user') {
+        setAuthError(null); // No es un error, es una acción del usuario.
         return;
     }
     console.error("Firebase Auth Error:", err.code, err.message);
@@ -72,48 +72,38 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return () => unsubscribe();
   }, []);
 
-  const performAuthAction = useCallback(async (action: Promise<any>) => {
-    setIsSubmitting(true);
+  const performAuthAction = async <T>(action: () => Promise<T>): Promise<T | null> => {
+    setLoading(true);
     setAuthError(null);
     try {
-      await action;
+      const result = await action();
+      return result;
     } catch (error) {
       handleAuthError(error);
-      setIsSubmitting(false); // Make sure loading state is reset on error
-      throw error; // Re-throw error so calling components can react if needed
+      return null;
     } finally {
-      // The loading state is managed by onAuthStateChanged, but we can set this one to false
-      // for email/pass actions specifically. OAuth loading state is harder to track here.
-      setIsSubmitting(false);
+      setLoading(false);
     }
-  }, [handleAuthError]);
-
-  const loginWithEmail = async (email: string, password: string) => {
-    await performAuthAction(signInWithEmailAndPassword(auth, email, password));
   };
 
-  const registerWithEmail = async (email: string, password: string) => {
-    await performAuthAction(createUserWithEmailAndPassword(auth, email, password));
+  const loginWithEmail = async (email: string, password: string): Promise<UserCredential | null> => {
+    return performAuthAction(() => signInWithEmailAndPassword(auth, email, password));
   };
 
-  const loginWithGoogle = async () => {
+  const registerWithEmail = async (email: string, password: string): Promise<UserCredential | null> => {
+    return performAuthAction(() => createUserWithEmailAndPassword(auth, email, password));
+  };
+
+  const loginWithGoogle = async (): Promise<UserCredential | null> => {
     const provider = new GoogleAuthProvider();
-    provider.setCustomParameters({
-      prompt: 'select_account'
-    });
-    // For OAuth, loading is managed by the redirection and onAuthStateChanged
-    setIsSubmitting(true);
-    signInWithPopup(auth, provider).catch(error => {
-      handleAuthError(error);
-    }).finally(() => {
-      setIsSubmitting(false);
-    });
+    provider.setCustomParameters({ prompt: 'select_account' });
+    return performAuthAction(() => signInWithPopup(auth, provider));
   };
 
   const value = useMemo(() => ({ 
     user, 
     loading,
-    isLoading: isSubmitting || loading, // Combine both loading states
+    isLoading: loading,
     authError,
     setAuthError,
     searchQuery, 
@@ -121,7 +111,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     loginWithEmail,
     registerWithEmail,
     loginWithGoogle,
-  }), [user, loading, isSubmitting, authError, searchQuery, handleAuthError]);
+  }), [user, loading, authError, searchQuery, handleAuthError]);
   
   return (
     <AuthContext.Provider value={value}>

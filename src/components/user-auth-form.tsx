@@ -28,8 +28,8 @@ export function UserAuthForm() {
     registerWithEmail, 
     loginWithGoogle, 
     authError,
-    setAuthError, // Get the setter to clear the error on new tab selection
-    isLoading // Use the global loading state for OAuth
+    setAuthError,
+    isLoading
   } = useAuth();
   const router = useRouter();
   
@@ -46,32 +46,27 @@ export function UserAuthForm() {
 
   const handleTabChange = (value: string) => {
     setActiveTab(value);
-    setAuthError(null); // Clear previous errors when switching tabs
-    reset(); // Reset form fields and errors
+    setAuthError(null);
+    reset();
   };
 
   const onSubmit: SubmitHandler<AuthFormValues> = async (data) => {
-    try {
-      if (activeTab === 'login') {
-        await loginWithEmail(data.email, data.password);
-      } else {
-        await registerWithEmail(data.email, data.password);
-      }
-      // On successful login or registration, redirect.
-      // The useRequireProfile hook will handle profile creation if needed.
-      router.push('/dashboard/comprador'); 
-    } catch (error) {
-      // Errors are already handled in the useAuth hook, but this catch block prevents unhandled promise rejections.
-      console.error("Auth action failed:", error);
+    let result;
+    if (activeTab === 'login') {
+      result = await loginWithEmail(data.email, data.password);
+    } else {
+      result = await registerWithEmail(data.email, data.password);
+    }
+
+    if (result) {
+      router.push('/dashboard/comprador');
     }
   };
 
   const handleGoogleLogin = async () => {
-    try {
-      await loginWithGoogle();
+    const result = await loginWithGoogle();
+    if (result) {
       router.push('/dashboard/comprador');
-    } catch (error) {
-      console.error("Google login failed:", error);
     }
   }
 
@@ -98,7 +93,7 @@ export function UserAuthForm() {
                 {errors.password && <p className="text-sm text-destructive">{errors.password.message}</p>}
               </div>
               <Button disabled={isFormDisabled} className="mt-2">
-                {(isSubmitting) && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {isFormDisabled && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 {activeTab === 'login' ? 'Ingresar' : 'Crear cuenta'}
               </Button>
             </div>
