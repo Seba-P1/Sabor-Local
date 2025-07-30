@@ -38,11 +38,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     console.error("Firebase Auth Error:", err.code, err.message);
     switch (err.code) {
       case "auth/invalid-credential":
-        setAuthError("La combinación de email y contraseña no es correcta. Por favor, verifica tus datos.");
+        setAuthError("La combinación de email y contraseña no es correcta. Por favor, verifica tus datos e intenta de nuevo.");
         break;
       case "auth/user-not-found":
       case "auth/wrong-password":
-        setAuthError("Email o contraseña incorrectos.");
+        setAuthError("Email o contraseña incorrectos. Por favor, verifica tus datos.");
         break;
       case "auth/email-already-in-use":
         setAuthError("Ya existe una cuenta con este email. Por favor, intenta ingresar.");
