@@ -116,7 +116,7 @@ const HomeSkeleton = () => (
 
 
 export default function Home() {
-  const { isLoading: isAuthLoading } = useAuth();
+  const { user, loading: isAuthLoading } = useAuth();
   const { searchQuery, setSearchQuery } = useAuth();
   const { 
       products, 
@@ -135,8 +135,11 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
+    // Wait until authentication is resolved before fetching data
+    if (!isAuthLoading) {
       fetchInitialProducts();
-  }, [fetchInitialProducts]);
+    }
+  }, [isAuthLoading, fetchInitialProducts]);
 
   const filteredProducts = useMemo(() => {
     let results = products;
@@ -193,7 +196,7 @@ export default function Home() {
       <main className="flex-grow">
         {loadingInitial ? (
           <HomeSkeleton />
-        ) : isAppEmpty ? (
+        ) : isAppEmpty && !user ? ( // Only show opportunity screen if not logged in
           <PantallaDeOportunidad />
         ) : (
           <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-12">

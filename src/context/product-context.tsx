@@ -36,7 +36,7 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
   const [sellerProducts, setSellerProducts] = useState<Product[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
   const sellerContext = useContext(SellerContext);
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth(); // Depend on auth state
 
   // State for pagination
   const [lastVisible, setLastVisible] = useState<DocumentSnapshot | null>(null);
@@ -67,7 +67,8 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
   const fetchProductsWithPagination = useCallback(async (
     startAfterDoc: DocumentSnapshot | null = null
   ) => {
-      if (!sellerContext) return { docs: [], lastDoc: null };
+      // Do not fetch if auth is not resolved or seller context is not ready
+      if (authLoading || !sellerContext || !user) return { docs: [], lastDoc: null };
 
       const productsQuery = query(
           collectionGroup(db, 'products'),
@@ -103,9 +104,17 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
       await Promise.all(sellerPromises);
       return { docs: productsData, lastDoc: lastDoc };
 
-  }, [sellerContext]);
+  }, [sellerContext, authLoading, user]);
 
   const fetchInitialProducts = useCallback(async () => {
+    if (authLoading || !user) {
+        // If not authenticated or still loading, do nothing.
+        setLoadingInitial(false);
+        setProducts([]);
+        setIsLoaded(true);
+        return;
+    };
+
     setLoadingInitial(true);
     setHasMore(true);
     setLastVisible(null);
@@ -117,7 +126,7 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
     setHasMore(docs.length === PAGE_SIZE);
     setLoadingInitial(false);
     setIsLoaded(true); // Mark initial load as complete
-  }, [fetchProductsWithPagination]);
+  }, [fetchProductsWithPagination, authLoading, user]);
   
   const fetchMoreProducts = useCallback(async () => {
     if (loadingMore || !hasMore || !lastVisible) return;
@@ -150,6 +159,9 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
   }, []);
   
   const getProductById = useCallback(async (productId: string): Promise<Product | null> => {
+    // If auth is not resolved, don't even try to fetch.
+    if(authLoading) return null;
+
     const existingProduct = products.find(p => p.id === productId);
     if(existingProduct) return existingProduct;
 
@@ -184,9 +196,12 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
     }
 
     return null;
-  }, [products, sellerContext]);
+  }, [products, sellerContext, authLoading]);
 
   const getProductsBySeller = useCallback(async (sellerId: string): Promise<Product[]> => {
+    // If auth is not resolved, don't even try to fetch.
+    if(authLoading) return [];
+
     const q = query(collection(db, "sellers", sellerId, "products"));
     const snapshot = await getDocs(q);
     return snapshot.docs.map(doc => ({
@@ -194,7 +209,7 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
         ...(doc.data() as Omit<Product, 'id'| 'seller'>),
         seller: { id: sellerId }
     }));
-  }, []);
+  }, [authLoading]);
 
   const value = useMemo(() => ({
     products,
