@@ -1,7 +1,7 @@
 
 import { initializeApp, getApps, getApp, type FirebaseOptions, type FirebaseApp } from "firebase/app";
-import { getAuth, connectAuthEmulator } from "firebase/auth";
-import { getFirestore, connectFirestoreEmulator, enableIndexedDbPersistence } from "firebase/firestore";
+import { getAuth } from "firebase/auth";
+import { getFirestore, enableIndexedDbPersistence } from "firebase/firestore";
 
 const firebaseConfig: FirebaseOptions = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -18,30 +18,6 @@ const app: FirebaseApp = !getApps().length ? initializeApp(firebaseConfig) : get
 
 const auth = getAuth(app);
 const db = getFirestore(app);
-
-// Connect to emulators in development. This is now unconditional for the dev environment.
-console.log("Attempting to connect to Firebase Emulators...");
-try {
-    // Check if emulators are already connected to prevent errors on hot reloads
-    // @ts-ignore - _isInitialized is a private property but useful here.
-    if (!auth.emulatorConfig) {
-        connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
-        console.log("Auth emulator connected.");
-    }
-    // @ts-ignore
-    if (!db._settings.host) {
-        connectFirestoreEmulator(db, '127.0.0.1', 8085);
-        console.log("Firestore emulator connected.");
-    }
-} catch (e) {
-    if (e instanceof Error && (e.message.includes('already connected') || e.message.includes('Auth instance has already been used'))) {
-         // This is expected on hot reloads, not a critical error.
-         console.warn('Firebase emulators already connected.');
-    } else {
-         console.error('CRITICAL: Error connecting to Firebase emulators:', e);
-    }
-}
-
 
 // Enable offline persistence
 try {
