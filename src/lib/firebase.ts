@@ -1,9 +1,7 @@
 import { initializeApp, getApps, getApp, type FirebaseOptions, type FirebaseApp } from "firebase/app";
-import { getAuth } from "firebase/auth";
-import { getFirestore, initializeFirestore, CACHE_SIZE_UNLIMITED, enableIndexedDbPersistence } from "firebase/firestore";
+import { getAuth, connectAuthEmulator } from "firebase/auth";
+import { getFirestore, connectFirestoreEmulator, enableIndexedDbPersistence } from "firebase/firestore";
 
-// Using environment variables for Firebase config for security and flexibility.
-// Next.js automatically replaces process.env.NEXT_PUBLIC_* variables at build time.
 const firebaseConfig: FirebaseOptions = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
   authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
@@ -14,7 +12,6 @@ const firebaseConfig: FirebaseOptions = {
   measurementId: process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID,
 };
 
-// Initialize Firebase
 let app: FirebaseApp;
 if (getApps().length === 0) {
   app = initializeApp(firebaseConfig);
@@ -23,9 +20,19 @@ if (getApps().length === 0) {
 }
 
 const auth = getAuth(app);
-
-// Initialize Firestore with robust offline persistence
 const db = getFirestore(app);
+
+// Conectar a los emuladores en entorno de desarrollo
+if (process.env.NODE_ENV === 'development') {
+    console.log("Connecting to Firebase Emulators...");
+    try {
+        connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
+        connectFirestoreEmulator(db, '127.0.0.1', 8085);
+        console.log("Successfully connected to Firestore Emulator.");
+    } catch (e) {
+        console.error('Error connecting to Firebase emulators:', e);
+    }
+}
 
 try {
     enableIndexedDbPersistence(db)
@@ -40,6 +47,5 @@ try {
 } catch (error) {
     console.error("Error enabling Firebase persistence:", error);
 }
-
 
 export { app, auth, db };
