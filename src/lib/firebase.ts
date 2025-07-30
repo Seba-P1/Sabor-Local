@@ -12,36 +12,41 @@ const firebaseConfig: FirebaseOptions = {
   measurementId: process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID,
 };
 
-let app: FirebaseApp;
-if (getApps().length === 0) {
-  app = initializeApp(firebaseConfig);
-} else {
-  app = getApp();
-}
+// Initialize Firebase
+const app: FirebaseApp = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 
 const auth = getAuth(app);
 const db = getFirestore(app);
 
-// Conectar a los emuladores en entorno de desarrollo
+// Connect to emulators in development
 if (process.env.NODE_ENV === 'development') {
     console.log("Connecting to Firebase Emulators...");
     try {
-        connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
+        // Check if emulators are already connected to prevent errors on hot reloads
+        if (!(auth.emulatorConfig)) {
+            connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
+        }
+        // Firestore's JS SDK v9 doesn't export a public property to check connection status easily,
+        // so we wrap in a try-catch.
         connectFirestoreEmulator(db, '127.0.0.1', 8085);
         console.log("Successfully connected to Firestore Emulator.");
     } catch (e) {
-        console.error('Error connecting to Firebase emulators:', e);
+        if (e instanceof Error && e.message.includes('already connected')) {
+             console.warn('Firebase emulators already connected.');
+        } else {
+             console.error('Error connecting to Firebase emulators:', e);
+        }
     }
 }
 
+// Enable offline persistence
 try {
     enableIndexedDbPersistence(db)
-        .then(() => console.log("Firebase persistence enabled"))
         .catch((err) => {
             if (err.code == 'failed-precondition') {
                 console.warn("Firebase persistence failed: Multiple tabs open. Persistence will be enabled in the first tab only.");
             } else if (err.code == 'unimplemented') {
-                console.warn("Firebase persistence failed: The current browser does not support all of the features required.");
+                console.warn("Firebase persistence failed: The current browser does not support all of the features required for persistence.");
             }
         });
 } catch (error) {
