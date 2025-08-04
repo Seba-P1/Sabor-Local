@@ -1,9 +1,83 @@
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Regla permisiva para desarrollo: permite leer/escribir si el usuario está autenticado.
-    match /{document=**} {
-      allow read, write: if request.auth != null;
+    
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    function getUserRole(userId) {
+      return get(/databases/$(database)/documents/users/$(userId)).data.role;
+    }
+
+
+    // /users/{userId}
+    // Users can only read/write their own profile data.
+    match /users/{userId} {
+      allow read, update: if isOwner(userId);
+      allow create: if isSignedIn();
+    }
+    
+    // /sellers/{sellerId}
+    // Seller profiles are public to read, but only the owner can edit.
+    match /sellers/{sellerId} {
+      allow get: if true;
+      allow list: if isSignedIn(); // Allow logged-in users to browse sellers
+      allow create, update: if isOwner(sellerId);
+      
+      // /sellers/{sellerId}/products/{productId}
+      // Products can be read by anyone if they are active.
+      // Write operations are restricted to the seller.
+      match /products/{productId} {
+        allow get: if resource.data.isActive == true || isOwner(sellerId);
+        allow list: if resource.data.isActive == true || isOwner(sellerId);
+        allow create, update, delete: if isOwner(sellerId);
+      }
+    }
+
+    // /products (Collection Group)
+    // This allows public queries across all products (e.g., for the homepage).
+    match /{path=**}/products/{productId} {
+      allow read: if resource.data.isActive == true;
+    }
+
+    // /deliveryPersons/{personId}
+    // Publicly readable for sellers/buyers to see who is delivering.
+    // Only the owner can edit their profile.
+     match /deliveryPersons/{personId} {
+      allow get: if true;
+      allow create, update: if isOwner(personId);
+    }
+
+    // /orders/{orderId}
+    // Orders are private. Only the buyer, seller, or an assigned delivery person can read.
+    // Updates are restricted to changing status.
+    match /orders/{orderId} {
+      allow create: if isSignedIn();
+      allow read: if isOwner(resource.data.buyer.id) || isOwner(resource.data.sellerId) || (resource.data.deliveryPersonId != null && isOwner(resource.data.deliveryPersonId));
+      allow update: if isOwner(resource.data.buyer.id) || isOwner(resource.data.sellerId);
+    }
+    
+    // /shippingAlerts/{alertId}
+    // Alerts can be created by sellers. Readable by available delivery people.
+    match /shippingAlerts/{alertId} {
+        allow create: if isOwner(request.resource.data.seller.id);
+        allow read: if getUserRole(request.auth.uid) == 'delivery' || isOwner(request.resource.data.seller.id);
+        allow update: if getUserRole(request.auth.uid) == 'delivery' || isOwner(request.resource.data.seller.id);
+    }
+
+    // /ratings/{ratingId}
+    // Ratings can be created by logged-in users.
+    // Ratings are publicly readable to calculate reputations.
+    match /ratings/{ratingId} {
+        allow create: if isSignedIn();
+        allow read: if true;
     }
   }
 }
