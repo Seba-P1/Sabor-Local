@@ -144,10 +144,11 @@ export default function BuyerDashboardPage() {
   const { userProfile, isLoading } = useRequireProfile({ requiredRole: 'buyer' });
   const { user } = useAuth();
   const { orders, updateOrderStatus, setSellerAsRated } = useOrders();
-  const { updateBuyer } = useBuyers();
+  const { updateBuyer, getBuyerById } = useBuyers();
   const { getSellerById, isLoaded: sellersLoaded } = useSellers();
   const { getRatingsForUser, isLoaded: ratingsLoaded } = useRatings();
   const { toast } = useToast();
+  const [currentBuyer, setCurrentBuyer] = useState<Buyer | null>(null);
   const [buyerRatings, setBuyerRatings] = useState<Rating[]>([]);
   const [buyerOrders, setBuyerOrders] = useState<Order[]>([]);
   const [sellersMap, setSellersMap] = useState<Map<string, Seller>>(new Map());
@@ -162,10 +163,17 @@ export default function BuyerDashboardPage() {
   });
 
   useEffect(() => {
-    if (userProfile) {
-      reset({ name: userProfile.name, phone: userProfile.phone });
+    if (user) {
+        const fetchBuyer = async () => {
+            const buyerData = await getBuyerById(user.uid);
+            setCurrentBuyer(buyerData);
+             if (buyerData) {
+                reset({ name: buyerData.name, phone: buyerData.phone });
+            }
+        }
+        fetchBuyer();
     }
-  }, [userProfile, reset]);
+  }, [user, getBuyerById, reset]);
 
 
   useEffect(() => {
@@ -204,7 +212,7 @@ export default function BuyerDashboardPage() {
     }
   }, [buyerOrders, sellersLoaded, getSellerById]);
 
-  if (isLoading || !userProfile) {
+  if (isLoading || !userProfile || !currentBuyer) {
     return <AuthLoader />;
   }
 
@@ -257,8 +265,8 @@ export default function BuyerDashboardPage() {
                                 <h3 className="text-lg font-semibold">Mi Reputación</h3>
                                  <div className="flex items-center gap-2 text-muted-foreground mt-2">
                                     <Star className="h-5 w-5 text-yellow-500 fill-yellow-500" />
-                                    <span className="font-bold text-lg">{userProfile.reputation?.average.toFixed(1) ?? 'N/A'}</span>
-                                    <span className="text-sm">({userProfile.reputation?.count ?? 0} calificaciones)</span>
+                                    <span className="font-bold text-lg">{currentBuyer.reputation?.average.toFixed(1) ?? 'N/A'}</span>
+                                    <span className="text-sm">({currentBuyer.reputation?.count ?? 0} calificaciones)</span>
                                 </div>
                             </div>
                              <div>
@@ -409,4 +417,3 @@ export default function BuyerDashboardPage() {
     </div>
   );
 }
-

@@ -40,7 +40,7 @@ import {
 } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PlusCircle, UtensilsCrossed, Upload, User as UserIcon, Trash2, Edit, ShoppingBag, Contact, Truck, Store, Package, Clock, CheckCircle, XCircle, CookingPot, Phone, Settings, Link as LinkIcon, CheckCircle2, Send, Bell, UserCheck, Star, MessageSquareQuote, Copy } from "lucide-react";
-import type { Product, Seller, Order, OrderStatus, SellerType, ShippingAlert, Rating, OrderItem, DeliveryPerson, VariantGroup, VariantOption } from "@/types";
+import type { Product, Seller, Order, OrderStatus, SellerType, ShippingAlert, Rating, OrderItem, DeliveryPerson, VariantGroup, VariantOption, Buyer } from "@/types";
 import { useProducts } from "@/hooks/use-products";
 import { useSellers } from "@/hooks/use-sellers";
 import { useOrders } from "@/hooks/use-orders";
@@ -291,7 +291,7 @@ function ActiveShippingAlertCard({ alert }: { alert: ShippingAlert }) {
 }
 
 export default function SellerDashboardPage() {
-  const { userProfile, isLoading } = useRequireProfile({ requiredRole: 'seller' });
+  const { isLoading } = useRequireProfile({ requiredRole: 'seller' });
   const { user } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -1359,8 +1359,3 @@ function VariantOptions({ groupIndex, control }: { groupIndex: number, control: 
         </div>
     );
 }
-
-    
-
-
-

@@ -24,16 +24,16 @@ export const BuyerProvider = ({ children }: { children: ReactNode }) => {
   }, [user]);
 
   const getBuyerById = useCallback(async (id: string): Promise<Buyer | null> => {
-    const docRef = doc(db, "users", id);
+    const docRef = doc(db, "buyers", id);
     const docSnap = await getDoc(docRef);
-    if (docSnap.exists() && docSnap.data().role === 'buyer') {
+    if (docSnap.exists()) {
       return { id: docSnap.id, ...docSnap.data() } as Buyer;
     }
     return null;
   }, []);
 
   const updateBuyer = useCallback(async (buyerId: string, dataToUpdate: Partial<Omit<Buyer, 'id'>>) => {
-    const docRef = doc(db, "users", buyerId);
+    const docRef = doc(db, "buyers", buyerId);
     const docSnap = await getDoc(docRef);
 
     if (docSnap.exists()) {
@@ -44,7 +44,7 @@ export const BuyerProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const addBuyerRating = useCallback(async (buyerId: string, newRating: number) => {
-    const docRef = doc(db, "users", buyerId);
+    const docRef = doc(db, "buyers", buyerId);
     const docSnap = await getDoc(docRef);
 
     if (docSnap.exists()) {

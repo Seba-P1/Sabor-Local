@@ -13,20 +13,18 @@ interface UseRequireProfileOptions {
 }
 
 /**
- * Hook de sesión definitivo y robusto.
+ * Hook de sesión robusto y seguro.
  * 1. Espera a que el estado de auth de Firebase se resuelva.
- * 2. Carga el perfil de usuario desde Firestore.
- * 3. Si el perfil NO existe, lo crea con el rol solicitado o 'buyer' por defecto.
- * 4. Protege la ruta, redirigiendo a /login si no hay usuario.
- * 5. Devuelve el estado de carga y el perfil del usuario.
+ * 2. Carga el perfil del usuario desde la colección de su rol (`sellers`, `buyers`, `deliveryPersons`).
+ * 3. Si el perfil NO existe en ninguna colección, crea un perfil de 'buyer' por defecto, que es la acción más segura.
+ * 4. NUNCA sobrescribe un perfil existente.
+ * 5. Protege la ruta, redirigiendo a /login si no hay usuario.
  */
 export function useRequireProfile(options: UseRequireProfileOptions = {}) {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [profileLoading, setProfileLoading] = useState(true);
-  
-  const { requiredRole = 'buyer' } = options;
 
   useEffect(() => {
     if (authLoading) {
@@ -38,67 +36,60 @@ export function useRequireProfile(options: UseRequireProfileOptions = {}) {
       return;
     }
 
-    const profileRef = doc(db, 'users', user.uid);
-    
-    getDoc(profileRef).then(async (docSnap) => {
-      if (docSnap.exists()) {
-        setProfile(docSnap.data() as UserProfile);
-      } else {
-        // Perfil no encontrado, lo creamos con el rol solicitado.
-        console.log(`No profile found for user ${user.uid}, creating new profile with role: ${requiredRole}.`);
-        const commonData = {
-            id: user.uid,
-            name: user.displayName || user.email?.split('@')[0] || 'Usuario Anónimo',
-            email: user.email!,
-            phone: user.phoneNumber || '',
-            reputation: { average: 0, count: 0 },
-        };
+    const findOrCreateProfile = async () => {
+      // 1. Intentar encontrar el perfil en las colecciones de roles existentes
+      const sellerRef = doc(db, 'sellers', user.uid);
+      const buyerRef = doc(db, 'buyers', user.uid);
+      const deliveryRef = doc(db, 'deliveryPersons', user.uid);
 
-        const newUserProfile: UserProfile = {
-            ...commonData,
-            role: requiredRole,
-        };
-        
-        // Crear el documento base en 'users'
-        await setDoc(profileRef, newUserProfile);
+      const [sellerSnap, buyerSnap, deliverySnap] = await Promise.all([
+        getDoc(sellerRef),
+        getDoc(buyerRef),
+        getDoc(deliveryRef),
+      ]);
 
-        // Crear el documento específico del rol
-        if (requiredRole === 'buyer') {
-             await setDoc(doc(db, "buyers", user.uid), { ...commonData, role: 'buyer' });
-        } else if (requiredRole === 'seller') {
-            await setDoc(doc(db, "sellers", user.uid), { 
-                ...commonData, 
-                role: 'seller', 
-                sellerType: 'cocinero', 
-                avatar: user.photoURL || '',
-                address: '',
-                bio: ''
-            });
-        } else if (requiredRole === 'delivery') {
-            await setDoc(doc(db, "deliveryPersons", user.uid), {
-                ...commonData,
-                role: 'delivery',
-                avatar: user.photoURL || '',
-                isAvailable: false
-            });
-        }
-
-        setProfile(newUserProfile);
+      if (sellerSnap.exists()) {
+        setProfile({ role: 'seller', ...sellerSnap.data() } as UserProfile);
+        return;
       }
-    }).catch(error => {
-      console.error("Error fetching or creating user profile:", error);
-      setProfile(null);
-      // Opcional: Redirigir a una página de error en lugar de login.
-      router.push('/login'); 
-    }).finally(() => {
-      setProfileLoading(false);
-    });
+      if (buyerSnap.exists()) {
+        setProfile({ role: 'buyer', ...buyerSnap.data() } as UserProfile);
+        return;
+      }
+      if (deliverySnap.exists()) {
+        setProfile({ role: 'delivery', ...deliverySnap.data() } as UserProfile);
+        return;
+      }
 
-  }, [user, authLoading, router, requiredRole]);
+      // 2. Si NO existe en ningún lado, es un usuario nuevo de verdad.
+      // Crear un perfil de comprador por defecto como la acción más segura.
+      console.log(`No profile found for user ${user.uid}. Creating a new default 'buyer' profile.`);
+      const newBuyerProfile: Omit<UserProfile, 'role'> = {
+        id: user.uid,
+        name: user.displayName || user.email?.split('@')[0] || 'Nuevo Comprador',
+        email: user.email!,
+        phone: user.phoneNumber || '',
+        reputation: { average: 0, count: 0 },
+      };
+
+      await setDoc(buyerRef, newBuyerProfile);
+      setProfile({ ...newBuyerProfile, role: 'buyer' });
+    };
+
+    findOrCreateProfile()
+      .catch(error => {
+        console.error("Error fetching or creating user profile:", error);
+        setProfile(null);
+        router.push('/login'); // Fallback en caso de error
+      })
+      .finally(() => {
+        setProfileLoading(false);
+      });
+
+  }, [user, authLoading, router]);
 
   return { 
     userProfile: profile, 
     isLoading: authLoading || profileLoading 
   };
 }
-
