@@ -34,7 +34,10 @@ export function PantallaDeOportunidad() {
               <p className="text-muted-foreground/80 mb-6 text-sm">
                 Descubrí sabores únicos cerca tuyo.
               </p>
-              <Button size="lg" className="w-48 font-bold rounded-[50px] shadow-[4px_4px_8px_#d1d1d1,-4px_-4px_8px_#ffffff] active:shadow-inner">
+              <Button 
+                size="lg" 
+                className="w-48 font-bold rounded-[50px] bg-[#e0e0e0] text-[#4d4d4d] border-2 border-[rgb(206,206,206)] shadow-[inset_4px_4px_10px_#bcbcbc,inset_-4px_-4px_10px_#ffffff] hover:shadow-[inset_2px_2px_5px_#bcbcbc,inset_-2px_-2px_5px_#ffffff,2px_2px_5px_#bcbcbc,-2px_-2px_5px_#ffffff] hover:bg-[#e0e0e0] active:shadow-[inset_2px_2px_5px_#bcbcbc,inset_-2px_-2px_5px_#ffffff] transition-all duration-200"
+              >
                 Explorar Comidas
               </Button>
             </div>
@@ -49,7 +52,10 @@ export function PantallaDeOportunidad() {
               <p className="text-muted-foreground/80 mb-6 text-sm">
                 Creá tu tienda online gratis y llegá a más clientes.
               </p>
-              <Button size="lg" className="w-48 font-bold rounded-[50px] shadow-[4px_4px_8px_#d1d1d1,-4px_-4px_8px_#ffffff] active:shadow-inner">
+               <Button 
+                size="lg" 
+                className="w-48 font-bold rounded-[50px] bg-[#e0e0e0] text-[#4d4d4d] border-2 border-[rgb(206,206,206)] shadow-[inset_4px_4px_10px_#bcbcbc,inset_-4px_-4px_10px_#ffffff] hover:shadow-[inset_2px_2px_5px_#bcbcbc,inset_-2px_-2px_5px_#ffffff,2px_2px_5px_#bcbcbc,-2px_-2px_5px_#ffffff] hover:bg-[#e0e0e0] active:shadow-[inset_2px_2px_5px_#bcbcbc,inset_-2px_-2px_5px_#ffffff] transition-all duration-200"
+              >
                 Empezar a Vender
               </Button>
             </div>
@@ -64,7 +70,10 @@ export function PantallaDeOportunidad() {
               <p className="text-muted-foreground/80 mb-6 text-sm">
                 Ganá dinero en tu tiempo libre entregando pedidos.
               </p>
-              <Button size="lg" className="w-48 font-bold rounded-[50px] shadow-[4px_4px_8px_#d1d1d1,-4px_-4px_8px_#ffffff] active:shadow-inner">
+               <Button 
+                size="lg" 
+                className="w-48 font-bold rounded-[50px] bg-[#e0e0e0] text-[#4d4d4d] border-2 border-[rgb(206,206,206)] shadow-[inset_4px_4px_10px_#bcbcbc,inset_-4px_-4px_10px_#ffffff] hover:shadow-[inset_2px_2px_5px_#bcbcbc,inset_-2px_-2px_5px_#ffffff,2px_2px_5px_#bcbcbc,-2px_-2px_5px_#ffffff] hover:bg-[#e0e0e0] active:shadow-[inset_2px_2px_5px_#bcbcbc,inset_-2px_-2px_5px_#ffffff] transition-all duration-200"
+              >
                 Unirme al equipo
               </Button>
             </div>
