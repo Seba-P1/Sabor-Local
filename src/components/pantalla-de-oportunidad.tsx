@@ -36,7 +36,7 @@ export function PantallaDeOportunidad() {
               </p>
               <Button 
                 size="lg" 
-                className="w-48 font-bold rounded-[50px] bg-primary text-primary-foreground border-2 border-orange-500 shadow-[inset_4px_4px_8px_#d97706,inset_-4px_-4px_8px_#fbbf24] hover:shadow-[inset_2px_2px_4px_#d97706,inset_-2px_-2px_4px_#fbbf24,2px_2px_4px_#d97706,-2px_-2px_4px_#fbbf24] hover:bg-primary active:shadow-[inset_2px_2px_5px_#d97706,inset_-2px_-2px_5px_#fbbf24] transition-all duration-200"
+                className="w-48 font-bold rounded-[50px] bg-primary text-primary-foreground border-2 border-orange-500 shadow-[inset_4px_4px_8px_#d97706,inset_-4px_-4px_8px_#fbbf24] hover:shadow-[inset_2px_2px_4px_#d1d1d1,inset_-2px_-2px_4px_#ffffff,2px_2px_4px_#d1d1d1,-2px_-2px_4px_#ffffff] hover:bg-primary active:shadow-[inset_2px_2px_5px_#d97706,inset_-2px_-2px_5px_#fbbf24] transition-all duration-200"
               >
                 Explorar Comidas
               </Button>
@@ -54,7 +54,7 @@ export function PantallaDeOportunidad() {
               </p>
                <Button 
                 size="lg" 
-                className="w-48 font-bold rounded-[50px] bg-primary text-primary-foreground border-2 border-orange-500 shadow-[inset_4px_4px_8px_#d97706,inset_-4px_-4px_8px_#fbbf24] hover:shadow-[inset_2px_2px_4px_#d97706,inset_-2px_-2px_4px_#fbbf24,2px_2px_4px_#d97706,-2px_-2px_4px_#fbbf24] hover:bg-primary active:shadow-[inset_2px_2px_5px_#d97706,inset_-2px_-2px_5px_#fbbf24] transition-all duration-200"
+                className="w-48 font-bold rounded-[50px] bg-primary text-primary-foreground border-2 border-orange-500 shadow-[inset_4px_4px_8px_#d97706,inset_-4px_-4px_8px_#fbbf24] hover:shadow-[inset_2px_2px_4px_#d1d1d1,inset_-2px_-2px_4px_#ffffff,2px_2px_4px_#d1d1d1,-2px_-2px_4px_#ffffff] hover:bg-primary active:shadow-[inset_2px_2px_5px_#d97706,inset_-2px_-2px_5px_#fbbf24] transition-all duration-200"
               >
                 Empezar a Vender
               </Button>
@@ -72,7 +72,7 @@ export function PantallaDeOportunidad() {
               </p>
                <Button 
                 size="lg" 
-                className="w-48 font-bold rounded-[50px] bg-primary text-primary-foreground border-2 border-orange-500 shadow-[inset_4px_4px_8px_#d97706,inset_-4px_-4px_8px_#fbbf24] hover:shadow-[inset_2px_2px_4px_#d97706,inset_-2px_-2px_4px_#fbbf24,2px_2px_4px_#d97706,-2px_-2px_4px_#fbbf24] hover:bg-primary active:shadow-[inset_2px_2px_5px_#d97706,inset_-2px_-2px_5px_#fbbf24] transition-all duration-200"
+                className="w-48 font-bold rounded-[50px] bg-primary text-primary-foreground border-2 border-orange-500 shadow-[inset_4px_4px_8px_#d97706,inset_-4px_-4px_8px_#fbbf24] hover:shadow-[inset_2px_2px_4px_#d1d1d1,inset_-2px_-2px_4px_#ffffff,2px_2px_4px_#d1d1d1,-2px_-2px_4px_#ffffff] hover:bg-primary active:shadow-[inset_2px_2px_5px_#d97706,inset_-2px_-2px_5px_#fbbf24] transition-all duration-200"
               >
                 Unirme al equipo
               </Button>
