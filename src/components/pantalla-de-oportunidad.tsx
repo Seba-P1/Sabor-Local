@@ -14,7 +14,7 @@ export function PantallaDeOportunidad() {
 
   return (
     <div className="w-full bg-[#f0f0f0]">
-      <div className="container mx-auto flex flex-col items-center justify-center min-h-[70vh] p-4 text-center">
+      <div className="container mx-auto flex flex-col items-center justify-center min-h-[70vh] p-4 text-center pb-20">
         <div className="w-full max-w-4xl">
           <h1 className="text-3xl sm:text-5xl font-bold font-headline mb-4">
             Bienvenido a SaborLocalRC
@@ -34,7 +34,7 @@ export function PantallaDeOportunidad() {
               <p className="text-muted-foreground/80 mb-6 text-sm">
                 Descubrí sabores únicos cerca tuyo.
               </p>
-              <Button size="lg" className="w-full font-bold">
+              <Button size="lg" className="w-48 font-bold">
                 Explorar Comidas
               </Button>
             </div>
@@ -49,7 +49,7 @@ export function PantallaDeOportunidad() {
               <p className="text-muted-foreground/80 mb-6 text-sm">
                 Creá tu tienda online gratis y llegá a más clientes.
               </p>
-              <Button size="lg" className="w-full font-bold">
+              <Button size="lg" className="w-48 font-bold">
                 Empezar a Vender
               </Button>
             </div>
@@ -64,11 +64,14 @@ export function PantallaDeOportunidad() {
               <p className="text-muted-foreground/80 mb-6 text-sm">
                 Ganá dinero en tu tiempo libre entregando pedidos.
               </p>
-              <Button size="lg" className="w-full font-bold">
+              <Button size="lg" className="w-48 font-bold">
                 Unirme al equipo
               </Button>
             </div>
           </div>
+           <p className="text-sm text-muted-foreground/90 mt-16 max-w-md mx-auto">
+            No te preocupes, podrás cambiar de rol o explorar otras opciones más adelante desde tu perfil.
+          </p>
         </div>
       </div>
     </div>
