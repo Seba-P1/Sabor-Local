@@ -34,7 +34,7 @@ export function PantallaDeOportunidad() {
               <p className="text-muted-foreground/80 mb-6 text-sm">
                 Descubrí sabores únicos cerca tuyo.
               </p>
-              <Button size="lg" className="w-48 font-bold">
+              <Button size="lg" className="w-48 font-bold rounded-[50px] shadow-[4px_4px_8px_#d1d1d1,-4px_-4px_8px_#ffffff] active:shadow-inner">
                 Explorar Comidas
               </Button>
             </div>
@@ -49,7 +49,7 @@ export function PantallaDeOportunidad() {
               <p className="text-muted-foreground/80 mb-6 text-sm">
                 Creá tu tienda online gratis y llegá a más clientes.
               </p>
-              <Button size="lg" className="w-48 font-bold">
+              <Button size="lg" className="w-48 font-bold rounded-[50px] shadow-[4px_4px_8px_#d1d1d1,-4px_-4px_8px_#ffffff] active:shadow-inner">
                 Empezar a Vender
               </Button>
             </div>
@@ -64,7 +64,7 @@ export function PantallaDeOportunidad() {
               <p className="text-muted-foreground/80 mb-6 text-sm">
                 Ganá dinero en tu tiempo libre entregando pedidos.
               </p>
-              <Button size="lg" className="w-48 font-bold">
+              <Button size="lg" className="w-48 font-bold rounded-[50px] shadow-[4px_4px_8px_#d1d1d1,-4px_-4px_8px_#ffffff] active:shadow-inner">
                 Unirme al equipo
               </Button>
             </div>
