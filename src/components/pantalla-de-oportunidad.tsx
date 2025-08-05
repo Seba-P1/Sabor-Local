@@ -21,16 +21,16 @@ export function PantallaDeOportunidad() {
         <p className="text-lg sm:text-xl text-muted-foreground mb-12">
           Conectamos a los cocineros locales con los amantes de la buena comida.
         </p>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 sm:gap-12">
           <div 
-            className="group p-8 border rounded-xl hover:bg-card hover:shadow-2xl transition-all duration-300 cursor-pointer flex flex-col items-center"
+            className="group w-[240px] h-[320px] rounded-[50px] bg-[#e0e0e0] shadow-[20px_20px_60px_#bebebe,-20px_-20px_60px_#ffffff] hover:shadow-[25px_25px_65px_#bebebe,-25px_-25px_65px_#ffffff] transition-all duration-300 cursor-pointer flex flex-col items-center justify-center p-6 mx-auto"
             onClick={() => handleNavigate('/')}
           >
             <ShoppingBag className="h-12 w-12 text-primary mb-4 transition-transform group-hover:scale-110" />
-            <h2 className="text-2xl font-bold font-headline mb-2">
+            <h2 className="text-2xl font-bold font-headline mb-2 text-foreground">
               Quiero Comprar
             </h2>
-            <p className="text-muted-foreground mb-6">
+            <p className="text-muted-foreground/80 mb-6 text-sm">
               Descubrí sabores únicos cerca tuyo.
             </p>
             <Button size="lg" className="w-full font-bold">
@@ -38,14 +38,14 @@ export function PantallaDeOportunidad() {
             </Button>
           </div>
           <div 
-            className="group p-8 border rounded-xl hover:bg-card hover:shadow-2xl transition-all duration-300 cursor-pointer flex flex-col items-center"
+             className="group w-[240px] h-[320px] rounded-[50px] bg-[#e0e0e0] shadow-[20px_20px_60px_#bebebe,-20px_-20px_60px_#ffffff] hover:shadow-[25px_25px_65px_#bebebe,-25px_-25px_65px_#ffffff] transition-all duration-300 cursor-pointer flex flex-col items-center justify-center p-6 mx-auto"
             onClick={() => handleNavigate('/dashboard/vendedor')}
           >
             <UtensilsCrossed className="h-12 w-12 text-primary mb-4 transition-transform group-hover:scale-110" />
-            <h2 className="text-2xl font-bold font-headline mb-2">
+            <h2 className="text-2xl font-bold font-headline mb-2 text-foreground">
               Quiero Vender
             </h2>
-            <p className="text-muted-foreground mb-6">
+            <p className="text-muted-foreground/80 mb-6 text-sm">
               Creá tu tienda online gratis y llegá a más clientes.
             </p>
             <Button size="lg" className="w-full font-bold">
@@ -53,14 +53,14 @@ export function PantallaDeOportunidad() {
             </Button>
           </div>
           <div 
-            className="group p-8 border rounded-xl hover:bg-card hover:shadow-2xl transition-all duration-300 cursor-pointer flex flex-col items-center"
+             className="group w-[240px] h-[320px] rounded-[50px] bg-[#e0e0e0] shadow-[20px_20px_60px_#bebebe,-20px_-20px_60px_#ffffff] hover:shadow-[25px_25px_65px_#bebebe,-25px_-25px_65px_#ffffff] transition-all duration-300 cursor-pointer flex flex-col items-center justify-center p-6 mx-auto"
             onClick={() => handleNavigate('/dashboard/repartidor')}
           >
             <Bike className="h-12 w-12 text-primary mb-4 transition-transform group-hover:scale-110" />
-            <h2 className="text-2xl font-bold font-headline mb-2">
+            <h2 className="text-2xl font-bold font-headline mb-2 text-foreground">
               Soy Repartidor
             </h2>
-            <p className="text-muted-foreground mb-6">
+            <p className="text-muted-foreground/80 mb-6 text-sm">
               Ganá dinero en tu tiempo libre entregando pedidos.
             </p>
             <Button size="lg" className="w-full font-bold">
