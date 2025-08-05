@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -50,7 +51,7 @@ const deliveryPersonSchema = z.object({
 type DeliveryPersonFormValues = z.infer<typeof deliveryPersonSchema>;
 
 export default function DeliveryPersonDashboardPage() {
-  const { userProfile, isLoading } = useRequireProfile();
+  const { userProfile, isLoading } = useRequireProfile({ requiredRole: 'delivery' });
   const { user } = useAuth();
   const { acceptShippingAlert, updateShippingAlertStatus, getAvailableAlerts, getAlertsByDeliveryPerson } = useShippingAlerts();
   const { getDeliveryPersonById, updateDeliveryPerson, setAvailability, isLoaded: deliveryPersonLoaded } = useDeliveryPersons();
@@ -355,3 +356,4 @@ export default function DeliveryPersonDashboardPage() {
     </div>
   );
 }
+

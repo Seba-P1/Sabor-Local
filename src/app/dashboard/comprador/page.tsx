@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -140,7 +141,7 @@ function GeneralRating({ order, roleToRate, onRated }: { order: Order, roleToRat
 
 
 export default function BuyerDashboardPage() {
-  const { userProfile, isLoading } = useRequireProfile();
+  const { userProfile, isLoading } = useRequireProfile({ requiredRole: 'buyer' });
   const { user } = useAuth();
   const { orders, updateOrderStatus, setSellerAsRated } = useOrders();
   const { updateBuyer } = useBuyers();
@@ -408,3 +409,4 @@ export default function BuyerDashboardPage() {
     </div>
   );
 }
+

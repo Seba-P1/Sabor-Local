@@ -291,7 +291,7 @@ function ActiveShippingAlertCard({ alert }: { alert: ShippingAlert }) {
 }
 
 export default function SellerDashboardPage() {
-  const { isLoading } = useRequireProfile();
+  const { userProfile, isLoading } = useRequireProfile({ requiredRole: 'seller' });
   const { user } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -1361,5 +1361,6 @@ function VariantOptions({ groupIndex, control }: { groupIndex: number, control: 
 }
 
     
+
 
 
