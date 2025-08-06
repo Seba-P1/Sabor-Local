@@ -35,18 +35,16 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
   const [products, setProducts] = useState<Product[]>([]);
   const [sellerProducts, setSellerProducts] = useState<Product[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
-  const sellerContext = useContext(SellerContext);
-  const { user, loading: authLoading } = useAuth(); // Depend on auth state
+  const { sellers, isLoaded: sellersLoaded } = useContext(SellerContext)!;
+  const { user, loading: authLoading } = useAuth();
 
-  // State for pagination
   const [lastVisible, setLastVisible] = useState<DocumentSnapshot | null>(null);
   const [hasMore, setHasMore] = useState(true);
   const [loadingInitial, setLoadingInitial] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
 
-  // Listener for seller's own products
   useEffect(() => {
-    if (!user || !sellerContext || !sellerContext.isLoaded) {
+    if (!user || !sellersLoaded) {
       setSellerProducts([]);
       return;
     };
@@ -54,24 +52,26 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
     const q = query(collection(db, 'sellers', user.uid, 'products'), orderBy('name'));
     
     const unsubscribe = onSnapshot(q, (querySnapshot) => {
-        const prods = querySnapshot.docs.map(doc => ({
-            id: doc.id,
-            ...(doc.data() as Omit<Product, 'id'| 'seller'>),
-            seller: { id: user.uid } // Add seller stub
-        }));
-        setSellerProducts(prods);
+        const seller = sellers.find(s => s.id === user.uid);
+        if (seller) {
+            const prods = querySnapshot.docs.map(doc => ({
+                id: doc.id,
+                ...(doc.data() as Omit<Product, 'id'| 'seller'>),
+                seller: { id: seller.id, name: seller.name, avatar: seller.avatar }
+            }));
+            setSellerProducts(prods);
+        }
     }, (error) => {
         console.error("Error fetching seller products:", error);
     });
 
     return () => unsubscribe();
-  }, [user, sellerContext]);
+  }, [user, sellersLoaded, sellers]);
 
   const fetchProductsWithPagination = useCallback(async (
     startAfterDoc: DocumentSnapshot | null = null
   ) => {
-      // Do not fetch if seller context is not ready
-      if (!sellerContext) return { docs: [], lastDoc: null };
+      if (!sellersLoaded) return { docs: [], lastDoc: null };
 
       const productsQuery = query(
           collectionGroup(db, 'products'),
@@ -84,35 +84,33 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
       const querySnapshot = await getDocs(productsQuery);
       const lastDoc = querySnapshot.docs[querySnapshot.docs.length - 1] || null;
       
-      const productsData: Product[] = [];
-      const sellerPromises = querySnapshot.docs.map(async (doc) => {
+      const sellersMap = new Map(sellers.map(s => [s.id, s]));
+
+      const productsData: Product[] = querySnapshot.docs.map(doc => {
           const sellerId = doc.ref.parent.parent?.id;
-          if (sellerId) {
-              const seller = await sellerContext.getSellerById(sellerId);
-              if (seller) {
-                  productsData.push({
-                      id: doc.id,
-                      ...(doc.data() as Omit<Product, 'id' | 'seller'>),
-                      seller: {
-                          id: seller.id,
-                          name: seller.name,
-                          avatar: seller.avatar
-                      },
-                      variants: doc.data().variants || []
-                  });
-              }
+          const seller = sellerId ? sellersMap.get(sellerId) : undefined;
+          
+          if (seller) {
+              return {
+                  id: doc.id,
+                  ...(doc.data() as Omit<Product, 'id' | 'seller'>),
+                  seller: {
+                      id: seller.id,
+                      name: seller.name,
+                      avatar: seller.avatar
+                  },
+                  variants: doc.data().variants || []
+              };
           }
-      });
+          return null;
+      }).filter((p): p is Product => p !== null);
       
-      await Promise.all(sellerPromises);
       return { docs: productsData, lastDoc: lastDoc };
 
-  }, [sellerContext]);
+  }, [sellersLoaded, sellers]);
 
   const fetchInitialProducts = useCallback(async () => {
-    // This function must run for all users (logged in or not)
-    // as soon as auth state is resolved.
-    if (authLoading || !sellerContext) {
+    if (authLoading || !sellersLoaded) {
         return;
     };
 
@@ -126,8 +124,8 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
     setLastVisible(lastDoc);
     setHasMore(docs.length === PAGE_SIZE);
     setLoadingInitial(false);
-    setIsLoaded(true); // Mark initial load as complete
-  }, [fetchProductsWithPagination, authLoading, sellerContext]);
+    setIsLoaded(true);
+  }, [fetchProductsWithPagination, authLoading, sellersLoaded]);
   
   const fetchMoreProducts = useCallback(async () => {
     if (loadingMore || !hasMore || !lastVisible) return;
@@ -160,7 +158,8 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
   }, []);
   
   const getProductById = useCallback(async (productId: string): Promise<Product | null> => {
-    const existingProduct = products.find(p => p.id === productId);
+    const allProducts = [...products, ...sellerProducts];
+    const existingProduct = allProducts.find(p => p.id === productId);
     if(existingProduct) return existingProduct;
 
     const q = query(collectionGroup(db, 'products'), where(documentId(), '==', productId));
@@ -173,20 +172,19 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
             const productData = productDoc.data() as Omit<Product, 'id' | 'seller'>;
             const sellerId = productDoc.ref.parent.parent?.id;
 
-            if (sellerContext && sellerId) {
-                const sellerInfo = await sellerContext.getSellerById(sellerId);
-                if (sellerInfo) {
+            if (sellersLoaded && sellerId) {
+                const seller = sellers.find(s => s.id === sellerId);
+                if (seller) {
                     const fullProduct = {
                         ...productData,
                         id: productDoc.id,
                         seller: {
-                            id: sellerInfo.id,
-                            name: sellerInfo.name,
-                            avatar: sellerInfo.avatar
+                            id: seller.id,
+                            name: seller.name,
+                            avatar: seller.avatar
                         },
                         variants: productData.variants || [],
                     };
-                    // Add to cache
                     setProducts(prev => {
                         if (prev.find(p => p.id === productId)) return prev;
                         return [...prev, fullProduct];
@@ -200,17 +198,20 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
     }
 
     return null;
-  }, [products, sellerContext]);
+  }, [products, sellerProducts, sellersLoaded, sellers]);
 
   const getProductsBySeller = useCallback(async (sellerId: string): Promise<Product[]> => {
     const q = query(collection(db, "sellers", sellerId, "products"));
     const snapshot = await getDocs(q);
+    const seller = sellers.find(s => s.id === sellerId);
+    if (!seller) return [];
+    
     return snapshot.docs.map(doc => ({
         id: doc.id,
         ...(doc.data() as Omit<Product, 'id'| 'seller'>),
-        seller: { id: sellerId }
+        seller: { id: seller.id, name: seller.name, avatar: seller.avatar }
     }));
-  }, []);
+  }, [sellers]);
 
   const value = useMemo(() => ({
     products,

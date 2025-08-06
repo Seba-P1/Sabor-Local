@@ -135,11 +135,11 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    // Wait until authentication is resolved before fetching data
-    if (!isAuthLoading) {
+    // Wait until authentication is resolved AND sellers are loaded before fetching products
+    if (!isAuthLoading && sellersLoaded) {
       fetchInitialProducts();
     }
-  }, [isAuthLoading, fetchInitialProducts]);
+  }, [isAuthLoading, sellersLoaded, fetchInitialProducts]);
 
   const filteredProducts = useMemo(() => {
     let results = products;
@@ -169,9 +169,10 @@ export default function Home() {
   }, [products, selectedCategory, searchQuery]);
   
   const uniqueSellersWithProducts = useMemo(() => {
-    const sellerIds = new Set(filteredProducts.map(p => p.seller.id));
-    return sellers.filter(s => sellerIds.has(s.id));
-  }, [filteredProducts, sellers]);
+    if (!sellersLoaded) return [];
+    const sellerIdsWithProducts = new Set(products.map(p => p.seller.id));
+    return sellers.filter(s => sellerIdsWithProducts.has(s.id));
+  }, [products, sellers, sellersLoaded]);
 
   const categories = useMemo(() => {
     return [...PREDEFINED_CATEGORIES].sort();
@@ -184,8 +185,15 @@ export default function Home() {
   }, [searchQuery, selectedCategory]);
 
 
-  if (isAuthLoading) {
-    return <AuthLoader />;
+  if (isAuthLoading || loadingInitial || !sellersLoaded) {
+    return (
+        <div className="flex flex-col min-h-screen bg-background">
+          <Header />
+          <main className="flex-grow">
+             <HomeSkeleton />
+          </main>
+        </div>
+    );
   }
   
   const isAppEmpty = products.length === 0 && !loadingInitial;
@@ -194,9 +202,7 @@ export default function Home() {
     <div className="flex flex-col min-h-screen bg-background">
       <Header />
       <main className="flex-grow">
-        {loadingInitial ? (
-          <HomeSkeleton />
-        ) : isAppEmpty ? (
+        {isAppEmpty ? (
           <PantallaDeOportunidad />
         ) : (
           <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-12">
@@ -272,10 +278,10 @@ export default function Home() {
                      ))}
                 </div>
              )}
-            {hasMore && !loadingMore && (
+            {hasMore && !loadingMore && !selectedCategory && !searchQuery &&(
                 <div className="mt-8 text-center">
                     <Button onClick={fetchMoreProducts} disabled={loadingMore}>
-                        Cargar más productos
+                         {loadingMore ? <Loader2 className="mr-2 animate-spin" /> : 'Cargar más productos'}
                     </Button>
                 </div>
             )}
