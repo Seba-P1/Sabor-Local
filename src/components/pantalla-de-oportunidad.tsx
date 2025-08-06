@@ -20,7 +20,7 @@ export function PantallaDeOportunidad() {
       }}
       data-ai-hint="chef kitchen"
     >
-      <div className="absolute inset-0 bg-background backdrop-blur-sm"></div>
+      <div className="absolute inset-0 bg-background/95 backdrop-blur-sm"></div>
       <div className="container mx-auto flex flex-col items-center justify-center min-h-[calc(100vh-80px)] p-4 text-center pb-20 relative z-10">
         <div className="w-full max-w-4xl">
           <h1 className="text-3xl sm:text-5xl font-bold font-headline mb-4">
