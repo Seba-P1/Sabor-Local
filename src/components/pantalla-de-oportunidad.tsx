@@ -9,7 +9,7 @@ import Image from "next/image";
 function LoginButton() {
     const router = useRouter();
     return (
-        <div className="absolute top-6 right-6 z-20">
+        <div className="absolute top-4 right-4 sm:top-6 sm:right-6 z-20">
             <Button size="lg" onClick={() => router.push('/login')} className="font-bold rounded-full shadow-lg hover:shadow-xl transition-shadow bg-white/80 hover:bg-white/100 text-foreground border border-border backdrop-blur-sm">
                 Ingresar
             </Button>
@@ -27,7 +27,7 @@ export function PantallaDeOportunidad() {
 
   return (
     <div 
-      className="w-full relative min-h-screen flex flex-col items-center justify-center bg-cover bg-center"
+      className="w-full relative min-h-screen flex flex-col items-center justify-center bg-cover bg-center p-4"
     >
         <div className="absolute inset-0 z-0">
              <Image 
@@ -50,8 +50,8 @@ export function PantallaDeOportunidad() {
       
       <LoginButton />
 
-      <div className="container mx-auto flex flex-col items-center justify-center p-4 text-center relative z-10">
-        <div className="w-full max-w-4xl mb-8 -mt-16">
+      <div className="container mx-auto flex flex-col items-center justify-center text-center relative z-10">
+        <div className="w-full max-w-4xl mb-8">
           <h1 className="text-4xl sm:text-6xl font-bold font-headline mb-4 text-gray-200" style={{ textShadow: '2px 2px 6px rgba(0,0,0,0.7)' }}>
             Bienvenidos a SaborLocal
           </h1>
@@ -59,9 +59,9 @@ export function PantallaDeOportunidad() {
             Conectamos a los cocineros locales con los amantes de la buena comida.
           </p>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 sm:gap-12 mt-8">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 sm:gap-12 mt-8 w-full max-w-sm md:max-w-4xl">
             <div 
-              className="group w-[240px] h-[320px] rounded-[50px] bg-background shadow-[8px_8px_16px_rgba(0,0,0,0.2),-8px_-8px_16px_rgba(255,255,255,0.1)] hover:shadow-[12px_12px_24px_rgba(0,0,0,0.25),-12px_-12px_24px_rgba(255,255,255,0.15)] transition-all duration-300 cursor-pointer flex flex-col items-center justify-center p-6 mx-auto"
+              className="group w-full max-w-xs mx-auto rounded-[50px] bg-background shadow-[8px_8px_16px_rgba(0,0,0,0.2),-8px_-8px_16px_rgba(255,255,255,0.1)] hover:shadow-[12px_12px_24px_rgba(0,0,0,0.25),-12px_-12px_24px_rgba(255,255,255,0.15)] transition-all duration-300 cursor-pointer flex flex-col items-center justify-center p-6"
               onClick={() => handleNavigate('/')}
             >
               <ShoppingBag className="h-12 w-12 text-primary mb-4 transition-transform group-hover:scale-110" />
@@ -73,13 +73,13 @@ export function PantallaDeOportunidad() {
               </p>
               <Button 
                 size="lg" 
-                className="w-48 font-bold rounded-[50px] shadow-lg hover:shadow-xl transition-shadow"
+                className="w-full max-w-[200px] font-bold rounded-[50px] shadow-lg hover:shadow-xl transition-shadow"
               >
                 Explorar Comidas
               </Button>
             </div>
             <div 
-               className="group w-[240px] h-[320px] rounded-[50px] bg-background shadow-[8px_8px_16px_rgba(0,0,0,0.2),-8px_-8px_16px_rgba(255,255,255,0.1)] hover:shadow-[12px_12px_24px_rgba(0,0,0,0.25),-12px_-12px_24px_rgba(255,255,255,0.15)] transition-all duration-300 cursor-pointer flex flex-col items-center justify-center p-6 mx-auto"
+               className="group w-full max-w-xs mx-auto rounded-[50px] bg-background shadow-[8px_8px_16px_rgba(0,0,0,0.2),-8px_-8px_16px_rgba(255,255,255,0.1)] hover:shadow-[12px_12px_24px_rgba(0,0,0,0.25),-12px_-12px_24px_rgba(255,255,255,0.15)] transition-all duration-300 cursor-pointer flex flex-col items-center justify-center p-6"
               onClick={() => handleNavigate('/dashboard/vendedor')}
             >
               <UtensilsCrossed className="h-12 w-12 text-primary mb-4 transition-transform group-hover:scale-110" />
@@ -91,13 +91,13 @@ export function PantallaDeOportunidad() {
               </p>
                <Button 
                 size="lg" 
-                className="w-48 font-bold rounded-[50px] shadow-lg hover:shadow-xl transition-shadow"
+                className="w-full max-w-[200px] font-bold rounded-[50px] shadow-lg hover:shadow-xl transition-shadow"
               >
                 Empezar a Vender
               </Button>
             </div>
             <div 
-               className="group w-[240px] h-[320px] rounded-[50px] bg-background shadow-[8px_8px_16px_rgba(0,0,0,0.2),-8px_-8px_16px_rgba(255,255,255,0.1)] hover:shadow-[12px_12px_24px_rgba(0,0,0,0.25),-12px_-12px_24px_rgba(255,255,255,0.15)] transition-all duration-300 cursor-pointer flex flex-col items-center justify-center p-6 mx-auto"
+               className="group w-full max-w-xs mx-auto rounded-[50px] bg-background shadow-[8px_8px_16px_rgba(0,0,0,0.2),-8px_-8px_16px_rgba(255,255,255,0.1)] hover:shadow-[12px_12px_24px_rgba(0,0,0,0.25),-12px_-12px_24px_rgba(255,255,255,0.15)] transition-all duration-300 cursor-pointer flex flex-col items-center justify-center p-6"
               onClick={() => handleNavigate('/dashboard/repartidor')}
             >
               <Bike className="h-12 w-12 text-primary mb-4 transition-transform group-hover:scale-110" />
@@ -109,7 +109,7 @@ export function PantallaDeOportunidad() {
               </p>
                <Button 
                 size="lg" 
-                className="w-48 font-bold rounded-[50px] shadow-lg hover:shadow-xl transition-shadow"
+                className="w-full max-w-[200px] font-bold rounded-[50px] shadow-lg hover:shadow-xl transition-shadow"
               >
                 Unirme al equipo
               </Button>
