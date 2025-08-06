@@ -9,7 +9,7 @@ function LoginButton() {
     const router = useRouter();
     return (
         <div className="absolute top-6 right-6 z-20">
-            <Button size="lg" onClick={() => router.push('/login')} className="font-bold rounded-full shadow-lg hover:shadow-xl transition-shadow bg-background/80 hover:bg-background/100 text-foreground border border-border backdrop-blur-sm">
+            <Button size="lg" onClick={() => router.push('/login')} className="font-bold rounded-full shadow-lg hover:shadow-xl transition-shadow bg-white/80 hover:bg-white/100 text-foreground border border-border backdrop-blur-sm">
                 Ingresar
             </Button>
         </div>
@@ -26,15 +26,17 @@ export function PantallaDeOportunidad() {
 
   return (
     <div 
-      className="w-full relative bg-cover bg-center flex-grow flex flex-col" 
+      className="w-full relative min-h-screen flex flex-col items-center justify-center bg-cover bg-center" 
       style={{
           backgroundImage: "url('/fondo.jpg')",
       }}
       data-ai-hint="chef kitchen"
     >
+      <div className="absolute inset-0 bg-black/5 backdrop-blur-sm"></div>
+      
       <LoginButton />
-      <div className="absolute inset-0 bg-black/30 backdrop-blur-sm"></div>
-      <div className="container mx-auto flex flex-col items-center justify-center flex-grow p-4 text-center relative z-10">
+
+      <div className="container mx-auto flex flex-col items-center justify-center p-4 text-center relative z-10">
         <div className="w-full max-w-4xl">
           <h1 className="text-3xl sm:text-5xl font-bold font-headline mb-4 text-white" style={{ textShadow: '2px 2px 4px rgba(0,0,0,0.8)' }}>
             Bienvenido a SaborLocalRC
@@ -98,7 +100,7 @@ export function PantallaDeOportunidad() {
               </Button>
             </div>
           </div>
-           <p className="text-sm text-muted-foreground/90 mt-16 max-w-md mx-auto">
+           <p className="text-sm text-muted-foreground/90 mt-16 max-w-md mx-auto text-white/80" style={{ textShadow: '1px 1px 2px rgba(0,0,0,0.7)' }}>
             No te preocupes, podrás cambiar de rol o explorar otras opciones más adelante desde tu perfil.
           </p>
         </div>
