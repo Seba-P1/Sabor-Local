@@ -46,7 +46,10 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
 
   // Listener for seller's own products
   useEffect(() => {
-    if (!user || !sellerContext || !sellerContext.isLoaded) return;
+    if (!user || !sellerContext || !sellerContext.isLoaded) {
+      setSellerProducts([]);
+      return;
+    };
     
     const q = query(collection(db, 'sellers', user.uid, 'products'), orderBy('name'));
     
@@ -67,8 +70,8 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
   const fetchProductsWithPagination = useCallback(async (
     startAfterDoc: DocumentSnapshot | null = null
   ) => {
-      // Do not fetch if auth is not resolved or seller context is not ready
-      if (authLoading || !sellerContext || !user) return { docs: [], lastDoc: null };
+      // Do not fetch if seller context is not ready
+      if (!sellerContext) return { docs: [], lastDoc: null };
 
       const productsQuery = query(
           collectionGroup(db, 'products'),
@@ -104,14 +107,12 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
       await Promise.all(sellerPromises);
       return { docs: productsData, lastDoc: lastDoc };
 
-  }, [sellerContext, authLoading, user]);
+  }, [sellerContext]);
 
   const fetchInitialProducts = useCallback(async () => {
-    if (authLoading || !user) {
-        // If not authenticated or still loading, do nothing.
-        setLoadingInitial(false);
-        setProducts([]);
-        setIsLoaded(true);
+    // This function must run for all users (logged in or not)
+    // as soon as auth state is resolved.
+    if (authLoading || !sellerContext) {
         return;
     };
 
@@ -126,7 +127,7 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
     setHasMore(docs.length === PAGE_SIZE);
     setLoadingInitial(false);
     setIsLoaded(true); // Mark initial load as complete
-  }, [fetchProductsWithPagination, authLoading, user]);
+  }, [fetchProductsWithPagination, authLoading, sellerContext]);
   
   const fetchMoreProducts = useCallback(async () => {
     if (loadingMore || !hasMore || !lastVisible) return;
@@ -159,9 +160,6 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
   }, []);
   
   const getProductById = useCallback(async (productId: string): Promise<Product | null> => {
-    // If auth is not resolved, don't even try to fetch.
-    if(authLoading) return null;
-
     const existingProduct = products.find(p => p.id === productId);
     if(existingProduct) return existingProduct;
 
@@ -178,7 +176,7 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
             if (sellerContext && sellerId) {
                 const sellerInfo = await sellerContext.getSellerById(sellerId);
                 if (sellerInfo) {
-                    return {
+                    const fullProduct = {
                         ...productData,
                         id: productDoc.id,
                         seller: {
@@ -188,6 +186,12 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
                         },
                         variants: productData.variants || [],
                     };
+                    // Add to cache
+                    setProducts(prev => {
+                        if (prev.find(p => p.id === productId)) return prev;
+                        return [...prev, fullProduct];
+                    })
+                    return fullProduct;
                 }
             }
         }
@@ -196,12 +200,9 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
     }
 
     return null;
-  }, [products, sellerContext, authLoading]);
+  }, [products, sellerContext]);
 
   const getProductsBySeller = useCallback(async (sellerId: string): Promise<Product[]> => {
-    // If auth is not resolved, don't even try to fetch.
-    if(authLoading) return [];
-
     const q = query(collection(db, "sellers", sellerId, "products"));
     const snapshot = await getDocs(q);
     return snapshot.docs.map(doc => ({
@@ -209,7 +210,7 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
         ...(doc.data() as Omit<Product, 'id'| 'seller'>),
         seller: { id: sellerId }
     }));
-  }, [authLoading]);
+  }, []);
 
   const value = useMemo(() => ({
     products,
