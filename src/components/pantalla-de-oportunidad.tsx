@@ -14,11 +14,9 @@ export function PantallaDeOportunidad() {
 
   return (
     <div 
-      className="w-full relative" 
+      className="w-full relative bg-cover bg-center" 
       style={{
-          backgroundImage: "url('/background-cocina.jpg')",
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
+          backgroundImage: "url('https://placehold.co/1200x800.png')",
       }}
       data-ai-hint="chef kitchen"
     >
@@ -45,7 +43,7 @@ export function PantallaDeOportunidad() {
               </p>
               <Button 
                 size="lg" 
-                className="w-48 font-bold rounded-[50px] bg-primary text-primary-foreground shadow-lg hover:shadow-xl transition-shadow"
+                className="w-48 font-bold rounded-[50px] shadow-lg hover:shadow-xl transition-shadow"
               >
                 Explorar Comidas
               </Button>
@@ -63,7 +61,7 @@ export function PantallaDeOportunidad() {
               </p>
                <Button 
                 size="lg" 
-                className="w-48 font-bold rounded-[50px] bg-primary text-primary-foreground shadow-lg hover:shadow-xl transition-shadow"
+                className="w-48 font-bold rounded-[50px] shadow-lg hover:shadow-xl transition-shadow"
               >
                 Empezar a Vender
               </Button>
@@ -81,7 +79,7 @@ export function PantallaDeOportunidad() {
               </p>
                <Button 
                 size="lg" 
-                className="w-48 font-bold rounded-[50px] bg-primary text-primary-foreground shadow-lg hover:shadow-xl transition-shadow"
+                className="w-48 font-bold rounded-[50px] shadow-lg hover:shadow-xl transition-shadow"
               >
                 Unirme al equipo
               </Button>
