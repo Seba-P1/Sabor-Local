@@ -51,7 +51,7 @@ export default async function RootLayout({
                       <ShippingAlertProvider>
                         <RatingProvider>
                           <CartProvider>
-                            <div className="flex-grow">
+                            <div className="flex-grow flex flex-col">
                               {children}
                             </div>
                             <Toaster />

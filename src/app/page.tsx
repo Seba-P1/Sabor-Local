@@ -1,7 +1,6 @@
 
 "use client"
 
-import { Header } from "@/components/header";
 import { PantallaDeOportunidad } from "@/components/pantalla-de-oportunidad";
 import { useAuth } from "@/hooks/use-auth";
 import { useProducts } from "@/hooks/use-products";
@@ -21,6 +20,7 @@ import { initMercadoPago } from '@mercadopago/sdk-react';
 import { ProductCard } from "@/components/product-card";
 import { useRequireProfile } from "@/hooks/use-require-profile";
 import { Loader2 } from "lucide-react";
+import { Header } from "@/components/header";
 
 
 function SellerCard({ seller }: { seller: Seller }) {
@@ -135,7 +135,6 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    // Wait until authentication is resolved AND sellers are loaded before fetching products
     if (!isAuthLoading && sellersLoaded) {
       fetchInitialProducts();
     }
@@ -187,12 +186,9 @@ export default function Home() {
 
   if (isAuthLoading || loadingInitial || !sellersLoaded) {
     return (
-        <div className="flex flex-col min-h-screen bg-background">
-          <Header />
-          <main className="flex-grow">
-             <HomeSkeleton />
-          </main>
-        </div>
+      <main className="flex-grow">
+          <PantallaDeOportunidad />
+      </main>
     );
   }
   
@@ -200,11 +196,11 @@ export default function Home() {
 
   return (
     <div className="flex flex-col min-h-screen bg-background">
-      <Header />
+      {user ? <Header /> : null}
       <main className="flex-grow">
-        {isAppEmpty ? (
+        {isAppEmpty && !user ? (
           <PantallaDeOportunidad />
-        ) : (
+        ) : user ? (
           <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-12">
 
             {uniqueSellersWithProducts.length > 0 && !selectedCategory && !searchQuery && (
@@ -286,6 +282,8 @@ export default function Home() {
                 </div>
             )}
           </div>
+        ) : (
+          <PantallaDeOportunidad />
         )}
       </main>
     </div>

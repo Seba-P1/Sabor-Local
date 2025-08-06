@@ -5,6 +5,18 @@ import { useRouter } from "next/navigation";
 import { Button } from "./ui/button";
 import { UtensilsCrossed, ShoppingBag, Bike } from "lucide-react";
 
+function LoginButton() {
+    const router = useRouter();
+    return (
+        <div className="absolute top-6 right-6 z-20">
+            <Button size="lg" onClick={() => router.push('/login')} className="font-bold rounded-full shadow-lg hover:shadow-xl transition-shadow bg-background/80 hover:bg-background/100 text-foreground border border-border backdrop-blur-sm">
+                Ingresar
+            </Button>
+        </div>
+    )
+}
+
+
 export function PantallaDeOportunidad() {
   const router = useRouter();
 
@@ -14,14 +26,15 @@ export function PantallaDeOportunidad() {
 
   return (
     <div 
-      className="w-full relative bg-cover bg-center" 
+      className="w-full relative bg-cover bg-center flex-grow flex flex-col" 
       style={{
           backgroundImage: "url('/fondo.jpg')",
       }}
       data-ai-hint="chef kitchen"
     >
+      <LoginButton />
       <div className="absolute inset-0 bg-black/30 backdrop-blur-sm"></div>
-      <div className="container mx-auto flex flex-col items-center justify-center min-h-[calc(100vh-80px)] p-4 text-center pb-20 relative z-10">
+      <div className="container mx-auto flex flex-col items-center justify-center flex-grow p-4 text-center relative z-10">
         <div className="w-full max-w-4xl">
           <h1 className="text-3xl sm:text-5xl font-bold font-headline mb-4 text-white" style={{ textShadow: '2px 2px 4px rgba(0,0,0,0.8)' }}>
             Bienvenido a SaborLocalRC
