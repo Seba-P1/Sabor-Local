@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useRouter } from "next/navigation";
@@ -25,7 +26,9 @@ export function PantallaDeOportunidad() {
   };
 
   return (
-    <div className="w-full relative min-h-screen flex flex-col items-center justify-center bg-cover bg-center">
+    <div 
+      className="w-full relative min-h-screen flex flex-col items-center justify-center bg-cover bg-center"
+    >
         <div className="absolute inset-0 z-0">
              <Image 
                 src="/fondo.jpg" 
@@ -40,15 +43,15 @@ export function PantallaDeOportunidad() {
       <LoginButton />
 
       <div className="container mx-auto flex flex-col items-center justify-center p-4 text-center relative z-10">
-        <div className="w-full max-w-4xl mb-16">
-          <h1 className="text-4xl sm:text-6xl font-bold font-headline mb-4 text-white" style={{ textShadow: '2px 2px 6px rgba(0,0,0,0.7)' }}>
-            Bienvenido a SaborLocalRC
+        <div className="w-full max-w-4xl mb-8 -mt-16">
+          <h1 className="text-4xl sm:text-6xl font-bold font-headline mb-4 text-gray-200" style={{ textShadow: '2px 2px 6px rgba(0,0,0,0.7)' }}>
+            Bienvenidos a SaborLocal
           </h1>
-          <p className="text-lg sm:text-xl text-gray-200" style={{ textShadow: '1px 1px 4px rgba(0,0,0,0.7)' }}>
+          <p className="text-lg sm:text-xl text-gray-300" style={{ textShadow: '1px 1px 4px rgba(0,0,0,0.7)' }}>
             Conectamos a los cocineros locales con los amantes de la buena comida.
           </p>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 sm:gap-12">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 sm:gap-12 mt-8">
             <div 
               className="group w-[240px] h-[320px] rounded-[50px] bg-background shadow-[8px_8px_16px_rgba(0,0,0,0.2),-8px_-8px_16px_rgba(255,255,255,0.1)] hover:shadow-[12px_12px_24px_rgba(0,0,0,0.25),-12px_-12px_24px_rgba(255,255,255,0.15)] transition-all duration-300 cursor-pointer flex flex-col items-center justify-center p-6 mx-auto"
               onClick={() => handleNavigate('/')}
