@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -141,7 +140,7 @@ function GeneralRating({ order, roleToRate, onRated }: { order: Order, roleToRat
 
 
 export default function BuyerDashboardPage() {
-  const { userProfile, isLoading } = useRequireProfile({ requiredRole: 'buyer' });
+  const { isLoading: isAuthLoading } = useRequireProfile();
   const { user } = useAuth();
   const { orders, updateOrderStatus, setSellerAsRated } = useOrders();
   const { updateBuyer, getBuyerById } = useBuyers();
@@ -149,6 +148,7 @@ export default function BuyerDashboardPage() {
   const { getRatingsForUser, isLoaded: ratingsLoaded } = useRatings();
   const { toast } = useToast();
   const [currentBuyer, setCurrentBuyer] = useState<Buyer | null>(null);
+  const [isProfileLoading, setIsProfileLoading] = useState(true);
   const [buyerRatings, setBuyerRatings] = useState<Rating[]>([]);
   const [buyerOrders, setBuyerOrders] = useState<Order[]>([]);
   const [sellersMap, setSellersMap] = useState<Map<string, Seller>>(new Map());
@@ -163,17 +163,30 @@ export default function BuyerDashboardPage() {
   });
 
   useEffect(() => {
-    if (user) {
-        const fetchBuyer = async () => {
-            const buyerData = await getBuyerById(user.uid);
-            setCurrentBuyer(buyerData);
-             if (buyerData) {
-                reset({ name: buyerData.name, phone: buyerData.phone });
-            }
+    if (isAuthLoading || !user) return;
+
+    const fetchBuyerData = async () => {
+        setIsProfileLoading(true);
+        let buyerData = await getBuyerById(user.uid);
+        if (!buyerData) {
+            buyerData = {
+                id: user.uid,
+                name: user.displayName || 'Nuevo Comprador',
+                phone: user.phoneNumber || '',
+                email: user.email!,
+                reputation: { average: 0, count: 0 },
+                role: 'buyer'
+            };
+            await updateBuyer(user.uid, buyerData);
         }
-        fetchBuyer();
+        setCurrentBuyer(buyerData);
+        if (buyerData) {
+            reset({ name: buyerData.name, phone: buyerData.phone });
+        }
+        setIsProfileLoading(false);
     }
-  }, [user, getBuyerById, reset]);
+    fetchBuyerData();
+  }, [user, isAuthLoading, getBuyerById, reset, updateBuyer]);
 
 
   useEffect(() => {
@@ -212,7 +225,7 @@ export default function BuyerDashboardPage() {
     }
   }, [buyerOrders, sellersLoaded, getSellerById]);
 
-  if (isLoading || !userProfile || !currentBuyer) {
+  if (isAuthLoading || isProfileLoading || !currentBuyer) {
     return <AuthLoader />;
   }
 

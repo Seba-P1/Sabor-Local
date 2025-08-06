@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -51,13 +50,14 @@ const deliveryPersonSchema = z.object({
 type DeliveryPersonFormValues = z.infer<typeof deliveryPersonSchema>;
 
 export default function DeliveryPersonDashboardPage() {
-  const { userProfile, isLoading } = useRequireProfile({ requiredRole: 'delivery' });
+  const { isLoading: isAuthLoading } = useRequireProfile();
   const { user } = useAuth();
   const { acceptShippingAlert, updateShippingAlertStatus, getAvailableAlerts, getAlertsByDeliveryPerson } = useShippingAlerts();
   const { getDeliveryPersonById, updateDeliveryPerson, setAvailability, isLoaded: deliveryPersonLoaded } = useDeliveryPersons();
   const { updateOrderStatus } = useOrders();
   const { toast } = useToast();
   const [currentPerson, setCurrentPerson] = useState<DeliveryPerson | null>(null);
+  const [isProfileLoading, setIsProfileLoading] = useState(true);
   const [availableAlerts, setAvailableAlerts] = useState<ShippingAlert[]>([]);
   const [myAcceptedAlerts, setMyAcceptedAlerts] = useState<ShippingAlert[]>([]);
   const [isFetchingAlerts, setIsFetchingAlerts] = useState(false);
@@ -72,17 +72,29 @@ export default function DeliveryPersonDashboardPage() {
   });
 
   useEffect(() => {
-    if (user && deliveryPersonLoaded) {
-      const fetchPersonData = async () => {
+    if (isAuthLoading || !user) return;
+    
+    const fetchPersonData = async () => {
+        setIsProfileLoading(true);
         let personData = await getDeliveryPersonById(user.uid);
-        if (personData) {
-          setCurrentPerson(personData);
-          reset(personData);
+        if (!personData) {
+            personData = {
+                id: user.uid,
+                name: user.displayName || 'Nuevo Repartidor',
+                phone: user.phoneNumber || '',
+                email: user.email!,
+                avatar: user.photoURL || '',
+                isAvailable: false,
+                rating: { average: 0, count: 0 }
+            };
+            await updateDeliveryPerson(personData);
         }
-      }
-      fetchPersonData();
+        setCurrentPerson(personData);
+        reset(personData);
+        setIsProfileLoading(false);
     }
-  }, [user, userProfile, getDeliveryPersonById, reset, deliveryPersonLoaded]);
+    fetchPersonData();
+  }, [user, isAuthLoading, getDeliveryPersonById, reset, updateDeliveryPerson]);
 
 
   useEffect(() => {
@@ -106,14 +118,16 @@ export default function DeliveryPersonDashboardPage() {
         }
     }
     
-    fetchAlerts();
-    const intervalId = setInterval(fetchAlerts, 30000); 
-    return () => clearInterval(intervalId);
+    if(currentPerson) {
+        fetchAlerts();
+        const intervalId = setInterval(fetchAlerts, 30000); 
+        return () => clearInterval(intervalId);
+    }
 
   }, [currentPerson, getAvailableAlerts, getAlertsByDeliveryPerson, toast]);
 
 
-  if (isLoading || !currentPerson) {
+  if (isAuthLoading || isProfileLoading || !currentPerson) {
     return <AuthLoader />;
   }
 

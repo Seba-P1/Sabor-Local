@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { useState, useRef, useEffect, useCallback } from "react";
@@ -100,7 +99,7 @@ const sellerSchema = z.object({
     required_error: "Debes seleccionar un tipo de perfil.",
   }),
   bio: z.string().max(200, "La descripción no puede superar los 200 caracteres.").optional(),
-  phone: z.string().regex(/^[0-9-+\\s()]*$/, "Número de teléfono inválido.").optional(),
+  phone: z.string().regex(/^[0-9-+\s()]*$/, "Número de teléfono inválido.").optional(),
   address: z.string().min(10, "La dirección debe tener al menos 10 caracteres.").optional(),
   shippingPrice: z.coerce.number().min(0, "El costo de envío no puede ser negativo.").optional(),
   avatar: z
@@ -291,7 +290,7 @@ function ActiveShippingAlertCard({ alert }: { alert: ShippingAlert }) {
 }
 
 export default function SellerDashboardPage() {
-  const { isLoading } = useRequireProfile({ requiredRole: 'seller' });
+  const { isLoading: isAuthLoading } = useRequireProfile();
   const { user } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -301,6 +300,7 @@ export default function SellerDashboardPage() {
   const { createShippingAlert, getAlertsBySeller } = useShippingAlerts();
   const { getRatingsForUser, isLoaded: ratingsLoaded } = useRatings();
   const [currentSeller, setCurrentSeller] = useState<Seller | null>(null);
+  const [isProfileLoading, setIsProfileLoading] = useState(true);
   const [sellerRatings, setSellerRatings] = useState<Rating[]>([]);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -351,26 +351,43 @@ export default function SellerDashboardPage() {
   });
 
   useEffect(() => {
-    if(user && sellersLoaded && ratingsLoaded) {
-      const loadSellerData = async () => {
-        let sellerData = await getSellerById(user.uid);
-        if (sellerData) {
-          const ratings = await getRatingsForUser(user.uid);
-          setSellerRatings(ratings);
-          setCurrentSeller(sellerData);
-          resetSellerForm(sellerData);
-          setAvatarPreview(sellerData.avatar);
-          setIsEditingShipping(!sellerData.shippingPrice && sellerData.shippingPrice !== 0);
+    if (isAuthLoading || !user) return;
 
-          if (searchParams.get('new_seller') === 'true' && !sellerData.mp_access_token) {
+    const loadSellerData = async () => {
+        setIsProfileLoading(true);
+        let sellerData = await getSellerById(user.uid);
+
+        if (!sellerData) {
+            // Create a default seller profile if it doesn't exist
+            sellerData = {
+                id: user.uid,
+                name: user.displayName || 'Nuevo Vendedor',
+                sellerType: 'cocinero',
+                avatar: user.photoURL || '',
+                address: '',
+                phone: user.phoneNumber || '',
+                bio: '',
+                reputation: { average: 0, count: 0 },
+            };
+            await updateSellerInContext(user.uid, sellerData);
+        }
+        
+        const ratings = await getRatingsForUser(user.uid);
+        setSellerRatings(ratings);
+        setCurrentSeller(sellerData);
+        resetSellerForm(sellerData);
+        setAvatarPreview(sellerData.avatar);
+        setIsEditingShipping(!sellerData.shippingPrice && sellerData.shippingPrice !== 0);
+
+        if (searchParams.get('new_seller') === 'true' && !sellerData.mp_access_token) {
             setActiveTab("profile");
             router.replace('/dashboard/vendedor');
-          }
         }
-      }
-      loadSellerData();
+        setIsProfileLoading(false);
     }
-  }, [user, sellersLoaded, ratingsLoaded, getSellerById, resetSellerForm, getRatingsForUser, searchParams, router]);
+    loadSellerData();
+  }, [user, isAuthLoading, getSellerById, getRatingsForUser, resetSellerForm, router, searchParams, updateSellerInContext]);
+
 
   useEffect(() => {
     const mpStatus = searchParams.get('mp_status');
@@ -407,7 +424,7 @@ export default function SellerDashboardPage() {
   }, [fetchSellerAlerts]);
 
 
-  if (isLoading || !currentSeller || !productsLoaded) {
+  if (isAuthLoading || isProfileLoading || !currentSeller) {
     return <AuthLoader />;
   }
   
