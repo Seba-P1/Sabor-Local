@@ -13,8 +13,17 @@ export function PantallaDeOportunidad() {
   };
 
   return (
-    <div className="w-full bg-[#f0f0f0]">
-      <div className="container mx-auto flex flex-col items-center justify-center min-h-[70vh] p-4 text-center pb-20">
+    <div 
+      className="w-full relative" 
+      style={{
+          backgroundImage: "url('/background-cocina.jpg')",
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+      }}
+      data-ai-hint="chef kitchen"
+    >
+      <div className="absolute inset-0 bg-background/80 backdrop-blur-sm"></div>
+      <div className="container mx-auto flex flex-col items-center justify-center min-h-[calc(100vh-80px)] p-4 text-center pb-20 relative z-10">
         <div className="w-full max-w-4xl">
           <h1 className="text-3xl sm:text-5xl font-bold font-headline mb-4">
             Bienvenido a SaborLocalRC
@@ -24,7 +33,7 @@ export function PantallaDeOportunidad() {
           </p>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 sm:gap-12">
             <div 
-              className="group w-[240px] h-[320px] rounded-[50px] bg-[#f0f0f0] shadow-[8px_8px_16px_#d1d1d1,-8px_-8px_16px_#ffffff] hover:shadow-[12px_12px_24px_#d1d1d1,-12px_-12px_24px_#ffffff] transition-all duration-300 cursor-pointer flex flex-col items-center justify-center p-6 mx-auto"
+              className="group w-[240px] h-[320px] rounded-[50px] bg-background/70 shadow-[8px_8px_16px_rgba(0,0,0,0.2),-8px_-8px_16px_rgba(255,255,255,0.1)] hover:shadow-[12px_12px_24px_rgba(0,0,0,0.25),-12px_-12px_24px_rgba(255,255,255,0.15)] transition-all duration-300 cursor-pointer flex flex-col items-center justify-center p-6 mx-auto"
               onClick={() => handleNavigate('/')}
             >
               <ShoppingBag className="h-12 w-12 text-primary mb-4 transition-transform group-hover:scale-110" />
@@ -42,7 +51,7 @@ export function PantallaDeOportunidad() {
               </Button>
             </div>
             <div 
-               className="group w-[240px] h-[320px] rounded-[50px] bg-[#f0f0f0] shadow-[8px_8px_16px_#d1d1d1,-8px_-8px_16px_#ffffff] hover:shadow-[12px_12px_24px_#d1d1d1,-12px_-12px_24px_#ffffff] transition-all duration-300 cursor-pointer flex flex-col items-center justify-center p-6 mx-auto"
+               className="group w-[240px] h-[320px] rounded-[50px] bg-background/70 shadow-[8px_8px_16px_rgba(0,0,0,0.2),-8px_-8px_16px_rgba(255,255,255,0.1)] hover:shadow-[12px_12px_24px_rgba(0,0,0,0.25),-12px_-12px_24px_rgba(255,255,255,0.15)] transition-all duration-300 cursor-pointer flex flex-col items-center justify-center p-6 mx-auto"
               onClick={() => handleNavigate('/dashboard/vendedor')}
             >
               <UtensilsCrossed className="h-12 w-12 text-primary mb-4 transition-transform group-hover:scale-110" />
@@ -60,7 +69,7 @@ export function PantallaDeOportunidad() {
               </Button>
             </div>
             <div 
-               className="group w-[240px] h-[320px] rounded-[50px] bg-[#f0f0f0] shadow-[8px_8px_16px_#d1d1d1,-8px_-8px_16px_#ffffff] hover:shadow-[12px_12px_24px_#d1d1d1,-12px_-12px_24px_#ffffff] transition-all duration-300 cursor-pointer flex flex-col items-center justify-center p-6 mx-auto"
+               className="group w-[240px] h-[320px] rounded-[50px] bg-background/70 shadow-[8px_8px_16px_rgba(0,0,0,0.2),-8px_-8px_16px_rgba(255,255,255,0.1)] hover:shadow-[12px_12px_24px_rgba(0,0,0,0.25),-12px_-12px_24px_rgba(255,255,255,0.15)] transition-all duration-300 cursor-pointer flex flex-col items-center justify-center p-6 mx-auto"
               onClick={() => handleNavigate('/dashboard/repartidor')}
             >
               <Bike className="h-12 w-12 text-primary mb-4 transition-transform group-hover:scale-110" />
