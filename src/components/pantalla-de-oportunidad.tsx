@@ -20,13 +20,13 @@ export function PantallaDeOportunidad() {
       }}
       data-ai-hint="chef kitchen"
     >
-      <div className="absolute inset-0 bg-background/95 backdrop-blur-sm"></div>
+      <div className="absolute inset-0 bg-black/30 backdrop-blur-sm"></div>
       <div className="container mx-auto flex flex-col items-center justify-center min-h-[calc(100vh-80px)] p-4 text-center pb-20 relative z-10">
         <div className="w-full max-w-4xl">
-          <h1 className="text-3xl sm:text-5xl font-bold font-headline mb-4">
+          <h1 className="text-3xl sm:text-5xl font-bold font-headline mb-4 text-white" style={{ textShadow: '2px 2px 4px rgba(0,0,0,0.8)' }}>
             Bienvenido a SaborLocalRC
           </h1>
-          <p className="text-lg sm:text-xl text-muted-foreground mb-12">
+          <p className="text-lg sm:text-xl text-gray-200 mb-12" style={{ textShadow: '1px 1px 3px rgba(0,0,0,0.7)' }}>
             Conectamos a los cocineros locales con los amantes de la buena comida.
           </p>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 sm:gap-12">
