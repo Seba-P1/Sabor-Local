@@ -16,9 +16,8 @@ export function PantallaDeOportunidad() {
     <div 
       className="w-full relative bg-cover bg-center" 
       style={{
-          backgroundImage: "url('https://placehold.co/1200x800.png')",
+          backgroundImage: "url('/fondo.jpg')",
       }}
-      data-ai-hint="chef kitchen"
     >
       <div className="absolute inset-0 bg-background/80 backdrop-blur-sm"></div>
       <div className="container mx-auto flex flex-col items-center justify-center min-h-[calc(100vh-80px)] p-4 text-center pb-20 relative z-10">
