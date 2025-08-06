@@ -34,10 +34,18 @@ export function PantallaDeOportunidad() {
                 src="/fondo.jpg" 
                 alt="Fondo de cocina" 
                 fill 
-                className="object-cover blur-sm"
+                className="object-cover"
                 data-ai-hint="chef kitchen"
                 priority
             />
+            {/* Overlay for circular blur */}
+            <div 
+              className="absolute inset-0 backdrop-blur-sm"
+              style={{
+                maskImage: 'radial-gradient(circle at center, black 40%, transparent 70%)',
+                WebkitMaskImage: 'radial-gradient(circle at center, black 40%, transparent 70%)',
+              }}
+            ></div>
         </div>
       
       <LoginButton />
