@@ -26,7 +26,7 @@ function LoginButton() {
 
 function InfoCard({ icon, title, points }: { icon: React.ReactNode, title: string, points: string[] }) {
     return (
-        <div className="bg-white/5 backdrop-blur-sm p-6 rounded-lg border border-white/10 h-full">
+        <div className="bg-white/5 backdrop-blur-sm p-6 rounded-lg border border-white/10 h-full transition-all duration-300 hover:-translate-y-2 hover:border-orange-500/50">
             <div className="flex items-center gap-3 mb-4">
                 <div className="text-orange-400">{icon}</div>
                 <h3 className="font-bold text-lg text-white">{title}</h3>
@@ -52,9 +52,9 @@ export function PantallaDeOportunidad() {
   };
 
   return (
-    <div className="w-full bg-gray-950">
+    <div className="w-full bg-gray-950 flex flex-col min-h-screen">
         <div 
-          className="w-full relative min-h-screen flex flex-col items-center justify-center bg-cover bg-center p-4"
+          className="w-full relative flex flex-col items-center justify-center bg-cover bg-center p-4 flex-grow"
         >
             <div className="absolute inset-0 z-0">
                  <Image 
@@ -69,8 +69,8 @@ export function PantallaDeOportunidad() {
                   className="absolute inset-0"
                   style={{
                     backdropFilter: 'blur(8px)',
-                    maskImage: 'linear-gradient(to right, transparent 0%, black 25%, black 75%, transparent 100%)',
-                    WebkitMaskImage: 'linear-gradient(to right, transparent 0%, black 25%, black 75%, transparent 100%)',
+                    maskImage: 'linear-gradient(to bottom, transparent 0%, black 25%, black 75%, transparent 100%)',
+                    WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, black 25%, black 75%, transparent 100%)',
                   }}
                 ></div>
             </div>
@@ -164,7 +164,7 @@ export function PantallaDeOportunidad() {
           </div>
         </div>
 
-        <section className="w-full py-16 sm:py-24 bg-gray-950/80 backdrop-blur-md">
+        <section className="w-full py-16 sm:py-24 bg-gray-950/80 backdrop-blur-md flex-shrink-0">
             <div className="container mx-auto px-4">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                     <InfoCard 
