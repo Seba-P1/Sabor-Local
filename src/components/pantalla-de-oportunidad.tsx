@@ -38,7 +38,6 @@ export function PantallaDeOportunidad() {
                 data-ai-hint="chef kitchen"
                 priority
             />
-            {/* Overlay for central blur band */}
             <div 
               className="absolute inset-0"
               style={{
@@ -61,65 +60,86 @@ export function PantallaDeOportunidad() {
           </p>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 sm:gap-12 mt-8 w-full max-w-5xl">
-            <div 
-              className="group w-full max-w-[280px] h-[320px] mx-auto rounded-[50px] bg-background/70 shadow-[8px_8px_16px_rgba(0,0,0,0.2),-8px_-8px_16px_rgba(255,255,255,0.1)] hover:shadow-[12px_12px_24px_rgba(0,0,0,0.25),-12px_-12px_24px_rgba(255,255,255,0.15)] transition-all duration-300 cursor-pointer flex flex-col items-center justify-center p-6 backdrop-blur-sm"
-              onClick={() => handleNavigate('/')}
-            >
-              <ShoppingBag className="h-12 w-12 text-primary mb-4 transition-transform group-hover:scale-110" />
-              <h2 className="text-xl font-bold font-headline mb-2 text-foreground">
-                Quiero Comprar
-              </h2>
-              <p className="text-muted-foreground/90 mb-6 text-sm">
-                Descubrí sabores únicos cerca tuyo.
-              </p>
-              <Button 
-                size="lg" 
-                className="w-full max-w-[200px] font-bold rounded-full shadow-lg hover:shadow-xl transition-shadow"
-              >
-                Explorar Comidas
-              </Button>
+
+            {/* Card 1: Comprar */}
+            <div className="group relative" onClick={() => handleNavigate('/')}>
+                <div className="absolute -inset-1 rounded-lg bg-gradient-to-r from-rose-600 via-red-500 to-orange-500 opacity-30 blur-lg transition-all duration-500 group-hover:opacity-70 group-hover:blur-xl"></div>
+                <div className="relative cursor-pointer rounded-lg bg-gradient-to-b from-gray-900 via-gray-950 to-black px-6 py-8 shadow-xl flex flex-col items-center justify-center max-w-[280px] h-[320px] mx-auto border border-white/10">
+                    <div className="absolute inset-x-0 top-px h-px bg-gradient-to-r from-transparent via-rose-500 to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100"></div>
+                    <div className="absolute inset-x-0 bottom-px h-px bg-gradient-to-r from-transparent via-orange-500 to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100"></div>
+                    
+                    <ShoppingBag className="h-12 w-12 text-orange-500 mb-4 transition-transform group-hover:scale-110" />
+                    <h2 className="text-xl font-bold font-headline mb-2 text-white">
+                        Quiero Comprar
+                    </h2>
+                    <p className="text-gray-400 mb-6 text-sm">
+                        Descubrí sabores únicos cerca tuyo.
+                    </p>
+                    <Button 
+                        size="lg" 
+                        variant="default"
+                        className="w-full max-w-[200px] font-bold rounded-full shadow-lg bg-orange-500 hover:bg-orange-600 text-white transition-shadow"
+                    >
+                        Explorar Comidas
+                    </Button>
+                </div>
             </div>
-            <div 
-               className="group w-full max-w-[280px] h-[320px] mx-auto rounded-[50px] bg-background/70 shadow-[8px_8px_16px_rgba(0,0,0,0.2),-8px_-8px_16px_rgba(255,255,255,0.1)] hover:shadow-[12px_12px_24px_rgba(0,0,0,0.25),-12px_-12px_24px_rgba(255,255,255,0.15)] transition-all duration-300 cursor-pointer flex flex-col items-center justify-center p-6 backdrop-blur-sm"
-              onClick={() => handleNavigate('/dashboard/vendedor')}
-            >
-              <UtensilsCrossed className="h-12 w-12 text-primary mb-4 transition-transform group-hover:scale-110" />
-              <h2 className="text-xl font-bold font-headline mb-2 text-foreground">
-                Quiero Vender
-              </h2>
-              <p className="text-muted-foreground/90 mb-6 text-sm">
-                Creá tu tienda online gratis y llegá a más clientes.
-              </p>
-               <Button 
-                size="lg" 
-                className="w-full max-w-[200px] font-bold rounded-full shadow-lg hover:shadow-xl transition-shadow"
-              >
-                Empezar a Vender
-              </Button>
+
+            {/* Card 2: Vender */}
+            <div className="group relative" onClick={() => handleNavigate('/dashboard/vendedor')}>
+                <div className="absolute -inset-1 rounded-lg bg-gradient-to-r from-rose-600 via-red-500 to-orange-500 opacity-30 blur-lg transition-all duration-500 group-hover:opacity-70 group-hover:blur-xl"></div>
+                <div className="relative cursor-pointer rounded-lg bg-gradient-to-b from-gray-900 via-gray-950 to-black px-6 py-8 shadow-xl flex flex-col items-center justify-center max-w-[280px] h-[320px] mx-auto border border-white/10">
+                    <div className="absolute inset-x-0 top-px h-px bg-gradient-to-r from-transparent via-rose-500 to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100"></div>
+                    <div className="absolute inset-x-0 bottom-px h-px bg-gradient-to-r from-transparent via-orange-500 to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100"></div>
+
+                    <UtensilsCrossed className="h-12 w-12 text-orange-500 mb-4 transition-transform group-hover:scale-110" />
+                    <h2 className="text-xl font-bold font-headline mb-2 text-white">
+                        Quiero Vender
+                    </h2>
+                    <p className="text-gray-400 mb-6 text-sm">
+                        Creá tu tienda online gratis y llegá a más clientes.
+                    </p>
+                    <Button 
+                        size="lg" 
+                        variant="default"
+                        className="w-full max-w-[200px] font-bold rounded-full shadow-lg bg-orange-500 hover:bg-orange-600 text-white transition-shadow"
+                    >
+                        Empezar a Vender
+                    </Button>
+                </div>
             </div>
-            <div 
-               className="group w-full max-w-[280px] h-[320px] mx-auto rounded-[50px] bg-background/70 shadow-[8px_8px_16px_rgba(0,0,0,0.2),-8px_-8px_16px_rgba(255,255,255,0.1)] hover:shadow-[12px_12px_24px_rgba(0,0,0,0.25),-12px_-12px_24px_rgba(255,255,255,0.15)] transition-all duration-300 cursor-pointer flex flex-col items-center justify-center p-6 backdrop-blur-sm"
-              onClick={() => handleNavigate('/dashboard/repartidor')}
-            >
-              <Bike className="h-12 w-12 text-primary mb-4 transition-transform group-hover:scale-110" />
-              <h2 className="text-xl font-bold font-headline mb-2 text-foreground">
-                Soy Repartidor
-              </h2>
-              <p className="text-muted-foreground/90 mb-6 text-sm">
-                Ganá dinero en tu tiempo libre entregando pedidos.
-              </p>
-               <Button 
-                size="lg" 
-                className="w-full max-w-[200px] font-bold rounded-full shadow-lg hover:shadow-xl transition-shadow"
-              >
-                Unirme al equipo
-              </Button>
+
+            {/* Card 3: Repartidor */}
+            <div className="group relative" onClick={() => handleNavigate('/dashboard/repartidor')}>
+                 <div className="absolute -inset-1 rounded-lg bg-gradient-to-r from-rose-600 via-red-500 to-orange-500 opacity-30 blur-lg transition-all duration-500 group-hover:opacity-70 group-hover:blur-xl"></div>
+                 <div className="relative cursor-pointer rounded-lg bg-gradient-to-b from-gray-900 via-gray-950 to-black px-6 py-8 shadow-xl flex flex-col items-center justify-center max-w-[280px] h-[320px] mx-auto border border-white/10">
+                    <div className="absolute inset-x-0 top-px h-px bg-gradient-to-r from-transparent via-rose-500 to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100"></div>
+                    <div className="absolute inset-x-0 bottom-px h-px bg-gradient-to-r from-transparent via-orange-500 to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100"></div>
+                    
+                    <Bike className="h-12 w-12 text-orange-500 mb-4 transition-transform group-hover:scale-110" />
+                    <h2 className="text-xl font-bold font-headline mb-2 text-white">
+                        Soy Repartidor
+                    </h2>
+                    <p className="text-gray-400 mb-6 text-sm">
+                        Ganá dinero en tu tiempo libre entregando pedidos.
+                    </p>
+                    <Button 
+                        size="lg" 
+                        variant="default"
+                        className="w-full max-w-[200px] font-bold rounded-full shadow-lg bg-orange-500 hover:bg-orange-600 text-white transition-shadow"
+                    >
+                        Unirme al equipo
+                    </Button>
+                </div>
             </div>
+
           </div>
-           <p className="text-sm text-muted-foreground/90 mt-16 max-w-md mx-auto text-white/80" style={{ textShadow: '1px 1px 2px rgba(0,0,0,0.7)' }}>
+           <p className="text-sm text-gray-300 mt-16 max-w-md mx-auto" style={{ textShadow: '1px 1px 2px rgba(0,0,0,0.7)' }}>
             No te preocupes, podrás cambiar de rol o explorar otras opciones más adelante desde tu perfil.
           </p>
         </div>
     </div>
   );
 }
+
+    
