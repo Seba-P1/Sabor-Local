@@ -54,7 +54,7 @@ export function PantallaDeOportunidad() {
   return (
     <div className="w-full bg-gray-950 flex flex-col min-h-screen">
         <div 
-          className="w-full relative flex flex-col items-center justify-center bg-cover bg-center p-4 flex-grow"
+          className="w-full relative flex flex-col flex-grow bg-cover bg-center"
         >
             <div className="absolute inset-0 z-0">
                  <Image 
@@ -69,15 +69,15 @@ export function PantallaDeOportunidad() {
                   className="absolute inset-0"
                   style={{
                     backdropFilter: 'blur(8px)',
-                    maskImage: 'linear-gradient(to bottom, transparent 0%, black 25%, black 75%, transparent 100%)',
-                    WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, black 25%, black 75%, transparent 100%)',
+                    maskImage: 'linear-gradient(to bottom, black 0%, transparent 25%, transparent 75%, black 100%)',
+                    WebkitMaskImage: 'linear-gradient(to bottom, black 0%, transparent 25%, transparent 75%, black 100%)',
                   }}
                 ></div>
             </div>
           
           <LoginButton />
 
-          <div className="container mx-auto flex flex-col items-center justify-center text-center relative z-10">
+          <div className="container mx-auto flex flex-col items-center justify-center text-center relative z-10 flex-grow p-4">
             <div className="w-full max-w-4xl mb-8">
               <h1 className="text-4xl sm:text-6xl font-bold font-headline mb-4 text-gray-200" style={{ textShadow: '2px 2px 6px rgba(0,0,0,0.7)' }}>
                 Bienvenidos a SaborLocal
