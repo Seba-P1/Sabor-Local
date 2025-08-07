@@ -3,16 +3,23 @@
 
 import { useRouter } from "next/navigation";
 import { Button } from "./ui/button";
-import { UtensilsCrossed, ShoppingBag, Bike } from "lucide-react";
+import { UtensilsCrossed, ShoppingBag, Bike, LogIn } from "lucide-react";
 import Image from "next/image";
 
 function LoginButton() {
     const router = useRouter();
     return (
         <div className="absolute top-4 right-4 sm:top-6 sm:right-6 z-20">
-            <Button size="lg" onClick={() => router.push('/login')} className="font-bold rounded-full shadow-lg hover:shadow-xl transition-shadow bg-white/80 hover:bg-white/100 text-foreground border border-border backdrop-blur-sm">
-                Ingresar
-            </Button>
+            <button
+                onClick={() => router.push('/login')}
+                className="group relative cursor-pointer rounded-[15px] bg-orange-500/20 p-px transition-all duration-300 ease-in-out hover:bg-orange-500/70"
+            >
+                <div className="absolute -inset-0.5 rounded-[15px] bg-gradient-to-br from-orange-500/50 to-transparent"></div>
+                <div className="relative flex h-full w-full items-center justify-center gap-3 rounded-[13px] bg-gray-950 px-6 py-3 text-sm font-bold text-white">
+                    <LogIn className="h-5 w-5" />
+                    <span>Ingresar</span>
+                </div>
+            </button>
         </div>
     )
 }
