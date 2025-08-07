@@ -15,9 +15,9 @@ function LoginButton() {
                 className="group relative cursor-pointer"
             >
                 <div className="absolute -inset-1 rounded-lg bg-gradient-to-r from-rose-600 via-red-500 to-orange-500 opacity-30 blur-lg transition-all duration-500 group-hover:opacity-70 group-hover:blur-xl"></div>
-                <div className="relative flex h-full w-full items-center justify-center gap-0 md:gap-3 rounded-lg bg-gradient-to-b from-gray-900 via-gray-950 to-black px-2 py-2 md:px-6 md:py-3 text-sm font-bold text-white border border-white/10">
-                    <LogIn className="h-5 w-5 md:h-5 md:w-5" />
-                    <span className="hidden md:inline text-xs md:text-sm">Ingresar</span>
+                <div className="relative flex h-full w-full items-center justify-center gap-0 lg:gap-3 rounded-lg bg-gradient-to-b from-gray-900 via-gray-950 to-black px-2 py-2 lg:px-6 lg:py-3 text-sm font-bold text-white border border-white/10">
+                    <LogIn className="h-5 w-5 lg:h-5 lg:w-5" />
+                    <span className="hidden lg:inline text-xs lg:text-sm">Ingresar</span>
                 </div>
             </button>
         </div>
@@ -106,7 +106,7 @@ export function PantallaDeOportunidad() {
         </div>
         
         <LoginButton />
-
+        
         <div className="container mx-auto flex flex-col items-center justify-center text-center relative z-10 flex-grow p-4">
           <div className="w-full max-w-4xl mb-8">
             <h1 className="text-4xl sm:text-6xl font-bold font-headline mb-4 text-gray-200" style={{ textShadow: '2px 2px 6px rgba(0,0,0,0.7)' }}>
@@ -179,3 +179,4 @@ export function PantallaDeOportunidad() {
     </div>
   );
 }
+
