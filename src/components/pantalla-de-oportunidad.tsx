@@ -59,7 +59,7 @@ export function PantallaDeOportunidad() {
             Conectamos a los cocineros locales con los amantes de la buena comida.
           </p>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 sm:gap-12 mt-8 w-full max-w-sm md:max-w-4xl">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 sm:gap-12 mt-8 w-full max-w-5xl">
             <div 
               className="group w-full max-w-xs mx-auto rounded-[50px] bg-background shadow-[8px_8px_16px_rgba(0,0,0,0.2),-8px_-8px_16px_rgba(255,255,255,0.1)] hover:shadow-[12px_12px_24px_rgba(0,0,0,0.25),-12px_-12px_24px_rgba(255,255,255,0.15)] transition-all duration-300 cursor-pointer flex flex-col items-center justify-center p-6"
               onClick={() => handleNavigate('/')}
@@ -73,7 +73,7 @@ export function PantallaDeOportunidad() {
               </p>
               <Button 
                 size="lg" 
-                className="w-full max-w-[200px] font-bold rounded-[50px] shadow-lg hover:shadow-xl transition-shadow"
+                className="w-full max-w-[200px] font-bold rounded-full shadow-lg hover:shadow-xl transition-shadow"
               >
                 Explorar Comidas
               </Button>
@@ -91,7 +91,7 @@ export function PantallaDeOportunidad() {
               </p>
                <Button 
                 size="lg" 
-                className="w-full max-w-[200px] font-bold rounded-[50px] shadow-lg hover:shadow-xl transition-shadow"
+                className="w-full max-w-[200px] font-bold rounded-full shadow-lg hover:shadow-xl transition-shadow"
               >
                 Empezar a Vender
               </Button>
@@ -109,7 +109,7 @@ export function PantallaDeOportunidad() {
               </p>
                <Button 
                 size="lg" 
-                className="w-full max-w-[200px] font-bold rounded-[50px] shadow-lg hover:shadow-xl transition-shadow"
+                className="w-full max-w-[200px] font-bold rounded-full shadow-lg hover:shadow-xl transition-shadow"
               >
                 Unirme al equipo
               </Button>
