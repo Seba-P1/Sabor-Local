@@ -12,12 +12,12 @@ function LoginButton() {
         <div className="absolute top-4 right-4 sm:top-6 sm:right-6 z-20">
             <button
                 onClick={() => router.push('/login')}
-                className="group relative cursor-pointer rounded-[15px] bg-orange-500/20 p-px transition-all duration-300 ease-in-out hover:bg-orange-500/70"
+                className="group relative cursor-pointer"
             >
-                <div className="absolute -inset-0.5 rounded-[15px] bg-gradient-to-br from-orange-500/50 to-transparent"></div>
-                <div className="relative flex h-full w-full items-center justify-center gap-3 rounded-[13px] bg-gray-950 px-6 py-3 text-sm font-bold text-white">
-                    <LogIn className="h-5 w-5" />
-                    <span>Ingresar</span>
+                <div className="absolute -inset-1 rounded-lg bg-gradient-to-r from-rose-600 via-red-500 to-orange-500 opacity-30 blur-lg transition-all duration-500 group-hover:opacity-70 group-hover:blur-xl"></div>
+                <div className="relative flex h-full w-full items-center justify-center gap-2 sm:gap-3 rounded-lg bg-gradient-to-b from-gray-900 via-gray-950 to-black px-4 py-2 sm:px-6 sm:py-3 text-sm font-bold text-white border border-white/10">
+                    <LogIn className="h-4 w-4 sm:h-5 sm:w-5" />
+                    <span className="text-xs sm:text-sm">Ingresar</span>
                 </div>
             </button>
         </div>
@@ -50,7 +50,7 @@ export function PantallaDeOportunidad() {
               style={{
                 backdropFilter: 'blur(8px)',
                 maskImage: 'linear-gradient(to bottom, transparent 0%, black 30%, black 70%, transparent 100%)',
-                WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, black 30%, black 70%, transparent 100%)',
+                WebkitMaskImage: 'linear-gradient(to bottom, transparent 30%, black 70%, transparent 100%)',
               }}
             ></div>
         </div>
@@ -148,5 +148,3 @@ export function PantallaDeOportunidad() {
     </div>
   );
 }
-
-    
