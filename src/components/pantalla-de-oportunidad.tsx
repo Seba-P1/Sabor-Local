@@ -15,9 +15,9 @@ function LoginButton() {
                 className="group relative cursor-pointer"
             >
                 <div className="absolute -inset-1 rounded-lg bg-gradient-to-r from-rose-600 via-red-500 to-orange-500 opacity-30 blur-lg transition-all duration-500 group-hover:opacity-70 group-hover:blur-xl"></div>
-                <div className="relative flex h-full w-full items-center justify-center gap-2 sm:gap-3 rounded-lg bg-gradient-to-b from-gray-900 via-gray-950 to-black px-4 py-2 sm:px-6 sm:py-3 text-sm font-bold text-white border border-white/10">
-                    <LogIn className="h-4 w-4 sm:h-5 sm:w-5" />
-                    <span className="hidden sm:inline text-xs sm:text-sm">Ingresar</span>
+                <div className="relative flex h-full w-full items-center justify-center gap-0 md:gap-3 rounded-lg bg-gradient-to-b from-gray-900 via-gray-950 to-black px-3 py-3 md:px-6 md:py-3 text-sm font-bold text-white border border-white/10">
+                    <LogIn className="h-5 w-5 md:h-5 md:w-5" />
+                    <span className="hidden md:inline text-xs md:text-sm">Ingresar</span>
                 </div>
             </button>
         </div>
@@ -83,9 +83,9 @@ export function PantallaDeOportunidad() {
   };
 
   return (
-    <div className="w-full bg-gray-950">
+    <div className="w-full bg-gray-950 flex flex-col min-h-screen">
       {/* Main Hero Section - Full Screen */}
-      <div className="w-full h-screen relative flex flex-col">
+      <div className="w-full h-screen relative flex flex-col flex-grow">
         <div className="absolute inset-0 z-0">
           <Image 
             src="/fondo.jpg" 
