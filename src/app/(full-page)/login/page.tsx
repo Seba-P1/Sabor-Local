@@ -21,8 +21,8 @@ export default function LoginPage() {
       {/* Login Form Container */}
       <div className="relative z-10 w-full max-w-xs">
         <div className="bg-background/80 backdrop-blur-sm border border-border/20 p-6 sm:p-8 rounded-lg shadow-2xl">
-          <div className="grid gap-2 text-center mb-6">
-            <Link href="/" className="mb-4">
+          <div className="grid gap-2 text-center mb-4">
+            <Link href="/" className="mb-2">
                 <Image src="/logo-dark.svg" alt="SaborLocalRC" width={160} height={36} className="object-contain mx-auto" />
             </Link>
             <p className="text-balance text-muted-foreground text-sm">
@@ -30,7 +30,7 @@ export default function LoginPage() {
             </p>
           </div>
           <UserAuthForm />
-          <div className="mt-4 text-center text-xs text-muted-foreground">
+          <div className="mt-2 text-center text-xs text-muted-foreground">
              Al continuar, aceptas nuestros{" "}
             <Link href="/legal/terminos" className="underline hover:text-primary">
               Términos de Servicio
