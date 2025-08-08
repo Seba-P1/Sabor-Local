@@ -5,7 +5,7 @@ import Link from "next/link";
 
 export default function LoginPage() {
   return (
-    <div className="relative min-h-screen w-full flex items-center justify-center p-4">
+    <div className="relative min-h-screen w-full flex items-center justify-center lg:justify-end p-4 lg:pr-24">
       {/* Background Image */}
       <div
         className="absolute inset-0 bg-cover bg-right-center"
