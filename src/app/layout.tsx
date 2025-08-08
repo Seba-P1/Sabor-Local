@@ -55,7 +55,7 @@ export default async function RootLayout({
                               {children}
                             </div>
                             <Toaster />
-                            <footer className="text-center p-6 w-full flex-shrink-0">
+                            <footer className="text-center p-6 w-full flex-shrink-0 bg-transparent">
                               <div className="container mx-auto text-sm text-muted-foreground">
                                 <div className="flex justify-center items-center gap-4 mb-2">
                                   <Link href="/legal/terminos" className="hover:text-primary transition-colors">Términos y Condiciones</Link>
