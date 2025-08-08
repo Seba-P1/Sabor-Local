@@ -19,7 +19,7 @@ export default function LoginPage() {
       <div className="absolute inset-0 bg-black/50" />
 
       {/* Login Form Container */}
-      <div className="relative z-10 w-full max-w-xs">
+      <div className="relative z-10 w-full max-w-sm">
         <div className="bg-background/80 backdrop-blur-sm border border-border/20 p-6 sm:p-8 rounded-lg shadow-2xl">
           <div className="grid gap-2 text-center mb-4">
             <Link href="/" className="mb-2">
