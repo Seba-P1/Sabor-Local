@@ -25,7 +25,6 @@ export default function LoginPage() {
             <Link href="/" className="mb-4">
                 <Image src="/logo-dark.svg" alt="SaborLocalRC" width={180} height={40} className="object-contain mx-auto" />
             </Link>
-            <h1 className="text-3xl font-bold text-foreground">Ingresar</h1>
             <p className="text-balance text-muted-foreground">
               Usa tu email o cuenta de Google para continuar
             </p>
