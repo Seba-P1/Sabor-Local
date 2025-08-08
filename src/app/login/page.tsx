@@ -10,7 +10,7 @@ export default function LoginPage() {
             className="absolute inset-0 bg-cover bg-center"
             style={{
               backgroundImage:
-                "url(/icon-1200x800.png)",
+                "url(/delivery.jpg)",
             }}
             data-ai-hint="food delivery"
           />
@@ -28,7 +28,7 @@ export default function LoginPage() {
           </div>
       </div>
       <div className="flex items-center justify-center py-12 min-h-screen bg-muted/40 lg:bg-background">
-        <div className="mx-auto grid w-[350px] gap-6 bg-card p-6 sm:p-8 rounded-lg shadow-2xl border">
+        <div className="mx-auto grid w-full max-w-sm gap-6 bg-card p-6 sm:p-8 rounded-lg shadow-2xl border">
           <div className="grid gap-2 text-center">
             <h1 className="text-3xl font-bold">Ingresar</h1>
             <p className="text-balance text-muted-foreground">
