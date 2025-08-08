@@ -55,13 +55,13 @@ export default async function RootLayout({
                               {children}
                             </div>
                             <Toaster />
-                            <footer className="bg-gray-950/80 backdrop-blur-sm text-gray-400 text-center p-6 w-full flex-shrink-0">
-                              <div className="container mx-auto text-sm">
+                            <footer className="text-center p-6 w-full flex-shrink-0">
+                              <div className="container mx-auto text-sm text-muted-foreground">
                                 <div className="flex justify-center items-center gap-4 mb-2">
                                   <Link href="/legal/terminos" className="hover:text-primary transition-colors">Términos y Condiciones</Link>
-                                  <span className='text-gray-600'>•</span>
+                                  <span className='text-muted-foreground/50'>•</span>
                                   <Link href="/legal/privacidad" className="hover:text-primary transition-colors">Política de Privacidad</Link>
-                                  <span className='text-gray-600'>•</span>
+                                  <span className='text-muted-foreground/50'>•</span>
                                   <Link href="/legal" className="hover:text-primary transition-colors">Ayuda</Link>
                                 </div>
                                 <p>&copy; 2025 SaborLocal-RC. Todos los derechos reservados.</p>
