@@ -51,9 +51,10 @@ export default async function RootLayout({
                         <ShippingAlertProvider>
                           <RatingProvider>
                             <CartProvider>
-                              <div className="flex-grow flex flex-col min-h-screen">
+                              <div className="flex flex-col flex-grow min-h-screen">
                                 {children}
-                              <footer className="text-center p-6 w-full flex-shrink-0 bg-gray-950">
+                              </div>
+                              <footer className="text-center p-6 w-full flex-shrink-0 bg-background">
                                   <div className="container mx-auto text-sm text-muted-foreground">
                                   <div className="flex justify-center items-center gap-4 mb-2">
                                       <Link href="/legal/terminos" className="hover:text-primary transition-colors">Términos y Condiciones</Link>
@@ -65,7 +66,6 @@ export default async function RootLayout({
                                   <p>&copy; 2025 SaborLocal-RC. Todos los derechos reservados.</p>
                                   </div>
                               </footer>
-                              </div>
                               <Toaster />
                             </CartProvider>
                           </RatingProvider>

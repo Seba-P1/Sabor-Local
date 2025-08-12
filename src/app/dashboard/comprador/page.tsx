@@ -171,25 +171,26 @@ export default function BuyerDashboardPage() {
     }
 
     const fetchBuyerData = async () => {
-        setIsProfileLoading(true);
-        let buyerData = await getBuyerById(user.uid);
-        if (!buyerData) {
-            buyerData = {
-                id: user.uid,
-                name: user.displayName || 'Nuevo Comprador',
-                phone: user.phoneNumber || '',
-                email: user.email!,
-                reputation: { average: 0, count: 0 },
-                role: 'buyer'
-            };
-            await updateBuyer(user.uid, buyerData);
-        }
-        setCurrentBuyer(buyerData);
-        if (buyerData) {
-            reset({ name: buyerData.name, phone: buyerData.phone });
-        }
-        setIsProfileLoading(false);
-    }
+      setIsProfileLoading(true);
+      let buyerData = await getBuyerById(user.uid);
+      if (!buyerData) {
+        buyerData = {
+          id: user.uid,
+          name: user.displayName || 'Nuevo Comprador',
+          phone: user.phoneNumber || '',
+          email: user.email!,
+          reputation: { average: 0, count: 0 },
+          role: 'buyer'
+        };
+        await updateBuyer(user.uid, buyerData);
+      }
+      setCurrentBuyer(buyerData);
+      if (buyerData) {
+        reset({ name: buyerData.name, phone: buyerData.phone });
+      }
+      setIsProfileLoading(false);
+    };
+
     fetchBuyerData();
   }, [user, isAuthLoading, getBuyerById, reset, updateBuyer, router]);
 

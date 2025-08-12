@@ -141,10 +141,10 @@ export default function Home() {
   }, [isAuthLoading, user, router]);
 
   useEffect(() => {
-    if (!isAuthLoading && sellersLoaded) {
+    if (!isAuthLoading && user && sellersLoaded) {
       fetchInitialProducts();
     }
-  }, [isAuthLoading, sellersLoaded, fetchInitialProducts]);
+  }, [isAuthLoading, user, sellersLoaded, fetchInitialProducts]);
 
   const filteredProducts = useMemo(() => {
     let results = products;
@@ -190,12 +190,12 @@ export default function Home() {
   }, [searchQuery, selectedCategory]);
 
 
-  if (isAuthLoading || loadingInitial || !sellersLoaded || !user) {
-    return (
-      <main className="flex-grow">
-          <AuthLoader />
-      </main>
-    );
+  if (isAuthLoading || loadingInitial || !sellersLoaded) {
+    return <AuthLoader />;
+  }
+
+  if (!user) {
+     return <AuthLoader />;
   }
   
   const isAppEmpty = products.length === 0 && !loadingInitial;
