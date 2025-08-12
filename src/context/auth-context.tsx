@@ -28,7 +28,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
-  const [searchQuery, setSearchQuery] = useState('');
 
   const handleAuthError = useCallback((err: any) => {
     if (err.code === 'auth/popup-closed-by-user') {
@@ -105,12 +104,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     isLoading: loading,
     authError,
     setAuthError,
-    searchQuery, 
-    setSearchQuery,
     loginWithEmail,
     registerWithEmail,
     loginWithGoogle,
-  }), [user, loading, authError, searchQuery, handleAuthError]);
+  }), [user, loading, authError, handleAuthError]);
   
   return (
     <AuthContext.Provider value={value}>

@@ -164,7 +164,7 @@ export default function BuyerDashboardPage() {
 
   useEffect(() => {
     if (isAuthLoading) {
-      return;
+      return; // Wait until auth state is determined
     }
     if (!user) {
       router.push('/login');
@@ -172,6 +172,7 @@ export default function BuyerDashboardPage() {
     }
 
     const fetchBuyerData = async () => {
+      setIsPageLoading(true);
       try {
         let buyerData = await getBuyerById(user.uid);
         if (!buyerData) {
@@ -200,7 +201,7 @@ export default function BuyerDashboardPage() {
     };
 
     fetchBuyerData();
-  }, [user, isAuthLoading, getBuyerById, reset, updateBuyer, router, toast]);
+  }, [user, isAuthLoading]);
 
 
   useEffect(() => {
@@ -239,7 +240,7 @@ export default function BuyerDashboardPage() {
     }
   }, [buyerOrders, sellersLoaded, getSellerById]);
 
-  if (isPageLoading) {
+  if (isAuthLoading || isPageLoading || !currentBuyer) {
     return <AuthLoader />;
   }
 
@@ -259,7 +260,7 @@ export default function BuyerDashboardPage() {
   };
 
   return (
-    <div>
+    <>
       <Header />
       <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         <h1 className="text-2xl sm:text-3xl font-bold font-headline mb-6 sm:mb-8">Mi Panel</h1>
@@ -441,6 +442,6 @@ export default function BuyerDashboardPage() {
             </TabsContent>
         </Tabs>
       </main>
-    </div>
+    </>
   );
 }

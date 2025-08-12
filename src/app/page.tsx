@@ -114,7 +114,7 @@ const HomeSkeleton = () => (
 
 export default function Home() {
   const { user, loading: isAuthLoading } = useAuth();
-  const { searchQuery, setSearchQuery } = useAuth();
+  const [searchQuery, setSearchQuery] = useState('');
   const { 
       products, 
       fetchInitialProducts, 
@@ -193,10 +193,10 @@ export default function Home() {
   const isAppEmpty = products.length === 0 && !loadingInitial;
 
   return (
-    <div>
-      <Header /> 
+    <>
+      <Header searchQuery={searchQuery} setSearchQuery={setSearchQuery} /> 
       <main>
-        {isAppEmpty && !loadingInitial ? (
+        {isAppEmpty ? (
           <PantallaDeOportunidad />
         ) : (
           <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-12">
@@ -234,7 +234,7 @@ export default function Home() {
                           selectedCategory={selectedCategory}
                           onClick={(cat) => {
                             setSelectedCategory(cat);
-                            if (setSearchQuery) setSearchQuery('');
+                            setSearchQuery('');
                           }}
                         />
                       ))}
@@ -264,7 +264,7 @@ export default function Home() {
                         {(selectedCategory || searchQuery) && (
                             <Button variant="link" onClick={() => {
                                 setSelectedCategory(null);
-                                if (setSearchQuery) setSearchQuery('');
+                                setSearchQuery('');
                             }}>Limpiar filtros</Button>
                         )}
                     </div>
@@ -288,6 +288,6 @@ export default function Home() {
           </div>
         )}
       </main>
-    </div>
+    </>
   );
 }

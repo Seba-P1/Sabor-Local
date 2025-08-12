@@ -183,8 +183,6 @@ export interface AuthContextType {
   isLoading: boolean;
   authError: string | null;
   setAuthError: (error: string | null) => void;
-  searchQuery?: string;
-  setSearchQuery?: (query: string) => void;
   loginWithEmail: (email: string, pass: string) => Promise<UserCredential | null>;
   registerWithEmail: (email: string, pass: string) => Promise<UserCredential | null>;
   loginWithGoogle: () => Promise<UserCredential | null>;

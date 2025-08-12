@@ -26,8 +26,13 @@ import { useTheme } from "next-themes";
 import { useState, useEffect } from "react";
 import { Skeleton } from "./ui/skeleton";
 
-export function Header() {
-  const { user, loading, setSearchQuery, searchQuery } = useAuth();
+interface HeaderProps {
+  searchQuery?: string;
+  setSearchQuery?: (query: string) => void;
+}
+
+export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
+  const { user, loading } = useAuth();
   const { cartCount, clearCart } = useCart();
   const router = useRouter();
   const { theme, setTheme } = useTheme();
@@ -60,6 +65,19 @@ export function Header() {
     router.push('/dashboard/repartidor');
   }
 
+  const handleLogoClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (router.pathname === '/') {
+        e.preventDefault();
+        if (setSearchQuery) {
+            setSearchQuery('');
+        }
+    } else {
+        if (setSearchQuery) {
+            setSearchQuery('');
+        }
+    }
+  };
+
   const renderLogo = () => {
     if (!mounted) {
       return <Skeleton className="h-10 w-36" />;
@@ -76,24 +94,26 @@ export function Header() {
         
         {/* Logo Section */}
         <div className="flex-shrink-0">
-          <Link href="/" className="flex items-center">
+          <Link href="/" onClick={handleLogoClick} className="flex items-center">
             {renderLogo()}
           </Link>
         </div>
 
         {/* Search Bar Section */}
-        <div className="flex-1 w-full max-w-xl">
-           <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-              <Input
-                type="search"
-                placeholder="Buscar locales o productos..."
-                className="w-full pl-10 h-10 rounded-full bg-card border-border focus:bg-card"
-                value={searchQuery || ''}
-                onChange={(e) => setSearchQuery && setSearchQuery(e.target.value)}
-              />
-            </div>
-        </div>
+        {setSearchQuery !== undefined && (
+          <div className="flex-1 w-full max-w-xl">
+             <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                <Input
+                  type="search"
+                  placeholder="Buscar locales o productos..."
+                  className="w-full pl-10 h-10 rounded-full bg-card border-border focus:bg-card"
+                  value={searchQuery || ''}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+              </div>
+          </div>
+        )}
 
         {/* Actions Section */}
         <div className="flex flex-shrink-0 items-center justify-end space-x-2 sm:space-x-4">
