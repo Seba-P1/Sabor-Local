@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -251,9 +252,9 @@ export default function BuyerDashboardPage() {
   };
 
   return (
-    <div className="flex flex-col min-h-screen bg-muted/20">
+    <div className="bg-muted/20">
       <Header />
-      <main className="flex-grow container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
+      <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         <h1 className="text-2xl sm:text-3xl font-bold font-headline mb-6 sm:mb-8">Mi Panel</h1>
 
         <Tabs defaultValue="orders" className="w-full">

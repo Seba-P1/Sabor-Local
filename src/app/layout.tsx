@@ -35,7 +35,7 @@ export default async function RootLayout({
         <link rel="apple-touch-icon" href="/icon-192x192.png" />
         <meta name="theme-color" content="#FF8000" />
       </head>
-      <body className="font-body antialiased flex flex-col h-full bg-background">
+      <body className="font-body antialiased flex flex-col min-h-screen bg-background">
           <ThemeProvider
             attribute="class"
             defaultTheme="system"
@@ -51,7 +51,7 @@ export default async function RootLayout({
                         <ShippingAlertProvider>
                           <RatingProvider>
                             <CartProvider>
-                              <div className="flex flex-col flex-grow min-h-screen">
+                              <div className="flex-grow">
                                 {children}
                               </div>
                               <footer className="text-center p-6 w-full flex-shrink-0 bg-background">
