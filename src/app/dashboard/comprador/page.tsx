@@ -148,7 +148,7 @@ export default function BuyerDashboardPage() {
   const { getRatingsForUser, isLoaded: ratingsLoaded } = useRatings();
   const { toast } = useToast();
   const [currentBuyer, setCurrentBuyer] = useState<Buyer | null>(null);
-  const [isProfileLoading, setIsProfileLoading] = useState(true);
+  const [isPageLoading, setIsPageLoading] = useState(true);
   const [buyerRatings, setBuyerRatings] = useState<Rating[]>([]);
   const [buyerOrders, setBuyerOrders] = useState<Order[]>([]);
   const [sellersMap, setSellersMap] = useState<Map<string, Seller>>(new Map());
@@ -172,28 +172,35 @@ export default function BuyerDashboardPage() {
     }
 
     const fetchBuyerData = async () => {
-      setIsProfileLoading(true);
-      let buyerData = await getBuyerById(user.uid);
-      if (!buyerData) {
-        buyerData = {
-          id: user.uid,
-          name: user.displayName || 'Nuevo Comprador',
-          phone: user.phoneNumber || '',
-          email: user.email!,
-          reputation: { average: 0, count: 0 },
-          role: 'buyer'
-        };
-        await updateBuyer(user.uid, buyerData);
-      }
-      setCurrentBuyer(buyerData);
-      if (buyerData) {
+      try {
+        let buyerData = await getBuyerById(user.uid);
+        if (!buyerData) {
+          buyerData = {
+            id: user.uid,
+            name: user.displayName || 'Nuevo Comprador',
+            phone: user.phoneNumber || '',
+            email: user.email!,
+            reputation: { average: 0, count: 0 },
+            role: 'buyer'
+          };
+          await updateBuyer(user.uid, buyerData);
+        }
+        setCurrentBuyer(buyerData);
         reset({ name: buyerData.name, phone: buyerData.phone });
+      } catch (error) {
+        console.error("Error fetching or creating buyer profile:", error);
+        toast({
+            variant: "destructive",
+            title: "Error de perfil",
+            description: "No se pudo cargar o crear tu perfil de comprador."
+        });
+      } finally {
+        setIsPageLoading(false);
       }
-      setIsProfileLoading(false);
     };
 
     fetchBuyerData();
-  }, [user, isAuthLoading, getBuyerById, reset, updateBuyer, router]);
+  }, [user, isAuthLoading, getBuyerById, reset, updateBuyer, router, toast]);
 
 
   useEffect(() => {
@@ -232,7 +239,7 @@ export default function BuyerDashboardPage() {
     }
   }, [buyerOrders, sellersLoaded, getSellerById]);
 
-  if (isAuthLoading || isProfileLoading || !currentBuyer) {
+  if (isPageLoading) {
     return <AuthLoader />;
   }
 
@@ -252,7 +259,7 @@ export default function BuyerDashboardPage() {
   };
 
   return (
-    <div className="bg-muted/20">
+    <div>
       <Header />
       <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         <h1 className="text-2xl sm:text-3xl font-bold font-headline mb-6 sm:mb-8">Mi Panel</h1>
@@ -285,8 +292,8 @@ export default function BuyerDashboardPage() {
                                 <h3 className="text-lg font-semibold">Mi Reputación</h3>
                                  <div className="flex items-center gap-2 text-muted-foreground mt-2">
                                     <Star className="h-5 w-5 text-yellow-500 fill-yellow-500" />
-                                    <span className="font-bold text-lg">{currentBuyer.reputation?.average.toFixed(1) ?? 'N/A'}</span>
-                                    <span className="text-sm">({currentBuyer.reputation?.count ?? 0} calificaciones)</span>
+                                    <span className="font-bold text-lg">{currentBuyer?.reputation?.average.toFixed(1) ?? 'N/A'}</span>
+                                    <span className="text-sm">({currentBuyer?.reputation?.count ?? 0} calificaciones)</span>
                                 </div>
                             </div>
                              <div>

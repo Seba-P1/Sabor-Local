@@ -20,8 +20,6 @@ import { initMercadoPago } from '@mercadopago/sdk-react';
 import { ProductCard } from "@/components/product-card";
 import { Loader2 } from "lucide-react";
 import { Header } from "@/components/header";
-import { useRouter } from "next/navigation";
-
 
 function SellerCard({ seller }: { seller: Seller }) {
   return (
@@ -72,7 +70,6 @@ function CategoryButton({ category, selectedCategory, onClick }: { category: str
     </Button>
   );
 }
-
 
 const HomeSkeleton = () => (
     <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
@@ -128,21 +125,16 @@ export default function Home() {
   } = useProducts();
   const { sellers, isLoaded: sellersLoaded } = useSellers();
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-  const router = useRouter();
 
   useEffect(() => {
     initMercadoPago(process.env.NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY!, { locale: 'es-AR' });
   }, []);
 
   useEffect(() => {
-    if (!isAuthLoading && !user) {
-      router.replace('/login');
-    }
-  }, [isAuthLoading, user, router]);
-
-  useEffect(() => {
-    if (!isAuthLoading && user && sellersLoaded) {
-      fetchInitialProducts();
+    if (!isAuthLoading && sellersLoaded) {
+      if (user) {
+        fetchInitialProducts();
+      }
     }
   }, [isAuthLoading, user, sellersLoaded, fetchInitialProducts]);
 
@@ -190,102 +182,108 @@ export default function Home() {
   }, [searchQuery, selectedCategory]);
 
 
-  if (isAuthLoading || loadingInitial || !sellersLoaded) {
+  if (isAuthLoading) {
     return <AuthLoader />;
   }
 
   if (!user) {
-     return <AuthLoader />;
+     return <PantallaDeOportunidad />;
   }
   
   const isAppEmpty = products.length === 0 && !loadingInitial;
 
   return (
-    <div className="flex flex-col min-h-screen bg-background">
-       <Header /> 
-      <main className="flex-grow">
-        {isAppEmpty ? (
+    <div>
+      <Header /> 
+      <main>
+        {isAppEmpty && !loadingInitial ? (
           <PantallaDeOportunidad />
         ) : (
           <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-12">
-
-            {uniqueSellersWithProducts.length > 0 && !selectedCategory && !searchQuery && (
-                <section>
-                    <h2 className="text-xl sm:text-2xl font-bold mb-6 sm:mb-8 font-headline">
-                        Vendedores Destacados
-                    </h2>
-                    <ScrollArea>
-                        <div className="flex space-x-6 pb-4">
-                            {uniqueSellersWithProducts.map((seller) => (
-                                <SellerCard key={seller.id} seller={seller} />
-                            ))}
-                        </div>
-                        <ScrollBar orientation="horizontal" />
-                    </ScrollArea>
-                </section>
-            )}
             
-            <section>
-              <h2 className="text-xl sm:text-2xl font-bold mb-4 font-headline">
-                Categorías
-              </h2>
-              <ScrollArea>
-                <div className="flex items-center space-x-4 py-4">
-                  {categories.map((category) => (
-                    <CategoryButton
-                      key={category}
-                      category={category}
-                      selectedCategory={selectedCategory}
-                      onClick={(cat) => {
-                        setSelectedCategory(cat);
-                        if (setSearchQuery) setSearchQuery('');
-                      }}
-                    />
-                  ))}
-                </div>
-                <ScrollBar orientation="horizontal" />
-              </ScrollArea>
-            </section>
-
-            {filteredProducts.length > 0 ? (
-                <section>
-                    <div className="relative">
-                        <h2 className="text-xl sm:text-2xl font-bold mb-4 font-headline">
-                           {productSectionTitle}
-                        </h2>
-                        <div className="flex flex-col gap-6">
-                            {filteredProducts.map((product) => (
-                                <ProductCard key={product.id} product={product} />
-                            ))}
-                        </div>
-                    </div>
-                </section>
+            {loadingInitial ? (
+              <HomeSkeleton />
             ) : (
-                 <div className="text-center py-10">
-                    <p className="text-muted-foreground">
-                        No se encontraron productos que coincidan.
-                    </p>
-                    {(selectedCategory || searchQuery) && (
-                        <Button variant="link" onClick={() => {
-                            setSelectedCategory(null);
+              <>
+                {uniqueSellersWithProducts.length > 0 && !selectedCategory && !searchQuery && (
+                    <section>
+                        <h2 className="text-xl sm:text-2xl font-bold mb-6 sm:mb-8 font-headline">
+                            Vendedores Destacados
+                        </h2>
+                        <ScrollArea>
+                            <div className="flex space-x-6 pb-4">
+                                {uniqueSellersWithProducts.map((seller) => (
+                                    <SellerCard key={seller.id} seller={seller} />
+                                ))}
+                            </div>
+                            <ScrollBar orientation="horizontal" />
+                        </ScrollArea>
+                    </section>
+                )}
+                
+                <section>
+                  <h2 className="text-xl sm:text-2xl font-bold mb-4 font-headline">
+                    Categorías
+                  </h2>
+                  <ScrollArea>
+                    <div className="flex items-center space-x-4 py-4">
+                      {categories.map((category) => (
+                        <CategoryButton
+                          key={category}
+                          category={category}
+                          selectedCategory={selectedCategory}
+                          onClick={(cat) => {
+                            setSelectedCategory(cat);
                             if (setSearchQuery) setSearchQuery('');
-                        }}>Limpiar filtros</Button>
-                    )}
-                 </div>
-            )}
-             {loadingMore && (
-                <div className="flex flex-col gap-6 mt-6">
-                     {[...Array(3)].map((_,i) => (
-                        <Skeleton key={i} className="h-48 w-full rounded-xl" />
-                     ))}
-                </div>
-             )}
-            {hasMore && !loadingMore && !selectedCategory && !searchQuery &&(
-                <div className="mt-8 text-center">
-                    <Button onClick={fetchMoreProducts} disabled={loadingMore}>
-                         {loadingMore ? <Loader2 className="mr-2 animate-spin" /> : 'Cargar más productos'}
-                    </Button>
-                </div>
+                          }}
+                        />
+                      ))}
+                    </div>
+                    <ScrollBar orientation="horizontal" />
+                  </ScrollArea>
+                </section>
+
+                {filteredProducts.length > 0 ? (
+                    <section>
+                        <div className="relative">
+                            <h2 className="text-xl sm:text-2xl font-bold mb-4 font-headline">
+                              {productSectionTitle}
+                            </h2>
+                            <div className="flex flex-col gap-6">
+                                {filteredProducts.map((product) => (
+                                    <ProductCard key={product.id} product={product} />
+                                ))}
+                            </div>
+                        </div>
+                    </section>
+                ) : (
+                    <div className="text-center py-10">
+                        <p className="text-muted-foreground">
+                            No se encontraron productos que coincidan.
+                        </p>
+                        {(selectedCategory || searchQuery) && (
+                            <Button variant="link" onClick={() => {
+                                setSelectedCategory(null);
+                                if (setSearchQuery) setSearchQuery('');
+                            }}>Limpiar filtros</Button>
+                        )}
+                    </div>
+                )}
+                {loadingMore && (
+                    <div className="flex flex-col gap-6 mt-6">
+                        {[...Array(3)].map((_,i) => (
+                            <Skeleton key={i} className="h-48 w-full rounded-xl" />
+                        ))}
+                    </div>
+                )}
+                {hasMore && !loadingMore && !selectedCategory && !searchQuery &&(
+                    <div className="mt-8 text-center">
+                        <Button onClick={fetchMoreProducts} disabled={loadingMore}>
+                            {loadingMore ? <Loader2 className="mr-2 animate-spin" /> : 'Cargar más productos'}
+                        </Button>
+                    </div>
+                )}
+              </>
             )}
           </div>
         )}
