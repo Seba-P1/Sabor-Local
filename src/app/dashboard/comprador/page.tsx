@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -12,7 +11,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { useOrders } from '@/hooks/use-orders';
 import { useBuyers } from '@/hooks/use-buyers';
 import type { Order, OrderStatus, Buyer, Seller, Rating, OrderItem, SelectedVariant } from '@/types';
-import { useRequireProfile } from '@/hooks/use-require-profile';
+import { useRouter } from 'next/navigation';
 
 import { Header } from '@/components/header';
 import { AuthLoader } from '@/components/auth-loader';
@@ -140,8 +139,8 @@ function GeneralRating({ order, roleToRate, onRated }: { order: Order, roleToRat
 
 
 export default function BuyerDashboardPage() {
-  const { isLoading: isAuthLoading } = useRequireProfile();
-  const { user } = useAuth();
+  const { user, loading: isAuthLoading } = useAuth();
+  const router = useRouter();
   const { orders, updateOrderStatus, setSellerAsRated } = useOrders();
   const { updateBuyer, getBuyerById } = useBuyers();
   const { getSellerById, isLoaded: sellersLoaded } = useSellers();
@@ -163,7 +162,13 @@ export default function BuyerDashboardPage() {
   });
 
   useEffect(() => {
-    if (isAuthLoading || !user) return;
+    if (isAuthLoading) {
+      return;
+    }
+    if (!user) {
+      router.push('/login');
+      return;
+    }
 
     const fetchBuyerData = async () => {
         setIsProfileLoading(true);
@@ -186,7 +191,7 @@ export default function BuyerDashboardPage() {
         setIsProfileLoading(false);
     }
     fetchBuyerData();
-  }, [user, isAuthLoading, getBuyerById, reset, updateBuyer]);
+  }, [user, isAuthLoading, getBuyerById, reset, updateBuyer, router]);
 
 
   useEffect(() => {

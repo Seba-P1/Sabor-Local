@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -12,7 +11,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { useShippingAlerts } from '@/hooks/use-shipping-alerts';
 import { useDeliveryPersons } from '@/hooks/use-delivery-persons';
 import type { DeliveryPerson, ShippingAlert } from '@/types';
-import { useRequireProfile } from '@/hooks/use-require-profile';
+import { useRouter } from 'next/navigation';
 
 import { Header } from '@/components/header';
 import { AuthLoader } from '@/components/auth-loader';
@@ -50,8 +49,8 @@ const deliveryPersonSchema = z.object({
 type DeliveryPersonFormValues = z.infer<typeof deliveryPersonSchema>;
 
 export default function DeliveryPersonDashboardPage() {
-  const { isLoading: isAuthLoading } = useRequireProfile();
-  const { user } = useAuth();
+  const { user, loading: isAuthLoading } = useAuth();
+  const router = useRouter();
   const { acceptShippingAlert, updateShippingAlertStatus, getAvailableAlerts, getAlertsByDeliveryPerson } = useShippingAlerts();
   const { getDeliveryPersonById, updateDeliveryPerson, setAvailability, isLoaded: deliveryPersonLoaded } = useDeliveryPersons();
   const { updateOrderStatus } = useOrders();
@@ -72,7 +71,13 @@ export default function DeliveryPersonDashboardPage() {
   });
 
   useEffect(() => {
-    if (isAuthLoading || !user) return;
+    if (isAuthLoading) {
+        return;
+    }
+    if (!user) {
+        router.push('/login');
+        return;
+    }
     
     const fetchPersonData = async () => {
         setIsProfileLoading(true);
@@ -94,7 +99,7 @@ export default function DeliveryPersonDashboardPage() {
         setIsProfileLoading(false);
     }
     fetchPersonData();
-  }, [user, isAuthLoading, getDeliveryPersonById, reset, updateDeliveryPerson]);
+  }, [user, isAuthLoading, getDeliveryPersonById, reset, updateDeliveryPerson, router]);
 
 
   useEffect(() => {
@@ -370,4 +375,3 @@ export default function DeliveryPersonDashboardPage() {
     </div>
   );
 }
-

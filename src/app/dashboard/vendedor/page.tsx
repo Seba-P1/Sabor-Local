@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useRef, useEffect, useCallback } from "react";
@@ -56,8 +55,6 @@ import { useShippingAlerts } from "@/hooks/use-shipping-alerts";
 import { useDeliveryPersons } from "@/hooks/use-delivery-persons";
 import { useRatings } from "@/hooks/use-ratings";
 import { useBuyers } from "@/hooks/use-buyers";
-import { useRequireProfile } from "@/hooks/use-require-profile";
-
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
@@ -290,11 +287,10 @@ function ActiveShippingAlertCard({ alert }: { alert: ShippingAlert }) {
 }
 
 export default function SellerDashboardPage() {
-  const { isLoading: isAuthLoading } = useRequireProfile();
-  const { user } = useAuth();
+  const { user, loading: isAuthLoading } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { products, addProduct, removeProduct, updateProduct, getProductById, isLoaded: productsLoaded } = useProducts();
+  const { sellerProducts, addProduct, removeProduct, updateProduct, getProductById } = useProducts();
   const { getSellerById, updateSeller: updateSellerInContext, isLoaded: sellersLoaded } = useSellers();
   const { orders, updateOrderStatus, setBuyerAsRated } = useOrders();
   const { createShippingAlert, getAlertsBySeller } = useShippingAlerts();
@@ -351,14 +347,19 @@ export default function SellerDashboardPage() {
   });
 
   useEffect(() => {
-    if (isAuthLoading || !user) return;
+    if (isAuthLoading) {
+        return;
+    }
+    if (!user) {
+        router.push('/login');
+        return;
+    }
 
     const loadSellerData = async () => {
         setIsProfileLoading(true);
         let sellerData = await getSellerById(user.uid);
 
         if (!sellerData) {
-            // Create a default seller profile if it doesn't exist
             sellerData = {
                 id: user.uid,
                 name: user.displayName || 'Nuevo Vendedor',
@@ -385,8 +386,11 @@ export default function SellerDashboardPage() {
         }
         setIsProfileLoading(false);
     }
-    loadSellerData();
-  }, [user, isAuthLoading, getSellerById, getRatingsForUser, resetSellerForm, router, searchParams, updateSellerInContext]);
+
+    if (sellersLoaded && ratingsLoaded) {
+        loadSellerData();
+    }
+  }, [user, isAuthLoading, sellersLoaded, ratingsLoaded, getSellerById, getRatingsForUser, resetSellerForm, router, searchParams, updateSellerInContext]);
 
 
   useEffect(() => {
@@ -419,7 +423,7 @@ export default function SellerDashboardPage() {
 
   useEffect(() => {
       fetchSellerAlerts();
-      const interval = setInterval(fetchSellerAlerts, 30000); // Poll every 30 seconds
+      const interval = setInterval(fetchSellerAlerts, 30000);
       return () => clearInterval(interval);
   }, [fetchSellerAlerts]);
 
@@ -428,7 +432,6 @@ export default function SellerDashboardPage() {
     return <AuthLoader />;
   }
   
-  const sellerProducts = products.filter(p => p.seller.id === user.uid);
   const sellerOrders = orders
     .filter(o => o.sellerId === user.uid && o.status && statusConfig[o.status])
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
