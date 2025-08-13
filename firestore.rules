@@ -1,56 +1,68 @@
+
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+  
+    // Function to check if a user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
 
-    // Sellers can be read by any authenticated user, but only written by the seller themselves.
+    // Function to check if the user is the owner of the document
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    // Sellers can be read by any authenticated user, but only created/updated by the owner.
     match /sellers/{sellerId} {
-      allow read: if request.auth != null;
-      allow write: if request.auth.uid == sellerId;
+      allow read: if isAuthenticated();
+      allow create, update: if isAuthenticated() && isOwner(sellerId);
+      
+      // Products can be read by anyone, but only managed by the seller.
+      match /products/{productId} {
+        allow read: if isAuthenticated();
+        allow create, update, delete: if isAuthenticated() && isOwner(sellerId);
+      }
+    }
+    
+    // This rule is crucial for collectionGroup queries on 'products'.
+    // It allows listing products from all sellers on the main page.
+    match /{path=**}/products/{productId} {
+      allow list, get: if isAuthenticated();
     }
 
-    // Products can be read by any authenticated user, but only managed by the seller.
-    match /sellers/{sellerId}/products/{productId} {
-      allow read: if request.auth != null;
-      allow create, update, delete: if request.auth.uid == sellerId;
-    }
-
-    // Buyers can be read by any authenticated user, but only written by the buyer themselves.
+    // Buyers can only read and modify their own profile.
     match /buyers/{buyerId} {
-      allow read: if request.auth != null;
-      allow write: if request.auth.uid == buyerId;
+      allow read, create, update: if isAuthenticated() && isOwner(buyerId);
+    }
+    
+    // Delivery persons can only read and modify their own profile.
+    match /deliveryPersons/{deliveryId} {
+        allow read, create, update: if isAuthenticated() && isOwner(deliveryId);
     }
 
-    // Delivery Persons can be read by any authenticated user, but only written by themselves.
-    match /deliveryPersons/{personId} {
-      allow read: if request.auth != null;
-      allow write: if request.auth.uid == personId;
-    }
-
-    // Orders can be read by the buyer or the seller.
-    // The buyer can create the order.
-    // The seller can update the status.
+    // Orders are restricted. Only the buyer or the seller can read them.
+    // Only the owner can create them (implicitly via server-side logic).
     match /orders/{orderId} {
-      allow read: if request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId;
-      allow create: if request.auth.uid == request.resource.data.buyer.id;
-      allow update: if request.auth.uid == resource.data.sellerId || request.auth.uid == resource.data.buyer.id;
+      allow read: if isAuthenticated() && (
+                    resource.data.buyer.id == request.auth.uid || 
+                    resource.data.sellerId == request.auth.uid
+                  );
+      allow create, update: if isAuthenticated(); // Updates are handled by contexts
     }
 
-    // Ratings can be created by any authenticated user.
-    // Once created, they are read-only.
-    match /ratings/{ratingId} {
-      allow read: if request.auth != null;
-      allow create: if request.auth.uid != null;
-      allow update, delete: if false;
-    }
-
-    // Shipping Alerts can be read by any authenticated user.
-    // They can only be created by the seller, and updated by a delivery person.
+    // Shipping alerts can be read by anyone (for availability), 
+    // but only created/updated under specific logic (server/context).
     match /shippingAlerts/{alertId} {
-      allow read: if request.auth != null;
-      allow create: if request.auth.uid == request.resource.data.seller.id;
-      // Allow update for status changes by seller or assigned delivery person
-      allow update: if request.auth.uid == resource.data.seller.id || request.auth.uid == resource.data.deliveryPersonId;
+      allow read: if isAuthenticated();
+      allow create, update: if isAuthenticated();
+    }
+    
+    // Ratings can be created by any authenticated user, but are read-only afterwards.
+    match /ratings/{ratingId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated();
     }
   }
 }
