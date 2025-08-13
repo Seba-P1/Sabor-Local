@@ -80,7 +80,7 @@ export function PantallaDeOportunidad() {
 
   const handleNavigate = (path: string) => {
     // Always redirect to login, passing the desired destination page
-    router.push(`/login?redirect=${path}`);
+    router.push(`/login?redirect=${encodeURIComponent(path)}`);
   };
 
   return (
