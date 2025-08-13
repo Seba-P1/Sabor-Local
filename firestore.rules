@@ -3,67 +3,54 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Regla para la consulta collectionGroup en 'products'
-    // Permite a CUALQUIERA leer productos si están activos.
-    match /{path=**}/products/{productId} {
-      allow read: if resource.data.isActive == true;
-      // La escritura sigue protegida por la regla específica de abajo.
-      allow write: if request.auth != null && request.auth.uid == path[1];
-    }
-    
-    // Perfiles de Vendedor
-    // Cualquiera puede leerlos para ver la info del vendedor.
-    // Solo el dueño puede editar su perfil.
+    // Sellers can be read by any authenticated user, but only written by the seller themselves.
     match /sellers/{sellerId} {
-      allow read: if true;
-      allow write: if request.auth != null && request.auth.uid == sellerId;
+      allow read: if request.auth != null;
+      allow write: if request.auth.uid == sellerId;
     }
-    
-    // Productos de un vendedor específico
-    // Cualquiera puede leer (redundante con la de arriba, pero es buena práctica tenerla)
-    // Solo el dueño puede escribir/editar sus productos.
+
+    // Products can be read by any authenticated user, but only managed by the seller.
     match /sellers/{sellerId}/products/{productId} {
-      allow read: if true;
-      allow write: if request.auth != null && request.auth.uid == sellerId;
+      allow read: if request.auth != null;
+      allow create, update, delete: if request.auth.uid == sellerId;
     }
-    
-    // Perfiles de Comprador
-    // Solo el dueño puede leer y escribir su propia información.
+
+    // Buyers can be read by any authenticated user, but only written by the buyer themselves.
     match /buyers/{buyerId} {
-        allow read, write: if request.auth != null && request.auth.uid == buyerId;
+      allow read: if request.auth != null;
+      allow write: if request.auth.uid == buyerId;
     }
-    
-    // Perfiles de Repartidor
-    // Cualquiera puede leerlos para ver info pública (nombre, reputación).
-    // Solo el dueño puede editar su perfil.
-    match /deliveryPersons/{deliveryPersonId} {
-      allow read: if true;
-      allow write: if request.auth != null && request.auth.uid == deliveryPersonId;
+
+    // Delivery Persons can be read by any authenticated user, but only written by themselves.
+    match /deliveryPersons/{personId} {
+      allow read: if request.auth != null;
+      allow write: if request.auth.uid == personId;
     }
-    
-    // Pedidos
-    // Solo el comprador o el vendedor involucrados pueden leer el pedido.
-    // La escritura se gestiona desde el backend (o con reglas más complejas).
+
+    // Orders can be read by the buyer or the seller.
+    // The buyer can create the order.
+    // The seller can update the status.
     match /orders/{orderId} {
-      allow read: if request.auth != null && (request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId);
-      allow create: if request.auth != null;
-      allow update: if request.auth != null; // Simplificado por ahora
+      allow read: if request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId;
+      allow create: if request.auth.uid == request.resource.data.buyer.id;
+      allow update: if request.auth.uid == resource.data.sellerId || request.auth.uid == resource.data.buyer.id;
     }
 
-    // Alertas de Envío
-    // Los usuarios autenticados pueden leerlas para ver si hay envíos.
-    // La escritura/actualización requiere lógica específica (e.g., el repartidor que la acepta).
-    match /shippingAlerts/{alertId} {
-        allow read: if request.auth != null;
-        allow create, update: if request.auth != null; // Simplificado por ahora
-    }
-
-    // Calificaciones
-    // Cualquiera puede leerlas.
-    // Solo un usuario autenticado puede crear una calificación.
+    // Ratings can be created by any authenticated user.
+    // Once created, they are read-only.
     match /ratings/{ratingId} {
-        allow read: if true;
-        allow create: if request.auth != null;
+      allow read: if request.auth != null;
+      allow create: if request.auth.uid != null;
+      allow update, delete: if false;
+    }
+
+    // Shipping Alerts can be read by any authenticated user.
+    // They can only be created by the seller, and updated by a delivery person.
+    match /shippingAlerts/{alertId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth.uid == request.resource.data.seller.id;
+      // Allow update for status changes by seller or assigned delivery person
+      allow update: if request.auth.uid == resource.data.seller.id || request.auth.uid == resource.data.deliveryPersonId;
     }
   }
 }
