@@ -79,6 +79,7 @@ export function PantallaDeOportunidad() {
   const router = useRouter();
 
   const handleNavigate = (path: string) => {
+    // Always redirect to login, passing the desired destination page
     router.push(`/login?redirect=${path}`);
   };
 
@@ -179,4 +180,3 @@ export function PantallaDeOportunidad() {
     </div>
   );
 }
-

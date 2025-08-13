@@ -190,101 +190,94 @@ export default function Home() {
      return <PantallaDeOportunidad />;
   }
   
-  const isAppEmpty = products.length === 0 && !loadingInitial;
-
   return (
     <>
       <Header searchQuery={searchQuery} setSearchQuery={setSearchQuery} /> 
       <main>
-        {isAppEmpty ? (
-          <PantallaDeOportunidad />
+        {loadingInitial ? (
+          <HomeSkeleton />
         ) : (
           <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-12">
-            
-            {loadingInitial ? (
-              <HomeSkeleton />
-            ) : (
-              <>
-                {uniqueSellersWithProducts.length > 0 && !selectedCategory && !searchQuery && (
-                    <section>
-                        <h2 className="text-xl sm:text-2xl font-bold mb-6 sm:mb-8 font-headline">
-                            Vendedores Destacados
-                        </h2>
-                        <ScrollArea>
-                            <div className="flex space-x-6 pb-4">
-                                {uniqueSellersWithProducts.map((seller) => (
-                                    <SellerCard key={seller.id} seller={seller} />
-                                ))}
-                            </div>
-                            <ScrollBar orientation="horizontal" />
-                        </ScrollArea>
-                    </section>
-                )}
-                
-                <section>
-                  <h2 className="text-xl sm:text-2xl font-bold mb-4 font-headline">
-                    Categorías
-                  </h2>
-                  <ScrollArea>
-                    <div className="flex items-center space-x-4 py-4">
-                      {categories.map((category) => (
-                        <CategoryButton
-                          key={category}
-                          category={category}
-                          selectedCategory={selectedCategory}
-                          onClick={(cat) => {
-                            setSelectedCategory(cat);
-                            setSearchQuery('');
-                          }}
-                        />
-                      ))}
-                    </div>
-                    <ScrollBar orientation="horizontal" />
-                  </ScrollArea>
-                </section>
+            <>
+              {uniqueSellersWithProducts.length > 0 && !selectedCategory && !searchQuery && (
+                  <section>
+                      <h2 className="text-xl sm:text-2xl font-bold mb-6 sm:mb-8 font-headline">
+                          Vendedores Destacados
+                      </h2>
+                      <ScrollArea>
+                          <div className="flex space-x-6 pb-4">
+                              {uniqueSellersWithProducts.map((seller) => (
+                                  <SellerCard key={seller.id} seller={seller} />
+                              ))}
+                          </div>
+                          <ScrollBar orientation="horizontal" />
+                      </ScrollArea>
+                  </section>
+              )}
+              
+              <section>
+                <h2 className="text-xl sm:text-2xl font-bold mb-4 font-headline">
+                  Categorías
+                </h2>
+                <ScrollArea>
+                  <div className="flex items-center space-x-4 py-4">
+                    {categories.map((category) => (
+                      <CategoryButton
+                        key={category}
+                        category={category}
+                        selectedCategory={selectedCategory}
+                        onClick={(cat) => {
+                          setSelectedCategory(cat);
+                          setSearchQuery('');
+                        }}
+                      />
+                    ))}
+                  </div>
+                  <ScrollBar orientation="horizontal" />
+                </ScrollArea>
+              </section>
 
-                {filteredProducts.length > 0 ? (
-                    <section>
-                        <div className="relative">
-                            <h2 className="text-xl sm:text-2xl font-bold mb-4 font-headline">
-                              {productSectionTitle}
-                            </h2>
-                            <div className="flex flex-col gap-6">
-                                {filteredProducts.map((product) => (
-                                    <ProductCard key={product.id} product={product} />
-                                ))}
-                            </div>
-                        </div>
-                    </section>
-                ) : (
-                    <div className="text-center py-10">
-                        <p className="text-muted-foreground">
-                            No se encontraron productos que coincidan.
-                        </p>
-                        {(selectedCategory || searchQuery) && (
-                            <Button variant="link" onClick={() => {
-                                setSelectedCategory(null);
-                                setSearchQuery('');
-                            }}>Limpiar filtros</Button>
-                        )}
-                    </div>
-                )}
-                {loadingMore && (
-                    <div className="flex flex-col gap-6 mt-6">
-                        {[...Array(3)].map((_,i) => (
-                            <Skeleton key={i} className="h-48 w-full rounded-xl" />
-                        ))}
-                    </div>
-                )}
-                {hasMore && !loadingMore && !selectedCategory && !searchQuery &&(
-                    <div className="mt-8 text-center">
-                        <Button onClick={fetchMoreProducts} disabled={loadingMore}>
-                            {loadingMore ? <Loader2 className="mr-2 animate-spin" /> : 'Cargar más productos'}
-                        </Button>
-                    </div>
-                )}
-              </>
-            )}
+              {filteredProducts.length > 0 ? (
+                  <section>
+                      <div className="relative">
+                          <h2 className="text-xl sm:text-2xl font-bold mb-4 font-headline">
+                            {productSectionTitle}
+                          </h2>
+                          <div className="flex flex-col gap-6">
+                              {filteredProducts.map((product) => (
+                                  <ProductCard key={product.id} product={product} />
+                              ))}
+                          </div>
+                      </div>
+                  </section>
+              ) : (
+                  <div className="text-center py-10">
+                      <p className="text-muted-foreground">
+                          No se encontraron productos que coincidan.
+                      </p>
+                      {(selectedCategory || searchQuery) && (
+                          <Button variant="link" onClick={() => {
+                              setSelectedCategory(null);
+                              setSearchQuery('');
+                          }}>Limpiar filtros</Button>
+                      )}
+                  </div>
+              )}
+              {loadingMore && (
+                  <div className="flex flex-col gap-6 mt-6">
+                      {[...Array(3)].map((_,i) => (
+                          <Skeleton key={i} className="h-48 w-full rounded-xl" />
+                      ))}
+                  </div>
+              )}
+              {hasMore && !loadingMore && !selectedCategory && !searchQuery &&(
+                  <div className="mt-8 text-center">
+                      <Button onClick={fetchMoreProducts} disabled={loadingMore}>
+                          {loadingMore ? <Loader2 className="mr-2 animate-spin" /> : 'Cargar más productos'}
+                      </Button>
+                  </div>
+              )}
+            </>
           </div>
         )}
       </main>
