@@ -34,7 +34,6 @@ const PAGE_SIZE = 20;
 export const ProductProvider = ({ children }: { children: ReactNode }) => {
   const [products, setProducts] = useState<Product[]>([]);
   const [sellerProducts, setSellerProducts] = useState<Product[]>([]);
-  const [isLoaded, setIsLoaded] = useState(false);
   const { sellers, isLoaded: sellersLoaded } = useContext(SellerContext)!;
   const { user, loading: authLoading } = useAuth();
 
@@ -103,7 +102,7 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
               };
           }
           return null;
-      }).filter((p): p is Product => p !== null);
+      }).filter((p): p is Product => p !== null && !!p.seller.id);
       
       return { docs: productsData, lastDoc: lastDoc };
 
@@ -124,7 +123,6 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
     setLastVisible(lastDoc);
     setHasMore(docs.length === PAGE_SIZE);
     setLoadingInitial(false);
-    setIsLoaded(true);
   }, [fetchProductsWithPagination, authLoading, sellersLoaded]);
   
   const fetchMoreProducts = useCallback(async () => {
@@ -227,7 +225,7 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
     getProductsBySeller,
     fetchInitialProducts,
     fetchMoreProducts,
-    isLoaded
+    isLoaded: sellersLoaded && !loadingInitial
   }), [
       products, 
       sellerProducts,
@@ -242,7 +240,7 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
       getProductsBySeller,
       fetchInitialProducts,
       fetchMoreProducts,
-      isLoaded
+      sellersLoaded
     ]);
 
   return (

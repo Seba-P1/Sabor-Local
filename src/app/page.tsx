@@ -75,18 +75,9 @@ const HomeSkeleton = () => (
     <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         <section className="mb-8 sm:mb-12">
             <Skeleton className="h-8 w-64 mb-6" />
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="flex space-x-6 pb-4">
                 {[...Array(4)].map((_, i) => (
-                    <Card key={i} className="flex rounded-xl">
-                        <Skeleton className="h-32 w-32" />
-                        <div className="p-4 flex flex-col justify-between flex-grow space-y-2">
-                            <Skeleton className="h-6 w-3/4" />
-                            <Skeleton className="h-4 w-1/2" />
-                            <div className="flex justify-end pt-4">
-                                <Skeleton className="h-9 w-24" />
-                            </div>
-                        </div>
-                    </Card>
+                     <Skeleton key={i} className="h-24 w-[260px] rounded-xl" />
                 ))}
             </div>
         </section>
@@ -131,10 +122,8 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    if (!isAuthLoading && sellersLoaded) {
-      if (user) {
+    if (!isAuthLoading && sellersLoaded && user) {
         fetchInitialProducts();
-      }
     }
   }, [isAuthLoading, user, sellersLoaded, fetchInitialProducts]);
 

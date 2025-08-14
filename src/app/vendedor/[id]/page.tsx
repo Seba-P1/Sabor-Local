@@ -15,29 +15,30 @@ import { cn } from "@/lib/utils";
 import type { Seller, Product } from "@/types";
 
 export default function SellerProfilePage() {
-  const { products, isLoaded: productsLoaded } = useProducts();
+  const { getProductsBySeller } = useProducts();
   const { getSellerById, isLoaded: sellersLoaded } = useSellers();
   const params = useParams();
   const sellerId = params.id as string;
   const [seller, setSeller] = useState<Seller | null>(null);
   const [sellerProducts, setSellerProducts] = useState<Product[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     if (sellersLoaded && sellerId) {
-      const fetchSeller = async () => {
+      const fetchSellerData = async () => {
+        setIsLoading(true);
         const sellerData = await getSellerById(sellerId);
         setSeller(sellerData);
+        if (sellerData) {
+            const productsData = await getProductsBySeller(sellerId);
+            setSellerProducts(productsData.filter(p => p.isActive && p.stock > 0));
+        }
+        setIsLoading(false);
       };
-      fetchSeller();
+      fetchSellerData();
     }
-  }, [sellersLoaded, sellerId, getSellerById]);
+  }, [sellersLoaded, sellerId, getSellerById, getProductsBySeller]);
 
-  useEffect(() => {
-    if (productsLoaded && sellerId) {
-      const filteredProducts = products.filter(p => p.seller.id === sellerId && p.isActive && p.stock > 0);
-      setSellerProducts(filteredProducts);
-    }
-  }, [products, sellerId, productsLoaded]);
 
   const profileTitle = useMemo(() => {
     if (!seller) return 'Perfil de Vendedor';
@@ -60,8 +61,19 @@ export default function SellerProfilePage() {
     return 'Envío a Acordar';
   }, [seller]);
 
-  if (!seller) {
+  if (isLoading) {
     return <AuthLoader />;
+  }
+
+  if (!seller) {
+    return (
+        <div className="flex flex-col min-h-screen bg-background">
+            <Header />
+            <main className="flex-grow container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8 text-center">
+                <p>Vendedor no encontrado.</p>
+            </main>
+        </div>
+    )
   }
   
   return (
