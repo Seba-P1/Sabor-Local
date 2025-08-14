@@ -225,7 +225,7 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
     getProductsBySeller,
     fetchInitialProducts,
     fetchMoreProducts,
-    isLoaded: sellersLoaded && !loadingInitial
+    isLoaded: sellersLoaded && !authLoading
   }), [
       products, 
       sellerProducts,
@@ -240,7 +240,8 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
       getProductsBySeller,
       fetchInitialProducts,
       fetchMoreProducts,
-      sellersLoaded
+      sellersLoaded,
+      authLoading
     ]);
 
   return (

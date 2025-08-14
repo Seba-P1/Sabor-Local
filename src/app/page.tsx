@@ -122,10 +122,10 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    if (!isAuthLoading && sellersLoaded && user) {
+    if (!isAuthLoading && sellersLoaded) {
         fetchInitialProducts();
     }
-  }, [isAuthLoading, user, sellersLoaded, fetchInitialProducts]);
+  }, [isAuthLoading, sellersLoaded, fetchInitialProducts]);
 
   const filteredProducts = useMemo(() => {
     let results = products;
