@@ -156,9 +156,10 @@ export default function Home() {
   
   const uniqueSellersWithProducts = useMemo(() => {
     if (!sellersLoaded) return [];
-    const sellerIdsWithProducts = new Set(products.map(p => p.seller.id));
-    return sellers.filter(s => sellerIdsWithProducts.has(s.id));
-  }, [products, sellers, sellersLoaded]);
+    // Base the list on all available sellers, not just those with currently loaded products
+    // to ensure the section always shows up when there are sellers.
+    return sellers;
+  }, [sellers, sellersLoaded]);
 
   const categories = useMemo(() => {
     return [...PREDEFINED_CATEGORIES].sort();
@@ -188,7 +189,7 @@ export default function Home() {
         ) : (
           <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-12">
             <>
-              {uniqueSellersWithProducts.length > 0 && !selectedCategory && !searchQuery && (
+              {uniqueSellersWithProducts.length > 0 && !searchQuery && (
                   <section>
                       <h2 className="text-xl sm:text-2xl font-bold mb-6 sm:mb-8 font-headline">
                           Vendedores Destacados
