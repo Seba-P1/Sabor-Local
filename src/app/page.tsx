@@ -111,11 +111,11 @@ export default function Home() {
       fetchInitialProducts, 
       fetchMoreProducts,
       hasMore,
-      loadingInitial,
       loadingMore
   } = useProducts();
   const { sellers, isLoaded: sellersLoaded } = useSellers();
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [isPageLoading, setIsPageLoading] = useState(true);
 
   useEffect(() => {
     initMercadoPago(process.env.NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY!, { locale: 'es-AR' });
@@ -123,7 +123,10 @@ export default function Home() {
 
   useEffect(() => {
     if (!isAuthLoading && sellersLoaded) {
-        fetchInitialProducts();
+        setIsPageLoading(true);
+        fetchInitialProducts().finally(() => {
+            setIsPageLoading(false);
+        });
     }
   }, [isAuthLoading, sellersLoaded, fetchInitialProducts]);
 
@@ -156,8 +159,6 @@ export default function Home() {
   
   const uniqueSellersWithProducts = useMemo(() => {
     if (!sellersLoaded) return [];
-    // Base the list on all available sellers, not just those with currently loaded products
-    // to ensure the section always shows up when there are sellers.
     return sellers;
   }, [sellers, sellersLoaded]);
 
@@ -184,7 +185,7 @@ export default function Home() {
     <>
       <Header searchQuery={searchQuery} setSearchQuery={setSearchQuery} /> 
       <main>
-        {loadingInitial ? (
+        {isPageLoading ? (
           <HomeSkeleton />
         ) : (
           <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-12">
@@ -192,7 +193,7 @@ export default function Home() {
               {uniqueSellersWithProducts.length > 0 && !searchQuery && (
                   <section>
                       <h2 className="text-xl sm:text-2xl font-bold mb-6 sm:mb-8 font-headline">
-                          Vendedores Destacados
+                          Cocineros de Acá
                       </h2>
                       <ScrollArea>
                           <div className="flex space-x-6 pb-4">
