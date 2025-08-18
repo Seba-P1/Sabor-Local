@@ -109,10 +109,9 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
     
     setLoadingInitial(true);
     setHasMore(true);
-    setLastVisible(null);
-
+    
     const sellersMap = new Map(sellers.map(s => [s.id, s]));
-    const { docs, lastDoc } = await fetchProductsWithPagination(sellersMap);
+    const { docs, lastDoc } = await fetchProductsWithPagination(sellersMap, null);
     
     setProducts(docs);
     setLastVisible(lastDoc);
