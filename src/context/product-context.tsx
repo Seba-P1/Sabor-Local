@@ -80,7 +80,7 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
       );
 
       const querySnapshot = await getDocs(productsQuery);
-      const lastDoc = querySnapshot.docs[querySnapshot.docs.length - 1] || null;
+      const newLastVisible = querySnapshot.docs[querySnapshot.docs.length - 1] || null;
 
       const productsData: Product[] = querySnapshot.docs.map(doc => {
           const sellerId = doc.ref.parent.parent?.id;
@@ -98,10 +98,11 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
                   variants: doc.data().variants || []
               };
           }
+          console.warn(`Product ${doc.id} has no matching seller with ID: ${sellerId}`);
           return null;
       }).filter((p): p is Product => p !== null && !!p.seller.id);
       
-      return { docs: productsData, lastDoc: lastDoc };
+      return { docs: productsData, lastDoc: newLastVisible };
   }, []);
 
   const fetchInitialProducts = useCallback(async () => {

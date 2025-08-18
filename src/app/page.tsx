@@ -112,10 +112,10 @@ export default function Home() {
       fetchMoreProducts,
       hasMore,
       loadingMore,
-      loadingInitial
   } = useProducts();
   const { sellers, isLoaded: sellersLoaded } = useSellers();
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [isPageLoading, setIsPageLoading] = useState(true);
 
   useEffect(() => {
     initMercadoPago(process.env.NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY!, { locale: 'es-AR' });
@@ -124,6 +124,7 @@ export default function Home() {
   useEffect(() => {
     if (!isAuthLoading && sellersLoaded) {
         fetchInitialProducts();
+        setIsPageLoading(false);
     }
   }, [isAuthLoading, sellersLoaded, fetchInitialProducts]);
 
@@ -154,10 +155,11 @@ export default function Home() {
     return results;
   }, [products, selectedCategory, searchQuery]);
   
-  const uniqueSellersWithProducts = useMemo(() => {
+  const activeSellers = useMemo(() => {
     if (!sellersLoaded) return [];
-    return sellers.filter(seller => products.some(p => p.seller.id === seller.id));
-  }, [sellers, sellersLoaded, products]);
+    // Show sellers who are ready to sell (have connected MP)
+    return sellers.filter(seller => seller.mp_access_token);
+  }, [sellers, sellersLoaded]);
 
   const categories = useMemo(() => {
     return [...PREDEFINED_CATEGORIES].sort();
@@ -182,19 +184,19 @@ export default function Home() {
     <>
       <Header searchQuery={searchQuery} setSearchQuery={setSearchQuery} /> 
       <main>
-        {loadingInitial ? (
+        {isPageLoading ? (
           <HomeSkeleton />
         ) : (
           <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-12">
             <>
-              {uniqueSellersWithProducts.length > 0 && !searchQuery && (
+              {activeSellers.length > 0 && !searchQuery && (
                   <section>
                       <h2 className="text-xl sm:text-2xl font-bold mb-6 sm:mb-8 font-headline">
                           Cocineros de Acá
                       </h2>
                       <ScrollArea>
                           <div className="flex space-x-6 pb-4">
-                              {uniqueSellersWithProducts.map((seller) => (
+                              {activeSellers.map((seller) => (
                                   <SellerCard key={seller.id} seller={seller} />
                               ))}
                           </div>
