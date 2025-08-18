@@ -111,11 +111,11 @@ export default function Home() {
       fetchInitialProducts, 
       fetchMoreProducts,
       hasMore,
-      loadingMore
+      loadingMore,
+      loadingInitial
   } = useProducts();
   const { sellers, isLoaded: sellersLoaded } = useSellers();
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-  const [isPageLoading, setIsPageLoading] = useState(true);
 
   useEffect(() => {
     initMercadoPago(process.env.NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY!, { locale: 'es-AR' });
@@ -123,10 +123,7 @@ export default function Home() {
 
   useEffect(() => {
     if (!isAuthLoading && sellersLoaded) {
-        setIsPageLoading(true);
-        fetchInitialProducts().finally(() => {
-            setIsPageLoading(false);
-        });
+        fetchInitialProducts();
     }
   }, [isAuthLoading, sellersLoaded, fetchInitialProducts]);
 
@@ -159,8 +156,8 @@ export default function Home() {
   
   const uniqueSellersWithProducts = useMemo(() => {
     if (!sellersLoaded) return [];
-    return sellers;
-  }, [sellers, sellersLoaded]);
+    return sellers.filter(seller => products.some(p => p.seller.id === seller.id));
+  }, [sellers, sellersLoaded, products]);
 
   const categories = useMemo(() => {
     return [...PREDEFINED_CATEGORIES].sort();
@@ -185,7 +182,7 @@ export default function Home() {
     <>
       <Header searchQuery={searchQuery} setSearchQuery={setSearchQuery} /> 
       <main>
-        {isPageLoading ? (
+        {loadingInitial ? (
           <HomeSkeleton />
         ) : (
           <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-12">

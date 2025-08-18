@@ -48,18 +48,18 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
       return;
     };
     
+    const seller = sellers.find(s => s.id === user.uid);
+    if (!seller) return;
+
     const q = query(collection(db, 'sellers', user.uid, 'products'), orderBy('name'));
     
     const unsubscribe = onSnapshot(q, (querySnapshot) => {
-        const seller = sellers.find(s => s.id === user.uid);
-        if (seller) {
-            const prods = querySnapshot.docs.map(doc => ({
-                id: doc.id,
-                ...(doc.data() as Omit<Product, 'id'| 'seller'>),
-                seller: { id: seller.id, name: seller.name, avatar: seller.avatar }
-            }));
-            setSellerProducts(prods);
-        }
+        const prods = querySnapshot.docs.map(doc => ({
+            id: doc.id,
+            ...(doc.data() as Omit<Product, 'id'| 'seller'>),
+            seller: { id: seller.id, name: seller.name, avatar: seller.avatar }
+        }));
+        setSellerProducts(prods);
     }, (error) => {
         console.error("Error fetching seller products:", error);
     });
@@ -68,10 +68,9 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
   }, [user, sellersLoaded, sellers]);
 
   const fetchProductsWithPagination = useCallback(async (
+    sellersMap: Map<string, Seller>,
     startAfterDoc: DocumentSnapshot | null = null
   ) => {
-      if (!sellersLoaded) return { docs: [], lastDoc: null };
-
       const productsQuery = query(
           collectionGroup(db, 'products'),
           where('isActive', '==', true),
@@ -82,8 +81,6 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
 
       const querySnapshot = await getDocs(productsQuery);
       const lastDoc = querySnapshot.docs[querySnapshot.docs.length - 1] || null;
-      
-      const sellersMap = new Map(sellers.map(s => [s.id, s]));
 
       const productsData: Product[] = querySnapshot.docs.map(doc => {
           const sellerId = doc.ref.parent.parent?.id;
@@ -105,37 +102,36 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
       }).filter((p): p is Product => p !== null && !!p.seller.id);
       
       return { docs: productsData, lastDoc: lastDoc };
-
-  }, [sellersLoaded, sellers]);
+  }, []);
 
   const fetchInitialProducts = useCallback(async () => {
-    if (authLoading || !sellersLoaded) {
-        return;
-    };
-
+    if (authLoading || !sellersLoaded) return;
+    
     setLoadingInitial(true);
     setHasMore(true);
     setLastVisible(null);
 
-    const { docs, lastDoc } = await fetchProductsWithPagination();
+    const sellersMap = new Map(sellers.map(s => [s.id, s]));
+    const { docs, lastDoc } = await fetchProductsWithPagination(sellersMap);
     
     setProducts(docs);
     setLastVisible(lastDoc);
     setHasMore(docs.length === PAGE_SIZE);
     setLoadingInitial(false);
-  }, [fetchProductsWithPagination, authLoading, sellersLoaded]);
+  }, [fetchProductsWithPagination, authLoading, sellersLoaded, sellers]);
   
   const fetchMoreProducts = useCallback(async () => {
-    if (loadingMore || !hasMore || !lastVisible) return;
+    if (loadingMore || !hasMore || !lastVisible || !sellersLoaded) return;
     
     setLoadingMore(true);
-    const { docs, lastDoc } = await fetchProductsWithPagination(lastVisible);
+    const sellersMap = new Map(sellers.map(s => [s.id, s]));
+    const { docs, lastDoc } = await fetchProductsWithPagination(sellersMap, lastVisible);
     
     setProducts(prev => [...prev, ...docs]);
     setLastVisible(lastDoc);
     setHasMore(docs.length === PAGE_SIZE);
     setLoadingMore(false);
-  }, [loadingMore, hasMore, lastVisible, fetchProductsWithPagination]);
+  }, [loadingMore, hasMore, lastVisible, fetchProductsWithPagination, sellersLoaded, sellers]);
 
   const addProduct = useCallback(async (productData: Omit<Product, 'id' | 'seller' | 'createdAt'>, seller: Seller) => {
     const productsCollectionRef = collection(db, "sellers", seller.id, "products");
@@ -199,7 +195,7 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
   }, [products, sellerProducts, sellersLoaded, sellers]);
 
   const getProductsBySeller = useCallback(async (sellerId: string): Promise<Product[]> => {
-    const q = query(collection(db, "sellers", sellerId, "products"));
+    const q = query(collection(db, "sellers", sellerId, "products"), where("isActive", "==", true));
     const snapshot = await getDocs(q);
     const seller = sellers.find(s => s.id === sellerId);
     if (!seller) return [];
