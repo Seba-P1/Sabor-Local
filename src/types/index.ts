@@ -201,17 +201,12 @@ export interface CartContextType {
 export interface ProductContextType {
   products: Product[];
   sellerProducts: Product[];
-  lastVisible: any;
-  hasMore: boolean;
   loadingInitial: boolean;
-  loadingMore: boolean;
   addProduct: (product: Omit<Product, 'id' | 'seller' | 'createdAt'>, seller: Seller) => Promise<void>;
   removeProduct: (sellerId: string, productId: string) => Promise<void>;
   updateProduct: (sellerId: string, productId: string, product: Partial<Product>) => Promise<void>;
   getProductById: (id: string) => Promise<Product | null>;
   getProductsBySeller: (sellerId: string) => Promise<Product[]>;
-  fetchInitialProducts: () => Promise<void>;
-  fetchMoreProducts: () => Promise<void>;
   isLoaded: boolean;
 }
 

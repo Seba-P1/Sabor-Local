@@ -106,40 +106,26 @@ const HomeSkeleton = () => (
 export default function Home() {
   const { user, loading: isAuthLoading } = useAuth();
   const [searchQuery, setSearchQuery] = useState('');
-  const { 
-      products, 
-      fetchInitialProducts, 
-      fetchMoreProducts,
-      hasMore,
-      loadingInitial,
-      loadingMore,
-      isLoaded: productsLoaded
-  } = useProducts();
-  const { sellers, isLoaded: sellersLoaded } = useSellers();
+  const { products, loadingInitial: productsLoading } = useProducts();
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
   useEffect(() => {
     initMercadoPago(process.env.NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY!, { locale: 'es-AR' });
   }, []);
 
-  useEffect(() => {
-    if (!isAuthLoading && sellersLoaded && !productsLoaded) {
-        fetchInitialProducts();
-    }
-  }, [isAuthLoading, sellersLoaded, productsLoaded, fetchInitialProducts]);
-
+  // Derive active sellers from the loaded products list.
+  // This ensures we only show sellers who have active products.
   const activeSellers = useMemo(() => {
-    const sellerProductMap = new Map<string, Seller>();
+    const sellerMap = new Map<string, Seller>();
     products.forEach(product => {
-      if (product.seller?.id && !sellerProductMap.has(product.seller.id)) {
-         const sellerInfo = sellers.find(s => s.id === product.seller.id);
-         if (sellerInfo) {
-            sellerProductMap.set(sellerInfo.id, sellerInfo);
-         }
+      // Ensure we have a valid seller object with an ID.
+      if (product.seller && product.seller.id && !sellerMap.has(product.seller.id)) {
+        sellerMap.set(product.seller.id, product.seller as Seller);
       }
     });
-    return Array.from(sellerProductMap.values());
-  }, [products, sellers]);
+     console.log(`HomePage: Derived ${sellerMap.size} active sellers from products.`);
+    return Array.from(sellerMap.values());
+  }, [products]);
 
   const filteredProducts = useMemo(() => {
     let results = products;
@@ -191,7 +177,7 @@ export default function Home() {
     <>
       <Header searchQuery={searchQuery} setSearchQuery={setSearchQuery} /> 
       <main>
-        {loadingInitial ? (
+        {productsLoading ? (
           <HomeSkeleton />
         ) : (
           <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-12">
@@ -258,20 +244,6 @@ export default function Home() {
                               setSearchQuery('');
                           }}>Limpiar filtros</Button>
                       )}
-                  </div>
-              )}
-              {loadingMore && (
-                  <div className="flex flex-col gap-6 mt-6">
-                      {[...Array(3)].map((_,i) => (
-                          <Skeleton key={i} className="h-48 w-full rounded-xl" />
-                      ))}
-                  </div>
-              )}
-              {hasMore && !loadingMore && !selectedCategory && !searchQuery &&(
-                  <div className="mt-8 text-center">
-                      <Button onClick={fetchMoreProducts} disabled={loadingMore}>
-                          {loadingMore ? <Loader2 className="mr-2 animate-spin" /> : 'Cargar más productos'}
-                      </Button>
                   </div>
               )}
             </>
