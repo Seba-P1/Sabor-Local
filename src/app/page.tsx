@@ -104,25 +104,12 @@ const HomeSkeleton = () => (
 export default function Home() {
   const { user, loading: isAuthLoading } = useAuth();
   const [searchQuery, setSearchQuery] = useState('');
-  const { products, loadingInitial: productsLoading } = useProducts();
+  const { products, sellersWithProducts, loadingInitial } = useProducts();
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
   useEffect(() => {
     initMercadoPago(process.env.NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY!, { locale: 'es-AR' });
   }, []);
-
-  const activeSellers = useMemo(() => {
-    const sellerMap = new Map<string, Seller>();
-    products.forEach(product => {
-      // Ensure we have a valid seller object with an ID.
-      if (product.seller && product.seller.id && !sellerMap.has(product.seller.id)) {
-        sellerMap.set(product.seller.id, product.seller as Seller);
-      }
-    });
-    const sellers = Array.from(sellerMap.values());
-    console.log(`[UI] Calculados ${sellers.length} vendedores activos a partir de ${products.length} productos.`);
-    return sellers;
-  }, [products]);
 
   const filteredProducts = useMemo(() => {
     let results = products;
@@ -161,13 +148,6 @@ export default function Home() {
     return 'Productos Destacados';
   }, [searchQuery, selectedCategory]);
 
-  useEffect(() => {
-    if (!productsLoading && products.length === 0 && activeSellers.length > 0) {
-        console.warn("⚠️ La UI no está recibiendo productos. Revisar mapeo o estado.");
-    }
-  }, [productsLoading, products, activeSellers]);
-
-
   if (isAuthLoading) {
     return <AuthLoader />;
   }
@@ -180,19 +160,19 @@ export default function Home() {
     <>
       <Header searchQuery={searchQuery} setSearchQuery={setSearchQuery} /> 
       <main>
-        {productsLoading ? (
+        {loadingInitial ? (
           <HomeSkeleton />
         ) : (
           <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-12">
             <>
-              {activeSellers.length > 0 && !searchQuery && (
+              {sellersWithProducts.length > 0 && !searchQuery && (
                   <section>
                       <h2 className="text-xl sm:text-2xl font-bold mb-6 sm:mb-8 font-headline">
                           Cocineros de Acá
                       </h2>
                       <ScrollArea>
                           <div className="flex space-x-6 pb-4">
-                              {activeSellers.map((seller) => (
+                              {sellersWithProducts.map((seller) => (
                                   <SellerCard key={seller.id} seller={seller} />
                               ))}
                           </div>
@@ -253,23 +233,6 @@ export default function Home() {
           </div>
         )}
       </main>
-      
-      {/* --- TEMPORARY DEBUG VISUALIZER --- */}
-      <div className="fixed bottom-0 left-0 bg-yellow-300 text-black p-2 text-xs z-50 w-full border-t-2 border-red-500">
-        <p className="font-bold">--- DEBUG INFO ---</p>
-        <p>Productos Cargados: {products.length}</p>
-        <p>Vendedores Activos (con productos): {activeSellers.length}</p>
-        <div>
-          {products.length > 0 ? (
-            <ul className="list-disc pl-4">
-              {products.map(p => <li key={p.id}>Producto: {p.name} (Vendedor: {p.seller.name})</li>)}
-            </ul>
-          ) : (
-            <p>Lista de productos para debug está vacía.</p>
-          )}
-        </div>
-      </div>
-
     </>
   );
 }

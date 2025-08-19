@@ -1,230 +1,137 @@
-
 "use client";
 
 import type { ReactNode } from "react";
-import { createContext, useState, useMemo, useCallback, useEffect, useContext } from "react";
+import { createContext, useState, useMemo, useCallback, useEffect } from "react";
 import type { Product, ProductContextType, Seller } from "@/types";
 import { db } from "@/lib/firebase";
 import { 
-    collection, 
-    doc, 
-    addDoc, 
-    deleteDoc, 
-    updateDoc, 
-    getDoc, 
-    getDocs, 
-    onSnapshot, 
     collectionGroup, 
     query, 
     where, 
-    documentId,
-    orderBy,
-    serverTimestamp,
+    onSnapshot,
+    getDoc,
+    doc
 } from "firebase/firestore";
 import { useSellers } from "@/hooks/use-sellers";
-import { useAuth } from "@/hooks/use-auth";
 
 export const ProductContext = createContext<ProductContextType | undefined>(undefined);
 
 export const ProductProvider = ({ children }: { children: ReactNode }) => {
   const [products, setProducts] = useState<Product[]>([]);
-  const [sellerProducts, setSellerProducts] = useState<Product[]>([]);
-  const { sellers, isLoaded: sellersLoaded } = useSellers();
-  const { user } = useAuth();
-  
+  const [sellersWithProducts, setSellersWithProducts] = useState<Seller[]>([]);
   const [loadingInitial, setLoadingInitial] = useState(true);
-  const [isLoaded, setIsLoaded] = useState(false);
+  const { sellers: allSellers, isLoaded: allSellersLoaded } = useSellers();
 
-  // Real-time listener for all active products for the main page
   useEffect(() => {
-    // Wait until sellers are loaded to prevent race conditions
-    if (!sellersLoaded) {
+    if (!allSellersLoaded) {
       console.log("[ProductProvider] Esperando a que los vendedores se carguen...");
       return;
-    };
-    
-    console.log("[ProductProvider] Vendedores cargados. Iniciando listener de productos activos...");
-
-    const q = query(
-        collectionGroup(db, 'products'),
-        where('isActive', '==', true),
-        orderBy('createdAt', 'desc')
-    );
-    
-    const unsubscribe = onSnapshot(q, (querySnapshot) => {
-        if (querySnapshot.empty) {
-            console.warn("⚠️ No se encontraron productos activos en Firestore.");
-            setProducts([]);
-            setLoadingInitial(false);
-            setIsLoaded(true);
-            return;
-        }
-
-        const sellersMap = new Map(sellers.map(s => [s.id, s]));
-        console.log(`[ProductProvider] Se encontraron ${querySnapshot.size} productos activos en Firestore.`);
-        
-        const productsData: Product[] = querySnapshot.docs.map(doc => {
-            const sellerId = doc.ref.parent.parent?.id;
-            const seller = sellerId ? sellersMap.get(sellerId) : undefined;
-            
-            if (seller) {
-              const productData = {
-                  id: doc.id,
-                  ...(doc.data() as Omit<Product, 'id' | 'seller'>),
-                  seller: {
-                      id: seller.id,
-                      name: seller.name,
-                      avatar: seller.avatar,
-                      sellerType: seller.sellerType,
-                  },
-                  variants: doc.data().variants || []
-              };
-              return productData;
-            }
-            console.warn(`[ProductProvider] El producto ${doc.id} no tiene un vendedor válido (${sellerId}). Será excluido.`);
-            return null;
-        }).filter((p): p is Product => p !== null && !!p.seller?.id);
-
-        setProducts(productsData);
-        setLoadingInitial(false);
-        setIsLoaded(true);
-
-    }, (error) => {
-        console.error("[ProductProvider] Error al obtener productos activos:", error);
-        setLoadingInitial(false);
-        setIsLoaded(true);
-    });
-
-    return () => unsubscribe();
-  }, [sellersLoaded, sellers]);
-
-
-  // Real-time listener for the products of the currently logged-in seller for their dashboard
-  useEffect(() => {
-    if (!user || !sellersLoaded) {
-      setSellerProducts([]);
-      return;
-    };
-    
-    const seller = sellers.find(s => s.id === user.uid);
-    if (!seller) return;
-
-    const q = query(collection(db, 'sellers', user.uid, 'products'), orderBy('name'));
-    
-    const unsubscribe = onSnapshot(q, (querySnapshot) => {
-        const prods = querySnapshot.docs.map(doc => ({
-            id: doc.id,
-            ...(doc.data() as Omit<Product, 'id'| 'seller'>),
-            seller: { id: seller.id, name: seller.name, avatar: seller.avatar, sellerType: seller.sellerType }
-        }));
-        setSellerProducts(prods);
-    }, (error) => {
-        console.error("[ProductProvider] Error al obtener los productos del vendedor:", error);
-    });
-
-    return () => unsubscribe();
-  }, [user, sellersLoaded, sellers]);
-
-  const addProduct = useCallback(async (productData: Omit<Product, 'id' | 'seller' | 'createdAt'>, seller: Seller) => {
-    const productsCollectionRef = collection(db, "sellers", seller.id, "products");
-    await addDoc(productsCollectionRef, {
-        ...productData,
-        createdAt: serverTimestamp()
-    });
-  }, []);
-
-  const removeProduct = useCallback(async (sellerId: string, productId: string) => {
-    const productDocRef = doc(db, "sellers", sellerId, "products", productId);
-    await deleteDoc(productDocRef);
-  }, []);
-
-  const updateProduct = useCallback(async (sellerId: string, productId: string, updatedProductData: Partial<Product>) => {
-    const productDocRef = doc(db, "sellers", sellerId, "products", productId);
-    await updateDoc(productDocRef, updatedProductData);
-  }, []);
-  
-  const getProductById = useCallback(async (productId: string): Promise<Product | null> => {
-    const allProducts = [...products, ...sellerProducts];
-    const existingProduct = allProducts.find(p => p.id === productId);
-    if(existingProduct) return existingProduct;
-
-    const q = query(collectionGroup(db, 'products'), where(documentId(), '==', productId));
-    
-    try {
-        const snapshot = await getDocs(q);
-
-        if (!snapshot.empty) {
-            const productDoc = snapshot.docs[0];
-            const productData = productDoc.data() as Omit<Product, 'id' | 'seller'>;
-            const sellerId = productDoc.ref.parent.parent?.id;
-
-            if (sellersLoaded && sellerId) {
-                const seller = sellers.find(s => s.id === sellerId);
-                if (seller) {
-                    const fullProduct = {
-                        ...productData,
-                        id: productDoc.id,
-                        seller: {
-                            id: seller.id,
-                            name: seller.name,
-                            avatar: seller.avatar,
-                            sellerType: seller.sellerType,
-                        },
-                        variants: productData.variants || [],
-                    };
-                    return fullProduct;
-                }
-            }
-        }
-    } catch(e) {
-        console.error("Error fetching product by ID:", e)
     }
+    console.log("[ProductProvider] Vendedores cargados. Iniciando listener de productos...");
 
-    return null;
-  }, [products, sellerProducts, sellersLoaded, sellers]);
-
-  const getProductsBySeller = useCallback(async (sellerId: string): Promise<Product[]> => {
     const q = query(
-      collection(db, "sellers", sellerId, "products"),
+      collectionGroup(db, 'products'),
       where('isActive', '==', true)
     );
-    const snapshot = await getDocs(q);
-    const seller = sellers.find(s => s.id === sellerId);
-    if (!seller) return [];
-    
-    return snapshot.docs.map(doc => ({
-        id: doc.id,
-        ...(doc.data() as Omit<Product, 'id'| 'seller'>),
-        seller: { 
-            id: seller.id, 
-            name: seller.name, 
-            avatar: seller.avatar, 
-            sellerType: seller.sellerType 
+
+    const unsubscribe = onSnapshot(q, async (querySnapshot) => {
+      if (querySnapshot.empty) {
+        console.warn("⚠️ No se encontraron productos activos en Firestore.");
+        setProducts([]);
+        setSellersWithProducts([]);
+        setLoadingInitial(false);
+        return;
+      }
+      
+      console.log(`[ProductProvider] Se encontraron ${querySnapshot.size} productos activos. Procesando...`);
+
+      const sellersMap = new Map(allSellers.map(s => [s.id, s]));
+
+      const productsData: Product[] = [];
+      const activeSellerIds = new Set<string>();
+
+      querySnapshot.forEach(doc => {
+        const sellerId = doc.ref.parent.parent?.id;
+        if (sellerId) {
+          const seller = sellersMap.get(sellerId);
+          if (seller) {
+            productsData.push({
+              id: doc.id,
+              ...(doc.data() as Omit<Product, 'id' | 'seller'>),
+              seller: {
+                id: seller.id,
+                name: seller.name,
+                avatar: seller.avatar,
+                sellerType: seller.sellerType,
+              },
+              variants: doc.data().variants || []
+            });
+            activeSellerIds.add(sellerId);
+          } else {
+             console.warn(`[ProductProvider] El producto ${doc.id} pertenece al vendedor ${sellerId} pero este no fue encontrado en la lista de vendedores cargados.`);
+          }
         }
-    }));
-  }, [sellers]);
+      });
+      
+      setProducts(productsData);
+
+      const activeSellers = Array.from(activeSellerIds)
+        .map(id => sellersMap.get(id))
+        .filter((s): s is Seller => !!s);
+      
+      setSellersWithProducts(activeSellers);
+      
+      console.log(`[ProductProvider] Carga completa. ${productsData.length} productos y ${activeSellers.length} vendedores con productos activos.`);
+      setLoadingInitial(false);
+
+    }, (error) => {
+      console.error("[ProductProvider] Error al obtener productos:", error);
+      setLoadingInitial(false);
+    });
+
+    return () => unsubscribe();
+  }, [allSellers, allSellersLoaded]);
+  
+  const getProductById = useCallback(async (productId: string): Promise<Product | null> => {
+    // Check cached products first for performance
+    const cachedProduct = products.find(p => p.id === productId);
+    if(cachedProduct) return cachedProduct;
+    
+    // Fallback to direct fetch if not found (less common case)
+    const q = query(collectionGroup(db, 'products'), where('__name__', '==', `products/${productId}`));
+    const snapshot = await getDocs(q);
+    
+    if (!snapshot.empty) {
+      const productDoc = snapshot.docs[0];
+      const sellerId = productDoc.ref.parent.parent?.id;
+      if (sellerId) {
+        const sellerDoc = await getDoc(doc(db, "sellers", sellerId));
+        if (sellerDoc.exists()) {
+          const seller = sellerDoc.data() as Seller;
+           return {
+            id: productDoc.id,
+            ...(productDoc.data() as Omit<Product, 'id' | 'seller'>),
+             seller: {
+                id: seller.id,
+                name: seller.name,
+                avatar: seller.avatar,
+                sellerType: seller.sellerType,
+              },
+           }
+        }
+      }
+    }
+    return null;
+  }, [products]);
+
 
   const value = useMemo(() => ({
     products,
-    sellerProducts,
+    sellersWithProducts,
     loadingInitial,
-    addProduct,
-    removeProduct,
-    updateProduct,
     getProductById,
-    getProductsBySeller,
-    isLoaded
-  }), [
-      products, 
-      sellerProducts,
-      loadingInitial,
-      addProduct, 
-      removeProduct, 
-      updateProduct, 
-      getProductById, 
-      getProductsBySeller,
-      isLoaded
-    ]);
+    isLoaded: !loadingInitial
+  }), [products, sellersWithProducts, loadingInitial, getProductById]);
 
   return (
     <ProductContext.Provider value={value}>
