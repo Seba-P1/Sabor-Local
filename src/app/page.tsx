@@ -111,11 +111,12 @@ export default function Home() {
       fetchInitialProducts, 
       fetchMoreProducts,
       hasMore,
+      loadingInitial,
       loadingMore,
+      isLoaded: productsLoaded,
   } = useProducts();
   const { sellers, isLoaded: sellersLoaded } = useSellers();
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-  const [isPageLoading, setIsPageLoading] = useState(true);
 
   useEffect(() => {
     initMercadoPago(process.env.NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY!, { locale: 'es-AR' });
@@ -124,7 +125,6 @@ export default function Home() {
   useEffect(() => {
     if (!isAuthLoading && sellersLoaded) {
         fetchInitialProducts();
-        setIsPageLoading(false);
     }
   }, [isAuthLoading, sellersLoaded, fetchInitialProducts]);
 
@@ -156,10 +156,19 @@ export default function Home() {
   }, [products, selectedCategory, searchQuery]);
   
   const activeSellers = useMemo(() => {
-    if (!sellersLoaded) return [];
-    // Show sellers who are ready to sell (have connected MP)
-    return sellers.filter(seller => seller.mp_access_token);
-  }, [sellers, sellersLoaded]);
+    if (!productsLoaded) return [];
+
+    const sellerProductMap = new Map<string, Seller>();
+    products.forEach(product => {
+      if (product.seller?.id && !sellerProductMap.has(product.seller.id)) {
+         const sellerInfo = sellers.find(s => s.id === product.seller.id);
+         if (sellerInfo) {
+            sellerProductMap.set(sellerInfo.id, sellerInfo);
+         }
+      }
+    });
+    return Array.from(sellerProductMap.values());
+  }, [products, productsLoaded, sellers]);
 
   const categories = useMemo(() => {
     return [...PREDEFINED_CATEGORIES].sort();
@@ -184,7 +193,7 @@ export default function Home() {
     <>
       <Header searchQuery={searchQuery} setSearchQuery={setSearchQuery} /> 
       <main>
-        {isPageLoading ? (
+        {loadingInitial ? (
           <HomeSkeleton />
         ) : (
           <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-12">
