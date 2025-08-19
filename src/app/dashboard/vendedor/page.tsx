@@ -1,7 +1,6 @@
-
 "use client";
 
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { useForm, type SubmitHandler, Controller, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -291,7 +290,7 @@ export default function SellerDashboardPage() {
   const { user, loading: isAuthLoading } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { sellerProducts, addProduct, removeProduct, updateProduct, getProductById } = useProducts();
+  const { products, addProduct, removeProduct, updateProduct, getProductById } = useProducts();
   const { getSellerById, updateSeller: updateSellerInContext, isLoaded: sellersLoaded } = useSellers();
   const { orders, updateOrderStatus, setBuyerAsRated } = useOrders();
   const { createShippingAlert, getAlertsBySeller } = useShippingAlerts();
@@ -308,6 +307,11 @@ export default function SellerDashboardPage() {
   const [isEditingShipping, setIsEditingShipping] = useState(false);
   const [activeTab, setActiveTab] = useState("profile");
   const [sellerActiveAlerts, setSellerActiveAlerts] = useState<ShippingAlert[]>([]);
+
+  const sellerProducts = useMemo(() => {
+    if (!currentSeller || !products) return [];
+    return products.filter(p => p.seller.id === currentSeller.id);
+  }, [products, currentSeller]);
 
   const {
     register: registerProduct,
@@ -627,9 +631,9 @@ export default function SellerDashboardPage() {
   const isMpConnected = !!currentSeller.mp_access_token;
 
   return (
-    <div className="bg-muted/20">
+    <div className="flex flex-col min-h-screen bg-muted/20">
       <Header />
-      <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
+      <main className="flex-grow container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         <Card className="mb-6 sm:mb-8 p-4 sm:p-6 flex items-center justify-between">
             <div className="flex items-center gap-4">
                 <Avatar className="h-12 w-12 sm:h-16 sm:w-16">
