@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LogOut, Search, ShoppingCart, User as UserIcon, Store, ClipboardList, Bike, HelpCircle, Moon, Sun } from "lucide-react";
+import { LogOut, Search, ShoppingCart, User as UserIcon, Store, ClipboardList, Bike, HelpCircle, Moon, Sun, X } from "lucide-react";
 import { signOut } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 import { useAuth } from "@/hooks/use-auth";
@@ -25,6 +25,7 @@ import Image from "next/image";
 import { useTheme } from "next-themes";
 import { useState, useEffect } from "react";
 import { Skeleton } from "./ui/skeleton";
+import { cn } from "@/lib/utils";
 
 interface HeaderProps {
   searchQuery?: string;
@@ -37,6 +38,7 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
   const router = useRouter();
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
+  const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
 
   useEffect(() => {
     setMounted(true);
@@ -90,10 +92,10 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background shadow-sm">
-      <div className="container mx-auto flex h-20 items-center justify-between gap-6">
+      <div className="container mx-auto flex h-20 items-center justify-between gap-4">
         
-        {/* Logo Section */}
-        <div className="flex-shrink-0">
+        {/* Logo Section - always visible unless mobile search is open */}
+        <div className={cn("flex-shrink-0", { 'hidden sm:flex': isMobileSearchOpen })}>
           <Link href="/" onClick={handleLogoClick} className="flex items-center">
             {renderLogo()}
           </Link>
@@ -101,8 +103,9 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
 
         {/* Search Bar Section */}
         {setSearchQuery !== undefined && (
-          <div className="flex-1 w-full max-w-xl">
-             <div className="relative">
+          <div className="flex-1 w-full flex justify-end sm:justify-center">
+             {/* Desktop Search */}
+             <div className="relative w-full max-w-xl hidden sm:block">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                 <Input
                   type="search"
@@ -112,11 +115,37 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
               </div>
+
+              {/* Mobile Search - Icon toggler and input */}
+              <div className="sm:hidden flex-1">
+                {isMobileSearchOpen ? (
+                    <div className="relative w-full">
+                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                        <Input
+                            type="search"
+                            placeholder="Buscar..."
+                            className="w-full pl-10 h-10 rounded-full bg-card border-border focus:bg-card"
+                            value={searchQuery || ''}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            autoFocus
+                        />
+                         <Button variant="ghost" size="icon" className="absolute right-1 top-1/2 -translate-y-1/2" onClick={() => setIsMobileSearchOpen(false)}>
+                            <X className="h-5 w-5"/>
+                         </Button>
+                    </div>
+                ) : (
+                    <div className="flex justify-end">
+                        <Button variant="ghost" size="icon" onClick={() => setIsMobileSearchOpen(true)}>
+                            <Search className="h-6 w-6"/>
+                        </Button>
+                    </div>
+                )}
+              </div>
           </div>
         )}
 
         {/* Actions Section */}
-        <div className="flex flex-shrink-0 items-center justify-end space-x-2 sm:space-x-4">
+        <div className={cn("flex flex-shrink-0 items-center justify-end space-x-1 sm:space-x-2", { 'hidden sm:flex': isMobileSearchOpen })}>
           <CartSheet>
              <Button variant="ghost" size="icon" className="relative shrink-0">
                 <ShoppingCart className="h-6 w-6" />
@@ -130,9 +159,7 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
           </CartSheet>
 
           {loading ? (
-             <Avatar className="h-9 w-9">
-                <AvatarFallback>?</AvatarFallback>
-             </Avatar>
+             <Skeleton className="h-9 w-9 rounded-full" />
           ) : user ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
