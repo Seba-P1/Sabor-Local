@@ -68,7 +68,7 @@ export interface Product {
   stock: number; // General stock, variants can override
   isActive: boolean;
   dataAiHint?: string;
-  seller: { id: string, name?: string, avatar?: string };
+  seller: { id: string, name?: string, avatar?: string, sellerType?: SellerType };
   variants: VariantGroup[];
   createdAt?: Timestamp;
 }

@@ -31,7 +31,7 @@ export default function SellerProfilePage() {
         setSeller(sellerData);
         if (sellerData) {
             const productsData = await getProductsBySeller(sellerId);
-            setSellerProducts(productsData.filter(p => p.isActive));
+            setSellerProducts(productsData.filter(p => p.isActive && p.stock > 0));
         }
         setIsLoading(false);
       };

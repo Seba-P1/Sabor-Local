@@ -41,6 +41,7 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
   const [hasMore, setHasMore] = useState(true);
   const [loadingInitial, setLoadingInitial] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [isLoaded, setIsLoaded] = useState(false);
 
   useEffect(() => {
     if (!user || !sellersLoaded) {
@@ -93,7 +94,8 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
                   seller: {
                       id: seller.id,
                       name: seller.name,
-                      avatar: seller.avatar
+                      avatar: seller.avatar,
+                      sellerType: seller.sellerType,
                   },
                   variants: doc.data().variants || []
               };
@@ -118,6 +120,7 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
     setLastVisible(lastDoc);
     setHasMore(docs.length === PAGE_SIZE);
     setLoadingInitial(false);
+    setIsLoaded(true);
   }, [fetchProductsWithPagination, authLoading, sellersLoaded, sellers]);
   
   const fetchMoreProducts = useCallback(async () => {
@@ -175,7 +178,8 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
                         seller: {
                             id: seller.id,
                             name: seller.name,
-                            avatar: seller.avatar
+                            avatar: seller.avatar,
+                            sellerType: seller.sellerType,
                         },
                         variants: productData.variants || [],
                     };
@@ -195,7 +199,7 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
   }, [products, sellerProducts, sellersLoaded, sellers]);
 
   const getProductsBySeller = useCallback(async (sellerId: string): Promise<Product[]> => {
-    const q = query(collection(db, "sellers", sellerId, "products"), where("isActive", "==", true));
+    const q = query(collection(db, "sellers", sellerId, "products"));
     const snapshot = await getDocs(q);
     const seller = sellers.find(s => s.id === sellerId);
     if (!seller) return [];
@@ -203,7 +207,12 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
     return snapshot.docs.map(doc => ({
         id: doc.id,
         ...(doc.data() as Omit<Product, 'id'| 'seller'>),
-        seller: { id: seller.id, name: seller.name, avatar: seller.avatar }
+        seller: { 
+            id: seller.id, 
+            name: seller.name, 
+            avatar: seller.avatar, 
+            sellerType: seller.sellerType 
+        }
     }));
   }, [sellers]);
 
@@ -221,7 +230,7 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
     getProductsBySeller,
     fetchInitialProducts,
     fetchMoreProducts,
-    isLoaded: sellersLoaded && !authLoading
+    isLoaded
   }), [
       products, 
       sellerProducts,
@@ -236,8 +245,7 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
       getProductsBySeller,
       fetchInitialProducts,
       fetchMoreProducts,
-      sellersLoaded,
-      authLoading
+      isLoaded
     ]);
 
   return (

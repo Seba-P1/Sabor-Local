@@ -113,6 +113,7 @@ export default function Home() {
       hasMore,
       loadingInitial,
       loadingMore,
+      isLoaded: productsLoaded
   } = useProducts();
   const { sellers, isLoaded: sellersLoaded } = useSellers();
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
@@ -122,10 +123,23 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    if (!isAuthLoading && sellersLoaded) {
+    if (!isAuthLoading && sellersLoaded && !productsLoaded) {
         fetchInitialProducts();
     }
-  }, [isAuthLoading, sellersLoaded, fetchInitialProducts]);
+  }, [isAuthLoading, sellersLoaded, productsLoaded, fetchInitialProducts]);
+
+  const activeSellers = useMemo(() => {
+    const sellerProductMap = new Map<string, Seller>();
+    products.forEach(product => {
+      if (product.seller?.id && !sellerProductMap.has(product.seller.id)) {
+         const sellerInfo = sellers.find(s => s.id === product.seller.id);
+         if (sellerInfo) {
+            sellerProductMap.set(sellerInfo.id, sellerInfo);
+         }
+      }
+    });
+    return Array.from(sellerProductMap.values());
+  }, [products, sellers]);
 
   const filteredProducts = useMemo(() => {
     let results = products;
@@ -153,19 +167,6 @@ export default function Home() {
 
     return results;
   }, [products, selectedCategory, searchQuery]);
-  
-  const activeSellers = useMemo(() => {
-    const sellerProductMap = new Map<string, Seller>();
-    products.forEach(product => {
-      if (product.seller?.id && !sellerProductMap.has(product.seller.id)) {
-         const sellerInfo = sellers.find(s => s.id === product.seller.id);
-         if (sellerInfo) {
-            sellerProductMap.set(sellerInfo.id, sellerInfo);
-         }
-      }
-    });
-    return Array.from(sellerProductMap.values());
-  }, [products, sellers]);
 
   const categories = useMemo(() => {
     return [...PREDEFINED_CATEGORIES].sort();

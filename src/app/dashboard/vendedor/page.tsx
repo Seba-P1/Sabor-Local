@@ -434,7 +434,7 @@ export default function SellerDashboardPage() {
   }
   
   const sellerOrders = orders
-    .filter(o => o.sellerId === user.uid && o.status && statusConfig[o.status])
+    .filter(o => o.sellerId === user?.uid && o.status && statusConfig[o.status])
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
   const ordersReadyForShipping = sellerOrders.filter(
