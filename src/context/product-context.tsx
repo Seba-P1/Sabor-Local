@@ -98,9 +98,9 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
                   variants: doc.data().variants || []
               };
           }
-          console.warn(`Product ${doc.id} has no matching seller with ID: ${sellerId}`);
+          console.warn(`Product ${doc.id} has no matching seller with ID: ${sellerId}. It will be excluded.`);
           return null;
-      }).filter((p): p is Product => p !== null && !!p.seller.id);
+      }).filter((p): p is Product => p !== null && !!p.seller?.id);
       
       return { docs: productsData, lastDoc: newLastVisible };
   }, []);

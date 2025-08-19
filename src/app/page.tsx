@@ -113,7 +113,6 @@ export default function Home() {
       hasMore,
       loadingInitial,
       loadingMore,
-      isLoaded: productsLoaded,
   } = useProducts();
   const { sellers, isLoaded: sellersLoaded } = useSellers();
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
@@ -156,8 +155,6 @@ export default function Home() {
   }, [products, selectedCategory, searchQuery]);
   
   const activeSellers = useMemo(() => {
-    if (!productsLoaded) return [];
-
     const sellerProductMap = new Map<string, Seller>();
     products.forEach(product => {
       if (product.seller?.id && !sellerProductMap.has(product.seller.id)) {
@@ -168,7 +165,7 @@ export default function Home() {
       }
     });
     return Array.from(sellerProductMap.values());
-  }, [products, productsLoaded, sellers]);
+  }, [products, sellers]);
 
   const categories = useMemo(() => {
     return [...PREDEFINED_CATEGORIES].sort();
