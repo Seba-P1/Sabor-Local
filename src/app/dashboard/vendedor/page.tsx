@@ -212,13 +212,13 @@ function GeneralRating({ order, roleToRate, onRated }: { order: Order, roleToRat
 function MercadoPagoConnectCard({ seller, onConnect }: { seller: Seller, onConnect: () => void }) {
     if (seller.mp_access_token) {
         return (
-            <Card className="border-green-500 bg-green-50">
+            <Card className="border-green-500 bg-green-50 dark:bg-green-950/50 dark:border-green-700/50">
                 <CardHeader>
-                     <CardTitle className="flex items-center gap-2 text-green-700">
+                     <CardTitle className="flex items-center gap-2 text-green-700 dark:text-green-400">
                         <CheckCircle2 />
                         ¡Cuenta de Mercado Pago Conectada!
                      </CardTitle>
-                     <CardDescription className="text-green-600">
+                     <CardDescription className="text-green-600 dark:text-green-400/80">
                         Estás listo para recibir pagos de forma segura a través de nuestra plataforma.
                      </CardDescription>
                 </CardHeader>
@@ -227,13 +227,13 @@ function MercadoPagoConnectCard({ seller, onConnect }: { seller: Seller, onConne
     }
 
     return (
-        <Card className="border-primary/50 bg-primary/5">
+        <Card className="border-primary/50 bg-primary/5 dark:bg-primary/10 dark:border-primary/40">
             <CardHeader>
-                <CardTitle className="flex items-center gap-2">
+                <CardTitle className="flex items-center gap-2 text-primary-dark dark:text-primary-light">
                     <LinkIcon className="text-primary"/>
                     Conecta tu cuenta de Mercado Pago
                 </CardTitle>
-                <CardDescription>
+                <CardDescription className="dark:text-foreground/80">
                     Es el último paso para poder vender tus productos. Conectar tu cuenta te permite recibir los pagos de tus ventas de forma automática y segura.
                 </CardDescription>
             </CardHeader>
@@ -290,7 +290,7 @@ export default function SellerDashboardPage() {
   const { user, loading: isAuthLoading } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { products, addProduct, removeProduct, updateProduct, getProductById } = useProducts();
+  const { products: allProducts, addProduct, removeProduct, updateProduct, getProductById } = useProducts();
   const { getSellerById, updateSeller: updateSellerInContext, isLoaded: sellersLoaded } = useSellers();
   const { orders, updateOrderStatus, setBuyerAsRated } = useOrders();
   const { createShippingAlert, getAlertsBySeller } = useShippingAlerts();
@@ -309,9 +309,9 @@ export default function SellerDashboardPage() {
   const [sellerActiveAlerts, setSellerActiveAlerts] = useState<ShippingAlert[]>([]);
 
   const sellerProducts = useMemo(() => {
-    if (!currentSeller || !products) return [];
-    return products.filter(p => p.seller.id === currentSeller.id);
-  }, [products, currentSeller]);
+    if (!currentSeller || !allProducts) return [];
+    return allProducts.filter(p => p.seller.id === currentSeller.id);
+  }, [allProducts, currentSeller]);
 
   const {
     register: registerProduct,
@@ -650,13 +650,13 @@ export default function SellerDashboardPage() {
         </Card>
 
         {!isMpConnected && (
-            <Card className="mb-6 bg-yellow-50 border-yellow-400">
+            <Card className="mb-6 bg-yellow-50 border-yellow-400 dark:bg-yellow-950/60 dark:border-yellow-700/50">
                 <CardHeader>
-                    <CardTitle className="flex items-center gap-3">
-                         <div className="h-3 w-3 rounded-full bg-yellow-500 animate-pulse"></div>
+                    <CardTitle className="flex items-center gap-3 dark:text-yellow-200">
+                         <div className="h-3 w-3 rounded-full bg-yellow-500 dark:bg-yellow-400 animate-pulse"></div>
                         Primeros Pasos: ¡Completá tu perfil!
                     </CardTitle>
-                    <CardDescription>
+                    <CardDescription className="dark:text-yellow-300/80">
                         Para empezar a vender, primero necesitamos que completes la información de tu perfil y conectes tu cuenta de Mercado Pago.
                     </CardDescription>
                 </CardHeader>
