@@ -4,62 +4,58 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // Sellers: Anyone authenticated can see the list of sellers.
-    // Only the seller themselves can create or modify their own profile.
+    // Función de ayuda para verificar si el usuario es el dueño del perfil
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    // Perfiles de Vendedor
     match /sellers/{sellerId} {
-      allow read: if request.auth != null;
-      allow write: if request.auth.uid == sellerId;
+      allow read: if true; // Cualquiera puede ver los perfiles de los vendedores.
+      allow write: if isOwner(sellerId); // Solo el dueño puede modificar su perfil de vendedor.
     }
 
-    // Products: This is the key rule.
-    // - list: Allows a 'collectionGroup' query across all 'products' subcollections.
-    //   This is essential for the main page to show products from all sellers.
-    //   Any authenticated user can perform this.
-    // - get: Allows reading a single product document.
+    // Productos (Subcolección de Vendedores)
+    // Usamos una regla recursiva para que aplique a la consulta collectionGroup
     match /sellers/{sellerId}/products/{productId} {
-      allow get: if request.auth != null;
-      allow write: if request.auth.uid == sellerId;
-    }
-    
-    match /{path=**}/products/{productId} {
-      allow list: if request.auth != null;
+      // Escritura: Solo el vendedor dueño puede crear, actualizar o borrar sus productos.
+      allow create, update, delete: if isOwner(sellerId);
+      
+      // Lectura: Cualquiera puede leer los productos.
+      // La aplicación se encarga de filtrar por `isActive == true`.
+      // Esta regla es necesaria para que `collectionGroup` funcione para todos.
+      allow read: if true;
     }
 
-    // Buyers: A user can only access their own buyer profile.
+    // Perfiles de Comprador
     match /buyers/{buyerId} {
-      allow read, write: if request.auth.uid == buyerId;
-    }
-
-    // Delivery Persons: A user can only access their own delivery profile.
-    match /deliveryPersons/{personId} {
-      allow read, write: if request.auth.uid == personId;
-    }
-
-    // Orders: Secure.
-    // - read: Only the buyer or the seller involved in the order can read it.
-    // - create: Only an authenticated user can create an order.
-    // - update: Only the seller can update the order status.
-    match /orders/{orderId} {
-      allow read: if request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId;
-      allow create: if request.auth != null;
-      allow update: if request.auth.uid == resource.data.sellerId;
-    }
-
-    // Shipping Alerts: Secure.
-    // - create: Only the seller of the corresponding order can create an alert.
-    // - list: Any authenticated user can list available alerts (delivery persons need this).
-    // - update: The delivery person accepting the alert or the original seller can update it.
-    match /shippingAlerts/{alertId} {
-       allow create: if request.auth.uid == request.resource.data.seller.id;
-       allow list: if request.auth != null;
-       allow read, update: if request.auth.uid == resource.data.deliveryPersonId || request.auth.uid == resource.data.seller.id;
+      allow read, write: if isOwner(buyerId); // Solo el dueño puede leer y escribir su propio perfil.
     }
     
-    // Ratings: Secure.
-    // - create: Any authenticated user can create a rating.
-    // - read: Any authenticated user can read ratings (for calculating reputation).
+    // Perfiles de Repartidor
+    match /deliveryPersons/{personId} {
+      allow read: if request.auth != null; // Cualquier usuario autenticado puede leer perfiles de repartidores.
+      allow write: if isOwner(personId); // Solo el dueño puede modificar su perfil.
+    }
+
+    // Pedidos
+    match /orders/{orderId} {
+      allow read: if isOwner(resource.data.buyer.id) || isOwner(resource.data.sellerId); // Solo comprador o vendedor pueden leer.
+      allow create: if isOwner(request.resource.data.buyer.id); // Solo el comprador puede crear un pedido.
+      allow update: if isOwner(resource.data.sellerId) || isOwner(resource.data.buyer.id); // Vendedor (aceptar/cancelar) o Comprador (marcar como recibido) pueden actualizar.
+    }
+
+    // Alertas de Envío
+    match /shippingAlerts/{alertId} {
+      allow read: if request.auth != null; // Cualquier usuario autenticado puede leer las alertas (para repartidores).
+      allow create: if isOwner(request.resource.data.seller.id); // Solo el vendedor puede crear una alerta.
+      allow update: if request.auth != null; // Cualquier usuario autenticado (repartidor) puede aceptar la alerta.
+    }
+    
+    // Calificaciones
     match /ratings/{ratingId} {
-      allow create, read: if request.auth != null;
+        allow read: if true; // Las calificaciones son públicas.
+        allow create: if isOwner(request.resource.data.ratedByUserId); // Solo el usuario que califica puede crearla.
     }
   }
 }

@@ -39,11 +39,11 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     // Wait until sellers are loaded to prevent race conditions
     if (!sellersLoaded) {
-      console.log("ProductProvider: Waiting for sellers to load...");
+      console.log("[ProductProvider] Esperando a que los vendedores se carguen...");
       return;
     };
     
-    console.log("ProductProvider: Sellers loaded. Setting up active products listener.");
+    console.log("[ProductProvider] Vendedores cargados. Iniciando listener de productos activos...");
 
     const q = query(
         collectionGroup(db, 'products'),
@@ -53,7 +53,7 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
     
     const unsubscribe = onSnapshot(q, (querySnapshot) => {
         if (querySnapshot.empty) {
-            console.warn("⚠️ No hay productos activos en Firestore.");
+            console.warn("⚠️ No se encontraron productos activos en Firestore.");
             setProducts([]);
             setLoadingInitial(false);
             setIsLoaded(true);
@@ -61,7 +61,7 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
         }
 
         const sellersMap = new Map(sellers.map(s => [s.id, s]));
-        console.log(`ProductProvider: Loaded ${querySnapshot.size} active products from Firestore.`);
+        console.log(`[ProductProvider] Se encontraron ${querySnapshot.size} productos activos en Firestore.`);
         
         const productsData: Product[] = querySnapshot.docs.map(doc => {
             const sellerId = doc.ref.parent.parent?.id;
@@ -79,10 +79,9 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
                   },
                   variants: doc.data().variants || []
               };
-              console.log(`  -> Loaded Product: {id: ${productData.id}, name: "${productData.name}", isActive: ${productData.isActive}, sellerId: "${seller.id}"}`);
               return productData;
             }
-            console.warn(`ProductProvider: Product ${doc.id} is missing a valid seller (${sellerId}). It will be excluded.`);
+            console.warn(`[ProductProvider] El producto ${doc.id} no tiene un vendedor válido (${sellerId}). Será excluido.`);
             return null;
         }).filter((p): p is Product => p !== null && !!p.seller?.id);
 
@@ -91,7 +90,7 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
         setIsLoaded(true);
 
     }, (error) => {
-        console.error("ProductProvider: Error fetching active products:", error);
+        console.error("[ProductProvider] Error al obtener productos activos:", error);
         setLoadingInitial(false);
         setIsLoaded(true);
     });
@@ -116,11 +115,11 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
         const prods = querySnapshot.docs.map(doc => ({
             id: doc.id,
             ...(doc.data() as Omit<Product, 'id'| 'seller'>),
-            seller: { id: seller.id, name: seller.name, avatar: seller.avatar }
+            seller: { id: seller.id, name: seller.name, avatar: seller.avatar, sellerType: seller.sellerType }
         }));
         setSellerProducts(prods);
     }, (error) => {
-        console.error("ProductProvider: Error fetching seller-specific products:", error);
+        console.error("[ProductProvider] Error al obtener los productos del vendedor:", error);
     });
 
     return () => unsubscribe();

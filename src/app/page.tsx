@@ -120,7 +120,7 @@ export default function Home() {
       }
     });
     const sellers = Array.from(sellerMap.values());
-    console.log(`HomePage: Derived ${sellers.length} active sellers from ${products.length} products.`);
+    console.log(`[UI] Calculados ${sellers.length} vendedores activos a partir de ${products.length} productos.`);
     return sellers;
   }, [products]);
 
@@ -162,17 +162,10 @@ export default function Home() {
   }, [searchQuery, selectedCategory]);
 
   useEffect(() => {
-    console.log("HomePage State:", {
-        isAuthLoading,
-        productsLoading,
-        productsCount: products.length,
-        filteredProductsCount: filteredProducts.length,
-        activeSellersCount: activeSellers.length,
-    });
     if (!productsLoading && products.length === 0 && activeSellers.length > 0) {
         console.warn("⚠️ La UI no está recibiendo productos. Revisar mapeo o estado.");
     }
-  }, [isAuthLoading, productsLoading, products, filteredProducts, activeSellers]);
+  }, [productsLoading, products, activeSellers]);
 
 
   if (isAuthLoading) {
