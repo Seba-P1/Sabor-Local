@@ -4,7 +4,6 @@
 import { PantallaDeOportunidad } from "@/components/pantalla-de-oportunidad";
 import { useAuth } from "@/hooks/use-auth";
 import { useProducts } from "@/hooks/use-products";
-import { useSellers } from "@/hooks/use-sellers";
 import { AuthLoader } from "@/components/auth-loader";
 import type { Seller, Product } from "@/types";
 import Link from "next/link";
@@ -18,7 +17,6 @@ import { PREDEFINED_CATEGORIES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { initMercadoPago } from '@mercadopago/sdk-react';
 import { ProductCard } from "@/components/product-card";
-import { Loader2 } from "lucide-react";
 import { Header } from "@/components/header";
 
 function SellerCard({ seller }: { seller: Seller }) {
@@ -113,8 +111,6 @@ export default function Home() {
     initMercadoPago(process.env.NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY!, { locale: 'es-AR' });
   }, []);
 
-  // Derive active sellers from the loaded products list.
-  // This ensures we only show sellers who have active products.
   const activeSellers = useMemo(() => {
     const sellerMap = new Map<string, Seller>();
     products.forEach(product => {
@@ -123,8 +119,9 @@ export default function Home() {
         sellerMap.set(product.seller.id, product.seller as Seller);
       }
     });
-     console.log(`HomePage: Derived ${sellerMap.size} active sellers from products.`);
-    return Array.from(sellerMap.values());
+    const sellers = Array.from(sellerMap.values());
+    console.log(`HomePage: Derived ${sellers.length} active sellers from ${products.length} products.`);
+    return sellers;
   }, [products]);
 
   const filteredProducts = useMemo(() => {
@@ -163,6 +160,19 @@ export default function Home() {
     if (selectedCategory) return `${selectedCategory}`;
     return 'Productos Destacados';
   }, [searchQuery, selectedCategory]);
+
+  useEffect(() => {
+    console.log("HomePage State:", {
+        isAuthLoading,
+        productsLoading,
+        productsCount: products.length,
+        filteredProductsCount: filteredProducts.length,
+        activeSellersCount: activeSellers.length,
+    });
+    if (!productsLoading && products.length === 0 && activeSellers.length > 0) {
+        console.warn("⚠️ La UI no está recibiendo productos. Revisar mapeo o estado.");
+    }
+  }, [isAuthLoading, productsLoading, products, filteredProducts, activeSellers]);
 
 
   if (isAuthLoading) {
@@ -250,6 +260,23 @@ export default function Home() {
           </div>
         )}
       </main>
+      
+      {/* --- TEMPORARY DEBUG VISUALIZER --- */}
+      <div className="fixed bottom-0 left-0 bg-yellow-300 text-black p-2 text-xs z-50 w-full border-t-2 border-red-500">
+        <p className="font-bold">--- DEBUG INFO ---</p>
+        <p>Productos Cargados: {products.length}</p>
+        <p>Vendedores Activos (con productos): {activeSellers.length}</p>
+        <div>
+          {products.length > 0 ? (
+            <ul className="list-disc pl-4">
+              {products.map(p => <li key={p.id}>Producto: {p.name} (Vendedor: {p.seller.name})</li>)}
+            </ul>
+          ) : (
+            <p>Lista de productos para debug está vacía.</p>
+          )}
+        </div>
+      </div>
+
     </>
   );
 }

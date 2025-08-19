@@ -37,12 +37,13 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
 
   // Real-time listener for all active products for the main page
   useEffect(() => {
+    // Wait until sellers are loaded to prevent race conditions
     if (!sellersLoaded) {
       console.log("ProductProvider: Waiting for sellers to load...");
       return;
     };
     
-    console.log("ProductProvider: Sellers loaded. Setting up products listener.");
+    console.log("ProductProvider: Sellers loaded. Setting up active products listener.");
 
     const q = query(
         collectionGroup(db, 'products'),
@@ -51,14 +52,23 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
     );
     
     const unsubscribe = onSnapshot(q, (querySnapshot) => {
+        if (querySnapshot.empty) {
+            console.warn("⚠️ No hay productos activos en Firestore.");
+            setProducts([]);
+            setLoadingInitial(false);
+            setIsLoaded(true);
+            return;
+        }
+
         const sellersMap = new Map(sellers.map(s => [s.id, s]));
+        console.log(`ProductProvider: Loaded ${querySnapshot.size} active products from Firestore.`);
         
         const productsData: Product[] = querySnapshot.docs.map(doc => {
             const sellerId = doc.ref.parent.parent?.id;
             const seller = sellerId ? sellersMap.get(sellerId) : undefined;
             
             if (seller) {
-              return {
+              const productData = {
                   id: doc.id,
                   ...(doc.data() as Omit<Product, 'id' | 'seller'>),
                   seller: {
@@ -69,12 +79,13 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
                   },
                   variants: doc.data().variants || []
               };
+              console.log(`  -> Loaded Product: {id: ${productData.id}, name: "${productData.name}", isActive: ${productData.isActive}, sellerId: "${seller.id}"}`);
+              return productData;
             }
             console.warn(`ProductProvider: Product ${doc.id} is missing a valid seller (${sellerId}). It will be excluded.`);
             return null;
         }).filter((p): p is Product => p !== null && !!p.seller?.id);
 
-        console.log(`ProductProvider: Loaded ${productsData.length} active products.`);
         setProducts(productsData);
         setLoadingInitial(false);
         setIsLoaded(true);
