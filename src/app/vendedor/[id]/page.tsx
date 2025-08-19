@@ -15,13 +15,17 @@ import { cn } from "@/lib/utils";
 import type { Seller, Product } from "@/types";
 
 export default function SellerProfilePage() {
-  const { getProductsBySeller } = useProducts();
+  const { products, isLoaded: productsLoaded } = useProducts();
   const { getSellerById, isLoaded: sellersLoaded } = useSellers();
   const params = useParams();
   const sellerId = params.id as string;
   const [seller, setSeller] = useState<Seller | null>(null);
-  const [sellerProducts, setSellerProducts] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  
+  const sellerProducts = useMemo(() => {
+    if (!sellerId || !productsLoaded) return [];
+    return products.filter(p => p.seller.id === sellerId && p.isActive && p.stock > 0);
+  }, [products, sellerId, productsLoaded]);
 
   useEffect(() => {
     if (sellersLoaded && sellerId) {
@@ -29,15 +33,11 @@ export default function SellerProfilePage() {
         setIsLoading(true);
         const sellerData = await getSellerById(sellerId);
         setSeller(sellerData);
-        if (sellerData) {
-            const productsData = await getProductsBySeller(sellerId);
-            setSellerProducts(productsData.filter(p => p.isActive && p.stock > 0));
-        }
         setIsLoading(false);
       };
       fetchSellerData();
     }
-  }, [sellersLoaded, sellerId, getSellerById, getProductsBySeller]);
+  }, [sellersLoaded, sellerId, getSellerById]);
 
 
   const profileTitle = useMemo(() => {
@@ -61,7 +61,7 @@ export default function SellerProfilePage() {
     return 'Envío a Acordar';
   }, [seller]);
 
-  if (isLoading) {
+  if (isLoading || !productsLoaded || !sellersLoaded) {
     return <AuthLoader />;
   }
 
