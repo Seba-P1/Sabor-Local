@@ -40,7 +40,7 @@ function InfoCard({ icon, title, description }: { icon: React.ReactNode, title: 
 
 function ActionCard({ icon, title, description, buttonText, onClick }: { icon: React.ReactNode, title: string, description: string, buttonText: string, onClick: () => void }) {
     return (
-        <div className="group w-full max-w-[240px] h-[480px] rounded-2xl bg-gray-950 p-1 transition-all duration-300 hover:shadow-[0_0px_20px_rgba(249,115,22,0.5)]">
+        <div className="group w-full max-w-[240px] h-[312px] rounded-2xl bg-gray-950 p-1 transition-all duration-300 hover:shadow-[0_0px_20px_rgba(249,115,22,0.5)]">
             <div className="flex h-full w-full flex-col items-center justify-between rounded-xl p-6 transition-all duration-300 group-hover:scale-95">
                 <div className="text-center">
                     <div className="mb-4 inline-block text-orange-500">{icon}</div>
@@ -158,4 +158,3 @@ export function PantallaDeOportunidad() {
     </div>
   );
 }
-
