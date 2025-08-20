@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "./ui/button";
 import { UtensilsCrossed, ShoppingBag, Bike, LogIn, ChevronRight } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 
 function LoginButton() {
     const router = useRouter();
@@ -24,68 +25,28 @@ function LoginButton() {
     )
 }
 
-function InfoCard({ icon, title, points }: { icon: React.ReactNode, title: string, points: string[] }) {
+function InfoCard({ icon, title, description }: { icon: React.ReactNode, title: string, description: string }) {
     return (
-        <div className="bg-white/5 backdrop-blur-sm p-6 rounded-lg border border-white/10 h-full transition-all duration-300 hover:-translate-y-2 hover:border-orange-500/50">
-            <div className="flex items-center gap-3 mb-4">
-                <div className="text-orange-400">{icon}</div>
-                <h3 className="font-bold text-lg text-white">{title}</h3>
+        <div className="bg-[#111827] rounded-2xl shadow-lg shadow-black/40 p-8 transition-all transform hover:scale-105 hover:shadow-orange-500/20">
+            <div className="flex items-center gap-4 mb-4">
+                <div className="text-orange-500 text-3xl">{icon}</div>
+                <h3 className="font-bold text-xl text-white">{title}</h3>
             </div>
-            <ul className="space-y-3 text-sm text-gray-400">
-                {points.map((point, i) => (
-                    <li key={i} className="flex items-start gap-2">
-                        <ChevronRight className="h-4 w-4 mt-0.5 text-orange-500 flex-shrink-0" />
-                        <span>{point}</span>
-                    </li>
-                ))}
-            </ul>
+            <p className="text-gray-400 text-sm leading-relaxed">{description}</p>
         </div>
     )
 }
-
-function OpportunityCard({
-  icon,
-  title,
-  description,
-  buttonText,
-  onClick,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  description: string;
-  buttonText: string;
-  onClick: () => void;
-}) {
-  return (
-    <div className="group relative" onClick={onClick}>
-      <div className="absolute -inset-1 rounded-lg bg-gradient-to-r from-rose-600 via-red-500 to-orange-500 opacity-30 blur-lg transition-all duration-500 group-hover:opacity-70 group-hover:blur-xl"></div>
-      <div className="relative cursor-pointer rounded-lg bg-gradient-to-b from-gray-900 via-gray-950 to-black px-6 py-8 shadow-xl flex flex-col items-center justify-center max-w-[280px] h-[320px] mx-auto border border-white/10">
-        <div className="absolute inset-x-0 top-px h-px bg-gradient-to-r from-transparent via-rose-500 to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100"></div>
-        <div className="absolute inset-x-0 bottom-px h-px bg-gradient-to-r from-transparent via-orange-500 to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100"></div>
-        
-        <div className="transition-transform group-hover:scale-110">{icon}</div>
-        <h2 className="text-xl font-bold font-headline mb-2 text-white mt-4">{title}</h2>
-        <p className="text-gray-400 mb-6 text-sm text-center">{description}</p>
-        <Button size="lg" variant="default" className="w-full max-w-[200px] font-bold rounded-full shadow-lg bg-orange-500 hover:bg-orange-600 text-white transition-shadow">
-          {buttonText}
-        </Button>
-      </div>
-    </div>
-  );
-}
-
 
 export function PantallaDeOportunidad() {
   const router = useRouter();
 
   const handleNavigate = (path: string) => {
-    // Always redirect to login, passing the desired destination page
     router.push(`/login?redirect=${encodeURIComponent(path)}`);
   };
 
   return (
     <div className="w-full bg-gray-950 flex flex-col">
-      {/* Main Hero Section - Full Screen */}
+      {/* Main Hero Section */}
       <div className="w-full min-h-screen relative flex flex-col">
         <div className="absolute inset-0 z-0">
           <Image 
@@ -97,81 +58,65 @@ export function PantallaDeOportunidad() {
             priority
           />
           <div 
-            className="absolute inset-0 bg-black/60 bg-gradient-to-t from-black/80 via-black/40 to-black/30"
+            className="absolute inset-0 bg-black/70 bg-gradient-to-t from-black/90 via-black/50 to-black/30"
           ></div>
         </div>
         
         <LoginButton />
         
         <div className="container mx-auto flex flex-col items-center justify-center text-center relative z-10 flex-grow p-4">
-          <div className="w-full max-w-4xl mb-8">
-            <h1 className="text-4xl sm:text-6xl font-bold font-headline mb-4 text-gray-200" style={{ textShadow: '2px 2px 6px rgba(0,0,0,0.7)' }}>
+          <div className="w-full max-w-4xl">
+            <h1 className="text-4xl sm:text-6xl font-bold font-headline mb-4 text-gray-200" style={{ textShadow: '2px 2px 8px rgba(0,0,0,0.8)' }}>
               SaborLocal – Tu comida casera, cerca tuyo
             </h1>
-            <p className="text-lg sm:text-xl text-gray-300" style={{ textShadow: '1px 1px 4px rgba(0,0,0,0.7)' }}>
+            <p className="text-lg sm:text-xl text-gray-300 max-w-3xl mx-auto" style={{ textShadow: '1px 1px 4px rgba(0,0,0,0.7)' }}>
               Conectamos a cocineros de tu barrio con quienes aman la buena comida.
             </p>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 sm:gap-12 mt-8 w-full max-w-5xl">
-            <OpportunityCard
-              onClick={() => handleNavigate('/')}
-              icon={<ShoppingBag className="h-12 w-12 text-orange-500" />}
-              title="Quiero Comprar"
-              description="Apoya a cocineros locales y recibí comida casera en minutos."
-              buttonText="Explorar Comidas"
-            />
-            <OpportunityCard
-              onClick={() => handleNavigate('/dashboard/vendedor')}
-              icon={<UtensilsCrossed className="h-12 w-12 text-orange-500" />}
-              title="Quiero Vender"
-              description="Abrí tu tienda gratis y empezá a cobrar hoy mismo con Mercado Pago."
-              buttonText="Empezar a Vender"
-            />
-            <OpportunityCard
-              onClick={() => handleNavigate('/dashboard/repartidor')}
-              icon={<Bike className="h-12 w-12 text-orange-500" />}
-              title="Soy Repartidor"
-              description="Elegí tus horarios, entregá pedidos y ganá en tu tiempo libre."
-              buttonText="Unirme al equipo"
-            />
           </div>
         </div>
       </div>
 
-      {/* Informational Section - Below the fold */}
-      <section className="w-full py-16 sm:py-24 bg-gray-950/80 backdrop-blur-md flex-shrink-0">
-        <div className="container mx-auto px-4">
+      {/* Informational Section */}
+      <section className="w-full min-h-screen flex flex-col justify-center bg-[#0f172a] py-20">
+        <div className="container mx-auto px-6 max-w-7xl">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                 <InfoCard 
-                    icon={<ShoppingBag className="h-7 w-7"/>}
+                    icon={<ShoppingBag />}
                     title="Para el Comprador"
-                    points={[
-                        "Explora una variedad de productos locales, desde platos caseros hasta postres.",
-                        "Paga de forma segura con Mercado Pago y elige entre envío a domicilio o retiro en local.",
-                        "Califica tu experiencia para ayudar a otros miembros de la comunidad."
-                    ]}
+                    description="Descubre y apoya a los emprendedores locales explorando una gran variedad de comidas caseras, postres y productos auténticos de tu ciudad. Compra de manera segura con Mercado Pago y elige la forma de entrega que prefieras: a domicilio o retirando en el local. Además, podés dejar reseñas y calificaciones que ayudan a otros vecinos a elegir mejor y fortalecen la confianza dentro de la comunidad."
                 />
                  <InfoCard 
-                    icon={<UtensilsCrossed className="h-7 w-7"/>}
+                    icon={<UtensilsCrossed />}
                     title="Para el Vendedor"
-                    points={[
-                        "Crea tu tienda digital, publica productos y gestiona tu stock fácilmente.",
-                        "Conecta tu cuenta de Mercado Pago para recibir tus ganancias de forma directa y segura.",
-                        "Notifica a los repartidores cuando un pedido de envío está listo para despachar."
-                    ]}
+                    description="Convierte tu pasión en un negocio digital sin complicaciones. Con SaborLocal-RC podés crear tu propia tienda online en minutos, subir fotos de tus platos, gestionar tu stock y mantener todo bajo control. Conectá tu cuenta de Mercado Pago y recibí tus ganancias de manera directa y segura. Además, vas a poder avisar fácilmente a los repartidores cuando un pedido esté listo para enviar, optimizando tus tiempos y mejorando tu servicio."
                 />
                  <InfoCard 
-                    icon={<Bike className="h-7 w-7"/>}
+                    icon={<Bike />}
                     title="Para el Repartidor"
-                    points={[
-                        "Activa tu disponibilidad y recibe alertas de envíos cercanos en tiempo real.",
-                        "Acepta los envíos que más te convengan y gestiona tus entregas.",
-                        "Gana dinero extra en tu tiempo libre y recibe calificaciones por tu servicio."
-                    ]}
+                    description="Si buscás una forma flexible de generar ingresos extra, SaborLocal te conecta con pedidos cerca de tu ubicación en tiempo real. Activá tu disponibilidad, elegí los envíos que mejor se adapten a vos y gestioná tus entregas de manera sencilla desde la app. Gana dinero en tu tiempo libre y recibí calificaciones positivas por tu buen servicio, construyendo tu propia reputación como repartidor de confianza."
                 />
+            </div>
+            <div className="text-center mt-16">
+                 <Button onClick={() => handleNavigate('/')} size="lg" className="rounded-full font-bold shadow-lg bg-orange-500 hover:bg-orange-600 text-white transition-all duration-300 transform hover:scale-105">
+                    Empezar Ahora
+                 </Button>
             </div>
         </div>
       </section>
+
+      {/* Footer integrado */}
+       <footer className="w-full text-center p-6 bg-[#0f172a]">
+          <div className="container mx-auto text-sm text-gray-400">
+          <div className="flex justify-center items-center gap-4 mb-2">
+              <Link href="/legal/terminos" className="hover:text-orange-500 transition-colors">Términos y Condiciones</Link>
+              <span className='text-gray-600'>•</span>
+              <Link href="/legal/privacidad" className="hover:text-orange-500 transition-colors">Política de Privacidad</Link>
+              <span className='text-gray-600'>•</span>
+              <Link href="/legal" className="hover:text-orange-500 transition-colors">Ayuda</Link>
+          </div>
+          <p>&copy; 2025 SaborLocal-RC. Todos los derechos reservados.</p>
+          </div>
+      </footer>
     </div>
   );
 }
