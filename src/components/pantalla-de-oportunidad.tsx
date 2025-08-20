@@ -3,9 +3,10 @@
 
 import { useRouter } from "next/navigation";
 import { Button } from "./ui/button";
-import { UtensilsCrossed, ShoppingBag, Bike, LogIn, ChevronRight } from "lucide-react";
+import { UtensilsCrossed, ShoppingBag, Bike, LogIn } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 
 function LoginButton() {
     const router = useRouter();
@@ -58,7 +59,7 @@ export function PantallaDeOportunidad() {
             priority
           />
           <div 
-            className="absolute inset-0 bg-black/70 bg-gradient-to-t from-black/90 via-black/50 to-black/30"
+            className="absolute inset-0 bg-black/70 bg-gradient-to-b from-black/80 via-black/50 to-transparent"
           ></div>
         </div>
         
@@ -69,10 +70,50 @@ export function PantallaDeOportunidad() {
             <h1 className="text-4xl sm:text-6xl font-bold font-headline mb-4 text-gray-200" style={{ textShadow: '2px 2px 8px rgba(0,0,0,0.8)' }}>
               SaborLocal – Tu comida casera, cerca tuyo
             </h1>
-            <p className="text-lg sm:text-xl text-gray-300 max-w-3xl mx-auto" style={{ textShadow: '1px 1px 4px rgba(0,0,0,0.7)' }}>
+            <p className="text-lg sm:text-xl text-gray-300 max-w-3xl mx-auto mb-12" style={{ textShadow: '1px 1px 4px rgba(0,0,0,0.7)' }}>
               Conectamos a cocineros de tu barrio con quienes aman la buena comida.
             </p>
           </div>
+
+          {/* Action Cards */}
+           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl w-full">
+              <Card className="bg-gray-900/60 backdrop-blur-sm border-white/10 text-white p-6 rounded-lg text-center flex flex-col">
+                <CardHeader>
+                  <ShoppingBag className="mx-auto h-10 w-10 text-orange-500 mb-4" />
+                  <CardTitle>Soy Comprador</CardTitle>
+                </CardHeader>
+                <CardContent className="flex-grow">
+                  <p className="mb-4 text-gray-300">Apoya a cocineros locales y recibí comida casera en minutos.</p>
+                </CardContent>
+                <CardContent>
+                  <Button onClick={() => handleNavigate('/')} className="w-full bg-orange-500 hover:bg-orange-600">Explorar Productos</Button>
+                </CardContent>
+              </Card>
+              <Card className="bg-gray-900/60 backdrop-blur-sm border-white/10 text-white p-6 rounded-lg text-center flex flex-col">
+                <CardHeader>
+                  <UtensilsCrossed className="mx-auto h-10 w-10 text-orange-500 mb-4" />
+                  <CardTitle>Soy Vendedor</CardTitle>
+                </CardHeader>
+                <CardContent className="flex-grow">
+                  <p className="mb-4 text-gray-300">Abrí tu tienda gratis y empezá a cobrar hoy mismo con Mercado Pago.</p>
+                </CardContent>
+                 <CardContent>
+                  <Button onClick={() => handleNavigate('/dashboard/vendedor')} className="w-full bg-orange-500 hover:bg-orange-600">Acceder al Panel</Button>
+                </CardContent>
+              </Card>
+              <Card className="bg-gray-900/60 backdrop-blur-sm border-white/10 text-white p-6 rounded-lg text-center flex flex-col">
+                <CardHeader>
+                  <Bike className="mx-auto h-10 w-10 text-orange-500 mb-4" />
+                  <CardTitle>Soy Repartidor</CardTitle>
+                </CardHeader>
+                <CardContent className="flex-grow">
+                  <p className="mb-4 text-gray-300">Elegí tus horarios, entregá pedidos y ganá en tu tiempo libre.</p>
+                </CardContent>
+                 <CardContent>
+                  <Button onClick={() => handleNavigate('/dashboard/repartidor')} className="w-full bg-orange-500 hover:bg-orange-600">Ver Envíos Disponibles</Button>
+                </CardContent>
+              </Card>
+            </div>
         </div>
       </div>
 
@@ -95,11 +136,6 @@ export function PantallaDeOportunidad() {
                     title="Para el Repartidor"
                     description="Si buscás una forma flexible de generar ingresos extra, SaborLocal te conecta con pedidos cerca de tu ubicación en tiempo real. Activá tu disponibilidad, elegí los envíos que mejor se adapten a vos y gestioná tus entregas de manera sencilla desde la app. Gana dinero en tu tiempo libre y recibí calificaciones positivas por tu buen servicio, construyendo tu propia reputación como repartidor de confianza."
                 />
-            </div>
-            <div className="text-center mt-16">
-                 <Button onClick={() => handleNavigate('/')} size="lg" className="rounded-full font-bold shadow-lg bg-orange-500 hover:bg-orange-600 text-white transition-all duration-300 transform hover:scale-105">
-                    Empezar Ahora
-                 </Button>
             </div>
         </div>
       </section>
