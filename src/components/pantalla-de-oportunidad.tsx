@@ -97,12 +97,7 @@ export function PantallaDeOportunidad() {
             priority
           />
           <div 
-            className="absolute inset-0"
-            style={{
-              backdropFilter: 'blur(8px)',
-              maskImage: 'linear-gradient(to bottom, black 0%, transparent 25%, transparent 75%, black 100%)',
-              WebkitMaskImage: 'linear-gradient(to bottom, black 0%, transparent 25%, transparent 75%, black 100%)',
-            }}
+            className="absolute inset-0 bg-black/60 bg-gradient-to-t from-black/80 via-black/40 to-black/30"
           ></div>
         </div>
         
@@ -111,10 +106,10 @@ export function PantallaDeOportunidad() {
         <div className="container mx-auto flex flex-col items-center justify-center text-center relative z-10 flex-grow p-4">
           <div className="w-full max-w-4xl mb-8">
             <h1 className="text-4xl sm:text-6xl font-bold font-headline mb-4 text-gray-200" style={{ textShadow: '2px 2px 6px rgba(0,0,0,0.7)' }}>
-              Bienvenidos a SaborLocal
+              SaborLocal – Tu comida casera, cerca tuyo
             </h1>
             <p className="text-lg sm:text-xl text-gray-300" style={{ textShadow: '1px 1px 4px rgba(0,0,0,0.7)' }}>
-              Conectamos a los cocineros locales con los amantes de la buena comida.
+              Conectamos a cocineros de tu barrio con quienes aman la buena comida.
             </p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 sm:gap-12 mt-8 w-full max-w-5xl">
@@ -122,21 +117,21 @@ export function PantallaDeOportunidad() {
               onClick={() => handleNavigate('/')}
               icon={<ShoppingBag className="h-12 w-12 text-orange-500" />}
               title="Quiero Comprar"
-              description="Descubrí sabores únicos cerca tuyo."
+              description="Apoya a cocineros locales y recibí comida casera en minutos."
               buttonText="Explorar Comidas"
             />
             <OpportunityCard
               onClick={() => handleNavigate('/dashboard/vendedor')}
               icon={<UtensilsCrossed className="h-12 w-12 text-orange-500" />}
               title="Quiero Vender"
-              description="Creá tu tienda online gratis y llegá a más clientes."
+              description="Abrí tu tienda gratis y empezá a cobrar hoy mismo con Mercado Pago."
               buttonText="Empezar a Vender"
             />
             <OpportunityCard
               onClick={() => handleNavigate('/dashboard/repartidor')}
               icon={<Bike className="h-12 w-12 text-orange-500" />}
               title="Soy Repartidor"
-              description="Ganá dinero en tu tiempo libre entregando pedidos."
+              description="Elegí tus horarios, entregá pedidos y ganá en tu tiempo libre."
               buttonText="Unirme al equipo"
             />
           </div>
