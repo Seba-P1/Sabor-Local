@@ -38,6 +38,23 @@ function InfoCard({ icon, title, description }: { icon: React.ReactNode, title: 
     )
 }
 
+function ActionCard({ icon, title, description, buttonText, onClick }: { icon: React.ReactNode, title: string, description: string, buttonText: string, onClick: () => void }) {
+    return (
+        <div className="group rounded-2xl bg-gradient-to-br from-rose-500 via-red-500 to-orange-500 p-1 transition-all duration-300 hover:shadow-[0_0px_20px_rgba(249,115,22,0.5)]">
+            <div className="flex h-full w-full flex-col items-center justify-between rounded-2xl bg-gray-950 p-6 transition-all duration-300 group-hover:scale-95">
+                <div className="text-center">
+                    <div className="mb-4 inline-block text-orange-500">{icon}</div>
+                    <h3 className="text-xl font-bold text-white mb-2">{title}</h3>
+                    <p className="text-sm text-gray-400">{description}</p>
+                </div>
+                <Button onClick={onClick} className="mt-6 w-full bg-orange-500 hover:bg-orange-600">
+                    {buttonText}
+                </Button>
+            </div>
+        </div>
+    );
+}
+
 export function PantallaDeOportunidad() {
   const router = useRouter();
 
@@ -76,43 +93,28 @@ export function PantallaDeOportunidad() {
           </div>
 
           {/* Action Cards */}
-           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl w-full">
-              <Card className="bg-gray-900/60 backdrop-blur-sm border-white/10 text-white p-6 rounded-lg text-center flex flex-col">
-                <CardHeader>
-                  <ShoppingBag className="mx-auto h-10 w-10 text-orange-500 mb-4" />
-                  <CardTitle>Soy Comprador</CardTitle>
-                </CardHeader>
-                <CardContent className="flex-grow">
-                  <p className="mb-4 text-gray-300">Apoya a cocineros locales y recibí comida casera en minutos.</p>
-                </CardContent>
-                <CardContent>
-                  <Button onClick={() => handleNavigate('/')} className="w-full bg-orange-500 hover:bg-orange-600">Explorar Productos</Button>
-                </CardContent>
-              </Card>
-              <Card className="bg-gray-900/60 backdrop-blur-sm border-white/10 text-white p-6 rounded-lg text-center flex flex-col">
-                <CardHeader>
-                  <UtensilsCrossed className="mx-auto h-10 w-10 text-orange-500 mb-4" />
-                  <CardTitle>Soy Vendedor</CardTitle>
-                </CardHeader>
-                <CardContent className="flex-grow">
-                  <p className="mb-4 text-gray-300">Abrí tu tienda gratis y empezá a cobrar hoy mismo con Mercado Pago.</p>
-                </CardContent>
-                 <CardContent>
-                  <Button onClick={() => handleNavigate('/dashboard/vendedor')} className="w-full bg-orange-500 hover:bg-orange-600">Acceder al Panel</Button>
-                </CardContent>
-              </Card>
-              <Card className="bg-gray-900/60 backdrop-blur-sm border-white/10 text-white p-6 rounded-lg text-center flex flex-col">
-                <CardHeader>
-                  <Bike className="mx-auto h-10 w-10 text-orange-500 mb-4" />
-                  <CardTitle>Soy Repartidor</CardTitle>
-                </CardHeader>
-                <CardContent className="flex-grow">
-                  <p className="mb-4 text-gray-300">Elegí tus horarios, entregá pedidos y ganá en tu tiempo libre.</p>
-                </CardContent>
-                 <CardContent>
-                  <Button onClick={() => handleNavigate('/dashboard/repartidor')} className="w-full bg-orange-500 hover:bg-orange-600">Ver Envíos Disponibles</Button>
-                </CardContent>
-              </Card>
+           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl w-full">
+              <ActionCard 
+                icon={<ShoppingBag className="h-10 w-10" />}
+                title="Soy Comprador"
+                description="Apoya a cocineros locales y recibí comida casera en minutos."
+                buttonText="Explorar Productos"
+                onClick={() => handleNavigate('/')}
+              />
+               <ActionCard 
+                icon={<UtensilsCrossed className="h-10 w-10" />}
+                title="Soy Vendedor"
+                description="Abrí tu tienda gratis y empezá a cobrar hoy mismo con Mercado Pago."
+                buttonText="Acceder al Panel"
+                onClick={() => handleNavigate('/dashboard/vendedor')}
+              />
+               <ActionCard 
+                icon={<Bike className="h-10 w-10" />}
+                title="Soy Repartidor"
+                description="Elegí tus horarios, entregá pedidos y ganá en tu tiempo libre."
+                buttonText="Ver Envíos Disponibles"
+                onClick={() => handleNavigate('/dashboard/repartidor')}
+              />
             </div>
         </div>
       </div>
