@@ -10,6 +10,7 @@ import {
     where, 
     onSnapshot,
     getDoc,
+    getDocs,
     doc
 } from "firebase/firestore";
 import { useSellers } from "@/hooks/use-sellers";
