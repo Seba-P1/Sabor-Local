@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
@@ -37,7 +38,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { PlusCircle, UtensilsCrossed, Upload, User as UserIcon, Trash2, Edit, ShoppingBag, Contact, Truck, Store, Package, Clock, CheckCircle, XCircle, CookingPot, Phone, Settings, Link as LinkIcon, CheckCircle2, Send, Bell, UserCheck, Star, MessageSquareQuote, Copy } from "lucide-react";
+import { PlusCircle, UtensilsCrossed, Upload, User as UserIcon, Trash2, Edit, ShoppingBag, Contact, Truck, Store, Package, Clock, CheckCircle, XCircle, CookingPot, Phone, Settings, Link as LinkIcon, CheckCircle2, Send, Bell, UserCheck, Star, MessageSquareQuote, Copy, Timer } from "lucide-react";
 import type { Product, Seller, Order, OrderStatus, SellerType, ShippingAlert, Rating, OrderItem, DeliveryPerson, VariantGroup, VariantOption, Buyer } from "@/types";
 import { useProducts } from "@/hooks/use-products";
 import { useSellers } from "@/hooks/use-sellers";
@@ -99,6 +100,8 @@ const sellerSchema = z.object({
   phone: z.string().regex(/^[0-9-+\s()]*$/, "Número de teléfono inválido.").optional(),
   address: z.string().min(10, "La dirección debe tener al menos 10 caracteres.").optional(),
   shippingPrice: z.coerce.number().min(0, "El costo de envío no puede ser negativo.").optional(),
+  openingTime: z.string().optional(),
+  closingTime: z.string().optional(),
   avatar: z
     .any()
     .optional()
@@ -535,6 +538,8 @@ export default function SellerDashboardPage() {
             phone: data.phone,
             address: data.address,
             shippingPrice: data.shippingPrice,
+            openingTime: data.openingTime,
+            closingTime: data.closingTime,
             avatar: avatarDataUrl
         };
         await updateSellerInContext(currentSeller.id, updatedSellerData);
@@ -999,7 +1004,7 @@ export default function SellerDashboardPage() {
                         </div>
 
                         <Separator />
-                        <h3 className="text-md font-medium">Información de Contacto (Privada)</h3>
+                        <h3 className="text-md font-medium">Información de Contacto y Horarios</h3>
                         <p className="text-sm text-muted-foreground -mt-2">Estos datos solo se comparten con el cliente después de una compra.</p>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div className="space-y-2">
@@ -1011,6 +1016,16 @@ export default function SellerDashboardPage() {
                                 <Label htmlFor="sellerAddress">Dirección de retiro (privada)</Label>
                                 <Input id="sellerAddress" {...registerSeller("address")} />
                                 {sellerErrors.address && <p className="text-sm text-destructive">{sellerErrors.address.message}</p>}
+                            </div>
+                             <div className="space-y-2">
+                                <Label htmlFor="openingTime">Horario de Apertura</Label>
+                                <Input id="openingTime" type="time" {...registerSeller("openingTime")} />
+                                {sellerErrors.openingTime && <p className="text-sm text-destructive">{sellerErrors.openingTime.message}</p>}
+                            </div>
+                             <div className="space-y-2">
+                                <Label htmlFor="closingTime">Horario de Cierre</Label>
+                                <Input id="closingTime" type="time" {...registerSeller("closingTime")} />
+                                {sellerErrors.closingTime && <p className="text-sm text-destructive">{sellerErrors.closingTime.message}</p>}
                             </div>
                         </div>
                     </CardContent>

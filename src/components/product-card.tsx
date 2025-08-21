@@ -10,7 +10,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { useCart } from "@/hooks/use-cart";
-import { ShoppingCart, Plus, Minus, ChefHat, Settings2 } from "lucide-react";
+import { ShoppingCart, Plus, Minus, ChefHat, Settings2, Timer } from "lucide-react";
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from "./ui/dialog";
 import { Label } from "./ui/label";
@@ -297,6 +297,40 @@ const ProductImageDialog = ({ product }: { product: Product }) => {
 export function ProductCard({ product }: ProductCardProps) {
   const { addToCart } = useCart();
   const [quantity, setQuantity] = useState(1);
+  const [isStoreOpen, setIsStoreOpen] = useState(true);
+
+  useEffect(() => {
+    if (product.seller.openingTime && product.seller.closingTime) {
+      const checkStoreStatus = () => {
+        const now = new Date();
+        const currentTime = now.getHours() * 60 + now.getMinutes();
+        
+        const [openHours, openMinutes] = product.seller.openingTime!.split(':').map(Number);
+        const openingTime = openHours * 60 + openMinutes;
+        
+        const [closeHours, closeMinutes] = product.seller.closingTime!.split(':').map(Number);
+        let closingTime = closeHours * 60 + closeMinutes;
+        
+        // Handle overnight hours
+        if (closingTime < openingTime) {
+            closingTime += 24 * 60;
+            if (currentTime < openingTime) {
+                // If it's early morning before opening, adjust current time too
+                const adjustedCurrentTime = currentTime + 24 * 60;
+                setIsStoreOpen(adjustedCurrentTime >= openingTime && adjustedCurrentTime < closingTime);
+            } else {
+                 setIsStoreOpen(currentTime >= openingTime && currentTime < closingTime + 24*60);
+            }
+        } else {
+            setIsStoreOpen(currentTime >= openingTime && currentTime < closingTime);
+        }
+      };
+      checkStoreStatus();
+      const interval = setInterval(checkStoreStatus, 60000); // Check every minute
+      return () => clearInterval(interval);
+    }
+  }, [product.seller.openingTime, product.seller.closingTime]);
+
 
   const handleAddToCart = useCallback((variants: SelectedVariant[], price: number) => {
     const cartItem: CartItem = {
@@ -337,6 +371,7 @@ export function ProductCard({ product }: ProductCardProps) {
   };
 
   const hasStock = product.stock > 0;
+  const canPurchase = hasStock && isStoreOpen;
   const hasVariants = useMemo(() => product.variants && product.variants.length > 0, [product]);
 
   return (
@@ -350,22 +385,30 @@ export function ProductCard({ product }: ProductCardProps) {
                  {product.description && (
                     <p className="text-xs text-muted-foreground line-clamp-2 mt-1">{product.description}</p>
                 )}
-                <Link href={`/vendedor/${product.seller.id}`} className="hover:underline">
-                    <p className="text-xs font-medium text-muted-foreground hover:text-primary transition-colors flex items-center gap-1 mt-1">
-                        <ChefHat className="h-3 w-3" /> {product.seller.name}
-                    </p>
-                </Link>
+                <div className="flex items-center justify-between">
+                    <Link href={`/vendedor/${product.seller.id}`} className="hover:underline">
+                        <p className="text-xs font-medium text-muted-foreground hover:text-primary transition-colors flex items-center gap-1 mt-1">
+                            <ChefHat className="h-3 w-3" /> {product.seller.name}
+                        </p>
+                    </Link>
+                    {!isStoreOpen && (
+                        <Badge variant="outline" className="text-xs font-semibold flex items-center gap-1.5 text-orange-600 border-orange-500/50">
+                            <Timer className="h-3 w-3" />
+                            Cerrado ahora
+                        </Badge>
+                    )}
+                </div>
             </div>
             
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mt-2">
                 <div className="flex items-center gap-2">
                     <p className="font-bold text-base">{hasVariants ? 'desde ' : ''}{formatPrice(product.basePrice)}</p>
                     <div className="flex items-center gap-1">
-                        <Button variant="outline" size="icon" className="h-7 w-7" onClick={(e) => handleQuantityChange(e, -1)} disabled={!hasStock || quantity <= 1}>
+                        <Button variant="outline" size="icon" className="h-7 w-7" onClick={(e) => handleQuantityChange(e, -1)} disabled={!canPurchase || quantity <= 1}>
                             <Minus className="h-3 w-3" />
                         </Button>
                         <span className="w-6 text-center font-bold text-sm">{quantity}</span>
-                        <Button variant="outline" size="icon" className="h-7 w-7" onClick={(e) => handleQuantityChange(e, 1)} disabled={!hasStock || quantity >= product.stock}>
+                        <Button variant="outline" size="icon" className="h-7 w-7" onClick={(e) => handleQuantityChange(e, 1)} disabled={!canPurchase || quantity >= product.stock}>
                             <Plus className="h-3 w-3" />
                         </Button>
                     </div>
@@ -378,7 +421,7 @@ export function ProductCard({ product }: ProductCardProps) {
                             baseQuantity={quantity}
                             onConfirm={handleAddToCart}
                             trigger={
-                                <Button size="sm" className="text-xs h-8 bg-primary hover:bg-primary/90 text-primary-foreground w-full sm:w-auto" disabled={!hasStock}>
+                                <Button size="sm" className="text-xs h-8 bg-primary hover:bg-primary/90 text-primary-foreground w-full sm:w-auto" disabled={!canPurchase}>
                                     <Settings2 className="h-3 w-3 mr-1"/>
                                     Elegir Opciones
                                 </Button>
@@ -389,7 +432,7 @@ export function ProductCard({ product }: ProductCardProps) {
                             size="sm"
                             className="bg-primary hover:bg-primary/90 text-primary-foreground text-xs h-8 w-full sm:w-auto" 
                             onClick={handleSimpleAddToCart} 
-                            disabled={!hasStock}
+                            disabled={!canPurchase}
                         >
                           <ShoppingCart className="h-3 w-3 mr-1" />
                           Agregar

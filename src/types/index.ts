@@ -41,6 +41,8 @@ export interface Seller {
   mp_user_id?: number;
   mp_expires_in?: number;
   mp_connected_at?: string;
+  openingTime?: string; // e.g., "09:00"
+  closingTime?: string; // e.g., "22:30"
 }
 
 export interface VariantOption {
@@ -68,7 +70,7 @@ export interface Product {
   stock: number; // General stock, variants can override
   isActive: boolean;
   dataAiHint?: string;
-  seller: { id: string, name?: string, avatar?: string, sellerType?: SellerType };
+  seller: Seller;
   variants: VariantGroup[];
   createdAt?: Timestamp;
 }

@@ -1,3 +1,4 @@
+
 "use client";
 
 import type { ReactNode } from "react";
@@ -25,10 +26,8 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     if (!allSellersLoaded) {
-      console.log("[ProductProvider] Esperando a que los vendedores se carguen...");
       return;
     }
-    console.log("[ProductProvider] Vendedores cargados. Iniciando listener de productos...");
 
     const q = query(
       collectionGroup(db, 'products'),
@@ -37,15 +36,12 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
 
     const unsubscribe = onSnapshot(q, async (querySnapshot) => {
       if (querySnapshot.empty) {
-        console.warn("⚠️ No se encontraron productos activos en Firestore.");
         setProducts([]);
         setSellersWithProducts([]);
         setLoadingInitial(false);
         return;
       }
       
-      console.log(`[ProductProvider] Se encontraron ${querySnapshot.size} productos activos. Procesando...`);
-
       const sellersMap = new Map(allSellers.map(s => [s.id, s]));
 
       const productsData: Product[] = [];
@@ -59,17 +55,10 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
             productsData.push({
               id: doc.id,
               ...(doc.data() as Omit<Product, 'id' | 'seller'>),
-              seller: {
-                id: seller.id,
-                name: seller.name,
-                avatar: seller.avatar,
-                sellerType: seller.sellerType,
-              },
+              seller: seller, // Assign the full seller object
               variants: doc.data().variants || []
             });
             activeSellerIds.add(sellerId);
-          } else {
-             console.warn(`[ProductProvider] El producto ${doc.id} pertenece al vendedor ${sellerId} pero este no fue encontrado en la lista de vendedores cargados.`);
           }
         }
       });
@@ -82,7 +71,6 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
       
       setSellersWithProducts(activeSellers);
       
-      console.log(`[ProductProvider] Carga completa. ${productsData.length} productos y ${activeSellers.length} vendedores con productos activos.`);
       setLoadingInitial(false);
 
     }, (error) => {
@@ -112,12 +100,7 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
            return {
             id: productDoc.id,
             ...(productDoc.data() as Omit<Product, 'id' | 'seller'>),
-             seller: {
-                id: seller.id,
-                name: seller.name,
-                avatar: seller.avatar,
-                sellerType: seller.sellerType,
-              },
+             seller: seller
            }
         }
       }
