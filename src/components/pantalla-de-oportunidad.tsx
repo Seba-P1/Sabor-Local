@@ -40,8 +40,8 @@ function InfoCard({ icon, title, description }: { icon: React.ReactNode, title: 
 
 function ActionCard({ icon, title, description, buttonText, onClick }: { icon: React.ReactNode, title: string, description: string, buttonText: string, onClick: () => void }) {
     return (
-        <div className="group w-full max-w-[240px] h-[312px] rounded-2xl bg-gray-950 p-1 transition-all duration-300 hover:shadow-[0_0px_20px_rgba(249,115,22,0.5)]">
-            <div className="flex h-full w-full flex-col items-center justify-between rounded-xl p-6 transition-all duration-300 group-hover:scale-95">
+        <div className="group w-full max-w-[240px] h-[312px] rounded-2xl bg-gradient-to-b from-gray-900 via-gray-950 to-black p-1 transition-all duration-300 hover:shadow-[0_0px_20px_rgba(249,115,22,0.5)]">
+            <div className="flex h-full w-full flex-col items-center justify-between rounded-xl bg-gradient-to-b from-gray-900 via-gray-950 to-black p-6 transition-all duration-300">
                 <div className="text-center">
                     <div className="mb-4 inline-block text-orange-500">{icon}</div>
                     <h3 className="text-xl font-bold text-white mb-2">{title}</h3>
@@ -96,22 +96,22 @@ export function PantallaDeOportunidad() {
            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl w-full place-items-center">
               <ActionCard 
                 icon={<ShoppingBag className="h-10 w-10" />}
-                title="Soy Comprador"
-                description="Apoya a cocineros locales y recibí comida casera en minutos."
-                buttonText="Explorar Productos"
+                title="Quiero Comprar"
+                description="Descubrí sabores únicos cerca tuyo."
+                buttonText="Explorar Comidas"
                 onClick={() => handleNavigate('/')}
               />
                <ActionCard 
                 icon={<UtensilsCrossed className="h-10 w-10" />}
-                title="Soy Vendedor"
-                description="Abrí tu tienda gratis y empezá a cobrar hoy mismo con Mercado Pago."
+                title="Quiero Vender"
+                description="Publicá tus platos y gestioná tu tienda."
                 buttonText="Acceder al Panel"
                 onClick={() => handleNavigate('/dashboard/vendedor')}
               />
                <ActionCard 
                 icon={<Bike className="h-10 w-10" />}
-                title="Soy Repartidor"
-                description="Elegí tus horarios, entregá pedidos y ganá en tu tiempo libre."
+                title="Quiero Repartir"
+                description="Generá ingresos en tu tiempo libre."
                 buttonText="Ver Envíos Disponibles"
                 onClick={() => handleNavigate('/dashboard/repartidor')}
               />
