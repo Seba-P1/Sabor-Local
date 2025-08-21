@@ -14,6 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
+import Link from "next/link";
 
 const authSchema = z.object({
   email: z.string().email({ message: "Por favor, ingresa un email válido." }),
@@ -97,6 +98,16 @@ export function UserAuthForm() {
                 <Label htmlFor="password">Contraseña</Label>
                 <Input id="password" type="password" disabled={isFormDisabled} {...register("password")} />
                 {errors.password && <p className="text-sm text-destructive">{errors.password.message}</p>}
+                 {activeTab === 'login' && (
+                  <div className="flex justify-end">
+                    <Link
+                      href="/forgot-password"
+                      className="text-sm text-blue-500 hover:text-blue-600 underline-offset-4 hover:underline"
+                    >
+                      ¿Olvidaste tu contraseña?
+                    </Link>
+                  </div>
+                )}
               </div>
               <Button disabled={isFormDisabled} className="mt-2">
                 {isFormDisabled && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
