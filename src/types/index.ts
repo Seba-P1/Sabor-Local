@@ -26,6 +26,15 @@ export interface Reputation {
     count: number;
 }
 
+export type DayOfWeek = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday';
+
+export interface TimeShift {
+  day: DayOfWeek;
+  opening: string; // "HH:mm" format
+  closing: string; // "HH:mm" format
+}
+
+
 export interface Seller {
   id: string;
   name: string;
@@ -41,8 +50,16 @@ export interface Seller {
   mp_user_id?: number;
   mp_expires_in?: number;
   mp_connected_at?: string;
-  openingTime?: string; // e.g., "09:00"
-  closingTime?: string; // e.g., "22:30"
+  
+  // Advanced schedule fields
+  manualStatus?: 'open' | 'closed';
+  temporaryCloseUntil?: Timestamp | null;
+  workingDays?: DayOfWeek[];
+  shifts?: TimeShift[];
+
+  // Deprecated fields
+  openingTime?: string; 
+  closingTime?: string;
 }
 
 export interface VariantOption {

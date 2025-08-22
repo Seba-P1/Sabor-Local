@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
@@ -39,7 +40,7 @@ import {
 } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PlusCircle, UtensilsCrossed, Upload, User as UserIcon, Trash2, Edit, ShoppingBag, Contact, Truck, Store, Package, Clock, CheckCircle, XCircle, CookingPot, Phone, Settings, Link as LinkIcon, CheckCircle2, Send, Bell, UserCheck, Star, MessageSquareQuote, Copy, Timer } from "lucide-react";
-import type { Product, Seller, Order, OrderStatus, SellerType, ShippingAlert, Rating, OrderItem, DeliveryPerson, VariantGroup, VariantOption, Buyer } from "@/types";
+import type { Product, Seller, Order, OrderStatus, SellerType, ShippingAlert, Rating, OrderItem, DeliveryPerson, VariantGroup, VariantOption, Buyer, TimeShift, DayOfWeek } from "@/types";
 import { useProducts } from "@/hooks/use-products";
 import { useSellers } from "@/hooks/use-sellers";
 import { useOrders } from "@/hooks/use-orders";
@@ -56,6 +57,8 @@ import { useShippingAlerts } from "@/hooks/use-shipping-alerts";
 import { useDeliveryPersons } from "@/hooks/use-delivery-persons";
 import { useRatings } from "@/hooks/use-ratings";
 import { useBuyers } from "@/hooks/use-buyers";
+import { Timestamp } from "firebase/firestore";
+import { WorkingHoursManager } from "@/components/working-hours-manager";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
@@ -100,8 +103,6 @@ const sellerSchema = z.object({
   phone: z.string().regex(/^[0-9-+\s()]*$/, "Número de teléfono inválido.").optional(),
   address: z.string().min(10, "La dirección debe tener al menos 10 caracteres.").optional(),
   shippingPrice: z.coerce.number().min(0, "El costo de envío no puede ser negativo.").optional(),
-  openingTime: z.string().optional(),
-  closingTime: z.string().optional(),
   avatar: z
     .any()
     .optional()
@@ -538,13 +539,19 @@ export default function SellerDashboardPage() {
             phone: data.phone,
             address: data.address,
             shippingPrice: data.shippingPrice,
-            openingTime: data.openingTime,
-            closingTime: data.closingTime,
             avatar: avatarDataUrl
         };
         await updateSellerInContext(currentSeller.id, updatedSellerData);
         setCurrentSeller(prev => prev ? { ...prev, ...updatedSellerData } : null);
         toast({ title: "Perfil actualizado", description: "Tu información de vendedor se ha guardado." });
+    }
+  };
+
+  const handleScheduleSave = async (data: Partial<Seller>) => {
+    if (currentSeller) {
+      await updateSellerInContext(currentSeller.id, data);
+      setCurrentSeller(prev => prev ? { ...prev, ...data } : null);
+      toast({ title: "Horarios actualizados", description: "Tu nuevo horario de atención ha sido guardado." });
     }
   };
 
@@ -896,8 +903,9 @@ export default function SellerDashboardPage() {
 
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="grid w-full grid-cols-4">
+            <TabsList className="grid w-full grid-cols-5">
                 <TabsTrigger value="profile">Perfil</TabsTrigger>
+                <TabsTrigger value="schedule">Horarios</TabsTrigger>
                 <TabsTrigger value="products">Productos</TabsTrigger>
                 <TabsTrigger value="sales" className="relative">
                     Ventas
@@ -1017,16 +1025,6 @@ export default function SellerDashboardPage() {
                                 <Input id="sellerAddress" {...registerSeller("address")} />
                                 {sellerErrors.address && <p className="text-sm text-destructive">{sellerErrors.address.message}</p>}
                             </div>
-                             <div className="space-y-2">
-                                <Label htmlFor="openingTime">Horario de Apertura</Label>
-                                <Input id="openingTime" type="time" {...registerSeller("openingTime")} />
-                                {sellerErrors.openingTime && <p className="text-sm text-destructive">{sellerErrors.openingTime.message}</p>}
-                            </div>
-                             <div className="space-y-2">
-                                <Label htmlFor="closingTime">Horario de Cierre</Label>
-                                <Input id="closingTime" type="time" {...registerSeller("closingTime")} />
-                                {sellerErrors.closingTime && <p className="text-sm text-destructive">{sellerErrors.closingTime.message}</p>}
-                            </div>
                         </div>
                     </CardContent>
                     <CardFooter className="border-t px-6 py-4">
@@ -1068,6 +1066,9 @@ export default function SellerDashboardPage() {
                     </CardContent>
                 </Card>
                 </form>
+            </TabsContent>
+            <TabsContent value="schedule" className="mt-4">
+                <WorkingHoursManager seller={currentSeller} onSave={handleScheduleSave} />
             </TabsContent>
             <TabsContent value="sales" className="mt-4">
                 <Card>
