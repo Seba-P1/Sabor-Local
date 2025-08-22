@@ -300,65 +300,68 @@ export function ProductCard({ product }: ProductCardProps) {
   const [quantity, setQuantity] = useState(1);
   const [isStoreOpen, setIsStoreOpen] = useState(true);
 
-  useEffect(() => {
-    const checkStoreStatus = () => {
-        const seller = product.seller;
+    useEffect(() => {
+        const checkStoreStatus = () => {
+            const seller = product.seller;
 
-        // Rule 1: Manual status is 'closed'
-        if (seller.manualStatus === 'closed') {
-            setIsStoreOpen(false);
-            return;
-        }
-
-        // Rule 2: Temporary closure is active
-        if (seller.temporaryCloseUntil && seller.temporaryCloseUntil.toMillis() > Date.now()) {
-            setIsStoreOpen(false);
-            return;
-        }
-        
-        // Rule 3: No schedule defined, rely on manual status 'open'
-        if (!seller.workingDays || seller.workingDays.length === 0) {
-            setIsStoreOpen(seller.manualStatus === 'open');
-            return;
-        }
-        
-        // Rule 4: Evaluate schedule
-        const now = new Date();
-        const dayNames: DayOfWeek[] = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
-        const currentDayName = dayNames[now.getDay()];
-        
-        if (!seller.workingDays.includes(currentDayName)) {
-            setIsStoreOpen(false);
-            return;
-        }
-
-        const currentTimeInMinutes = now.getHours() * 60 + now.getMinutes();
-
-        const isOpenInShift = seller.shifts?.some(shift => {
-            if (shift.day !== currentDayName) return false;
-
-            const [openHours, openMinutes] = shift.opening.split(':').map(Number);
-            const openingTime = openHours * 60 + openMinutes;
-            
-            const [closeHours, closeMinutes] = shift.closing.split(':').map(Number);
-            let closingTime = closeHours * 60 + closeMinutes;
-            
-            // Handle overnight shifts (e.g., closes at 02:00)
-            if (closingTime < openingTime) {
-               // If current time is after opening OR before closing on the next day
-               return currentTimeInMinutes >= openingTime || currentTimeInMinutes < closingTime;
+            // Rule 1: Manual status is 'closed'
+            if (seller.manualStatus === 'closed') {
+                setIsStoreOpen(false);
+                return;
             }
 
-            return currentTimeInMinutes >= openingTime && currentTimeInMinutes < closingTime;
-        });
+            // Rule 2: Manual status is 'open', and there are no schedules defined. Store is always open.
+            if (seller.manualStatus === 'open' && (!seller.workingDays || seller.workingDays.length === 0)) {
+                setIsStoreOpen(true);
+                return;
+            }
 
-        setIsStoreOpen(!!isOpenInShift);
-    };
+            // Rule 3: Temporary closure is active
+            if (seller.temporaryCloseUntil && seller.temporaryCloseUntil.toMillis() > Date.now()) {
+                setIsStoreOpen(false);
+                return;
+            }
 
-    checkStoreStatus();
-    const interval = setInterval(checkStoreStatus, 60000); // Check every minute
-    return () => clearInterval(interval);
-}, [product.seller]);
+            const now = new Date();
+            const dayNames: DayOfWeek[] = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+            const currentDayName = dayNames[now.getDay()];
+            
+            // Rule 4: Not a working day
+            if (!seller.workingDays?.includes(currentDayName)) {
+                setIsStoreOpen(false);
+                return;
+            }
+
+            const timeToMinutes = (time: string) => {
+                const [hours, minutes] = time.split(':').map(Number);
+                return hours * 60 + minutes;
+            };
+
+            const currentTimeInMinutes = now.getHours() * 60 + now.getMinutes();
+
+            // Rule 5: Check if current time is within any shift
+            const isOpenInShift = seller.shifts?.some(shift => {
+                if (shift.day !== currentDayName) return false;
+
+                const openingTime = timeToMinutes(shift.opening);
+                const closingTime = timeToMinutes(shift.closing);
+                
+                // Handle overnight shifts (e.g., opens 20:00, closes 02:00)
+                if (closingTime < openingTime) {
+                    return currentTimeInMinutes >= openingTime || currentTimeInMinutes < closingTime;
+                }
+
+                // Normal same-day shift
+                return currentTimeInMinutes >= openingTime && currentTimeInMinutes < closingTime;
+            });
+
+            setIsStoreOpen(!!isOpenInShift);
+        };
+
+        checkStoreStatus();
+        const interval = setInterval(checkStoreStatus, 60000); // Check every minute
+        return () => clearInterval(interval);
+    }, [product.seller]);
 
 
   const handleAddToCart = useCallback((variants: SelectedVariant[], price: number) => {
