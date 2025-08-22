@@ -1,8 +1,9 @@
 
+
 "use client";
 
-import { useState, useEffect } from 'react';
-import { useForm, type SubmitHandler } from 'react-hook-form';
+import { useState, useEffect, useMemo } from 'react';
+import { useForm, type SubmitHandler, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { format } from 'date-fns';
@@ -25,7 +26,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { Phone, MapPin, Package, Bell, Bike, User, CheckCircle, Clock, Star, Loader2 } from 'lucide-react';
+import { Phone, MapPin, Package, Bell, Bike, User, CheckCircle, Clock, Star, Loader2, UserCheck, ShieldAlert } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
@@ -40,11 +41,16 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { useOrders } from '@/hooks/use-orders';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from '@/components/ui/command';
+import { ZONAS_RIO_COLORADO } from '@/lib/constants';
 
 const deliveryPersonSchema = z.object({
   name: z.string().min(3, "El nombre debe tener al menos 3 caracteres."),
   phone: z.string().regex(/^[0-9-+\s()]*$/, "Número de teléfono inválido.").min(8, "El teléfono debe tener al menos 8 caracteres."),
+  dni: z.string().regex(/^\d{7,8}$/, "El DNI debe tener 7 u 8 dígitos sin puntos.").min(7),
   avatar: z.string().url("URL de avatar inválida").optional(),
+  workZones: z.array(z.string()).optional(),
 });
 
 type DeliveryPersonFormValues = z.infer<typeof deliveryPersonSchema>;
@@ -65,11 +71,17 @@ export default function DeliveryPersonDashboardPage() {
   const {
     register,
     handleSubmit,
+    control,
     reset,
     formState: { errors }
   } = useForm<DeliveryPersonFormValues>({
     resolver: zodResolver(deliveryPersonSchema)
   });
+  
+  const isProfileComplete = useMemo(() => {
+    if (!currentPerson) return false;
+    return !!(currentPerson.name && currentPerson.dni && currentPerson.phone);
+  }, [currentPerson]);
 
   useEffect(() => {
     if (isAuthLoading) {
@@ -86,12 +98,14 @@ export default function DeliveryPersonDashboardPage() {
         if (!personData) {
             personData = {
                 id: user.uid,
-                name: user.displayName || 'Nuevo Repartidor',
+                name: user.displayName || '',
                 phone: user.phoneNumber || '',
                 email: user.email!,
                 avatar: user.photoURL || '',
                 isAvailable: false,
-                rating: { average: 0, count: 0 }
+                rating: { average: 0, count: 0 },
+                dni: '',
+                workZones: [],
             };
             await updateDeliveryPerson(personData);
         }
@@ -108,7 +122,7 @@ export default function DeliveryPersonDashboardPage() {
         if (!currentPerson) return;
         setIsFetchingAlerts(true);
         try {
-            if (currentPerson.isAvailable) {
+            if (currentPerson.isAvailable && isProfileComplete) {
                 const available = await getAvailableAlerts();
                 setAvailableAlerts(available);
             } else {
@@ -130,7 +144,7 @@ export default function DeliveryPersonDashboardPage() {
         return () => clearInterval(intervalId);
     }
 
-  }, [currentPerson, getAvailableAlerts, getAlertsByDeliveryPerson, toast]);
+  }, [currentPerson, isProfileComplete, getAvailableAlerts, getAlertsByDeliveryPerson, toast]);
 
 
   if (isAuthLoading || isProfileLoading || !currentPerson) {
@@ -148,6 +162,14 @@ export default function DeliveryPersonDashboardPage() {
   
   const handleAvailabilityChange = (isAvailable: boolean) => {
     if(currentPerson) {
+        if(!isProfileComplete && isAvailable) {
+            toast({
+                variant: 'destructive',
+                title: "Perfil Incompleto",
+                description: "Debes completar tu nombre, DNI y teléfono para poder aceptar envíos.",
+            });
+            return;
+        }
         setAvailability(currentPerson.id, isAvailable);
         setCurrentPerson(prev => prev ? { ...prev, isAvailable } : null);
         toast({
@@ -186,7 +208,7 @@ export default function DeliveryPersonDashboardPage() {
                     <AvatarFallback><User /></AvatarFallback>
                 </Avatar>
                 <div>
-                  <h1 className="text-xl sm:text-2xl font-bold font-headline">{currentPerson.name}</h1>
+                  <h1 className="text-xl sm:text-2xl font-bold font-headline">{currentPerson.name || "Repartidor"}</h1>
                   <div className="flex items-center gap-1 text-sm text-muted-foreground">
                     <Star className="h-4 w-4 text-yellow-500 fill-yellow-500" />
                     <span className="font-bold">{currentPerson.rating?.average.toFixed(1) ?? 'N/A'}</span>
@@ -202,9 +224,20 @@ export default function DeliveryPersonDashboardPage() {
                     id="availability-switch"
                     checked={currentPerson.isAvailable}
                     onCheckedChange={handleAvailabilityChange}
+                    disabled={!isProfileComplete}
                 />
             </div>
         </Card>
+        
+        {!isProfileComplete && (
+            <Alert variant="destructive" className="mb-6">
+                <ShieldAlert className="h-4 w-4" />
+                <AlertTitle>¡Perfil Incompleto!</AlertTitle>
+                <AlertDescription>
+                    Para poder recibir alertas de envíos, debes completar tu nombre, DNI y teléfono de contacto en la pestaña "Mi Perfil".
+                </AlertDescription>
+            </Alert>
+        )}
 
         <Tabs defaultValue="alerts" className="w-full">
             <TabsList className="grid w-full grid-cols-3">
@@ -216,19 +249,73 @@ export default function DeliveryPersonDashboardPage() {
                 <Card className="shadow-md">
                     <CardHeader>
                         <CardTitle>Mi Perfil de Repartidor</CardTitle>
-                        <CardDescription>Mantén tu información actualizada.</CardDescription>
+                        <CardDescription>Mantén tu información actualizada para poder recibir envíos.</CardDescription>
                     </CardHeader>
                     <form onSubmit={handleSubmit(onProfileSubmit)}>
                         <CardContent className="space-y-6">
                             <div className="space-y-2">
-                                <Label htmlFor="name">Tu Nombre</Label>
-                                <Input id="name" {...register("name")} />
+                                <Label htmlFor="name">Nombre y Apellido</Label>
+                                <Input id="name" {...register("name")} placeholder="Tu nombre completo" />
                                 {errors.name && <p className="text-sm text-destructive">{errors.name.message}</p>}
+                            </div>
+                             <div className="space-y-2">
+                                <Label htmlFor="dni">DNI (sin puntos)</Label>
+                                <Input id="dni" {...register("dni")} placeholder="Ej: 30123456" />
+                                {errors.dni && <p className="text-sm text-destructive">{errors.dni.message}</p>}
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="phone">Teléfono de contacto</Label>
-                                <Input id="phone" {...register("phone")} />
+                                <Input id="phone" {...register("phone")} placeholder="Tu número de teléfono" />
                                 {errors.phone && <p className="text-sm text-destructive">{errors.phone.message}</p>}
+                            </div>
+                            <Separator />
+                             <div className="space-y-2">
+                                <Label>Zonas de trabajo (Opcional)</Label>
+                                <Controller
+                                    name="workZones"
+                                    control={control}
+                                    render={({ field }) => (
+                                        <Popover>
+                                            <PopoverTrigger asChild>
+                                                <Button variant="outline" role="combobox" className="w-full justify-start font-normal">
+                                                    <div className="flex gap-1 flex-wrap">
+                                                        {field.value && field.value.length > 0
+                                                            ? field.value.map(zone => (
+                                                                <Badge key={zone} variant="secondary">{zone}</Badge>
+                                                              ))
+                                                            : "Seleccionar zonas..."
+                                                        }
+                                                    </div>
+                                                </Button>
+                                            </PopoverTrigger>
+                                            <PopoverContent className="w-[300px] p-0">
+                                                <Command>
+                                                    <CommandInput placeholder="Buscar zona..." />
+                                                    <CommandEmpty>No se encontró la zona.</CommandEmpty>
+                                                    <CommandGroup className="max-h-60 overflow-y-auto">
+                                                        {ZONAS_RIO_COLORADO.map(zone => {
+                                                            const isSelected = field.value?.includes(zone);
+                                                            return (
+                                                            <CommandItem
+                                                                key={zone}
+                                                                onSelect={() => {
+                                                                    const newValue = isSelected
+                                                                        ? field.value?.filter(z => z !== zone)
+                                                                        : [...(field.value || []), zone];
+                                                                    field.onChange(newValue);
+                                                                }}
+                                                            >
+                                                                <CheckCircle className={cn("mr-2 h-4 w-4", isSelected ? "opacity-100 text-primary" : "opacity-0")} />
+                                                                {zone}
+                                                            </CommandItem>
+                                                        )})}
+                                                    </CommandGroup>
+                                                </Command>
+                                            </PopoverContent>
+                                        </Popover>
+                                    )}
+                                />
+                                {errors.workZones && <p className="text-sm text-destructive">{errors.workZones.message}</p>}
                             </div>
                         </CardContent>
                         <CardFooter>
@@ -247,16 +334,16 @@ export default function DeliveryPersonDashboardPage() {
                         <CardDescription>Estos son los envíos que puedes aceptar ahora mismo.</CardDescription>
                     </CardHeader>
                     <CardContent>
-                        {!currentPerson.isAvailable && (
-                            <Alert variant="destructive">
+                        {!currentPerson.isAvailable && isProfileComplete && (
+                            <Alert>
                                 <Bell className="h-4 w-4" />
                                 <AlertTitle>No estás disponible</AlertTitle>
                                 <AlertDescription>
-                                    Activa tu disponibilidad para ver y aceptar nuevos envíos.
+                                    Activa tu disponibilidad en la parte superior de la pantalla para ver y aceptar nuevos envíos.
                                 </AlertDescription>
                             </Alert>
                         )}
-                        {currentPerson.isAvailable && availableAlerts.length > 0 ? (
+                        {currentPerson.isAvailable && availableAlerts.length > 0 && isProfileComplete ? (
                             <div className="space-y-6">
                                 {availableAlerts.map(alert => (
                                     <Card key={alert.id} className="p-4 shadow-sm hover:shadow-lg transition-shadow">
@@ -306,11 +393,11 @@ export default function DeliveryPersonDashboardPage() {
                                 ))}
                             </div>
                         ) : (
-                            currentPerson.isAvailable && !isFetchingAlerts && <Alert className="max-w-md mx-auto">
+                            currentPerson.isAvailable && isProfileComplete && !isFetchingAlerts && <Alert className="max-w-md mx-auto">
                                 <Bell className="h-4 w-4" />
                                 <AlertTitle>¡No hay envíos disponibles!</AlertTitle>
                                 <AlertDescription>
-                                    Te notificaremos cuando haya una nueva alerta de envío cerca tuyo.
+                                    Te notificaremos cuando haya una nueva alerta de envío en tus zonas de trabajo.
                                 </AlertDescription>
                             </Alert>
                         )}
@@ -337,7 +424,7 @@ export default function DeliveryPersonDashboardPage() {
                                           <div>
                                                 <h4 className="font-semibold text-base mb-2">Contacto del Vendedor</h4>
                                                 <div className="text-sm space-y-1 text-muted-foreground">
-                                                    <div className="flex items-center gap-2"><User/> {alert.seller.name}</div>
+                                                    <div className="flex items-center gap-2"><UserCheck/> {alert.seller.name}</div>
                                                     <div className="flex items-center gap-2"><MapPin/> {alert.seller.address}</div>
                                                     <div className="flex items-center gap-2"><Phone/> {alert.seller.phone}</div>
                                                 </div>

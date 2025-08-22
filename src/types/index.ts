@@ -169,6 +169,8 @@ export interface DeliveryPerson {
     avatar: string;
     isAvailable: boolean;
     rating?: Reputation;
+    dni?: string;
+    workZones?: string[];
 }
 
 export type ShippingAlertStatus = 'pending' | 'accepted' | 'completed' | 'cancelled';
@@ -254,7 +256,7 @@ export interface BuyerContextType {
 
 export interface DeliveryPersonContextType {
     getDeliveryPersonById: (id: string) => Promise<DeliveryPerson | null>;
-    updateDeliveryPerson: (person: DeliveryPerson) => void;
+    updateDeliveryPerson: (person: Partial<DeliveryPerson> & { id: string }) => void;
     setAvailability: (id: string, isAvailable: boolean) => void;
     addRating: (id: string, newRating: number) => void;
     isLoaded: boolean;
