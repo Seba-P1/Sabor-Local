@@ -26,7 +26,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { Phone, MapPin, Package, Bell, Bike, User, CheckCircle, Clock, Star, Loader2, UserCheck, ShieldAlert } from 'lucide-react';
+import { Phone, MapPin, Package, Bell, Bike, User, CheckCircle, Clock, Star, Loader2, UserCheck, ShieldAlert, PlusCircle } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
@@ -44,6 +44,7 @@ import { useOrders } from '@/hooks/use-orders';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from '@/components/ui/command';
 import { ZONAS_RIO_COLORADO } from '@/lib/constants';
+import { Badge } from '@/components/ui/badge';
 
 const deliveryPersonSchema = z.object({
   name: z.string().min(3, "El nombre debe tener al menos 3 caracteres."),
@@ -67,6 +68,7 @@ export default function DeliveryPersonDashboardPage() {
   const [availableAlerts, setAvailableAlerts] = useState<ShippingAlert[]>([]);
   const [myAcceptedAlerts, setMyAcceptedAlerts] = useState<ShippingAlert[]>([]);
   const [isFetchingAlerts, setIsFetchingAlerts] = useState(false);
+  const [searchZone, setSearchZone] = useState('');
 
   const {
     register,
@@ -277,7 +279,7 @@ export default function DeliveryPersonDashboardPage() {
                                     render={({ field }) => (
                                         <Popover>
                                             <PopoverTrigger asChild>
-                                                <Button variant="outline" role="combobox" className="w-full justify-start font-normal">
+                                                <Button variant="outline" role="combobox" className="w-full justify-start font-normal h-auto min-h-10">
                                                     <div className="flex gap-1 flex-wrap">
                                                         {field.value && field.value.length > 0
                                                             ? field.value.map(zone => (
@@ -290,26 +292,43 @@ export default function DeliveryPersonDashboardPage() {
                                             </PopoverTrigger>
                                             <PopoverContent className="w-[300px] p-0">
                                                 <Command>
-                                                    <CommandInput placeholder="Buscar zona..." />
-                                                    <CommandEmpty>No se encontró la zona.</CommandEmpty>
-                                                    <CommandGroup className="max-h-60 overflow-y-auto">
-                                                        {ZONAS_RIO_COLORADO.map(zone => {
-                                                            const isSelected = field.value?.includes(zone);
-                                                            return (
+                                                    <CommandInput 
+                                                        placeholder="Buscar o crear zona..." 
+                                                        value={searchZone}
+                                                        onValueChange={setSearchZone}
+                                                    />
+                                                    <CommandList>
+                                                      <CommandEmpty>No se encontró la zona.</CommandEmpty>
+                                                      <CommandGroup className="max-h-60 overflow-y-auto">
+                                                          {ZONAS_RIO_COLORADO.map(zone => {
+                                                              const isSelected = field.value?.includes(zone);
+                                                              return (
+                                                              <CommandItem
+                                                                  key={zone}
+                                                                  onSelect={() => {
+                                                                      const newValue = isSelected
+                                                                          ? field.value?.filter(z => z !== zone)
+                                                                          : [...(field.value || []), zone];
+                                                                      field.onChange(newValue);
+                                                                  }}
+                                                              >
+                                                                  <CheckCircle className={cn("mr-2 h-4 w-4", isSelected ? "opacity-100 text-primary" : "opacity-0")} />
+                                                                  {zone}
+                                                              </CommandItem>
+                                                          )})}
+                                                          {searchZone && !ZONAS_RIO_COLORADO.includes(searchZone) && !field.value?.includes(searchZone) && (
                                                             <CommandItem
-                                                                key={zone}
-                                                                onSelect={() => {
-                                                                    const newValue = isSelected
-                                                                        ? field.value?.filter(z => z !== zone)
-                                                                        : [...(field.value || []), zone];
-                                                                    field.onChange(newValue);
-                                                                }}
+                                                              onSelect={() => {
+                                                                field.onChange([...(field.value || []), searchZone]);
+                                                                setSearchZone('');
+                                                              }}
                                                             >
-                                                                <CheckCircle className={cn("mr-2 h-4 w-4", isSelected ? "opacity-100 text-primary" : "opacity-0")} />
-                                                                {zone}
+                                                              <PlusCircle className="mr-2 h-4 w-4" />
+                                                              Agregar: {searchZone}
                                                             </CommandItem>
-                                                        )})}
-                                                    </CommandGroup>
+                                                          )}
+                                                      </CommandGroup>
+                                                    </CommandList>
                                                 </Command>
                                             </PopoverContent>
                                         </Popover>

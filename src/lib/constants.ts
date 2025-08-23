@@ -24,9 +24,14 @@ export const PREDEFINED_CATEGORIES = [
 export const ZONAS_RIO_COLORADO = [
     "Centro",
     "Villa Mitre",
-    "Unión",
     "Buena Parada",
-    "El Brete",
-    "Colonia Julia y Echarren",
-    "Zona Rural"
+    "Barrio Burnichon",
+    "Barrio Del Rosario",
+    "Barrio Antena",
+    "Colonia Juliá y Echarren",
+    "Colonia Reig",
+    "Barrio Unión",
+    "La Adela",
+    "30 de Octubre",
+    "Zona Terminal"
 ];
