@@ -126,8 +126,11 @@ export default function Home() {
   useEffect(() => {
     // This effect handles filtering. If a category or search query changes,
     // it refetches the initial products based on the new criteria.
-    fetchInitialProducts(searchQuery || null, selectedCategory || null);
-  }, [searchQuery, selectedCategory, fetchInitialProducts]);
+    // The initial load is handled by the context itself.
+    if (!loadingInitial) {
+        fetchInitialProducts(searchQuery || null, selectedCategory || null);
+    }
+  }, [searchQuery, selectedCategory]);
 
 
   const categories = useMemo(() => {
