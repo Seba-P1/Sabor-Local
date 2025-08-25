@@ -89,7 +89,7 @@ export interface Product {
   dataAiHint?: string;
   seller: Seller;
   variants: VariantGroup[];
-  createdAt?: Timestamp;
+  createdAt: Timestamp;
 }
 
 export interface SelectedVariant {
@@ -223,6 +223,10 @@ export interface ProductContextType {
   products: Product[];
   sellersWithProducts: Seller[];
   loadingInitial: boolean;
+  isLoadingMore: boolean;
+  hasMore: boolean;
+  fetchInitialProducts: (searchQuery?: string | null, category?: string | null) => Promise<void>;
+  fetchMoreProducts: () => Promise<void>;
   getProductById: (id: string) => Promise<Product | null>;
   isLoaded: boolean;
 }

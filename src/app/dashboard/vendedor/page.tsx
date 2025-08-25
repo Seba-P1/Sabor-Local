@@ -92,6 +92,7 @@ const productSchema = z.object({
   isActive: z.boolean().default(true),
   images: z.array(imageSchema).min(1, "Se requiere al menos una imagen."),
   variants: z.array(variantGroupSchema).optional(),
+  createdAt: z.instanceof(Timestamp).default(Timestamp.now()),
 });
 
 const sellerSchema = z.object({
@@ -294,8 +295,8 @@ export default function SellerDashboardPage() {
   const { user, loading: isAuthLoading } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { products: allProducts, addProduct, removeProduct, updateProduct, getProductById } = useProducts();
-  const { getSellerById, updateSeller: updateSellerInContext, isLoaded: sellersLoaded } = useSellers();
+  const { addProduct, removeProduct, updateProduct, getProductById } = useProducts();
+  const { sellers, getSellerById, updateSeller: updateSellerInContext, isLoaded: sellersLoaded } = useSellers();
   const { orders, updateOrderStatus, setBuyerAsRated } = useOrders();
   const { createShippingAlert, getAlertsBySeller } = useShippingAlerts();
   const { getRatingsForUser, isLoaded: ratingsLoaded } = useRatings();
@@ -313,9 +314,9 @@ export default function SellerDashboardPage() {
   const [sellerActiveAlerts, setSellerActiveAlerts] = useState<ShippingAlert[]>([]);
 
   const sellerProducts = useMemo(() => {
-    if (!currentSeller || !allProducts) return [];
-    return allProducts.filter(p => p.seller.id === currentSeller.id);
-  }, [allProducts, currentSeller]);
+    if (!currentSeller || !sellers) return [];
+    return sellers.flatMap(s => s.id === currentSeller.id ? (s as any).products || [] : []);
+  }, [sellers, currentSeller]);
 
   const {
     register: registerProduct,
@@ -330,6 +331,7 @@ export default function SellerDashboardPage() {
         isActive: true,
         images: [],
         variants: [],
+        createdAt: Timestamp.now(),
     }
   });
 
@@ -501,6 +503,7 @@ export default function SellerDashboardPage() {
             isActive: data.isActive,
             images: finalImages,
             stock: data.stock,
+            createdAt: data.createdAt,
             dataAiHint: `${data.category} ${data.name}`.toLowerCase().substring(0, 20),
             variants: data.variants || [],
         };
@@ -513,7 +516,7 @@ export default function SellerDashboardPage() {
              toast({ title: "¡Producto agregado!", description: `${productData.name} ya está a la venta.` });
         }
       
-        resetProductForm({isActive: true, images: [], variants: []});
+        resetProductForm({isActive: true, images: [], variants: [], createdAt: Timestamp.now()});
         setEditingProduct(null);
         setIsFormOpen(false);
 
@@ -586,7 +589,8 @@ export default function SellerDashboardPage() {
         description: '', 
         basePrice: 0, 
         stock: 0, 
-        variants: []
+        variants: [],
+        createdAt: Timestamp.now(),
     });
     setIsFormOpen(true);
   }
@@ -595,7 +599,7 @@ export default function SellerDashboardPage() {
     setIsFormOpen(false);
     setTimeout(() => {
       setEditingProduct(null);
-      resetProductForm({isActive: true, images: [], variants: []});
+      resetProductForm({isActive: true, images: [], variants: [], createdAt: Timestamp.now()});
     }, 300);
   }
   
@@ -626,7 +630,7 @@ export default function SellerDashboardPage() {
 
    const handleLoadTemplate = async (productId: string) => {
     if (!productId) {
-      resetProductForm({isActive: true, images: [], name: '', description: '', basePrice: 0, stock: 0, variants: []});
+      resetProductForm({isActive: true, images: [], name: '', description: '', basePrice: 0, stock: 0, variants: [], createdAt: Timestamp.now()});
       return;
     };
     const templateProduct = await getProductById(productId);

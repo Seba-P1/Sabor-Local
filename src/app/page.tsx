@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 import { initMercadoPago } from '@mercadopago/sdk-react';
 import { ProductCard } from "@/components/product-card";
 import { Header } from "@/components/header";
+import { Loader2 } from "lucide-react";
 
 function SellerCard({ seller }: { seller: Seller }) {
   return (
@@ -104,39 +105,27 @@ const HomeSkeleton = () => (
 export default function Home() {
   const { user, loading: isAuthLoading } = useAuth();
   const [searchQuery, setSearchQuery] = useState('');
-  const { products, sellersWithProducts, loadingInitial } = useProducts();
+  const { 
+    products, 
+    sellersWithProducts, 
+    loadingInitial,
+    fetchMoreProducts,
+    hasMore,
+    isLoadingMore,
+    fetchInitialProducts
+  } = useProducts();
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
   useEffect(() => {
     initMercadoPago(process.env.NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY!, { locale: 'es-AR' });
   }, []);
+  
+  useEffect(() => {
+    // This effect handles filtering. If a category or search query changes,
+    // it refetches the initial products based on the new criteria.
+    fetchInitialProducts(searchQuery || null, selectedCategory || null);
+  }, [searchQuery, selectedCategory, fetchInitialProducts]);
 
-  const filteredProducts = useMemo(() => {
-    let results = products;
-
-    if (selectedCategory) {
-      results = results.filter(p => p.category === selectedCategory);
-    }
-
-    const query = searchQuery?.toLowerCase().trim() || '';
-    if (query) {
-      const searchCategories = query === 'postres' ? ['postres', 'helados', 'panadería'] : [query];
-      
-      results = results.filter(p => {
-        const productName = p.name.toLowerCase();
-        const sellerName = p.seller?.name?.toLowerCase() || '';
-        const categoryName = p.category.toLowerCase();
-        
-        return (
-          productName.includes(query) ||
-          sellerName.includes(query) ||
-          searchCategories.some(sc => categoryName.includes(sc))
-        );
-      });
-    }
-
-    return results;
-  }, [products, selectedCategory, searchQuery]);
 
   const categories = useMemo(() => {
     return [...PREDEFINED_CATEGORIES].sort();
@@ -165,7 +154,7 @@ export default function Home() {
         ) : (
           <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-12">
             <>
-              {sellersWithProducts.length > 0 && !searchQuery && (
+              {sellersWithProducts.length > 0 && !searchQuery && !selectedCategory && (
                   <section>
                       <h2 className="text-xl sm:text-2xl font-bold mb-6 sm:mb-8 font-headline">
                           Cocineros de Acá
@@ -203,17 +192,25 @@ export default function Home() {
                 </ScrollArea>
               </section>
 
-              {filteredProducts.length > 0 ? (
+              {products.length > 0 ? (
                   <section>
                       <div className="relative">
                           <h2 className="text-xl sm:text-2xl font-bold mb-4 font-headline">
                             {productSectionTitle}
                           </h2>
                           <div className="flex flex-col gap-6">
-                              {filteredProducts.map((product) => (
+                              {products.map((product) => (
                                   <ProductCard key={product.id} product={product} />
                               ))}
                           </div>
+                          {hasMore && (
+                            <div className="mt-8 text-center">
+                                <Button onClick={fetchMoreProducts} disabled={isLoadingMore}>
+                                    {isLoadingMore && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                    Cargar más
+                                </Button>
+                            </div>
+                          )}
                       </div>
                   </section>
               ) : (
