@@ -19,8 +19,6 @@ import {
     DocumentData,
     QueryDocumentSnapshot,
     Timestamp,
-    and,
-    or,
 } from "firebase/firestore";
 import { useSellers } from "@/hooks/use-sellers";
 
@@ -43,44 +41,39 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
     startAfterDoc: QueryDocumentSnapshot<DocumentData> | null = null
   ) => {
     if (!allSellersLoaded) return { newProducts: [], lastDoc: null, newHasMore: true };
+    
+    const sellersMap = new Map(allSellers.map(s => [s.id, s]));
 
-    let baseQuery: Query<DocumentData> = query(
-      collectionGroup(db, 'products'),
-      orderBy('createdAt', 'desc'),
-      limit(PRODUCTS_PER_PAGE)
-    );
+    // Base query on the 'products' subcollection group
+    let q: Query<DocumentData> = collectionGroup(db, 'products');
 
-    // Build filter conditions
-    const filters = [];
+    // Apply filters
+    const filters = [where('isActive', '==', true)];
     if (category) {
       filters.push(where('category', '==', category));
     }
     if (searchQuery) {
+        // This is a basic prefix search, for more complex scenarios a dedicated search service is recommended.
         const queryLower = searchQuery.toLowerCase();
-        // Firestore doesn't support full-text search, so we can only query for exact matches or prefixes.
-        // This is a limitation. For a real app, a dedicated search service like Algolia or Typesense is needed.
-        // Here, we'll search by category as a proxy.
-        filters.push(where('category', '>=', queryLower), where('category', '<=', queryLower + '\uf8ff'));
+        filters.push(where('name', '>=', queryLower));
+        filters.push(where('name', '<=', queryLower + '\uf8ff'));
     }
-
-    if (filters.length > 0) {
-        // @ts-ignore
-        baseQuery = query(collectionGroup(db, 'products'), ...filters, orderBy('createdAt', 'desc'), limit(PRODUCTS_PER_PAGE));
-    } else {
-        baseQuery = query(collectionGroup(db, 'products'), where('isActive', '==', true), orderBy('createdAt', 'desc'), limit(PRODUCTS_PER_PAGE));
-    }
-
+    
+    // @ts-ignore
+    q = query(q, ...filters);
+    
+    // Apply ordering and pagination
+    q = query(q, orderBy('createdAt', 'desc'), limit(PRODUCTS_PER_PAGE));
+    
     if (startAfterDoc) {
-        baseQuery = query(baseQuery, startAfter(startAfterDoc));
+        q = query(q, startAfter(startAfterDoc));
     }
 
-    const documentSnapshots = await getDocs(baseQuery);
+    const documentSnapshots = await getDocs(q);
     const lastDoc = documentSnapshots.docs[documentSnapshots.docs.length - 1] || null;
     const newHasMore = documentSnapshots.docs.length === PRODUCTS_PER_PAGE;
     
-    const sellersMap = new Map(allSellers.map(s => [s.id, s]));
     const newProducts: Product[] = [];
-
     documentSnapshots.forEach(docSnap => {
         const sellerId = docSnap.ref.parent.parent?.id;
         if (sellerId) {
@@ -90,7 +83,8 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
                     id: docSnap.id,
                     ...(docSnap.data() as Omit<Product, 'id' | 'seller'>),
                     seller: seller,
-                    variants: docSnap.data().variants || []
+                    variants: docSnap.data().variants || [],
+                    createdAt: docSnap.data().createdAt || Timestamp.now(),
                 });
             }
         }
@@ -111,11 +105,10 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
   }, [fetchProductsPage]);
   
   useEffect(() => {
-    // Load initial products when context is ready
-    if(allSellersLoaded) {
+    if(allSellersLoaded && !products.length) {
       fetchInitialProducts();
     }
-  }, [allSellersLoaded, fetchInitialProducts]);
+  }, [allSellersLoaded, products.length, fetchInitialProducts]);
 
 
   const fetchMoreProducts = useCallback(async () => {
@@ -124,7 +117,11 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
     setIsLoadingMore(true);
     const { newProducts, lastDoc, newHasMore } = await fetchProductsPage(null, null, lastVisible);
     
-    setProducts(prevProducts => [...prevProducts, ...newProducts]);
+    setProducts(prevProducts => {
+      const existingIds = new Set(prevProducts.map(p => p.id));
+      const filteredNewProducts = newProducts.filter(p => !existingIds.has(p.id));
+      return [...prevProducts, ...filteredNewProducts];
+    });
     setLastVisible(lastDoc);
     setHasMore(newHasMore);
     setIsLoadingMore(false);
@@ -141,19 +138,29 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
       const productDoc = snapshot.docs[0];
       const sellerId = productDoc.ref.parent.parent?.id;
       if (sellerId) {
-        const sellerDoc = await getDoc(doc(db, "sellers", sellerId));
+        const sellerDocRef = doc(db, "sellers", sellerId);
+        const sellerDoc = await getDoc(sellerDocRef);
         if (sellerDoc.exists()) {
-          const seller = sellerDoc.data() as Seller;
+           const seller = { id: sellerDoc.id, ...sellerDoc.data() } as Seller;
            return {
             id: productDoc.id,
             ...(productDoc.data() as Omit<Product, 'id' | 'seller'>),
-             seller: seller
+             seller: seller,
+             createdAt: productDoc.data().createdAt || Timestamp.now(),
            }
         }
       }
     }
     return null;
   }, [products]);
+
+  useEffect(() => {
+    if (!allSellersLoaded) return;
+    const sellersWithActiveProducts = allSellers.filter(seller =>
+      products.some(p => p.seller.id === seller.id && p.isActive)
+    );
+    setSellersWithProducts(sellersWithActiveProducts);
+  }, [products, allSellers, allSellersLoaded]);
 
 
   const value = useMemo(() => ({
@@ -162,8 +169,8 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
     loadingInitial,
     isLoadingMore,
     hasMore,
-    fetchMoreProducts,
     fetchInitialProducts,
+    fetchMoreProducts,
     getProductById,
     isLoaded: !loadingInitial,
   }), [
@@ -172,8 +179,8 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
     loadingInitial, 
     isLoadingMore, 
     hasMore, 
-    fetchMoreProducts,
     fetchInitialProducts,
+    fetchMoreProducts,
     getProductById
   ]);
 
