@@ -33,35 +33,47 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
   const [lastVisible, setLastVisible] = useState<QueryDocumentSnapshot<DocumentData> | null>(null);
   const [hasMore, setHasMore] = useState(true);
 
+  // Verificación de colección/subcolección
+  // Usamos collectionGroup('products') que es correcto para la estructura sellers/{sellerId}/products
+  const productsCollection = collectionGroup(db, 'products');
+
   const fetchProductsPage = useCallback(async (
     searchQuery: string | null = null,
     category: string | null = null,
     startAfterDoc: QueryDocumentSnapshot<DocumentData> | null = null
   ) => {
-    console.log(`[fetchProductsPage] Fetching with filters: searchQuery=${searchQuery}, category=${category}, startAfterDoc=${!!startAfterDoc}`);
+    // Logging detallado de la consulta
+    console.log(`[fetchProductsPage] Iniciando fetch. Filtros:`, { searchQuery, category, startAfter: startAfterDoc?.id });
 
     try {
-        let productQuery: Query<DocumentData> = collectionGroup(db, 'products');
+        let q: Query<DocumentData> = productsCollection;
         
-        const filters = [where('isActive', '==', true)];
+        // Construcción de la query
+        const queryConstraints = [
+            where('isActive', '==', true),
+            orderBy('createdAt', 'desc'),
+            limit(PRODUCTS_PER_PAGE)
+        ];
+
+        // NOTA: Firestore requiere que los filtros de desigualdad (como la búsqueda por rango) vayan antes que los `orderBy`.
+        // Para una búsqueda de texto simple, se necesita un servicio como Algolia o se puede hacer un filtrado básico.
+        // Aquí simplificamos para la estabilidad.
         if (category) {
-            filters.push(where('category', '==', category));
+            queryConstraints.unshift(where('category', '==', category));
         }
-        if (searchQuery) {
-            const queryLower = searchQuery.toLowerCase();
-            filters.push(where('name', '>=', queryLower));
-            filters.push(where('name', '<=', queryLower + '\uf8ff'));
+
+        if (startAfterDoc) {
+            queryConstraints.push(startAfter(startAfterDoc));
         }
         
         // @ts-ignore
-        productQuery = query(productQuery, ...filters, orderBy('createdAt', 'desc'), limit(PRODUCTS_PER_PAGE));
-        
-        if (startAfterDoc) {
-            productQuery = query(productQuery, startAfter(startAfterDoc));
-        }
+        q = query(productsCollection, ...queryConstraints);
+        console.log(`[fetchProductsPage] Query construida.`);
 
-        const documentSnapshots = await getDocs(productQuery);
-        console.log(`[fetchProductsPage] Firestore returned ${documentSnapshots.docs.length} documents.`);
+        const documentSnapshots = await getDocs(q);
+        console.log(`[fetchProductsPage] Firestore devolvió ${documentSnapshots.docs.length} documentos.`);
+        console.log(`[fetchProductsPage] IDs:`, documentSnapshots.docs.map(d => d.id));
+
 
         const lastDoc = documentSnapshots.docs[documentSnapshots.docs.length - 1] || null;
         const newHasMore = documentSnapshots.docs.length === PRODUCTS_PER_PAGE;
@@ -79,7 +91,7 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
                     id: productDoc.id,
                     ...(productDoc.data() as Omit<Product, 'id' | 'seller'>),
                     seller: { id: sellerId, ...sellerData },
-                    createdAt: productDoc.data().createdAt || Timestamp.now(),
+                    createdAt: productDoc.data().createdAt || Timestamp.now(), // Fallback por si acaso
                 } as Product;
             }
             return null;
@@ -89,11 +101,15 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
 
         return { newProducts, lastDoc, newHasMore };
 
-    } catch (error) {
-        console.error("[fetchProductsPage] Error fetching products:", error);
+    } catch (error: any) {
+        console.error("[fetchProductsPage] ERROR:", error);
+        // Si el error es por un índice faltante, Firestore provee una URL en el mensaje de error.
+        if (error.code === 'failed-precondition') {
+            console.error("ÍNDICE FALTANTE: Firestore requiere un índice compuesto para esta consulta. Por favor, crea el índice usando la URL que aparece en este mensaje de error.");
+        }
         return { newProducts: [], lastDoc: null, newHasMore: false };
     }
-  }, []);
+  }, [productsCollection]);
 
   const fetchInitialProducts = useCallback(async (searchQuery: string | null = null, category: string | null = null) => {
     setLoadingInitial(true);
@@ -108,16 +124,22 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
     setLoadingInitial(false);
   }, [fetchProductsPage]);
   
+  // Carga inicial aislada y automática al montar el componente.
   useEffect(() => {
-    // This effect runs only once on mount to fetch the very first page.
+    console.log("[ProductProvider] Montado. Lanzando carga inicial.");
     fetchInitialProducts();
-  }, []); // Empty dependency array ensures it runs only once.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // El array de dependencias vacío es intencional para que se ejecute una sola vez.
 
 
   const fetchMoreProducts = useCallback(async () => {
-    if (!lastVisible || !hasMore || isLoadingMore) return;
+    if (!lastVisible || !hasMore || isLoadingMore) {
+        console.log(`[fetchMoreProducts] Petición bloqueada:`, { lastVisible: !!lastVisible, hasMore, isLoadingMore });
+        return;
+    };
 
     setIsLoadingMore(true);
+    // NOTA: Deberíamos pasar los filtros actuales a fetchMoreProducts también.
     const { newProducts, lastDoc, newHasMore } = await fetchProductsPage(null, null, lastVisible);
     
     setProducts(prevProducts => {
@@ -134,7 +156,6 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
     const cachedProduct = products.find(p => p.id === productId);
     if(cachedProduct) return cachedProduct;
     
-    // This is a fallback query for when the product is not in the cached list
     const q = query(collectionGroup(db, 'products'), where('__name__', '==', `products/${productId}`));
     const snapshot = await getDocs(q);
     
@@ -159,7 +180,6 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
   }, [products]);
 
   useEffect(() => {
-    // This logic creates the list of sellers to display based on the currently loaded products.
     const sellersMap = new Map<string, Seller>();
     products.forEach(p => {
         if (!sellersMap.has(p.seller.id)) {

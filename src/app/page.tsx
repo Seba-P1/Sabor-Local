@@ -124,12 +124,12 @@ export default function Home() {
   }, []);
   
   useEffect(() => {
-    // This effect handles filtering. If a category or search query changes,
-    // it refetches the initial products based on the new criteria.
-    // The initial load is handled by the context itself.
+    // Este efecto maneja los filtros. Si no estamos en la carga inicial,
+    // cualquier cambio en búsqueda o categoría reinicia la lista de productos.
     if (!loadingInitial) {
         fetchInitialProducts(searchQuery || null, selectedCategory || null);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchQuery, selectedCategory]);
 
 
@@ -220,17 +220,20 @@ export default function Home() {
                       </div>
                   </section>
               ) : (
-                  <div className="text-center py-10">
-                      <p className="text-muted-foreground">
-                          No se encontraron productos que coincidan.
-                      </p>
-                      {(selectedCategory || searchQuery) && (
-                          <Button variant="link" onClick={() => {
-                              setSelectedCategory(null);
-                              setSearchQuery('');
-                          }}>Limpiar filtros</Button>
-                      )}
-                  </div>
+                  // Este bloque ahora solo se muestra si la carga inicial terminó y no hay productos.
+                  !loadingInitial && products.length === 0 && (
+                    <div className="text-center py-10">
+                        <p className="text-muted-foreground">
+                            No se encontraron productos que coincidan.
+                        </p>
+                        {(selectedCategory || searchQuery) && (
+                            <Button variant="link" onClick={() => {
+                                setSelectedCategory(null);
+                                setSearchQuery('');
+                            }}>Limpiar filtros</Button>
+                        )}
+                    </div>
+                  )
               )}
             </>
           </div>
