@@ -3,7 +3,7 @@
 
 import { PantallaDeOportunidad } from "@/components/pantalla-de-oportunidad";
 import { useAuth } from "@/hooks/use-auth";
-import { useProducts } from "@/hooks/use-products";
+import { ProductProvider, useProducts } from "@/context/product-context";
 import { AuthLoader } from "@/components/auth-loader";
 import type { Seller, Product } from "@/types";
 import Link from "next/link";
@@ -102,20 +102,29 @@ const HomeSkeleton = () => (
 );
 
 
-export default function Home() {
-  const { user, loading: isAuthLoading } = useAuth();
-  const [searchQuery, setSearchQuery] = useState('');
+function HomePageContent() {
   const { 
     products, 
-    sellersWithProducts, 
     loadingInitial,
-    fetchMoreProducts,
-    hasMore,
     isLoadingMore,
+    hasMore,
+    fetchMoreProducts,
     fetchInitialProducts
   } = useProducts();
+  
+  const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
+  const sellersWithProducts = useMemo(() => {
+    const sellersMap = new Map<string, Seller>();
+    products.forEach(p => {
+        if (!sellersMap.has(p.seller.id)) {
+            sellersMap.set(p.seller.id, p.seller);
+        }
+    });
+    return Array.from(sellersMap.values());
+  }, [products]);
+  
   useEffect(() => {
     const mpKey = process.env.NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY;
     if (mpKey) {
@@ -124,14 +133,9 @@ export default function Home() {
   }, []);
   
   useEffect(() => {
-    // Este efecto maneja los filtros. Si no estamos en la carga inicial,
-    // cualquier cambio en búsqueda o categoría reinicia la lista de productos.
-    if (!loadingInitial) {
-        fetchInitialProducts(searchQuery || null, selectedCategory || null);
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchQuery, selectedCategory]);
-
+    console.log("[HomePage] Filters changed, fetching initial products.", { searchQuery, selectedCategory });
+    fetchInitialProducts({ searchQuery, category: selectedCategory });
+  }, [searchQuery, selectedCategory, fetchInitialProducts]);
 
   const categories = useMemo(() => {
     return [...PREDEFINED_CATEGORIES].sort();
@@ -143,14 +147,8 @@ export default function Home() {
     return 'Productos Destacados';
   }, [searchQuery, selectedCategory]);
 
-  if (isAuthLoading) {
-    return <AuthLoader />;
-  }
+  console.log("[HomePage] Rendering...", { loadingInitial, productsCount: products.length, hasMore });
 
-  if (!user) {
-     return <PantallaDeOportunidad />;
-  }
-  
   return (
     <>
       <Header searchQuery={searchQuery} setSearchQuery={setSearchQuery} /> 
@@ -220,8 +218,7 @@ export default function Home() {
                       </div>
                   </section>
               ) : (
-                  // Este bloque ahora solo se muestra si la carga inicial terminó y no hay productos.
-                  !loadingInitial && products.length === 0 && (
+                 !loadingInitial && products.length === 0 && (
                     <div className="text-center py-10">
                         <p className="text-muted-foreground">
                             No se encontraron productos que coincidan.
@@ -241,4 +238,22 @@ export default function Home() {
       </main>
     </>
   );
+}
+
+export default function Home() {
+  const { user, loading: isAuthLoading } = useAuth();
+
+  if (isAuthLoading) {
+    return <AuthLoader />;
+  }
+
+  if (!user) {
+    return <PantallaDeOportunidad />;
+  }
+
+  return (
+    <ProductProvider>
+      <HomePageContent />
+    </ProductProvider>
+  )
 }
