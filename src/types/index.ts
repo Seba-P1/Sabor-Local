@@ -220,14 +220,11 @@ export interface CartContextType {
 
 export interface ProductContextType {
   products: Product[];
-  sellersWithProducts: Seller[];
   loadingInitial: boolean;
   isLoadingMore: boolean;
   hasMore: boolean;
-  fetchInitialProducts: (filters: { searchQuery?: string | null; category?: string | null }) => Promise<void>;
+  fetchInitialProducts: (filters?: { searchQuery?: string | null; category?: string | null }) => Promise<void>;
   fetchMoreProducts: () => Promise<void>;
-  getProductById: (id: string) => Promise<Product | null>;
-  isLoaded: boolean;
 }
 
 export interface SellerContextType {

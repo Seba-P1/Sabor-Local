@@ -132,7 +132,6 @@ function HomePageContent() {
     }
   }, []);
   
-  // This effect will trigger a re-fetch when filters change
   useEffect(() => {
     console.log("[HomePage] Filters changed, triggering refetch.", { searchQuery, selectedCategory });
     fetchInitialProducts({ searchQuery, category: selectedCategory });
@@ -147,8 +146,6 @@ function HomePageContent() {
     if (selectedCategory) return `${selectedCategory}`;
     return 'Productos Destacados';
   }, [searchQuery, selectedCategory]);
-
-  console.log("[HomePage] Rendering...", { loadingInitial, productsCount: products.length, hasMore });
 
   return (
     <>
@@ -219,19 +216,17 @@ function HomePageContent() {
                       </div>
                   </section>
               ) : (
-                 !loadingInitial && products.length === 0 && (
-                    <div className="text-center py-10">
-                        <p className="text-muted-foreground">
-                            No se encontraron productos que coincidan.
-                        </p>
-                        {(selectedCategory || searchQuery) && (
-                            <Button variant="link" onClick={() => {
-                                setSelectedCategory(null);
-                                setSearchQuery('');
-                            }}>Limpiar filtros</Button>
-                        )}
-                    </div>
-                  )
+                 <div className="text-center py-10">
+                    <p className="text-muted-foreground">
+                        No se encontraron productos que coincidan.
+                    </p>
+                    {(selectedCategory || searchQuery) && (
+                        <Button variant="link" onClick={() => {
+                            setSelectedCategory(null);
+                            setSearchQuery('');
+                        }}>Limpiar filtros</Button>
+                    )}
+                </div>
               )}
             </>
           </div>
@@ -258,4 +253,3 @@ export default function Home() {
     </ProductProvider>
   );
 }
-
