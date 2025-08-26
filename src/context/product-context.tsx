@@ -17,7 +17,7 @@ import {
   getDoc
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import type { Product, Seller } from "@/types";
+import type { Seller, Product } from "@/types";
 
 const PAGE_SIZE = 20;
 
@@ -39,92 +39,89 @@ export const useProducts = (): ProductContextType => {
   return context;
 };
 
-// Main robust fetch function
+
+// This function is now outside the component to keep its reference stable.
 const fetchProductsPage = async (
-  opts: { 
-    startAfterDoc?: QueryDocumentSnapshot<DocumentData> | null, 
-    searchQuery?: string | null, 
-    category?: string | null 
+  opts: {
+    startAfterDoc?: QueryDocumentSnapshot<DocumentData> | null,
+    searchQuery?: string | null,
+    category?: string | null
   } = {}
 ) => {
   const { startAfterDoc = null, searchQuery = null, category = null } = opts;
-  console.log("[fetchProductsPage] Start", { startAfterDocId: startAfterDoc?.id, searchQuery, category });
-
-  const productsCollection = collectionGroup(db, 'products');
   
+  const productsCollection = collectionGroup(db, 'products');
   let queryConstraints: any[] = [
       where("isActive", "==", true),
       orderBy("createdAt", "desc"),
       limit(PAGE_SIZE)
   ];
-  
-  if (category) {
-      queryConstraints.unshift(where("category", "==", category));
-  }
 
+  if (category) {
+    queryConstraints.unshift(where("category", "==", category));
+  }
+  
   if (startAfterDoc) {
-      queryConstraints.push(startAfter(startAfterDoc));
+    queryConstraints.push(startAfter(startAfterDoc));
   }
 
   let productsWithSellers: Product[] = [];
   let lastDoc: QueryDocumentSnapshot<DocumentData> | null = null;
   
   try {
-      const finalQuery = query(productsCollection, ...queryConstraints);
-      console.log("[fetchProductsPage] Running query...");
-      const documentSnapshots = await getDocs(finalQuery);
-      console.log(`[fetchProductsPage] Firestore returned ${documentSnapshots.docs.length} documents.`);
-      
-      const sellerCache = new Map<string, Seller>();
-      for (const productDoc of documentSnapshots.docs) {
-          const productData = productDoc.data();
-          const sellerId = productDoc.ref.parent.parent?.id;
+    const finalQuery = query(productsCollection, ...queryConstraints);
+    const documentSnapshots = await getDocs(finalQuery);
+    
+    const sellerCache = new Map<string, Seller>();
+    for (const productDoc of documentSnapshots.docs) {
+        const productData = productDoc.data();
+        const sellerId = productDoc.ref.parent.parent?.id;
 
-          if (!sellerId) continue;
+        if (!sellerId) continue;
 
-          let sellerData: Seller | undefined = sellerCache.get(sellerId);
-          if (!sellerData) {
-              const sellerRef = doc(db, 'sellers', sellerId);
-              const sellerSnap = await getDoc(sellerRef);
-              if (sellerSnap.exists()) {
-                  sellerData = { id: sellerId, ...sellerSnap.data() } as Seller;
-                  sellerCache.set(sellerId, sellerData);
-              }
-          }
-          
-          if (sellerData) {
-              productsWithSellers.push({
-                  id: productDoc.id,
-                  ...productData,
-                  seller: sellerData,
-              } as Product);
-          }
-      }
-      if (documentSnapshots.docs.length > 0) {
-        lastDoc = documentSnapshots.docs[documentSnapshots.docs.length - 1];
-      }
+        let sellerData: Seller | undefined = sellerCache.get(sellerId);
+        if (!sellerData) {
+            const sellerRef = doc(db, 'sellers', sellerId);
+            const sellerSnap = await getDoc(sellerRef);
+            if (sellerSnap.exists()) {
+                sellerData = { id: sellerId, ...sellerSnap.data() } as Seller;
+                sellerCache.set(sellerId, sellerData);
+            }
+        }
+        
+        if (sellerData) {
+            productsWithSellers.push({
+                id: productDoc.id,
+                ...productData,
+                seller: sellerData,
+            } as Product);
+        }
+    }
+    if (documentSnapshots.docs.length > 0) {
+      lastDoc = documentSnapshots.docs[documentSnapshots.docs.length - 1];
+    }
   } catch (error: any) {
-      console.error("[fetchProductsPage] Error executing query:", error);
-      if (error.code === 'failed-precondition') {
-          console.error("Firestore Index Missing: Please create the required composite index. The link is in the browser's console error message.");
-      }
+    console.error("[fetchProductsPage] Error executing query:", error);
+    if (error.code === 'failed-precondition') {
+      console.error("Firestore Index Missing: Please create the required composite index. The link is in the browser's console error message.");
+    }
   }
-  
-  // Apply search query filter client-side if provided
+
   if (searchQuery) {
-      const lowercasedQuery = searchQuery.toLowerCase();
-      productsWithSellers = productsWithSellers.filter(p => 
-          p.name.toLowerCase().includes(lowercasedQuery) ||
-          p.seller.name.toLowerCase().includes(lowercasedQuery) ||
-          p.category.toLowerCase().includes(lowercasedQuery)
-      );
+    const lowercasedQuery = searchQuery.toLowerCase();
+    productsWithSellers = productsWithSellers.filter(p => 
+        p.name.toLowerCase().includes(lowercasedQuery) ||
+        p.seller.name.toLowerCase().includes(lowercasedQuery) ||
+        p.category.toLowerCase().includes(lowercasedQuery)
+    );
   }
 
   return {
-      products: productsWithSellers,
-      lastVisible: lastDoc,
+    products: productsWithSellers,
+    lastVisible: lastDoc,
   };
 };
+
 
 export function ProductProvider({ children }: { children: React.ReactNode }) {
   const [products, setProducts] = useState<Product[]>([]);
@@ -132,7 +129,6 @@ export function ProductProvider({ children }: { children: React.ReactNode }) {
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [lastVisible, setLastVisible] = useState<QueryDocumentSnapshot<DocumentData> | null>(null);
   const [hasMore, setHasMore] = useState(true);
-  const [currentFilters, setCurrentFilters] = useState<{searchQuery?: string | null, category?: string | null}>({});
 
   const fetchInitialProducts = useCallback(async (filters: { searchQuery?: string | null; category?: string | null } = {}) => {
     setLoadingInitial(true);
@@ -140,52 +136,72 @@ export function ProductProvider({ children }: { children: React.ReactNode }) {
     setLastVisible(null);
     setHasMore(true);
 
-    const { products: newProducts, lastVisible: newLastVisible } = await fetchProductsPage(filters);
-    
-    setProducts(newProducts);
-    setLastVisible(newLastVisible);
-    setHasMore(newProducts.length === PAGE_SIZE);
-    setLoadingInitial(false);
+    try {
+        const { products: newProducts, lastVisible: newLastVisible } = await fetchProductsPage(filters);
+        setProducts(newProducts);
+        setLastVisible(newLastVisible);
+        setHasMore(newProducts.length === PAGE_SIZE);
+    } catch(error) {
+        console.error("Error in fetchInitialProducts:", error);
+        setHasMore(false);
+    } finally {
+        setLoadingInitial(false);
+    }
   }, []);
 
   useEffect(() => {
-    fetchInitialProducts(currentFilters);
-  }, [currentFilters, fetchInitialProducts]);
-
+    // This effect runs only once on mount, ensuring no loops.
+    fetchInitialProducts();
+  }, [fetchInitialProducts]);
 
   const fetchMoreProducts = useCallback(async () => {
     if (isLoadingMore || !hasMore || !lastVisible) {
-      console.log("[fetchMoreProducts] Request blocked:", { isLoadingMore, hasMore, lastVisible: !!lastVisible });
       return;
     }
-    console.log("[fetchMoreProducts] Fetching next page...");
     setIsLoadingMore(true);
     
-    const { products: newProducts, lastVisible: newLastVisible } = await fetchProductsPage({ ...currentFilters, startAfterDoc: lastVisible });
-    
-    if (newProducts.length > 0) {
-      setProducts(prev => [...prev, ...newProducts]);
-      setLastVisible(newLastVisible);
-      setHasMore(newProducts.length === PAGE_SIZE);
-    } else {
-      setHasMore(false);
+    try {
+        const { products: newProducts, lastVisible: newLastVisible } = await fetchProductsPage({ startAfterDoc: lastVisible });
+        
+        if (newProducts.length > 0) {
+          setProducts(prev => [...prev, ...newProducts]);
+          setLastVisible(newLastVisible);
+          setHasMore(newProducts.length === PAGE_SIZE);
+        } else {
+          setHasMore(false);
+        }
+    } catch (error) {
+        console.error("Error in fetchMoreProducts:", error);
+    } finally {
+        setIsLoadingMore(false);
     }
-
-    setIsLoadingMore(false);
-  }, [isLoadingMore, hasMore, lastVisible, currentFilters]);
-
+  }, [isLoadingMore, hasMore, lastVisible]);
+  
   const getProductById = useCallback(async (id: string): Promise<Product | null> => {
     const found = products.find(p => p.id === id);
     if (found) return found;
 
     try {
-        // This is a fallback if the product is not in the currently loaded list.
-        // It's less efficient as it needs to guess the seller path.
         const productCollectionRef = collectionGroup(db, 'products');
-        const q = query(productCollectionRef, where('__name__', '==', id));
+        const q = query(productCollectionRef, where('__name__', '==', `products/${id}`));
         const snapshot = await getDocs(q);
         
-        if (snapshot.empty) return null;
+        if (snapshot.empty) {
+             const probableSellerPaths = await getDocs(collection(db, 'sellers'));
+             for(const sellerDoc of probableSellerPaths.docs) {
+                const productRef = doc(db, `sellers/${sellerDoc.id}/products`, id);
+                const productSnap = await getDoc(productRef);
+                if (productSnap.exists()) {
+                    const sellerData = sellerDoc.data() as Seller;
+                     return {
+                        id: productSnap.id,
+                        ...productSnap.data(),
+                        seller: {id: sellerDoc.id, ...sellerData}
+                    } as Product;
+                }
+             }
+             return null;
+        }
 
         const productDoc = snapshot.docs[0];
         const productData = productDoc.data();
@@ -209,20 +225,16 @@ export function ProductProvider({ children }: { children: React.ReactNode }) {
         return null;
     }
   }, [products]);
-
+  
   const value = useMemo(() => ({
     products,
     loadingInitial,
     isLoadingMore,
     hasMore,
-    fetchInitialProducts: (filters: { searchQuery?: string | null; category?: string | null }) => {
-      setCurrentFilters(filters);
-    },
+    fetchInitialProducts,
     fetchMoreProducts,
     getProductById,
-  }), [products, loadingInitial, isLoadingMore, hasMore, fetchMoreProducts, getProductById]);
+  }), [products, loadingInitial, isLoadingMore, hasMore, fetchInitialProducts, fetchMoreProducts, getProductById]);
 
   return <ProductContext.Provider value={value}>{children}</ProductContext.Provider>;
 }
-
-    
