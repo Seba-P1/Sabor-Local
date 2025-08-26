@@ -1,12 +1,10 @@
-
-
-"use client"
+'use client';
 
 import { PantallaDeOportunidad } from "@/components/pantalla-de-oportunidad";
 import { useAuth } from "@/hooks/use-auth";
 import { ProductProvider, useProducts } from "@/context/product-context";
 import { AuthLoader } from "@/components/auth-loader";
-import type { Seller } from "@/types";
+import type { Seller, Product } from "@/types";
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -21,6 +19,21 @@ import { ProductCard } from "@/components/product-card";
 import { Header } from "@/components/header";
 import { Loader2 } from "lucide-react";
 
+function DebugPanel() {
+  const { products, loadingInitial, isLoadingMore, hasMore, error, lastVisible } = useProducts();
+  return (
+    <div className="fixed bottom-0 left-0 right-0 bg-black/80 text-white text-xs p-2 z-50 font-mono">
+      <h4 className="font-bold">[Debug Panel]</h4>
+      <p>Loading Initial: <span className={cn(loadingInitial ? 'text-yellow-400' : 'text-green-400')}>{String(loadingInitial)}</span></p>
+      <p>Is Loading More: <span className={cn(isLoadingMore ? 'text-yellow-400' : 'text-green-400')}>{String(isLoadingMore)}</span></p>
+      <p>Has More: <span className={cn(hasMore ? 'text-green-400' : 'text-yellow-400')}>{String(hasMore)}</span></p>
+      <p>Products Loaded: <span className="text-cyan-400">{products.length}</span></p>
+      <p>Last Visible ID: <span className="text-gray-400">{lastVisible?.id ?? 'null'}</span></p>
+      {error && <p>ERROR: <span className="text-red-500">{error}</span></p>}
+    </div>
+  )
+}
+
 function HomePageContent() {
   const { 
     products, 
@@ -28,30 +41,39 @@ function HomePageContent() {
     isLoadingMore,
     hasMore,
     fetchMoreProducts,
-    fetchInitialProducts
+    fetchInitialProducts: fetchFilteredProducts, // Renombramos para claridad
   } = useProducts();
   
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
-  // Efecto para volver a cargar productos cuando los filtros cambian.
-  // Se usa un `useEffect` para reaccionar a los cambios en los filtros de la UI.
-  useEffect(() => {
-    console.log("[HomePage] Filters changed, triggering refetch.", { searchQuery, selectedCategory });
-    // Llama a la función del contexto para reiniciar la carga con los nuevos filtros.
-    fetchInitialProducts({ searchQuery, category: selectedCategory });
-  }, [searchQuery, selectedCategory, fetchInitialProducts]);
-
+  // NOTA: La lógica de filtrado ha sido removida del provider para evitar complejidad.
+  // El filtrado por texto se hará en el cliente para esta implementación.
+  // Una solución más avanzada usaría una API Route o Cloud Function para búsqueda.
+  const filteredProducts = useMemo(() => {
+    let tempProducts = products;
+    if (selectedCategory) {
+      tempProducts = tempProducts.filter(p => p.category === selectedCategory);
+    }
+    if (searchQuery) {
+      const lowercasedQuery = searchQuery.toLowerCase();
+      tempProducts = tempProducts.filter(p => 
+        p.name.toLowerCase().includes(lowercasedQuery) ||
+        p.seller.name.toLowerCase().includes(lowercasedQuery)
+      );
+    }
+    return tempProducts;
+  }, [products, searchQuery, selectedCategory]);
 
   const sellersWithProducts = useMemo(() => {
     const sellersMap = new Map<string, Seller>();
-    products.forEach(p => {
+    filteredProducts.forEach(p => {
         if (p.seller && !sellersMap.has(p.seller.id)) {
             sellersMap.set(p.seller.id, p.seller);
         }
     });
     return Array.from(sellersMap.values());
-  }, [products]);
+  }, [filteredProducts]);
   
   useEffect(() => {
     const mpKey = process.env.NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY;
@@ -65,44 +87,32 @@ function HomePageContent() {
     if (selectedCategory) return `${selectedCategory}`;
     return 'Productos Destacados';
   }, [searchQuery, selectedCategory]);
+  
+  const HomeSkeleton = () => (
+    <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-12">
+      <Skeleton className="h-8 w-64 mb-6" />
+      <div className="flex space-x-6 pb-4">
+          {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-24 w-[260px] rounded-xl" />)}
+      </div>
+      <Skeleton className="h-8 w-48 mb-4" />
+      <div className="flex space-x-4 pb-4">
+          {[...Array(6)].map((_, i) => <Skeleton key={i} className="h-10 w-24 rounded-full" />)}
+      </div>
+      <Skeleton className="h-8 w-64 mb-6" />
+      <div className="flex flex-col gap-6">
+          {[...Array(3)].map((_,i) => <Skeleton key={i} className="h-48 w-full rounded-xl" />)}
+      </div>
+    </div>
+  );
 
-  // Esqueleto de Carga
+  // Renderizado Condicional Correcto
   if (loadingInitial) {
-      return (
-          <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
-              <section className="mb-8 sm:mb-12">
-                  <Skeleton className="h-8 w-64 mb-6" />
-                  <div className="flex space-x-6 pb-4">
-                      {[...Array(4)].map((_, i) => (
-                          <Skeleton key={i} className="h-24 w-[260px] rounded-xl" />
-                      ))}
-                  </div>
-              </section>
-              <section className="mb-8 sm:mb-12">
-                  <Skeleton className="h-8 w-48 mb-4" />
-                  <div className="flex space-x-4 pb-4">
-                      {[...Array(6)].map((_, i) => (
-                          <div key={i} className="flex flex-col items-center gap-2">
-                              <Skeleton className="h-10 w-24 rounded-full" />
-                          </div>
-                      ))}
-                  </div>
-              </section>
-              <section>
-                  <Skeleton className="h-8 w-64 mb-6" />
-                  <div className="flex flex-col gap-6">
-                      {[...Array(3)].map((_,i) => (
-                          <Skeleton key={i} className="h-48 w-full rounded-xl" />
-                      ))}
-                  </div>
-              </section>
-          </div>
-      );
+      return <HomeSkeleton />;
   }
 
-  // Contenido principal
   return (
     <>
+      <DebugPanel />
       <Header searchQuery={searchQuery} setSearchQuery={setSearchQuery} /> 
       <main>
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-12">
@@ -128,9 +138,6 @@ function HomePageContent() {
                                             <h3 className="font-bold text-lg">{seller.name}</h3>
                                             <p className="text-sm text-muted-foreground capitalize">{seller.sellerType}</p>
                                           </div>
-                                          <div className="flex justify-end">
-                                            <Button size="sm" variant="destructive" className="bg-red-500 hover:bg-red-600 h-8 text-xs">Ver productos</Button>
-                                          </div>
                                         </div>
                                       </div>
                                     </Card>
@@ -154,10 +161,7 @@ function HomePageContent() {
                         key={category}
                         variant={selectedCategory === category ? "default" : "outline"}
                         className={cn("rounded-full px-6 py-2 text-sm font-medium shadow-md transition-all duration-200 hover:shadow-lg hover:-translate-y-1", "dark:shadow-[0_4px_14px_0_rgb(255,255,255,0.10)]", selectedCategory === category ? "bg-primary text-primary-foreground" : "bg-card text-card-foreground")}
-                        onClick={() => {
-                          setSelectedCategory(prev => prev === category ? null : category);
-                          setSearchQuery('');
-                        }}
+                        onClick={() => setSelectedCategory(prev => prev === category ? null : category)}
                       >
                         {category}
                       </Button>
@@ -172,12 +176,21 @@ function HomePageContent() {
                       <h2 className="text-xl sm:text-2xl font-bold mb-4 font-headline">
                         {productSectionTitle}
                       </h2>
-                      <div className="flex flex-col gap-6">
-                          {products.map((product) => (
-                              <ProductCard key={product.id} product={product} />
-                          ))}
-                      </div>
-                      {hasMore && (
+                      {filteredProducts.length > 0 ? (
+                        <div className="flex flex-col gap-6">
+                            {filteredProducts.map((product) => (
+                                <ProductCard key={product.id} product={product} />
+                            ))}
+                        </div>
+                      ) : (
+                         <div className="text-center py-10">
+                            <p className="text-muted-foreground">
+                                No se encontraron productos que coincidan con tus filtros.
+                            </p>
+                        </div>
+                      )}
+
+                      {hasMore && filteredProducts.length === products.length && (
                         <div className="mt-8 text-center">
                             <Button onClick={fetchMoreProducts} disabled={isLoadingMore}>
                                 {isLoadingMore && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
@@ -191,14 +204,8 @@ function HomePageContent() {
           ) : (
              <div className="text-center py-10">
                 <p className="text-muted-foreground">
-                    No se encontraron productos que coincidan.
+                    No se encontraron productos en la plataforma.
                 </p>
-                {(selectedCategory || searchQuery) && (
-                    <Button variant="link" onClick={() => {
-                        setSelectedCategory(null);
-                        setSearchQuery('');
-                    }}>Limpiar filtros</Button>
-                )}
             </div>
           )}
         </div>

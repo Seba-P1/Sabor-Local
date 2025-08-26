@@ -1,7 +1,6 @@
-
 import type { User as FirebaseUser, UserCredential } from "firebase/auth";
 import type { User as FirebaseAdminUser } from "firebase-admin/auth";
-import type { Timestamp } from "firebase/firestore";
+import type { Timestamp, QueryDocumentSnapshot, DocumentData } from "firebase/firestore";
 
 export type UserRole = 'buyer' | 'seller' | 'delivery' | 'admin';
 
@@ -223,8 +222,10 @@ export interface ProductContextType {
   loadingInitial: boolean;
   isLoadingMore: boolean;
   hasMore: boolean;
-  fetchInitialProducts: (filters?: { searchQuery?: string | null; category?: string | null }) => Promise<void>;
+  error: string | null;
+  lastVisible?: QueryDocumentSnapshot<DocumentData> | null;
   fetchMoreProducts: () => Promise<void>;
+  fetchInitialProducts: () => Promise<void>;
 }
 
 export interface SellerContextType {
