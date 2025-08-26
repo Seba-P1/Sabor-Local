@@ -1,14 +1,6 @@
+"use client";
 
-'use client';
-
-import React, {
-  createContext,
-  useContext,
-  useEffect,
-  useState,
-  useCallback,
-  useMemo,
-} from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback, useMemo } from "react";
 import {
   collection,
   collectionGroup,
@@ -20,215 +12,195 @@ import {
   getDocs,
   QueryDocumentSnapshot,
   DocumentData,
-} from 'firebase/firestore';
-import { db } from '@/lib/firebase';
-import type { Product, ProductContextType, Seller } from '@/types';
+  getDoc,
+  doc
+} from "firebase/firestore";
+import { db } from "@/lib/firebase";
+import type { Product, Seller } from "@/types";
 
 const PAGE_SIZE = 20;
 
-// This function is now independent of the component's state and hooks.
-const fetchProductsPage = async (
-  startAfterDoc: QueryDocumentSnapshot<DocumentData> | null
-): Promise<{
-  products: Omit<Product, 'seller'>[];
-  lastVisible: QueryDocumentSnapshot<DocumentData> | null;
+type ProductContextType = {
+  products: Product[];
+  loadingInitial: boolean;
+  isLoadingMore: boolean;
   hasMore: boolean;
-}> => {
-  console.log(
-    `[fetchProductsPage] Iniciando fetch. ${
-      startAfterDoc ? `After: ${startAfterDoc.id}` : 'Initial Page'
-    }`
-  );
+  error: string | null;
+  fetchMoreProducts: () => void;
+  fetchInitialProducts: () => void;
+};
 
-  const productsCollection = collectionGroup(db, 'products');
+// Exportar el contexto para que otros módulos puedan usarlo (ej. CartContext)
+export const ProductContext = createContext<ProductContextType | undefined>(undefined);
 
-  let finalQuery: Query<DocumentData> = query(
-    productsCollection,
-    where('isActive', '==', true),
-    orderBy('createdAt', 'desc'),
-    limit(PAGE_SIZE)
-  );
-
-  if (startAfterDoc) {
-    finalQuery = query(finalQuery, startAfter(startAfterDoc));
+export const useProducts = (): ProductContextType => {
+  const context = useContext(ProductContext);
+  if (!context) {
+    throw new Error("useProducts debe ser usado dentro de un ProductProvider");
   }
+  return context;
+};
+
+// Función de fetching aislada para garantizar que no sea una dependencia inestable.
+const fetchProductsPage = async (startAfterDoc: QueryDocumentSnapshot | null = null): Promise<{
+  fetchedProducts: Omit<Product, 'seller'>[];
+  lastVisible: QueryDocumentSnapshot | null;
+  hasMore: boolean;
+  error: string | null;
+}> => {
+  console.log("[fetchProductsPage] Iniciando fetch.", { startAfterId: startAfterDoc?.id });
 
   try {
-    const documentSnapshots = await getDocs(finalQuery);
-    console.log(
-      `[fetchProductsPage] Firestore devolvió ${documentSnapshots.docs.length} documentos.`
+    const productsCollection = collectionGroup(db, 'products');
+
+    let q = query(
+      productsCollection,
+      where('isActive', '==', true),
+      orderBy('createdAt', 'desc'),
+      limit(PAGE_SIZE)
     );
 
-    const products = documentSnapshots.docs.map((doc) => {
+    if (startAfterDoc) {
+      q = query(q, startAfter(startAfterDoc));
+    }
+    
+    console.log("[fetchProductsPage] Ejecutando query.");
+    const documentSnapshots = await getDocs(q);
+    console.log(`[fetchProductsPage] Firestore devolvió ${documentSnapshots.docs.length} documentos.`);
+
+    const fetchedProducts = documentSnapshots.docs.map(doc => {
       const data = doc.data();
-      // Temporarily cast, seller will be added later
       return {
         ...data,
         id: doc.id,
-        sellerId: doc.ref.parent.parent?.id, // Store sellerId for later lookup
+        sellerId: doc.ref.parent.parent?.id,
       } as Omit<Product, 'seller'> & { sellerId: string };
     });
 
-    const lastVisible =
-      documentSnapshots.docs.length > 0
-        ? documentSnapshots.docs[documentSnapshots.docs.length - 1]
-        : null;
+    const lastVisible = documentSnapshots.docs[documentSnapshots.docs.length - 1] || null;
 
     return {
-      products,
+      fetchedProducts,
       lastVisible,
       hasMore: documentSnapshots.docs.length === PAGE_SIZE,
+      error: null,
     };
-  } catch (error: any) {
-    console.error('[fetchProductsPage] ERROR en la consulta a Firestore:', error);
-    // Provide a link to create the index if that's the error
-    if (error.code === 'failed-precondition') {
-      console.error(
-        'Este error usualmente significa que necesitas un índice compuesto en Firestore. Revisa la consola de Firebase para ver el link de creación.'
-      );
+  } catch (err: any) {
+    console.error("[fetchProductsPage] ERROR en la consulta a Firestore:", err);
+    if (err.code === 'failed-precondition') {
+      const msg = "Error de Firestore: La consulta requiere un índice compuesto que no existe. Por favor, revisa la consola de Firebase para ver el link de creación de índice.";
+      console.error(msg);
+      return { fetchedProducts: [], lastVisible: null, hasMore: false, error: msg };
     }
-    return { products: [], lastVisible: null, hasMore: false };
+    return { fetchedProducts: [], lastVisible: null, hasMore: false, error: err.message };
   }
 };
 
-const fetchSellersForProducts = async (
-  products: (Omit<Product, 'seller'> & { sellerId: string })[]
-): Promise<Map<string, Seller>> => {
-  const sellerIds = [...new Set(products.map((p) => p.sellerId).filter(Boolean))];
+const fetchSellersForProducts = async (products: (Omit<Product, 'seller'> & { sellerId: string })[]): Promise<Map<string, Seller>> => {
+  const sellerIds = [...new Set(products.map(p => p.sellerId).filter(Boolean))];
   const sellersMap = new Map<string, Seller>();
 
   if (sellerIds.length === 0) return sellersMap;
 
-  try {
-    const sellerQuery = query(
-      collection(db, 'sellers'),
-      where('id', 'in', sellerIds)
-    );
-    const sellerSnapshots = await getDocs(sellerQuery);
-    sellerSnapshots.forEach((doc) => {
-      sellersMap.set(doc.id, { id: doc.id, ...doc.data() } as Seller);
-    });
-  } catch (error) {
-    console.error('Error fetching sellers:', error);
+  // Firestore 'in' query supports up to 30 items. Batch if necessary.
+  const MAX_IDS_PER_QUERY = 30;
+  for (let i = 0; i < sellerIds.length; i += MAX_IDS_PER_QUERY) {
+    const batchIds = sellerIds.slice(i, i + MAX_IDS_PER_QUERY);
+    try {
+      const sellerQuery = query(collection(db, 'sellers'), where('id', 'in', batchIds));
+      const sellerSnapshots = await getDocs(sellerQuery);
+      sellerSnapshots.forEach(doc => {
+        sellersMap.set(doc.id, { id: doc.id, ...doc.data() } as Seller);
+      });
+    } catch (error) {
+      console.error(`Error fetching sellers batch (from index ${i}):`, error);
+    }
   }
-
   return sellersMap;
 };
 
-// Exporting the context so other components can consume it.
-export const ProductContext = createContext<ProductContextType | undefined>(
-  undefined
-);
-
-export const useProducts = () => {
-  const context = useContext(ProductContext);
-  if (!context) {
-    throw new Error('useProducts debe ser usado dentro de un ProductProvider');
-  }
-  return context;
-};
 
 export function ProductProvider({ children }: { children: React.ReactNode }) {
   const [products, setProducts] = useState<Product[]>([]);
   const [loadingInitial, setLoadingInitial] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
-  const [lastVisible, setLastVisible] =
-    useState<QueryDocumentSnapshot<DocumentData> | null>(null);
+  const [lastVisible, setLastVisible] = useState<QueryDocumentSnapshot | null>(null);
   const [hasMore, setHasMore] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchAndSetProducts = useCallback(
-    async (
-      startDoc: QueryDocumentSnapshot<DocumentData> | null,
-      isInitialLoad: boolean
-    ) => {
+  const processAndSetProducts = useCallback(async (
+    fetchedProducts: Omit<Product, 'seller'>[], 
+    isInitialLoad: boolean
+  ) => {
+    if (fetchedProducts.length > 0) {
+      const sellersMap = await fetchSellersForProducts(fetchedProducts);
+      const productsWithSellers = fetchedProducts.map(p => {
+        const seller = sellersMap.get(p.sellerId);
+        if (!seller) {
+          console.warn(`Vendedor con ID ${p.sellerId} no encontrado para el producto ${p.id}.`);
+          return null; // O un objeto Seller placeholder
+        }
+        return { ...p, seller } as Product;
+      }).filter((p): p is Product => p !== null);
+
       if (isInitialLoad) {
-        setLoadingInitial(true);
-        setProducts([]); // Clear old products on a fresh load
+        setProducts(productsWithSellers);
       } else {
-        setIsLoadingMore(true);
+        setProducts(prev => [...prev, ...productsWithSellers]);
       }
-      setError(null);
+    } else if (isInitialLoad) {
+      setProducts([]);
+    }
+  }, []);
 
-      try {
-        const {
-          products: fetchedProducts,
-          lastVisible: newLastVisible,
-          hasMore: newHasMore,
-        } = await fetchProductsPage(startDoc);
+  const fetchInitialProducts = useCallback(async () => {
+    setLoadingInitial(true);
+    setError(null);
+    setHasMore(true);
 
-        if (fetchedProducts.length > 0) {
-          const sellersMap = await fetchSellersForProducts(fetchedProducts);
-          const productsWithSellers = fetchedProducts
-            .map((p) => {
-              const seller = sellersMap.get(p.sellerId);
-              if (!seller) {
-                console.warn(`Vendedor no encontrado para producto ${p.id}`);
-                return null;
-              }
-              return { ...p, seller } as Product;
-            })
-            .filter((p): p is Product => p !== null);
-
-          setProducts((prev) =>
-            isInitialLoad ? productsWithSellers : [...prev, ...productsWithSellers]
-          );
-        } else if (isInitialLoad) {
-            setProducts([]);
-        }
-
-        setLastVisible(newLastVisible);
-        setHasMore(newHasMore);
-      } catch (err: any) {
-        setError(err.message);
-        console.error('Error in fetchAndSetProducts:', err);
-      } finally {
-        if (isInitialLoad) {
-          setLoadingInitial(false);
-        } else {
-          setIsLoadingMore(false);
-        }
-      }
-    },
-    []
-  );
-
-  const fetchInitialProducts = useCallback(() => {
-    fetchAndSetProducts(null, true);
-  }, [fetchAndSetProducts]);
+    const { fetchedProducts, lastVisible: newLastVisible, hasMore: newHasMore, error: fetchError } = await fetchProductsPage(null);
+    
+    await processAndSetProducts(fetchedProducts, true);
+    
+    setLastVisible(newLastVisible);
+    setHasMore(newHasMore);
+    setError(fetchError);
+    setLoadingInitial(false);
+  }, [processAndSetProducts]);
 
   const fetchMoreProducts = useCallback(async () => {
     if (isLoadingMore || !hasMore) return;
-    await fetchAndSetProducts(lastVisible, false);
-  }, [isLoadingMore, hasMore, lastVisible, fetchAndSetProducts]);
+    setIsLoadingMore(true);
+    setError(null);
+
+    const { fetchedProducts, lastVisible: newLastVisible, hasMore: newHasMore, error: fetchError } = await fetchProductsPage(lastVisible);
+
+    await processAndSetProducts(fetchedProducts, false);
+
+    setLastVisible(newLastVisible);
+    setHasMore(newHasMore);
+    setError(fetchError);
+    setIsLoadingMore(false);
+  }, [isLoadingMore, hasMore, lastVisible, processAndSetProducts]);
 
   useEffect(() => {
-    console.log('[ProductProvider] Componente montado. Realizando carga inicial.');
+    console.log("[ProductProvider] Componente montado. Realizando carga inicial.");
     fetchInitialProducts();
   }, [fetchInitialProducts]);
 
-  const value = useMemo(
-    () => ({
-      products,
-      loadingInitial,
-      isLoadingMore,
-      hasMore,
-      error,
-      fetchMoreProducts,
-      fetchInitialProducts,
-    }),
-    [
-      products,
-      loadingInitial,
-      isLoadingMore,
-      hasMore,
-      error,
-      fetchMoreProducts,
-      fetchInitialProducts,
-    ]
-  );
+  const value = useMemo(() => ({
+    products,
+    loadingInitial,
+    isLoadingMore,
+    hasMore,
+    error,
+    fetchMoreProducts,
+    fetchInitialProducts,
+  }), [products, loadingInitial, isLoadingMore, hasMore, error, fetchMoreProducts, fetchInitialProducts]);
 
   return (
-    <ProductContext.Provider value={value}>{children}</ProductContext.Provider>
+    <ProductContext.Provider value={value}>
+      {children}
+    </ProductContext.Provider>
   );
 }

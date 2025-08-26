@@ -17,7 +17,9 @@ import { cn } from "@/lib/utils";
 import { initMercadoPago } from '@mercadopago/sdk-react';
 import { ProductCard } from "@/components/product-card";
 import { Header } from "@/components/header";
-import { Loader2 } from "lucide-react";
+import { AlertCircle, Loader2 } from "lucide-react";
+import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
+
 
 function DebugPanel() {
   const { products, loadingInitial, isLoadingMore, hasMore, error, lastVisible } = useProducts();
@@ -40,16 +42,15 @@ function HomePageContent() {
     loadingInitial,
     isLoadingMore,
     hasMore,
+    error,
     fetchMoreProducts,
-    fetchInitialProducts: fetchFilteredProducts, // Renombramos para claridad
+    fetchInitialProducts,
   } = useProducts();
   
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
-  // NOTA: La lógica de filtrado ha sido removida del provider para evitar complejidad.
   // El filtrado por texto se hará en el cliente para esta implementación.
-  // Una solución más avanzada usaría una API Route o Cloud Function para búsqueda.
   const filteredProducts = useMemo(() => {
     let tempProducts = products;
     if (selectedCategory) {
@@ -59,7 +60,7 @@ function HomePageContent() {
       const lowercasedQuery = searchQuery.toLowerCase();
       tempProducts = tempProducts.filter(p => 
         p.name.toLowerCase().includes(lowercasedQuery) ||
-        p.seller.name.toLowerCase().includes(lowercasedQuery)
+        (p.seller && p.seller.name.toLowerCase().includes(lowercasedQuery))
       );
     }
     return tempProducts;
@@ -67,13 +68,13 @@ function HomePageContent() {
 
   const sellersWithProducts = useMemo(() => {
     const sellersMap = new Map<string, Seller>();
-    filteredProducts.forEach(p => {
+    products.forEach(p => {
         if (p.seller && !sellersMap.has(p.seller.id)) {
             sellersMap.set(p.seller.id, p.seller);
         }
     });
     return Array.from(sellersMap.values());
-  }, [filteredProducts]);
+  }, [products]);
   
   useEffect(() => {
     const mpKey = process.env.NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY;
@@ -105,7 +106,6 @@ function HomePageContent() {
     </div>
   );
 
-  // Renderizado Condicional Correcto
   if (loadingInitial) {
       return <HomeSkeleton />;
   }
@@ -116,7 +116,24 @@ function HomePageContent() {
       <Header searchQuery={searchQuery} setSearchQuery={setSearchQuery} /> 
       <main>
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-12">
-          {products.length > 0 ? (
+           {error && (
+            <Alert variant="destructive">
+              <AlertCircle className="h-4 w-4" />
+              <AlertTitle>Error al cargar productos</AlertTitle>
+              <AlertDescription>
+                {error}
+                <Button onClick={fetchInitialProducts} variant="link" className="p-0 h-auto ml-2">Reintentar</Button>
+              </AlertDescription>
+            </Alert>
+          )}
+
+          {!loadingInitial && products.length === 0 && !error ? (
+             <div className="text-center py-10">
+                <p className="text-muted-foreground">
+                    No se encontraron productos en la plataforma.
+                </p>
+            </div>
+          ) : (
             <>
               {sellersWithProducts.length > 0 && !searchQuery && !selectedCategory && (
                   <section>
@@ -190,7 +207,7 @@ function HomePageContent() {
                         </div>
                       )}
 
-                      {hasMore && filteredProducts.length === products.length && (
+                      {hasMore && (
                         <div className="mt-8 text-center">
                             <Button onClick={fetchMoreProducts} disabled={isLoadingMore}>
                                 {isLoadingMore && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
@@ -201,12 +218,6 @@ function HomePageContent() {
                   </div>
               </section>
             </>
-          ) : (
-             <div className="text-center py-10">
-                <p className="text-muted-foreground">
-                    No se encontraron productos en la plataforma.
-                </p>
-            </div>
           )}
         </div>
       </main>
