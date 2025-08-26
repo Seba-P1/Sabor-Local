@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
+import React, { createContext, useContext, useEffect, useState, useCallback, useMemo } from "react";
 import {
   collection,
   collectionGroup,
@@ -17,16 +17,26 @@ import {
   getDoc
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import type { Product, Seller, ProductContextType } from "@/types";
+import type { Product, Seller } from "@/types";
 
 const PAGE_SIZE = 20;
+
+export interface ProductContextType {
+  products: Product[];
+  loadingInitial: boolean;
+  isLoadingMore: boolean;
+  hasMore: boolean;
+  fetchMoreProducts: () => Promise<void>;
+  fetchInitialProducts: (filters?: { searchQuery?: string | null; category?: string | null }) => Promise<void>;
+  getProductById: (id: string) => Promise<Product | null>;
+}
 
 export const ProductContext = createContext<ProductContextType | undefined>(undefined);
 
 export const useProducts = (): ProductContextType => {
-  const ctx = useContext(ProductContext);
-  if (!ctx) throw new Error("useProducts must be used within ProductProvider");
-  return ctx;
+  const context = useContext(ProductContext);
+  if (!context) throw new Error("useProducts must be used within a ProductProvider");
+  return context;
 };
 
 // Main robust fetch function
@@ -43,9 +53,7 @@ const fetchProductsPage = async (
   const productsCollection = collectionGroup(db, 'products');
   
   let queryConstraints: any[] = [
-      // We must filter by isActive for security and relevance
       where("isActive", "==", true),
-      // Order by creation date to show newest first
       orderBy("createdAt", "desc"),
       limit(PAGE_SIZE)
   ];
@@ -60,46 +68,40 @@ const fetchProductsPage = async (
 
   let productsWithSellers: Product[] = [];
   let lastDoc: QueryDocumentSnapshot<DocumentData> | null = null;
-  let querySucceeded = false;
-
+  
   try {
       const finalQuery = query(productsCollection, ...queryConstraints);
       console.log("[fetchProductsPage] Running query...");
       const documentSnapshots = await getDocs(finalQuery);
       console.log(`[fetchProductsPage] Firestore returned ${documentSnapshots.docs.length} documents.`);
       
-      querySucceeded = true;
-      
-      if (!documentSnapshots.empty) {
-          const sellerCache = new Map<string, Seller>();
-          for (const productDoc of documentSnapshots.docs) {
-              const productData = productDoc.data();
-              const sellerId = productDoc.ref.parent.parent?.id;
+      const sellerCache = new Map<string, Seller>();
+      for (const productDoc of documentSnapshots.docs) {
+          const productData = productDoc.data();
+          const sellerId = productDoc.ref.parent.parent?.id;
 
-              if (!sellerId) {
-                  console.warn(`Could not determine sellerId for product ${productDoc.id}`);
-                  continue;
-              }
+          if (!sellerId) continue;
 
-              let sellerData: Seller | undefined = sellerCache.get(sellerId);
-              if (!sellerData) {
-                  const sellerRef = doc(db, 'sellers', sellerId);
-                  const sellerSnap = await getDoc(sellerRef);
-                  if (sellerSnap.exists()) {
-                      sellerData = { id: sellerId, ...sellerSnap.data() } as Seller;
-                      sellerCache.set(sellerId, sellerData);
-                  }
-              }
-              
-              if (sellerData) {
-                  productsWithSellers.push({
-                      id: productDoc.id,
-                      ...productData,
-                      seller: sellerData,
-                  } as Product);
+          let sellerData: Seller | undefined = sellerCache.get(sellerId);
+          if (!sellerData) {
+              const sellerRef = doc(db, 'sellers', sellerId);
+              const sellerSnap = await getDoc(sellerRef);
+              if (sellerSnap.exists()) {
+                  sellerData = { id: sellerId, ...sellerSnap.data() } as Seller;
+                  sellerCache.set(sellerId, sellerData);
               }
           }
-          lastDoc = documentSnapshots.docs[documentSnapshots.docs.length - 1];
+          
+          if (sellerData) {
+              productsWithSellers.push({
+                  id: productDoc.id,
+                  ...productData,
+                  seller: sellerData,
+              } as Product);
+          }
+      }
+      if (documentSnapshots.docs.length > 0) {
+        lastDoc = documentSnapshots.docs[documentSnapshots.docs.length - 1];
       }
   } catch (error: any) {
       console.error("[fetchProductsPage] Error executing query:", error);
@@ -108,10 +110,19 @@ const fetchProductsPage = async (
       }
   }
   
+  // Apply search query filter client-side if provided
+  if (searchQuery) {
+      const lowercasedQuery = searchQuery.toLowerCase();
+      productsWithSellers = productsWithSellers.filter(p => 
+          p.name.toLowerCase().includes(lowercasedQuery) ||
+          p.seller.name.toLowerCase().includes(lowercasedQuery) ||
+          p.category.toLowerCase().includes(lowercasedQuery)
+      );
+  }
+
   return {
       products: productsWithSellers,
       lastVisible: lastDoc,
-      querySucceeded,
   };
 };
 
@@ -121,8 +132,6 @@ export function ProductProvider({ children }: { children: React.ReactNode }) {
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [lastVisible, setLastVisible] = useState<QueryDocumentSnapshot<DocumentData> | null>(null);
   const [hasMore, setHasMore] = useState(true);
-  
-  // This state is just to trigger the initial fetch
   const [currentFilters, setCurrentFilters] = useState<{searchQuery?: string | null, category?: string | null}>({});
 
   const fetchInitialProducts = useCallback(async (filters: { searchQuery?: string | null; category?: string | null } = {}) => {
@@ -139,9 +148,7 @@ export function ProductProvider({ children }: { children: React.ReactNode }) {
     setLoadingInitial(false);
   }, []);
 
-  // Effect for initial load and filter changes
   useEffect(() => {
-    console.log("[ProductProvider] Filters changed, fetching initial products.", currentFilters);
     fetchInitialProducts(currentFilters);
   }, [currentFilters, fetchInitialProducts]);
 
@@ -167,7 +174,43 @@ export function ProductProvider({ children }: { children: React.ReactNode }) {
     setIsLoadingMore(false);
   }, [isLoadingMore, hasMore, lastVisible, currentFilters]);
 
-  const value = {
+  const getProductById = useCallback(async (id: string): Promise<Product | null> => {
+    const found = products.find(p => p.id === id);
+    if (found) return found;
+
+    try {
+        // This is a fallback if the product is not in the currently loaded list.
+        // It's less efficient as it needs to guess the seller path.
+        const productCollectionRef = collectionGroup(db, 'products');
+        const q = query(productCollectionRef, where('__name__', '==', id));
+        const snapshot = await getDocs(q);
+        
+        if (snapshot.empty) return null;
+
+        const productDoc = snapshot.docs[0];
+        const productData = productDoc.data();
+        const sellerId = productDoc.ref.parent.parent?.id;
+
+        if (!sellerId) return null;
+        
+        const sellerRef = doc(db, 'sellers', sellerId);
+        const sellerSnap = await getDoc(sellerRef);
+
+        if (!sellerSnap.exists()) return null;
+
+        return {
+            id: productDoc.id,
+            ...productData,
+            seller: {id: sellerId, ...sellerSnap.data()}
+        } as Product;
+        
+    } catch (e) {
+        console.error(`Error fetching product by ID (${id}):`, e);
+        return null;
+    }
+  }, [products]);
+
+  const value = useMemo(() => ({
     products,
     loadingInitial,
     isLoadingMore,
@@ -176,16 +219,10 @@ export function ProductProvider({ children }: { children: React.ReactNode }) {
       setCurrentFilters(filters);
     },
     fetchMoreProducts,
-    isLoaded: !loadingInitial,
-    getProductById: async (id: string): Promise<Product | null> => {
-      // This is a simplified get by ID for cart/etc. For a full implementation, this should also fetch from Firestore directly.
-      const found = products.find(p => p.id === id);
-      if (found) return found;
-      // Fallback to fetch from DB
-      return null;
-    },
-    sellersWithProducts: [],
-  };
+    getProductById,
+  }), [products, loadingInitial, isLoadingMore, hasMore, fetchMoreProducts, getProductById]);
 
   return <ProductContext.Provider value={value}>{children}</ProductContext.Provider>;
 }
+
+    
