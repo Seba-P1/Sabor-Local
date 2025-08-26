@@ -5,7 +5,7 @@ import { PantallaDeOportunidad } from "@/components/pantalla-de-oportunidad";
 import { useAuth } from "@/hooks/use-auth";
 import { ProductProvider, useProducts } from "@/context/product-context";
 import { AuthLoader } from "@/components/auth-loader";
-import type { Seller, Product } from "@/types";
+import type { Seller } from "@/types";
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -118,7 +118,7 @@ function HomePageContent() {
   const sellersWithProducts = useMemo(() => {
     const sellersMap = new Map<string, Seller>();
     products.forEach(p => {
-        if (!sellersMap.has(p.seller.id)) {
+        if (p.seller && !sellersMap.has(p.seller.id)) {
             sellersMap.set(p.seller.id, p.seller);
         }
     });
@@ -132,8 +132,9 @@ function HomePageContent() {
     }
   }, []);
   
+  // This effect will trigger a re-fetch when filters change
   useEffect(() => {
-    console.log("[HomePage] Filters changed, fetching initial products.", { searchQuery, selectedCategory });
+    console.log("[HomePage] Filters changed, triggering refetch.", { searchQuery, selectedCategory });
     fetchInitialProducts({ searchQuery, category: selectedCategory });
   }, [searchQuery, selectedCategory, fetchInitialProducts]);
 
@@ -255,5 +256,6 @@ export default function Home() {
     <ProductProvider>
       <HomePageContent />
     </ProductProvider>
-  )
+  );
 }
+

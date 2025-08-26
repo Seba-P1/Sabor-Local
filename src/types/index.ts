@@ -1,5 +1,4 @@
 
-
 import type { User as FirebaseUser, UserCredential } from "firebase/auth";
 import type { User as FirebaseAdminUser } from "firebase-admin/auth";
 import type { Timestamp } from "firebase/firestore";
@@ -225,7 +224,7 @@ export interface ProductContextType {
   loadingInitial: boolean;
   isLoadingMore: boolean;
   hasMore: boolean;
-  fetchInitialProducts: (searchQuery?: string | null, category?: string | null) => Promise<void>;
+  fetchInitialProducts: (filters: { searchQuery?: string | null; category?: string | null }) => Promise<void>;
   fetchMoreProducts: () => Promise<void>;
   getProductById: (id: string) => Promise<Product | null>;
   isLoaded: boolean;
