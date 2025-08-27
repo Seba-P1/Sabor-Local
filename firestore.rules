@@ -1,56 +1,52 @@
+
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-  
-    // Allow public read access to all documents in any 'products' collection.
-    // This is crucial for the collectionGroup query to work from the client.
+
+    // Regla de diagnóstico temporal: permite leer cualquier producto
+    // desde cualquier lugar. REVERTIR a reglas seguras en producción.
     match /{path=**}/products/{productId} {
-      allow read: if true; 
-    }
-
-    // Secure rules for sellers. Only the authenticated seller can write to their own document.
-    match /sellers/{sellerId} {
       allow read: if true;
+    }
+    
+    // Reglas más seguras que deberías usar en producción
+    /*
+    // Los productos activos son de lectura pública
+    match /sellers/{sellerId}/products/{productId} {
+      allow read: if resource.data.isActive == true;
       allow write: if request.auth != null && request.auth.uid == sellerId;
-      
-      // Seller can only write to their own products subcollection.
-      match /products/{productId} {
-        // Reads are handled by the collectionGroup rule above.
-        allow write: if request.auth != null && request.auth.uid == sellerId;
-      }
     }
 
-    // Buyers can be created/read by anyone, but only updated by the authenticated buyer.
-    match /buyers/{buyerId} {
-      allow read, create: if true;
-      allow update, delete: if request.auth != null && request.auth.uid == buyerId;
-    }
-    
-    // Delivery Persons can be created/read by anyone, but only updated by themselves.
-    match /deliveryPersons/{personId} {
-       allow read, create: if true;
-       allow update, delete: if request.auth != null && request.auth.uid == personId;
-    }
-    
-    // Orders can only be read by the buyer or seller involved.
-    // Creation is handled by the backend (Mercado Pago preference creation).
-    match /orders/{orderId} {
-      allow read, update: if request.auth != null && (request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId);
-      allow create: if true; // Creation is secured at the backend level
-    }
-
-    // Shipping alerts can be read by anyone (for delivery persons to see them)
-    // but only created/updated via backend logic.
-    match /shippingAlerts/{alertId} {
+    // Los vendedores son de lectura pública
+    match /sellers/{sellerId} {
         allow read: if true;
-        allow create, update, delete: if true; // Secured by backend logic
+        allow write: if request.auth != null && request.auth.uid == sellerId;
+    }
+    */
+
+    match /buyers/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    match /deliveryPersons/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    match /orders/{orderId} {
+      allow read, update: if request.auth != null && (request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId || exists(/databases/$(database)/documents/deliveryPersons/$(request.auth.uid)));
+      allow create: if request.auth != null && request.auth.uid == request.resource.data.buyer.id;
+    }
+
+    match /shippingAlerts/{alertId} {
+        allow read: if true; // Repartidores anónimos pueden ver alertas
+        allow create: if request.auth != null && request.auth.uid == request.resource.data.seller.id;
+        allow update: if request.auth != null; // Vendedor puede cancelar, repartidor puede aceptar/completar
     }
     
-    // Ratings can be read by anyone, but only created by an authenticated user.
     match /ratings/{ratingId} {
         allow read: if true;
-        allow create: if request.auth != null;
+        allow create: if request.auth != null && request.auth.uid == request.resource.data.ratedByUserId;
     }
   }
 }

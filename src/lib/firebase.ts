@@ -13,6 +13,15 @@ const firebaseConfig: FirebaseOptions = {
   measurementId: process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID,
 };
 
+// Log environment variables for debugging purposes, ONLY IN DEVELOPMENT
+if (process.env.NODE_ENV === 'development') {
+    console.log("[Firestore] Initializing with config:", {
+        apiKey: firebaseConfig.apiKey ? '***' : '(undefined)',
+        authDomain: firebaseConfig.authDomain,
+        projectId: firebaseConfig.projectId,
+    });
+}
+
 const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 
 const auth = getAuth(app);

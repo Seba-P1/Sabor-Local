@@ -1,36 +1,19 @@
 
 "use client";
 
-import React, { useEffect } from "react";
-import { ProductProvider, useProducts } from "@/context/product-context";
+import React from "react";
+import { ProductProvider, useProducts, DebugPanel } from "@/context/product-context";
 import { ProductCard } from "@/components/product-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
-import { Header } from "@/components/header"; // Asumiendo que tienes un header
-
-function DebugPanel() {
-  const { products, loadingInitial, isLoadingMore, hasMore, error, lastVisible } = useProducts();
-  return (
-    <div className="fixed bottom-0 left-0 right-0 bg-black/80 text-white text-xs p-2 z-50 font-mono">
-      <h4 className="font-bold">[Debug Panel]</h4>
-      <p>Loading Initial: <span className={loadingInitial ? 'text-yellow-400' : 'text-green-400'}>{String(loadingInitial)}</span></p>
-      <p>Is Loading More: <span className={isLoadingMore ? 'text-yellow-400' : 'text-green-400'}>{String(isLoadingMore)}</span></p>
-      <p>Has More: <span className={hasMore ? 'text-green-400' : 'text-yellow-400'}>{String(hasMore)}</span></p>
-      <p>Products Loaded: <span className="text-cyan-400">{products.length}</span></p>
-      <p>Last Visible ID: <span className="text-gray-400">{lastVisible?.id ?? 'null'}</span></p>
-      {error && <p>ERROR: <span className="text-red-500">{error}</span></p>}
-    </div>
-  )
-}
+import { Header } from "@/components/header";
 
 function HomePageContent() {
   const { products, loadingInitial, isLoadingMore, hasMore, fetchMoreProducts, error } = useProducts();
 
-  useEffect(() => {
-    console.log("[HomePageContent] Renderizado", { loadingInitial, productsCount: products.length, hasMore });
-  }, [loadingInitial, products.length, hasMore]);
+  console.log("[HomePageContent] Render", { loadingInitial, productsCount: products.length, hasMore, error });
 
   const HomeSkeleton = () => (
     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
@@ -41,13 +24,13 @@ function HomePageContent() {
   return (
     <>
       <DebugPanel />
-      <Header /> 
+      <Header />
       <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <h1 className="text-3xl font-bold font-headline mb-8">Productos Destacados</h1>
-        
+
         {loadingInitial ? (
           <HomeSkeleton />
-        ) : error ? (
+        ) : error && products.length === 0 ? (
           <Alert variant="destructive">
             <AlertCircle className="h-4 w-4" />
             <AlertTitle>Error al Cargar Productos</AlertTitle>
