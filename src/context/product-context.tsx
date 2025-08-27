@@ -13,8 +13,8 @@ import {
   getDocs,
   QueryDocumentSnapshot,
   DocumentData,
-  doc,
   setDoc,
+  doc
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Button } from "@/components/ui/button";
@@ -22,15 +22,16 @@ import { Button } from "@/components/ui/button";
 const PAGE_SIZE = 20;
 
 type Product = { id: string; [k: string]: any };
-
 type ProductContextType = {
   products: Product[];
   loadingInitial: boolean;
   isLoadingMore: boolean;
   hasMore: boolean;
   error: string | null;
+  lastVisible?: QueryDocumentSnapshot<DocumentData> | null;
   debugInfo: Record<string, any>;
   fetchMoreProducts: () => Promise<void>;
+  fetchInitialProducts: () => Promise<void>;
   smokeTest: () => Promise<void>;
 };
 
@@ -194,22 +195,24 @@ export function ProductProvider({ children }: { children: React.ReactNode }) {
       isLoadingMore,
       hasMore,
       error,
+      lastVisible,
       debugInfo,
       fetchMoreProducts,
+      fetchInitialProducts,
       smokeTest
     }),
-    [products, loadingInitial, isLoadingMore, hasMore, error, debugInfo, fetchMoreProducts, smokeTest]
+    [products, loadingInitial, isLoadingMore, hasMore, error, lastVisible, debugInfo, fetchMoreProducts, fetchInitialProducts, smokeTest]
   );
 
   return <ProductContext.Provider value={value}>{children}</ProductContext.Provider>;
 }
 
 export const DebugPanel = () => {
-    const { products, loadingInitial, isLoadingMore, hasMore, error, debugInfo, smokeTest } = useProducts();
+    const { products, loadingInitial, isLoadingMore, hasMore, error, debugInfo, smokeTest, lastVisible } = useProducts();
 
     const handleCreateTestDoc = async () => {
         try {
-            const testDocRef = doc(collection(db, "products"), "test_product_123");
+            const testDocRef = doc(collection(db, "sellers/test-seller/products"), `test_product_${Date.now()}`);
             await setDoc(testDocRef, {
                 name: "Producto de Prueba",
                 isActive: true,
@@ -218,9 +221,13 @@ export const DebugPanel = () => {
                 basePrice: 100,
                 stock: 10,
                 images: ["https://picsum.photos/400/400"],
-                sellerId: "test_seller"
+                seller: {
+                  id: "test-seller",
+                  name: "Vendedor de Prueba",
+                  avatar: "https://picsum.photos/100"
+                }
             });
-            alert("Documento de prueba creado en la colección 'products' de nivel superior. Refresca la página.");
+            alert("Documento de prueba creado en 'sellers/test-seller/products'. Refresca la página.");
         } catch (e: any) {
             console.error("Error creando documento de prueba:", e);
             alert(`Error: ${e.message}`);
