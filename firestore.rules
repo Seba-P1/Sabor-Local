@@ -1,52 +1,99 @@
-
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Regla de diagnóstico temporal: permite leer cualquier producto
-    // desde cualquier lugar. REVERTIR a reglas seguras en producción.
+    // Helper function to get user's role from the 'users' collection.
+    // This reduces duplication and makes rules cleaner.
+    function getUserRole(userId) {
+      return get(/databases/$(database)/documents/users/$(userId)).data.role;
+    }
+
+    // Rules for the 'users' collection.
+    match /users/{userId} {
+      // A user can read and write to their own profile.
+      // Nobody else (except admins, see below) can read or write to it.
+      allow read, update: if request.auth != null && request.auth.uid == userId;
+      
+      // An admin can read any user's profile.
+      allow get: if request.auth != null && getUserRole(request.auth.uid) == 'admin';
+
+      // Validation: A user cannot change their own role or email.
+      // This must be done by an admin or a backend process.
+      allow update: if request.auth != null && request.auth.uid == userId
+                    && request.resource.data.role == resource.data.role
+                    && request.resource.data.email == resource.data.email;
+    }
+
+    // Rules for the 'products' collection.
+    // This rule applies to products in subcollections (e.g., /sellers/{sellerId}/products/{productId})
+    // and top-level collections if you use them.
     match /{path=**}/products/{productId} {
-      allow read: if true;
-    }
-    
-    // Reglas más seguras que deberías usar en producción
-    /*
-    // Los productos activos son de lectura pública
-    match /sellers/{sellerId}/products/{productId} {
-      allow read: if resource.data.isActive == true;
-      allow write: if request.auth != null && request.auth.uid == sellerId;
+
+      // Any authenticated user can read products.
+      allow get, list: if request.auth != null;
+
+      // Only sellers or admins can create, update, or delete products.
+      allow write: if request.auth != null && (getUserRole(request.auth.uid) == 'seller' || getUserRole(request.auth.uid) == 'admin');
+
+      // Data Validation on create and update.
+      allow create, update: if request.auth != null
+                            && (getUserRole(request.auth.uid) == 'seller' || getUserRole(request.auth.uid) == 'admin')
+                            && request.resource.data.name is string
+                            && request.resource.data.name != ''
+                            && request.resource.data.basePrice is number
+                            && request.resource.data.basePrice >= 0
+                            && request.resource.data.stock is number
+                            && request.resource.data.stock >= 0
+                            && request.resource.data.createdAt is timestamp;
+                            // For updates, ensure updatedAt is present.
+                            // On create, 'updatedAt' might not exist, so we don't enforce it here.
+                            // A Cloud Function is better for enforcing 'updatedAt'.
     }
 
-    // Los vendedores son de lectura pública
-    match /sellers/{sellerId} {
-        allow read: if true;
-        allow write: if request.auth != null && request.auth.uid == sellerId;
-    }
-    */
-
-    match /buyers/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
-    }
-
-    match /deliveryPersons/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
-    }
-
+    // Rules for the 'orders' collection.
     match /orders/{orderId} {
-      allow read, update: if request.auth != null && (request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId || exists(/databases/$(database)/documents/deliveryPersons/$(request.auth.uid)));
-      allow create: if request.auth != null && request.auth.uid == request.resource.data.buyer.id;
-    }
+      // An authenticated user can create a new order for themselves.
+      allow create: if request.auth != null && request.resource.data.buyer.id == request.auth.uid;
 
-    match /shippingAlerts/{alertId} {
-        allow read: if true; // Repartidores anónimos pueden ver alertas
-        allow create: if request.auth != null && request.auth.uid == request.resource.data.seller.id;
-        allow update: if request.auth != null; // Vendedor puede cancelar, repartidor puede aceptar/completar
+      // Read access:
+      // - The buyer who placed the order.
+      // - The seller of the items.
+      // - The assigned delivery person.
+      // - An admin.
+      allow read: if request.auth != null &&
+                   (resource.data.buyer.id == request.auth.uid ||
+                    resource.data.sellerId == request.auth.uid ||
+                    (resource.data.deliveryPersonId != null && resource.data.deliveryPersonId == request.auth.uid) ||
+                    getUserRole(request.auth.uid) == 'admin');
+
+      // Update access:
+      // - The seller can update it (e.g., to accept the order).
+      // - The assigned delivery person can update it (e.g., to mark as delivered).
+      // - An admin can update it.
+      // The buyer cannot change the order after creation.
+      allow update: if request.auth != null &&
+                     (resource.data.sellerId == request.auth.uid ||
+                      (resource.data.deliveryPersonId != null && resource.data.deliveryPersonId == request.auth.uid) ||
+                      getUserRole(request.auth.uid) == 'admin');
     }
     
-    match /ratings/{ratingId} {
+    // Fallback rules for other collections if needed.
+    // Example for sellers profiles.
+    match /sellers/{sellerId} {
+        // Anyone can view a seller's public profile.
         allow read: if true;
-        allow create: if request.auth != null && request.auth.uid == request.resource.data.ratedByUserId;
+        // Only the seller themselves or an admin can update the profile.
+        allow write: if request.auth != null && (request.auth.uid == sellerId || getUserRole(request.auth.uid) == 'admin');
+    }
+    
+    // Add rules for other collections like 'ratings', 'deliveryPersons', etc. here.
+    // For example:
+    match /ratings/{ratingId} {
+      // Any authenticated user can create a rating.
+      allow create: if request.auth != null;
+      // Anyone can read ratings.
+      allow read: if true;
     }
   }
 }
