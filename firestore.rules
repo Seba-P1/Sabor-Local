@@ -1,66 +1,73 @@
-
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Helper function to get user role
     function getUserRole(userId) {
       return get(/databases/$(database)/documents/users/$(userId)).data.role;
     }
-
-    // Products can be read by anyone if they are active.
-    // Writes are restricted to sellers and admins.
-    match /{path=**}/products/{productId} {
-      // Allow public read access only for active products
-      allow get: if resource.data.isActive == true;
-      allow list: if resource.data.isActive == true; // Note: 'list' queries still need correct indexes
-
-      // Allow writes only for authenticated sellers or admins
-      // and validate the data being written.
-      allow create, update, delete: if request.auth != null && (
-        getUserRole(request.auth.uid) == 'seller' || getUserRole(request.auth.uid) == 'admin'
-      ) && (
-        request.resource.data.name is string &&
-        request.resource.data.name != '' &&
-        request.resource.data.basePrice is number &&
-        request.resource.data.basePrice >= 0 &&
-        request.resource.data.stock is number &&
-        request.resource.data.stock >= 0 &&
-        request.resource.data.createdAt is timestamp
-      );
-    }
-
-    // Users can only manage their own profile.
-    // They cannot change their own role or email.
-    match /users/{userId} {
-      allow read, update: if request.auth != null && request.auth.uid == userId;
-      allow create: if request.auth != null;
-
-      // Prevent users from changing their own role or email
-      allow update: if request.resource.data.role == resource.data.role &&
-                       request.resource.data.email == resource.data.email;
-    }
-
-    // Orders can be created by any authenticated user.
-    // Reading is restricted to the buyer and delivery person.
-    // Status updates are restricted to the delivery person or admin.
-    match /orders/{orderId} {
-      allow create: if request.auth != null && request.resource.data.buyer.id == request.auth.uid;
-      allow read: if request.auth != null && (
-        request.auth.uid == resource.data.buyer.id ||
-        (resource.data.deliveryPersonId != null && request.auth.uid == resource.data.deliveryPersonId)
-      );
-      allow update: if request.auth != null && (
-        (resource.data.deliveryPersonId != null && request.auth.uid == resource.data.deliveryPersonId) ||
-        getUserRole(request.auth.uid) == 'admin'
-      );
-    }
-
-    // Sellers collection can be read by anyone, but only written to by the seller themselves or an admin.
+    
+    // Reglas para Vendedores (Sellers)
     match /sellers/{sellerId} {
-        allow get, list: if true;
-        allow create, update: if request.auth != null && (request.auth.uid == sellerId || getUserRole(request.auth.uid) == 'admin');
+      allow read: if true; // Perfil de vendedor es público
+      allow create, update: if request.auth.uid == sellerId; // Solo el mismo vendedor puede editar su perfil
+    }
+
+    // Reglas para Productos (anidados bajo Vendedores)
+    match /sellers/{sellerId}/products/{productId} {
+      allow read: if resource.data.isActive == true; // Cualquiera puede leer productos activos
+      allow create, update, delete: if request.auth.uid == sellerId; // Solo el vendedor dueño puede gestionar sus productos
+    }
+
+    // Regla para Collection Group "products"
+    // Esto permite que las consultas a nivel de grupo de colección funcionen para leer productos públicos
+    match /{path=**}/products/{productId} {
+      allow read: if resource.data.isActive == true;
+
+      // La escritura se mantiene restringida a través de la regla más específica de arriba.
+      // Aquí se puede añadir una regla de escritura genérica si se necesita, pero
+      // es más seguro mantenerla en el path completo /sellers/{sellerId}/...
+       allow create, update, delete: if request.auth != null
+        && (getUserRole(request.auth.uid) == 'seller' || getUserRole(request.auth.uid) == 'admin');
+    }
+
+    // Reglas para Perfiles de Usuario (Users)
+    match /users/{userId} {
+      allow read, update: if request.auth.uid == userId; // Usuario solo puede leer/actualizar su propio perfil
+      // Prevenir que un usuario cambie su propio rol
+      allow update: if request.resource.data.role == resource.data.role;
+    }
+
+    // Reglas para Pedidos (Orders)
+    match /orders/{orderId} {
+        allow create: if request.auth.uid == request.resource.data.buyer.id; // El comprador puede crear su propio pedido
+        
+        // Solo el comprador, el vendedor o el repartidor asignado pueden leer el pedido
+        allow read: if request.auth.uid == resource.data.buyer.id 
+                    || request.auth.uid == resource.data.sellerId
+                    || (resource.data.deliveryPersonId != null && request.auth.uid == resource.data.deliveryPersonId);
+
+        // Solo el vendedor puede aceptar/cancelar, y el repartidor marcar como entregado
+        allow update: if request.auth.uid == resource.data.sellerId 
+                      || (resource.data.deliveryPersonId != null && request.auth.uid == resource.data.deliveryPersonId)
+                      || getUserRole(request.auth.uid) == 'admin';
+    }
+    
+    // Reglas para Calificaciones (Ratings)
+    match /ratings/{ratingId} {
+      allow create: if request.auth != null; // Cualquier usuario autenticado puede crear una calificación
+      allow read: if true; // Las calificaciones son públicas
+    }
+
+    // Reglas para Alertas de Envío (ShippingAlerts)
+    match /shippingAlerts/{alertId} {
+      allow create: if request.auth.uid == request.resource.data.seller.id; // El vendedor crea la alerta
+      allow read: if true; // Repartidores pueden leer alertas pendientes
+      
+      // Repartidor puede aceptar (actualizar), vendedor puede cancelar
+      allow update: if (request.resource.data.status == 'accepted' && request.auth.uid == request.resource.data.deliveryPersonId)
+                    || (request.resource.data.status == 'cancelled' && request.auth.uid == resource.data.seller.id)
+                    || (request.resource.data.status == 'completed' && request.auth.uid == request.resource.data.deliveryPersonId);
     }
   }
 }

@@ -26,10 +26,6 @@
         {
           "fieldPath": "category",
           "order": "ASCENDING"
-        },
-        {
-          "fieldPath": "createdAt",
-          "order": "DESCENDING"
         }
       ]
     },
@@ -44,10 +40,6 @@
         {
           "fieldPath": "basePrice",
           "order": "ASCENDING"
-        },
-        {
-          "fieldPath": "createdAt",
-          "order": "DESCENDING"
         }
       ]
     },
