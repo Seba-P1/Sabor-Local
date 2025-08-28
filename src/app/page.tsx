@@ -20,8 +20,8 @@ function HomePageContent() {
       <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4 mb-12">
         {[...Array(6)].map((_, i) => <Skeleton key={i} className="h-32 w-full rounded-lg" />)}
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-        {[...Array(8)].map((_, i) => <Skeleton key={i} className="h-72 w-full rounded-xl" />)}
+      <div className="flex flex-col gap-6">
+        {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-[135px] w-full rounded-xl" />)}
       </div>
     </>
   );
@@ -73,7 +73,7 @@ function HomePageContent() {
         <h1 className="text-3xl font-bold font-headline mb-8">Productos Destacados</h1>
 
         {loadingInitial ? (
-          <div className="flex flex-col gap-6">
+           <div className="flex flex-col gap-6">
             {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-[135px] w-full rounded-xl" />)}
           </div>
         ) : products.length === 0 && !error ? (
