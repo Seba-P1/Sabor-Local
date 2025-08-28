@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import type { ReactNode } from "react";
@@ -8,7 +7,6 @@ import type { DeliveryPerson, DeliveryPersonContextType } from "@/types";
 import { db } from "@/lib/firebase";
 import { doc, getDoc, setDoc, updateDoc } from "firebase/firestore";
 import { useAuth } from "@/hooks/use-auth";
-
 
 export const DeliveryPersonContext = createContext<DeliveryPersonContextType | undefined>(undefined);
 
