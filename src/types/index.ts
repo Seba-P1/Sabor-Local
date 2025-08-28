@@ -88,6 +88,7 @@ export interface Product {
   seller: Seller;
   variants: VariantGroup[];
   createdAt: Timestamp;
+  ref?: any;
 }
 
 export interface SelectedVariant {
@@ -219,13 +220,9 @@ export interface CartContextType {
 
 export interface ProductContextType {
   products: Product[];
+  sellersWithProducts: Seller[];
   loadingInitial: boolean;
-  isLoadingMore: boolean;
-  hasMore: boolean;
   error: string | null;
-  lastVisible?: QueryDocumentSnapshot<DocumentData> | null;
-  fetchMoreProducts: () => Promise<void>;
-  fetchInitialProducts: () => Promise<void>;
 }
 
 export interface SellerContextType {

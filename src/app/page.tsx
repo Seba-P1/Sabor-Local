@@ -10,9 +10,8 @@ import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { Header } from "@/components/header";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import Link from "next/link";
-import { Card, CardHeader } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 
-// Componente que consume el contexto y renderiza la UI.
 function HomePageContent() {
   const { products, sellersWithProducts, loadingInitial, error } = useProducts();
 
@@ -27,7 +26,6 @@ function HomePageContent() {
       <Header />
       <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
         
-        {/* Sección de Cocineros */}
         <section className="mb-12">
             <h2 className="text-3xl font-bold font-headline mb-6 flex items-center gap-3">
                 <ChefHat className="h-8 w-8 text-primary" />
@@ -83,7 +81,6 @@ function HomePageContent() {
   );
 }
 
-// Página principal que envuelve el contenido con el proveedor.
 export default function Home() {
   return (
     <ProductProvider>
