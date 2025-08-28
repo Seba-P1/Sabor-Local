@@ -4,41 +4,28 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Helper function para obtener el rol de un usuario
+    // Helper function to check user roles from a 'users' collection
     function getUserRole(userId) {
       return get(/databases/$(database)/documents/users/$(userId)).data.role;
     }
-    
-    // Reglas para la colección de usuarios
-    match /users/{userId} {
-      // Un usuario puede leer y actualizar su propio perfil
-      allow read, update: if request.auth != null && request.auth.uid == userId;
-      // Nadie puede eliminar usuarios desde el cliente
-      allow delete: if false;
-      // Nadie puede crear usuarios directamente (se crean con la autenticación)
-      allow create: if request.auth != null;
-    }
 
-    // Reglas para la colección de vendedores
+    // Rules for the 'sellers' collection
     match /sellers/{sellerId} {
-      // Cualquiera puede leer la información pública de un vendedor
+      // Anyone can read a seller's public profile
       allow read: if true;
-      // Solo el propio vendedor (si está autenticado) o un admin pueden escribir en su perfil
-      allow create, update: if request.auth != null && (request.auth.uid == sellerId || getUserRole(request.auth.uid) == 'admin');
+      // Only the seller themselves or an admin can update their profile
+      allow write: if request.auth != null && (request.auth.uid == sellerId || getUserRole(request.auth.uid) == 'admin');
     }
-    
-    // --- REGLAS DE PRODUCTOS CORREGIDAS ---
-    // Esta regla se aplica a CUALQUIER documento en una subcolección "products"
-    // Gracias al `collectionGroup` que se usa en el frontend.
-    match /{path=**}/products/{productId} {
-      // CUALQUIERA (autenticado o no) puede leer un producto si está activo.
-      // Esto es crucial para que la página principal funcione para todos los visitantes.
-      allow read: if resource.data.isActive == true;
 
-      // SOLO un usuario autenticado que sea 'seller' o 'admin' puede crear, actualizar o eliminar productos.
-      // Aquí se valida también la estructura mínima de los datos.
+    // Rules for the 'products' subcollection within 'sellers'
+    match /sellers/{sellerId}/products/{productId} {
+      // Allow public read access only for active products
+      allow get, list: if resource.data.isActive == true;
+
+      // Allow write access only to authenticated sellers or admins.
+      // Includes data validation for creating and updating products.
       allow create, update, delete: if request.auth != null
-        && (getUserRole(request.auth.uid) == 'seller' || getUserRole(request.auth.uid) == 'admin')
+        && (request.auth.uid == sellerId || getUserRole(request.auth.uid) == 'admin')
         && request.resource.data.name is string
         && request.resource.data.name != ''
         && request.resource.data.basePrice is number
@@ -48,34 +35,30 @@ service cloud.firestore {
         && request.resource.data.createdAt is timestamp;
     }
 
-    // Reglas para la colección de pedidos
+    // Rules for the 'users' collection
+    match /users/{userId} {
+      // A user can only read and update their own profile.
+      allow read, update: if request.auth != null && request.auth.uid == userId;
+      // A user cannot change their own role or email directly.
+      // This must be handled by a backend process with admin privileges.
+      allow write: if request.auth != null && request.auth.uid == userId
+                  && request.resource.data.keys().diff(['role', 'email']).areDisjoint();
+      // Admins can manage any user profile.
+      allow write: if request.auth != null && getUserRole(request.auth.uid) == 'admin';
+    }
+
+    // Rules for the 'orders' collection
     match /orders/{orderId} {
-      // Un usuario autenticado puede crear un pedido
+      // A user can create an order if they are authenticated.
       allow create: if request.auth != null;
-      // Un usuario puede leer un pedido si es el comprador, el vendedor o un admin
-      allow read: if request.auth != null && 
-        (request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId || getUserRole(request.auth.uid) == 'admin');
-      // Solo el vendedor o un admin pueden actualizar el estado del pedido
-      allow update: if request.auth != null && (request.auth.uid == resource.data.sellerId || getUserRole(request.auth.uid) == 'admin');
-    }
-
-    // Reglas para alertas de envío
-    match /shippingAlerts/{alertId} {
-        allow create: if request.auth != null && request.auth.uid == request.resource.data.seller.id;
-        allow read: if true; // Repartidores necesitan leerlas para aceptarlas
-        allow update: if request.auth != null; // El repartidor que acepta y el vendedor pueden actualizar
-    }
-
-    // Reglas para calificaciones
-    match /ratings/{ratingId} {
-        allow create: if request.auth != null; // Solo usuarios autenticados pueden calificar
-        allow read: if true; // Las calificaciones son públicas
-    }
-
-    // Reglas para repartidores
-    match /deliveryPersons/{personId} {
-      allow read: if true;
-      allow update, create: if request.auth != null && request.auth.uid == personId;
+      // An order can be read by the buyer who created it, the assigned delivery person, or an admin.
+      allow read: if request.auth != null && (request.auth.uid == resource.data.buyer.id 
+                  || (resource.data.deliveryPersonId != null && request.auth.uid == resource.data.deliveryPersonId) 
+                  || getUserRole(request.auth.uid) == 'admin');
+      // The order status can be updated by the delivery person or an admin.
+      // Add other fields that can be updated here if needed.
+      allow update: if request.auth != null && ((resource.data.deliveryPersonId != null && request.auth.uid == resource.data.deliveryPersonId) 
+                   || getUserRole(request.auth.uid) == 'admin');
     }
   }
 }

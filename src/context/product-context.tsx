@@ -1,4 +1,4 @@
-// src/context/product-context.tsx
+
 "use client";
 import React, { createContext, useContext, useEffect, useState, useMemo, useCallback } from "react";
 import {
@@ -19,7 +19,6 @@ import type { Product, Seller } from "@/types";
 
 const db = getFirestore(app);
 
-// The context will now provide fully enriched Product objects.
 type ProductContextType = {
   products: Product[];
   sellersWithProducts: Seller[];
@@ -61,8 +60,9 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
         if (!sellerId) return null;
 
-        const sellerDoc = await getDocs(query(collection(db, 'sellers'), where(documentId(), '==', sellerId)));
-        const sellerData = !sellerDoc.empty ? { id: sellerDoc.docs[0].id, ...sellerDoc.docs[0].data() } as Seller : null;
+        const sellerRef = doc(db, 'sellers', sellerId);
+        const sellerDoc = await getDoc(sellerRef);
+        const sellerData = sellerDoc.exists() ? { id: sellerDoc.id, ...sellerDoc.data() } as Seller : null;
 
         if (!sellerData) return null;
 
@@ -101,7 +101,7 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
                   setProducts([]);
                   setSellersWithProducts([]);
                   setLoadingInitial(false);
-                  console.warn("[Products] Snapshot is empty. No active products found.");
+                  console.warn("[Products] Snapshot is empty. This could be due to missing Firestore indexes or no active products in the database.");
                   return;
               }
               
@@ -120,7 +120,7 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
               const sellersMap = new Map<string, Seller>();
               if (uniqueSellerIds.length > 0) {
-                const BATCH_SIZE = 30;
+                const BATCH_SIZE = 30; // Firestore 'in' query supports up to 30 values in an array
                 const sellerPromises = [];
                 for (let i = 0; i < uniqueSellerIds.length; i += BATCH_SIZE) {
                     const batch = uniqueSellerIds.slice(i, i + BATCH_SIZE);
@@ -140,8 +140,7 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
               const enrichedProducts = productDocs.map(doc => {
                   const sellerId = productSellerIdMap.get(doc.id);
                   const seller = sellerId ? sellersMap.get(sellerId) : undefined;
-                  // If seller is not found, we still include the product but with partial seller info.
-                  // This prevents the entire page from breaking.
+                  
                   if (seller) {
                       return {
                           ...doc.data(),
@@ -149,8 +148,9 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
                           seller: seller,
                       } as Product;
                   }
-                  return null; // Filter out products whose sellers couldn't be loaded.
-              }).filter((p): p is Product => p !== null && p.seller !== undefined);
+                  console.warn(`[Products] Product ${doc.id} filtered out because its seller (${sellerId}) could not be loaded.`);
+                  return null; 
+              }).filter((p): p is Product => p !== null);
 
 
               if (active) {
@@ -163,14 +163,18 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
             } catch (innerErr: any) {
               console.error("[Products] Error processing snapshot:", innerErr.message, innerErr.stack);
-              if (active) {
-                setError(innerErr);
-                setLoadingInitial(false);
-              }
+              if (active) setError(innerErr);
+            } finally {
+                if (active) setLoadingInitial(false);
             }
           },
           (err: any) => {
-            console.error("[Products] onSnapshot error:", err.code, err.message);
+            console.error("[Products] onSnapshot listener error:", err);
+            if(err.code === 'permission-denied') {
+                 console.error("Firestore Permission Denied. Check your firestore.rules file.");
+            } else if (err.code === 'failed-precondition') {
+                 console.error("Firestore query requires an index. Please ensure you have deployed the indexes in firestore.indexes.json. The error might contain a link to create it automatically in the Firebase console.");
+            }
              if (active) {
                 setError(err);
                 setLoadingInitial(false);
