@@ -76,28 +76,28 @@ export function ProductProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
-      const productsData: Product[] = [];
-      const sellerIds = new Set<string>();
-
-      snapshot.docs.forEach(doc => {
-        const sellerId = doc.ref.parent.parent?.id;
+      // Step 1: Process initial product data and collect seller IDs
+      const rawProducts: Omit<Product, 'seller'>[] = [];
+      const productSellerMap = new Map<string, string>();
+      
+      snapshot.docs.forEach(productDoc => {
+        const sellerId = productDoc.ref.parent.parent?.id;
         if (sellerId) {
-          productsData.push({ id: doc.id, ...doc.data() } as Product);
-          sellerIds.add(sellerId);
+            rawProducts.push({ id: productDoc.id, ...productDoc.data() } as Omit<Product, 'seller'>);
+            productSellerMap.set(productDoc.id, sellerId);
         } else {
-          console.warn(`[Products] Document ${doc.id} is missing a valid seller path.`);
+            console.warn(`[Products] Document ${productDoc.id} is missing a valid seller path.`);
         }
       });
       
-      console.log(`[Products] Data processed. Total products: ${productsData.length}. Unique sellers to fetch: ${sellerIds.size}`);
+      const uniqueSellerIds = [...new Set(productSellerMap.values())];
+      console.log(`[Products] Data processed. Total products: ${rawProducts.length}. Unique sellers to fetch: ${uniqueSellerIds.length}`);
 
+      // Step 2: Fetch all required sellers
       const sellersMap = new Map<string, Seller>();
-      if (sellerIds.size > 0) {
-        const sellerIdArray = Array.from(sellerIds);
+      if (uniqueSellerIds.length > 0) {
         try {
-          // Firestore 'in' query supports up to 30 items, so we don't need to batch for this small size.
-          // If sellerIds > 30 in the future, batching would be needed.
-          const sellersQuery = query(collection(db, "sellers"), where(documentId(), "in", sellerIdArray));
+          const sellersQuery = query(collection(db, "sellers"), where(documentId(), "in", uniqueSellerIds));
           const sellerSnapshots = await getDocs(sellersQuery);
 
           sellerSnapshots.forEach(sellerDoc => {
@@ -114,17 +114,17 @@ export function ProductProvider({ children }: { children: React.ReactNode }) {
         }
       }
 
-      // Enrich products with their seller data
-      const enrichedProducts = productsData
+      // Step 3: Enrich products with seller data
+      const enrichedProducts = rawProducts
         .map(product => {
-            const sellerId = product.ref?.parent?.parent?.id || (product.seller as any)?.id;
-            const seller = sellersMap.get(sellerId);
+            const sellerId = productSellerMap.get(product.id);
+            const seller = sellerId ? sellersMap.get(sellerId) : undefined;
             if (seller) {
                 return { ...product, seller };
             }
-            return null; // Return null if seller not found for a product
+            return null;
         })
-        .filter((p): p is Product => p !== null); // Filter out any products whose seller wasn't found
+        .filter((p): p is Product => p !== null); 
 
       console.log(`[Products] Enrichment complete. Final product count: ${enrichedProducts.length}`);
 
