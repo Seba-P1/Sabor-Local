@@ -2,19 +2,18 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState, useCallback, useMemo } from "react";
-import { collectionGroup, query, where, getDocs, limit, orderBy, onSnapshot, documentId } from "firebase/firestore";
+import { collection, query, where, getDocs, limit, orderBy, onSnapshot, documentId, collectionGroup } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import type { Product, Seller } from "@/types";
 
-// Tipos para el contexto
 type ProductContextType = {
   products: Product[];
   sellersWithProducts: Seller[];
   loadingInitial: boolean;
   error: string | null;
+  getProductById: (id: string) => Promise<Product | null>;
 };
 
-// Se exporta el contexto para que otros componentes puedan usarlo.
 export const ProductContext = createContext<ProductContextType | undefined>(undefined);
 
 export const useProducts = (): ProductContextType => {
@@ -25,18 +24,35 @@ export const useProducts = (): ProductContextType => {
   return context;
 };
 
-// Componente Proveedor
 export function ProductProvider({ children }: { children: React.ReactNode }) {
   const [products, setProducts] = useState<Product[]>([]);
   const [sellersWithProducts, setSellersWithProducts] = useState<Seller[]>([]);
   const [loadingInitial, setLoadingInitial] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchInitialProducts = useCallback(async () => {
-    console.log("[ProductProvider] Iniciando carga de productos...");
-    setLoadingInitial(true);
-    setError(null);
+  const getProductById = useCallback(async (id: string): Promise<Product | null> => {
+    // First, try to get from the cached list for performance
+    const cachedProduct = products.find(p => p.id === id);
+    if(cachedProduct) return cachedProduct;
+    
+    // If not in cache, try to fetch from Firestore (this is a fallback)
+    try {
+        const productDocRef = doc(db, `products/${id}`); // Assumes top-level for direct fetch
+        const docSnap = await getDoc(productDocRef);
+        if (docSnap.exists()) {
+          return { id: docSnap.id, ...docSnap.data() } as Product;
+        }
+        return null;
+    } catch(error) {
+        console.error(`Error fetching product ${id}:`, error);
+        return null;
+    }
+  }, [products]);
 
+
+  useEffect(() => {
+    console.log("[ProductProvider] mounted");
+    
     const productsQuery = query(
       collectionGroup(db, 'products'),
       where('isActive', '==', true),
@@ -45,7 +61,7 @@ export function ProductProvider({ children }: { children: React.ReactNode }) {
     );
 
     const unsubscribe = onSnapshot(productsQuery, async (snapshot) => {
-      console.log(`[ProductProvider] Firestore devolvió ${snapshot.size} productos activos.`);
+      console.log(`[Products] Snapshot received with ${snapshot.size} documents.`);
       if (snapshot.empty) {
         setProducts([]);
         setSellersWithProducts([]);
@@ -64,35 +80,37 @@ export function ProductProvider({ children }: { children: React.ReactNode }) {
         }
       });
       
-      console.log(`[ProductProvider] Se encontraron ${sellerIds.size} vendedores únicos.`);
+      console.log(`[Products] total=${productsData.length}, sellerIds=${sellerIds.size}`);
 
       const sellersMap = new Map<string, Seller>();
       if (sellerIds.size > 0) {
-        // Firestore 'in' queries are limited to 30 items per query
         const sellerIdChunks = Array.from(sellerIds).reduce((acc, item, i) => {
-            const chunkIndex = Math.floor(i / 30);
-            if (!acc[chunkIndex]) {
-                acc[chunkIndex] = [];
-            }
+            const chunkIndex = Math.floor(i / 10);
+            if (!acc[chunkIndex]) acc[chunkIndex] = [];
             acc[chunkIndex].push(item);
             return acc;
         }, [] as string[][]);
 
-        const sellerPromises = sellerIdChunks.map(chunk => 
-            getDocs(query(collection(db, "sellers"), where(documentId(), "in", chunk)))
-        );
-        
-        const sellerSnapshots = await Promise.all(sellerPromises);
+        try {
+          const sellerPromises = sellerIdChunks.map(chunk => 
+              getDocs(query(collection(db, "sellers"), where(documentId(), "in", chunk)))
+          );
+          
+          const sellerSnapshots = await Promise.all(sellerPromises);
 
-        sellerSnapshots.forEach(snap => {
-            snap.forEach(sellerDoc => {
-                if (sellerDoc.exists()) {
-                    sellersMap.set(sellerDoc.id, { id: sellerDoc.id, ...sellerDoc.data() } as Seller);
-                }
-            });
-        });
+          sellerSnapshots.forEach(snap => {
+              snap.forEach(sellerDoc => {
+                  if (sellerDoc.exists()) {
+                      sellersMap.set(sellerDoc.id, { id: sellerDoc.id, ...sellerDoc.data() } as Seller);
+                  }
+              });
+          });
+           console.log(`[Products] sellersLoaded=${sellersMap.size}`);
+        } catch (err: any) {
+            console.error("[Products] Error fetching sellers:", err);
+            setError(`Error cargando datos de vendedores: ${err.message}`);
+        }
       }
-      console.log(`[ProductProvider] Se cargaron ${sellersMap.size} perfiles de vendedores.`);
 
       const enrichedProducts = productsData.map(product => {
         const sellerId = product.seller?.id || product.ref?.parent?.parent?.id;
@@ -100,31 +118,32 @@ export function ProductProvider({ children }: { children: React.ReactNode }) {
           ...product,
           seller: sellersMap.get(sellerId!) || product.seller,
         };
-      }).filter(p => p.seller); // Ensure product has a valid seller
+      }).filter(p => p.seller);
 
       setProducts(enrichedProducts);
-      setSellersWithProducts(Array.from(sellersMap.values()));
+      const uniqueSellers = Array.from(sellersMap.values());
+      setSellersWithProducts(uniqueSellers);
       setLoadingInitial(false);
 
     }, (err) => {
-      console.error("[ProductProvider] Error en onSnapshot:", err);
-      setError(`Error al cargar datos (${err.code}): ${err.message}.`);
+      console.error("[Products] Firestore onSnapshot error:", { code: err.code, message: err.message });
+      setError(`Error de base de datos: ${err.message}. Verifica los permisos y los índices de Firestore.`);
       setLoadingInitial(false);
     });
 
-    return () => unsubscribe();
+    return () => {
+      console.log("[ProductProvider] Unsubscribing from Firestore snapshot.");
+      unsubscribe();
+    };
   }, []);
-
-  useEffect(() => {
-    fetchInitialProducts();
-  }, [fetchInitialProducts]);
 
   const value = useMemo(() => ({
     products,
     sellersWithProducts,
     loadingInitial,
     error,
-  }), [products, sellersWithProducts, loadingInitial, error]);
+    getProductById,
+  }), [products, sellersWithProducts, loadingInitial, error, getProductById]);
 
   return <ProductContext.Provider value={value}>{children}</ProductContext.Provider>;
 }
