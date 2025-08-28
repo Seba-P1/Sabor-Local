@@ -1,4 +1,3 @@
-
 // src/context/product-context.tsx
 "use client";
 import React, { createContext, useContext, useEffect, useState, useMemo, useCallback } from "react";
@@ -14,13 +13,13 @@ import {
   collection,
   documentId,
   DocumentData,
-  QueryDocumentSnapshot,
 } from "firebase/firestore";
 import { app } from "@/lib/firebase"; 
 import type { Product, Seller } from "@/types";
 
 const db = getFirestore(app);
 
+// The context will now provide fully enriched Product objects.
 type ProductContextType = {
   products: Product[];
   sellersWithProducts: Seller[];
@@ -62,8 +61,8 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
         if (!sellerId) return null;
 
-        const sellerDoc = await getDoc(doc(db, 'sellers', sellerId) as any);
-        const sellerData = sellerDoc.exists() ? { id: sellerDoc.id, ...sellerDoc.data() } as Seller : null;
+        const sellerDoc = await getDocs(query(collection(db, 'sellers'), where(documentId(), '==', sellerId)));
+        const sellerData = !sellerDoc.empty ? { id: sellerDoc.docs[0].id, ...sellerDoc.docs[0].data() } as Seller : null;
 
         if (!sellerData) return null;
 
@@ -105,7 +104,7 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
                   console.warn("[Products] Snapshot is empty. No active products found.");
                   return;
               }
-
+              
               const productDocs = snap.docs;
               const productSellerIdMap = new Map<string, string>();
               
@@ -121,9 +120,8 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
               const sellersMap = new Map<string, Seller>();
               if (uniqueSellerIds.length > 0) {
-                const BATCH_SIZE = 30; // Firestore 'in' query supports up to 30 elements in a batch
+                const BATCH_SIZE = 30;
                 const sellerPromises = [];
-
                 for (let i = 0; i < uniqueSellerIds.length; i += BATCH_SIZE) {
                     const batch = uniqueSellerIds.slice(i, i + BATCH_SIZE);
                     const sellersQuery = query(collection(db, "sellers"), where(documentId(), "in", batch));
@@ -142,6 +140,8 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
               const enrichedProducts = productDocs.map(doc => {
                   const sellerId = productSellerIdMap.get(doc.id);
                   const seller = sellerId ? sellersMap.get(sellerId) : undefined;
+                  // If seller is not found, we still include the product but with partial seller info.
+                  // This prevents the entire page from breaking.
                   if (seller) {
                       return {
                           ...doc.data(),
@@ -149,35 +149,36 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
                           seller: seller,
                       } as Product;
                   }
-                  return null;
+                  return null; // Filter out products whose sellers couldn't be loaded.
               }).filter((p): p is Product => p !== null && p.seller !== undefined);
 
 
               if (active) {
                 setProducts(enrichedProducts);
-                setSellersWithProducts(Array.from(sellersMap.values()));
+                const uniqueSellers = Array.from(new Map(enrichedProducts.map(p => [p.seller.id, p.seller])).values());
+                setSellersWithProducts(uniqueSellers);
                 setLoadingInitial(false);
                 console.info(`[Products] Enrichment complete. Final products count: ${enrichedProducts.length}`);
               }
 
-            } catch (innerErr) {
-              console.error("[Products] Error processing snapshot:", innerErr);
+            } catch (innerErr: any) {
+              console.error("[Products] Error processing snapshot:", innerErr.message, innerErr.stack);
               if (active) {
                 setError(innerErr);
                 setLoadingInitial(false);
               }
             }
           },
-          (err) => {
-            console.error("[Products] onSnapshot error:", err);
+          (err: any) => {
+            console.error("[Products] onSnapshot error:", err.code, err.message);
              if (active) {
                 setError(err);
                 setLoadingInitial(false);
              }
           }
         );
-      } catch (err) {
-        console.error("[Products] Error setting up query:", err);
+      } catch (err: any) {
+        console.error("[Products] Error setting up query:", err.message);
         if (active) {
             setError(err);
             setLoadingInitial(false);

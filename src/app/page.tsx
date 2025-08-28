@@ -37,7 +37,7 @@ function HomePageContent() {
                 <AlertTitle>Error al Cargar Datos</AlertTitle>
                 <AlertDescription>
                     <p>No se pudo conectar con la base de datos. Por favor, intenta de nuevo más tarde.</p>
-                    <pre className="mt-2 text-xs bg-muted p-2 rounded-md whitespace-pre-wrap">{error}</pre>
+                    <pre className="mt-2 text-xs bg-muted p-2 rounded-md whitespace-pre-wrap">{JSON.stringify({code: error.code, message: error.message}, null, 2)}</pre>
                 </AlertDescription>
             </Alert>
         )}
@@ -73,8 +73,8 @@ function HomePageContent() {
         <h1 className="text-3xl font-bold font-headline mb-8">Productos Destacados</h1>
 
         {loadingInitial ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-            {[...Array(8)].map((_, i) => <Skeleton key={i} className="h-72 w-full rounded-xl" />)}
+          <div className="flex flex-col gap-6">
+            {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-[135px] w-full rounded-xl" />)}
           </div>
         ) : products.length === 0 && !error ? (
           <div className="text-center py-20">
