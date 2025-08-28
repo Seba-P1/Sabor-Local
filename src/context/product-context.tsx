@@ -1,26 +1,47 @@
 
+// src/context/product-context.tsx
 "use client";
+import React, { createContext, useContext, useEffect, useState, useMemo, useCallback } from "react";
+import {
+  getFirestore,
+  collectionGroup,
+  query,
+  where,
+  orderBy,
+  limit,
+  onSnapshot,
+  getDocs,
+  collection,
+  documentId,
+  DocumentData,
+  QueryDocumentSnapshot,
+} from "firebase/firestore";
+import { app } from "@/lib/firebase"; 
+import type { Product, Seller } from "@/types";
 
-import React, { createContext, useContext, useEffect, useState, useCallback, useMemo } from "react";
-import { collection, query, where, getDocs, limit, orderBy, onSnapshot, documentId, collectionGroup, doc, getDoc } from "firebase/firestore";
-import { db } from "@/lib/firebase";
-import type { Product, Seller, ProductContextType } from "@/types";
+const db = getFirestore(app);
+
+type ProductContextType = {
+  products: Product[];
+  sellersWithProducts: Seller[];
+  loadingInitial: boolean;
+  error: any;
+  getProductById: (id: string) => Promise<Product | null>;
+};
 
 export const ProductContext = createContext<ProductContextType | undefined>(undefined);
 
-export const useProducts = (): ProductContextType => {
-  const context = useContext(ProductContext);
-  if (!context) {
-    throw new Error("useProducts must be used within a ProductProvider");
-  }
-  return context;
+export const useProducts = () => {
+  const ctx = useContext(ProductContext);
+  if (!ctx) throw new Error("useProducts must be used inside ProductProvider");
+  return ctx;
 };
 
-export function ProductProvider({ children }: { children: React.ReactNode }) {
+export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [products, setProducts] = useState<Product[]>([]);
   const [sellersWithProducts, setSellersWithProducts] = useState<Seller[]>([]);
   const [loadingInitial, setLoadingInitial] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<any>(null);
 
   const getProductById = useCallback(async (id: string): Promise<Product | null> => {
     const cachedProduct = products.find(p => p.id === id);
@@ -41,7 +62,7 @@ export function ProductProvider({ children }: { children: React.ReactNode }) {
 
         if (!sellerId) return null;
 
-        const sellerDoc = await getDoc(doc(db, 'sellers', sellerId));
+        const sellerDoc = await getDoc(doc(db, 'sellers', sellerId) as any);
         const sellerData = sellerDoc.exists() ? { id: sellerDoc.id, ...sellerDoc.data() } as Seller : null;
 
         if (!sellerData) return null;
@@ -55,92 +76,123 @@ export function ProductProvider({ children }: { children: React.ReactNode }) {
 
 
   useEffect(() => {
-    console.log("[ProductProvider] Setting up Firestore listener...");
-    
-    const productsQuery = query(
-      collectionGroup(db, 'products'),
-      where('isActive', '==', true),
-      orderBy('createdAt', 'desc'),
-      limit(50)
-    );
+    let unsub: (() => void) | null = null;
+    let active = true;
 
-    const unsubscribe = onSnapshot(productsQuery, async (snapshot) => {
+    const startFetching = async () => {
       setLoadingInitial(true);
       setError(null);
-      console.log(`[Products] Snapshot received. Found ${snapshot.size} active products.`);
 
-      if (snapshot.empty) {
-        setProducts([]);
-        setSellersWithProducts([]);
-        setLoadingInitial(false);
-        return;
-      }
+      try {
+        const q = query(
+          collectionGroup(db, "products"),
+          where("isActive", "==", true),
+          orderBy("createdAt", "desc"),
+          limit(50)
+        );
 
-      // Step 1: Process initial product data and collect seller IDs
-      const rawProducts: Omit<Product, 'seller'>[] = [];
-      const productSellerMap = new Map<string, string>();
-      
-      snapshot.docs.forEach(productDoc => {
-        const sellerId = productDoc.ref.parent.parent?.id;
-        if (sellerId) {
-            rawProducts.push({ id: productDoc.id, ...productDoc.data() } as Omit<Product, 'seller'>);
-            productSellerMap.set(productDoc.id, sellerId);
-        } else {
-            console.warn(`[Products] Document ${productDoc.id} is missing a valid seller path.`);
-        }
-      });
-      
-      const uniqueSellerIds = [...new Set(productSellerMap.values())];
-      console.log(`[Products] Data processed. Total products: ${rawProducts.length}. Unique sellers to fetch: ${uniqueSellerIds.length}`);
+        unsub = onSnapshot(
+          q,
+          async (snap) => {
+            if (!active) return;
+            try {
+              console.info(`[Products] Snapshot received with size: ${snap.size}`);
 
-      // Step 2: Fetch all required sellers
-      const sellersMap = new Map<string, Seller>();
-      if (uniqueSellerIds.length > 0) {
-        try {
-          const sellersQuery = query(collection(db, "sellers"), where(documentId(), "in", uniqueSellerIds));
-          const sellerSnapshots = await getDocs(sellersQuery);
-
-          sellerSnapshots.forEach(sellerDoc => {
-              if (sellerDoc.exists()) {
-                  sellersMap.set(sellerDoc.id, { id: sellerDoc.id, ...sellerDoc.data() } as Seller);
+              if (snap.empty) {
+                  setProducts([]);
+                  setSellersWithProducts([]);
+                  setLoadingInitial(false);
+                  console.warn("[Products] Snapshot is empty. No active products found.");
+                  return;
               }
-          });
-           console.log(`[Products] Seller data fetched. Loaded ${sellersMap.size} sellers.`);
-        } catch (err: any) {
-            console.error("[Products] Error fetching sellers:", err);
-            setError(`Error cargando datos de vendedores: ${err.message}`);
+
+              const productDocs = snap.docs;
+              const productSellerIdMap = new Map<string, string>();
+              
+              productDocs.forEach(doc => {
+                  const sellerId = doc.ref.parent.parent?.id;
+                  if (sellerId) {
+                      productSellerIdMap.set(doc.id, sellerId);
+                  }
+              });
+
+              const uniqueSellerIds = Array.from(new Set(productSellerIdMap.values()));
+              console.info(`[Products] Unique seller IDs found: ${uniqueSellerIds.length}`, uniqueSellerIds);
+
+              const sellersMap = new Map<string, Seller>();
+              if (uniqueSellerIds.length > 0) {
+                const BATCH_SIZE = 30; // Firestore 'in' query supports up to 30 elements in a batch
+                const sellerPromises = [];
+
+                for (let i = 0; i < uniqueSellerIds.length; i += BATCH_SIZE) {
+                    const batch = uniqueSellerIds.slice(i, i + BATCH_SIZE);
+                    const sellersQuery = query(collection(db, "sellers"), where(documentId(), "in", batch));
+                    sellerPromises.push(getDocs(sellersQuery));
+                }
+                
+                const sellerSnapshots = await Promise.all(sellerPromises);
+                sellerSnapshots.forEach(sSnap => {
+                    sSnap.forEach(doc => {
+                        sellersMap.set(doc.id, { id: doc.id, ...doc.data() } as Seller);
+                    });
+                });
+              }
+              console.info(`[Products] Sellers loaded: ${sellersMap.size}`);
+
+              const enrichedProducts = productDocs.map(doc => {
+                  const sellerId = productSellerIdMap.get(doc.id);
+                  const seller = sellerId ? sellersMap.get(sellerId) : undefined;
+                  if (seller) {
+                      return {
+                          ...doc.data(),
+                          id: doc.id,
+                          seller: seller,
+                      } as Product;
+                  }
+                  return null;
+              }).filter((p): p is Product => p !== null && p.seller !== undefined);
+
+
+              if (active) {
+                setProducts(enrichedProducts);
+                setSellersWithProducts(Array.from(sellersMap.values()));
+                setLoadingInitial(false);
+                console.info(`[Products] Enrichment complete. Final products count: ${enrichedProducts.length}`);
+              }
+
+            } catch (innerErr) {
+              console.error("[Products] Error processing snapshot:", innerErr);
+              if (active) {
+                setError(innerErr);
+                setLoadingInitial(false);
+              }
+            }
+          },
+          (err) => {
+            console.error("[Products] onSnapshot error:", err);
+             if (active) {
+                setError(err);
+                setLoadingInitial(false);
+             }
+          }
+        );
+      } catch (err) {
+        console.error("[Products] Error setting up query:", err);
+        if (active) {
+            setError(err);
             setLoadingInitial(false);
-            return;
         }
       }
+    };
 
-      // Step 3: Enrich products with seller data
-      const enrichedProducts = rawProducts
-        .map(product => {
-            const sellerId = productSellerMap.get(product.id);
-            const seller = sellerId ? sellersMap.get(sellerId) : undefined;
-            if (seller) {
-                return { ...product, seller };
-            }
-            return null;
-        })
-        .filter((p): p is Product => p !== null); 
-
-      console.log(`[Products] Enrichment complete. Final product count: ${enrichedProducts.length}`);
-
-      setProducts(enrichedProducts);
-      setSellersWithProducts(Array.from(sellersMap.values()));
-      setLoadingInitial(false);
-
-    }, (err) => {
-      console.error("[Products] Firestore listener failed:", { code: err.code, message: err.message });
-      setError(`Error de base de datos (${err.code}). Verifica los permisos y los índices de Firestore.`);
-      setLoadingInitial(false);
-    });
+    startFetching();
 
     return () => {
-      console.log("[ProductProvider] Cleaning up Firestore listener.");
-      unsubscribe();
+      active = false;
+      if (unsub) {
+        unsub();
+        console.info("[Products] Unsubscribed from Firestore listener.");
+      }
     };
   }, []);
 
@@ -149,8 +201,12 @@ export function ProductProvider({ children }: { children: React.ReactNode }) {
     sellersWithProducts,
     loadingInitial,
     error,
-    getProductById,
+    getProductById
   }), [products, sellersWithProducts, loadingInitial, error, getProductById]);
 
-  return <ProductContext.Provider value={value}>{children}</ProductContext.Provider>;
-}
+  return (
+    <ProductContext.Provider value={value}>
+      {children}
+    </ProductContext.Provider>
+  );
+};
