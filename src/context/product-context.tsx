@@ -1,4 +1,4 @@
-
+// src/context/product-context.tsx
 "use client";
 import React, { createContext, useContext, useEffect, useState, useMemo, useCallback } from "react";
 import {
@@ -11,6 +11,7 @@ import {
   onSnapshot,
   getDocs,
   collection,
+  doc,
   documentId,
   DocumentData,
 } from "firebase/firestore";
@@ -94,9 +95,14 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
           q,
           async (snap) => {
             if (!active) return;
-            try {
-              console.info(`[Products] Snapshot received with size: ${snap.size}`);
+            
+            // =======================================================
+            // PASO DE DEPURACIÓN CLAVE: Log de datos crudos
+            // =======================================================
+            console.log("Productos obtenidos desde Firestore (snapshot.docs):", snap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+            // =======================================================
 
+            try {
               if (snap.empty) {
                   setProducts([]);
                   setSellersWithProducts([]);
@@ -116,7 +122,6 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
               });
 
               const uniqueSellerIds = Array.from(new Set(productSellerIdMap.values()));
-              console.info(`[Products] Unique seller IDs found: ${uniqueSellerIds.length}`, uniqueSellerIds);
 
               const sellersMap = new Map<string, Seller>();
               if (uniqueSellerIds.length > 0) {
@@ -135,7 +140,6 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
                     });
                 });
               }
-              console.info(`[Products] Sellers loaded: ${sellersMap.size}`);
 
               const enrichedProducts = productDocs.map(doc => {
                   const sellerId = productSellerIdMap.get(doc.id);
@@ -148,7 +152,6 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
                           seller: seller,
                       } as Product;
                   }
-                  console.warn(`[Products] Product ${doc.id} filtered out because its seller (${sellerId}) could not be loaded.`);
                   return null; 
               }).filter((p): p is Product => p !== null);
 
@@ -157,7 +160,6 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
                 setProducts(enrichedProducts);
                 const uniqueSellers = Array.from(new Map(enrichedProducts.map(p => [p.seller.id, p.seller])).values());
                 setSellersWithProducts(uniqueSellers);
-                setLoadingInitial(false);
                 console.info(`[Products] Enrichment complete. Final products count: ${enrichedProducts.length}`);
               }
 
@@ -196,7 +198,6 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
       active = false;
       if (unsub) {
         unsub();
-        console.info("[Products] Unsubscribed from Firestore listener.");
       }
     };
   }, []);
