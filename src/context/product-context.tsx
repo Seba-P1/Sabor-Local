@@ -1,7 +1,13 @@
 
-// src/context/product-context.tsx
 "use client";
-import React, { createContext, useContext, useEffect, useState, useCallback, useMemo } from "react";
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useCallback,
+  useMemo,
+} from "react";
 import {
   getFirestore,
   collectionGroup,
@@ -12,24 +18,23 @@ import {
   onSnapshot,
   getDocs,
   collection,
-  doc,
   documentId,
   DocumentData,
   Timestamp,
   getDoc,
-  setDoc,
-  addDoc,
-  deleteDoc,
   FieldPath,
+  deleteDoc,
+  addDoc,
+  doc,
+  setDoc,
 } from "firebase/firestore";
-import { app } from "@/lib/firebase"; 
+import { app } from "@/lib/firebase";
 import type { Product, Seller } from "@/types";
-
 
 const db = getFirestore(app);
 
 type ProductContextType = {
-  products: DocumentData[];
+  products: Product[];
   sellersWithProducts: Seller[];
   loadingInitial: boolean;
   error: any;
@@ -39,7 +44,9 @@ type ProductContextType = {
   updateProduct: (sellerId: string, productId: string, updatedData: Partial<Product>) => Promise<void>;
 };
 
-export const ProductContext = createContext<ProductContextType | undefined>(undefined);
+export const ProductContext = createContext<ProductContextType | undefined>(
+  undefined
+);
 
 export const useProducts = () => {
   const ctx = useContext(ProductContext);
@@ -48,84 +55,91 @@ export const useProducts = () => {
 };
 
 export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [products, setProducts] = useState<DocumentData[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
   const [sellersWithProducts, setSellersWithProducts] = useState<Seller[]>([]);
   const [loadingInitial, setLoadingInitial] = useState(true);
   const [error, setError] = useState<any>(null);
 
   useEffect(() => {
-    console.info("[Products] Provider mounted");
+    console.info("[Products] Provider mounted. Starting data fetch...");
     
-    // Smoke test
+    // Smoke test to a specific, known document
     (async () => {
-      const pRef = doc(db, "sellers", "LVPhYqCSBxfy0909PkrU4tTEGU12".replace(/\s/g,""), "products", "65URY0vLhLPbzfUC8HHf");
+      const pRef = doc(db, "sellers", "LVPhYqCSBxfy0909PkrU4tTEGU12".replace(/\s/g, ""), "products", "65URY0vLhLPbzfUC8HHf");
       try {
         const p = await getDoc(pRef);
-        console.info("[Smoke] Direct getDoc exists:", p.exists(), "data:", p.data());
+        console.info("[Smoke Test] Direct getDoc exists:", p.exists(), "data:", p.data());
       } catch (e) {
-        console.error("[Smoke] Direct getDoc error:", e);
+        console.error("[Smoke Test] Direct getDoc error:", e);
       }
     })();
 
-    console.info("[Products] Starting collectionGroup stream...");
     const q = query(
       collectionGroup(db, "products"),
       where("isActive", "==", true),
       orderBy("createdAt", "desc"),
       limit(50)
     );
+
     const unsub = onSnapshot(q, async (snap) => {
-      console.info("[Products] Snapshot size =", snap.size);
+      console.info(`[Products] onSnapshot fired. Snapshot size = ${snap.size}`);
       if (snap.empty) {
         setProducts([]);
         setSellersWithProducts([]);
         setLoadingInitial(false);
-        setError(null);
         return;
       }
-      
-      const rows = snap.docs.map(d => {
-        const sellerId = d.ref.parent.parent?.id ?? d.get("sellerId") ?? null;
-        return { id: d.id, sellerId, ...d.data() };
-      }).filter(r => !!r.sellerId);
 
-      const uniqueSellerIds = Array.from(new Set(rows.map(r => r.sellerId)));
-      
-      const chunk = (arr: string[], size=10) => arr.reduce((acc,_,i)=> i%size? acc : [...acc, arr.slice(i,i+size)], [] as string[][]);
-      const sellerChunks = chunk(uniqueSellerIds);
+      const productDataWithSellerId = snap.docs.map(d => ({
+        doc: d,
+        sellerId: d.ref.parent.parent?.id ?? null,
+      })).filter(item => item.sellerId);
 
-      const sellersMap = new Map<string, any>();
-      for (const ids of sellerChunks) {
-        if(ids.length > 0) {
-            const sq = query(collection(db, "sellers"), where(documentId(), "in", ids));
-            const sSnap = await getDocs(sq);
-            sSnap.forEach(s => sellersMap.set(s.id, { id: s.id, ...s.data() }));
-        }
+      const uniqueSellerIds = Array.from(new Set(productDataWithSellerId.map(p => p.sellerId))) as string[];
+      const sellersMap = new Map<string, Seller>();
+
+      // Fetch sellers in chunks of 10
+      const sellerChunks = [];
+      for (let i = 0; i < uniqueSellerIds.length; i += 10) {
+        sellerChunks.push(uniqueSellerIds.slice(i, i + 10));
       }
 
-      const enriched = rows.map(p => ({ ...p, seller: sellersMap.get(p.sellerId!) })).filter(p => !!p.seller);
-      const sellersData = Array.from(new Map(enriched.map(p => [p.seller.id, p.seller])).values());
+      for (const chunk of sellerChunks) {
+        const sq = query(collection(db, "sellers"), where(documentId(), "in", chunk));
+        const sSnap = await getDocs(sq);
+        sSnap.forEach(sDoc => {
+          sellersMap.set(sDoc.id, { id: sDoc.id, ...sDoc.data() } as Seller);
+        });
+      }
+
+      const enrichedProducts = productDataWithSellerId.map(({ doc, sellerId }) => {
+        const seller = sellersMap.get(sellerId!);
+        if (!seller) return null;
+        return { ...doc.data(), id: doc.id, seller } as Product;
+      }).filter((p): p is Product => !!p);
+
+      const sellersFromProducts = Array.from(new Map(enrichedProducts.map(p => [p.seller.id, p.seller])).values());
       
-      console.info("[Products] Enriched products =", enriched.length);
-      
-      setProducts(enriched);
-      setSellersWithProducts(sellersData);
+      console.info(`[Products] Data processing complete. Enriched products: ${enrichedProducts.length}, Unique sellers: ${sellersFromProducts.length}`);
+
+      setProducts(enrichedProducts);
+      setSellersWithProducts(sellersFromProducts);
       setLoadingInitial(false);
       setError(null);
 
     }, (err) => {
-      console.error("[Products] onSnapshot error", err);
-      if (err.code === 'permission-denied') {
-        console.error(">>> Firestore Permission Denied! Check your `firestore.rules` to ensure the collectionGroup query is allowed. It might require an authenticated user (`request.auth != null`) or specific public access rules like `allow read: if resource.data.isActive == true;`");
-      }
-      setLoadingInitial(false);
+      console.error("[Products] onSnapshot error:", err);
       setError(err);
+      setLoadingInitial(false);
     });
 
-    return () => unsub();
+    return () => {
+      console.info("[Products] Provider unmounted. Unsubscribing from snapshot.");
+      unsub();
+    };
   }, []);
   
-  const addProduct = async (productData: Omit<Product, 'id' | 'seller'>, seller: Seller): Promise<string | null> => {
+  const addProduct = useCallback(async (productData: Omit<Product, 'id' | 'seller'>, seller: Seller): Promise<string | null> => {
     try {
       const sellerRef = doc(db, 'sellers', seller.id);
       const productsCollectionRef = collection(sellerRef, 'products');
@@ -135,29 +149,29 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
       console.error("Error adding product: ", error);
       return null;
     }
-  };
+  }, []);
 
-  const removeProduct = async (sellerId: string, productId: string) => {
+  const removeProduct = useCallback(async (sellerId: string, productId: string) => {
     try {
       const productRef = doc(db, 'sellers', sellerId, 'products', productId);
       await deleteDoc(productRef);
     } catch (error) {
       console.error("Error removing product: ", error);
     }
-  };
+  }, []);
   
-   const updateProduct = async (sellerId: string, productId: string, updatedData: Partial<Product>) => {
+  const updateProduct = useCallback(async (sellerId: string, productId: string, updatedData: Partial<Product>) => {
     try {
       const productRef = doc(db, 'sellers', sellerId, 'products', productId);
       await setDoc(productRef, updatedData, { merge: true });
     } catch (error) {
       console.error("Error updating product: ", error);
     }
-  };
+  }, []);
 
   const getProductById = useCallback(async (id: string): Promise<Product | null> => {
     const cachedProduct = products.find(p => p.id === id);
-    if (cachedProduct) return cachedProduct as Product;
+    if (cachedProduct) return cachedProduct;
     
     try {
         const productQuery = query(collectionGroup(db, 'products'), where(documentId(), '==', id), limit(1));

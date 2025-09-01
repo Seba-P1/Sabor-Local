@@ -46,20 +46,20 @@ export default async function RootLayout({
               <BuyerProvider>
                 <SellerProvider>
                   <DeliveryPersonProvider>
-                    <ProductProvider>
-                      <OrderProvider>
-                        <ShippingAlertProvider>
-                          <RatingProvider>
+                    <OrderProvider>
+                      <ShippingAlertProvider>
+                        <RatingProvider>
+                          <ProductProvider>
                             <CartProvider>
                               <div className="flex-grow flex flex-col">
                                 {children}
                               </div>
                               <Toaster />
                             </CartProvider>
-                          </RatingProvider>
-                        </ShippingAlertProvider>
-                      </OrderProvider>
-                    </ProductProvider>
+                          </ProductProvider>
+                        </RatingProvider>
+                      </ShippingAlertProvider>
+                    </OrderProvider>
                   </DeliveryPersonProvider>
                 </SellerProvider>
               </BuyerProvider>

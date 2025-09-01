@@ -1,3 +1,4 @@
+
 import type { User as FirebaseUser, UserCredential } from "firebase/auth";
 import type { User as FirebaseAdminUser } from "firebase-admin/auth";
 import type { Timestamp, QueryDocumentSnapshot, DocumentData } from "firebase/firestore";
@@ -75,7 +76,7 @@ export interface VariantGroup {
 }
 
 
-export interface Product {
+export interface Product extends DocumentData {
   id: string;
   name: string;
   description: string;
