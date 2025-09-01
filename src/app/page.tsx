@@ -42,6 +42,16 @@ function HomePageContent() {
             </Alert>
         )}
 
+        {/* DEBUG UI */}
+        <pre className="text-xs opacity-70 p-2 rounded bg-yellow-50 mb-4">
+          {JSON.stringify({
+            loading: loadingInitial,
+            productsCount: products.length, 
+            sellersCount: sellersWithProducts.length,
+            error: error ? { code: error.code, message: error.message } : null
+          }, null, 2)}
+        </pre>
+
         <section className="mb-12">
             <h2 className="text-3xl font-bold font-headline mb-6 flex items-center gap-3">
                 <ChefHat className="h-8 w-8 text-primary" />

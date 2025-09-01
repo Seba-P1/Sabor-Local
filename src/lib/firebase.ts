@@ -1,6 +1,6 @@
 
 import { initializeApp, getApps, getApp, type FirebaseOptions } from "firebase/app";
-import { getAuth } from "firebase/auth";
+import { getAuth, onAuthStateChanged, signInAnonymously } from "firebase/auth";
 import { getFirestore, enableIndexedDbPersistence } from "firebase/firestore";
 
 const firebaseConfig: FirebaseOptions = {
@@ -23,9 +23,18 @@ if (process.env.NODE_ENV === 'development') {
 }
 
 const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
-
 const auth = getAuth(app);
 const db = getFirestore(app);
+
+// Anonymous auth for all users
+onAuthStateChanged(auth, (user) => {
+  if (!user) {
+    signInAnonymously(auth).catch((error) => {
+        console.error("Anonymous sign-in failed:", error);
+    });
+  }
+});
+
 
 // Enable offline persistence only in the browser
 if (typeof window !== 'undefined') {
