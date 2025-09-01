@@ -1,7 +1,7 @@
 
 // src/context/product-context.tsx
 "use client";
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
 import {
   getFirestore,
   collectionGroup,
@@ -17,16 +17,19 @@ import {
   DocumentData,
   Timestamp,
   getDoc,
+  setDoc,
+  addDoc,
+  deleteDoc,
+  FieldPath,
 } from "firebase/firestore";
 import { app } from "@/lib/firebase"; 
 import type { Product, Seller } from "@/types";
-import { addDoc, deleteDoc } from 'firebase/firestore';
 
 
 const db = getFirestore(app);
 
 type ProductContextType = {
-  products: Product[];
+  products: DocumentData[];
   sellersWithProducts: Seller[];
   loadingInitial: boolean;
   error: any;
@@ -45,18 +48,20 @@ export const useProducts = () => {
 };
 
 export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [products, setProducts] = useState<Product[]>([]);
+  const [products, setProducts] = useState<DocumentData[]>([]);
   const [sellersWithProducts, setSellersWithProducts] = useState<Seller[]>([]);
   const [loadingInitial, setLoadingInitial] = useState(true);
   const [error, setError] = useState<any>(null);
 
   useEffect(() => {
+    console.info("[Products] Provider mounted");
+    
     // Smoke test
     (async () => {
       const pRef = doc(db, "sellers", "LVPhYqCSBxfy0909PkrU4tTEGU12".replace(/\s/g,""), "products", "65URY0vLhLPbzfUC8HHf");
       try {
         const p = await getDoc(pRef);
-        console.info("[Smoke] Direct getDoc exists=", p.exists(), "data:", p.data());
+        console.info("[Smoke] Direct getDoc exists:", p.exists(), "data:", p.data());
       } catch (e) {
         console.error("[Smoke] Direct getDoc error:", e);
       }
@@ -81,7 +86,7 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
       
       const rows = snap.docs.map(d => {
         const sellerId = d.ref.parent.parent?.id ?? d.get("sellerId") ?? null;
-        return { id: d.id, sellerId, ...d.data() } as any;
+        return { id: d.id, sellerId, ...d.data() };
       }).filter(r => !!r.sellerId);
 
       const uniqueSellerIds = Array.from(new Set(rows.map(r => r.sellerId)));
@@ -99,18 +104,19 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
       }
 
       const enriched = rows.map(p => ({ ...p, seller: sellersMap.get(p.sellerId!) })).filter(p => !!p.seller);
-      const sellersWithProductsData = Array.from(new Map(enriched.map(p => [p.seller.id, p.seller])).values());
-      console.info("[Products] Enriched products:", enriched.length, "sellers:", sellersWithProductsData.length);
+      const sellersData = Array.from(new Map(enriched.map(p => [p.seller.id, p.seller])).values());
+      
+      console.info("[Products] Enriched products =", enriched.length);
       
       setProducts(enriched);
-      setSellersWithProducts(sellersWithProductsData);
+      setSellersWithProducts(sellersData);
       setLoadingInitial(false);
       setError(null);
 
     }, (err) => {
       console.error("[Products] onSnapshot error", err);
       if (err.code === 'permission-denied') {
-        console.error(">>> Firestore Permission Denied! Check your `firestore.rules` to ensure the collectionGroup query is allowed. It might require an authenticated user (`request.auth != null`) or specific public access rules.");
+        console.error(">>> Firestore Permission Denied! Check your `firestore.rules` to ensure the collectionGroup query is allowed. It might require an authenticated user (`request.auth != null`) or specific public access rules like `allow read: if resource.data.isActive == true;`");
       }
       setLoadingInitial(false);
       setError(err);
@@ -151,7 +157,7 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const getProductById = useCallback(async (id: string): Promise<Product | null> => {
     const cachedProduct = products.find(p => p.id === id);
-    if (cachedProduct) return cachedProduct;
+    if (cachedProduct) return cachedProduct as Product;
     
     try {
         const productQuery = query(collectionGroup(db, 'products'), where(documentId(), '==', id), limit(1));

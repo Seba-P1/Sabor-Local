@@ -11,6 +11,7 @@ import { Header } from "@/components/header";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
+import type { Product } from "@/types";
 
 function HomePageContent() {
   const { products, sellersWithProducts, loadingInitial, error } = useProducts();
@@ -94,7 +95,7 @@ function HomePageContent() {
         ) : (
           <div className="flex flex-col gap-6">
             {products.map((product) => (
-              <ProductCard key={product.id} product={product} />
+              <ProductCard key={product.id} product={product as Product} />
             ))}
           </div>
         )}
