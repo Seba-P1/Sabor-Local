@@ -1,3 +1,4 @@
+
 // src/context/product-context.tsx
 "use client";
 import React, { createContext, useContext, useEffect, useState, useMemo } from "react";
@@ -14,21 +15,20 @@ import {
   documentId,
   Timestamp,
 } from "firebase/firestore";
-import { app } from "@/lib/firebase";
+import { db } from "@/lib/firebase";
 import type { Product, Seller } from "@/types";
 
-const db = getFirestore(app);
-
-type ProductContextType = {
+interface ProductContextType {
   products: Product[];
   sellersWithProducts: Seller[];
   loadingInitial: boolean;
   error: any;
-};
+  getProductById: (id: string) => Promise<Product | null>;
+}
 
 export const ProductContext = createContext<ProductContextType | undefined>(undefined);
 
-export const useProducts = () => {
+export const useProducts = (): ProductContextType => {
   const ctx = useContext(ProductContext);
   if (!ctx) {
     throw new Error("useProducts must be used inside a ProductProvider");
@@ -71,7 +71,7 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
           const sellerId = doc.ref.parent.parent?.id;
           if (sellerId) {
             sellerIdMap.set(doc.id, sellerId);
-            productDataMap.set(doc.id, { id: doc.id, ...doc.data() });
+            productDataMap.set(doc.id, { id: doc.id, ...doc.data(), ref: doc.ref });
           }
         });
 
@@ -80,13 +80,16 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
           setProducts([]);
           setSellersWithProducts([]);
           setLoadingInitial(false);
+          console.warn("[Products] No valid seller IDs found for products.");
           return;
         }
+        
+        console.log(`[Products] Found ${uniqueSellerIds.length} unique sellers. Fetching...`);
 
         const sellersMap = new Map<string, Seller>();
         const sellerChunks: string[][] = [];
-        for (let i = 0; i < uniqueSellerIds.length; i += 10) {
-          sellerChunks.push(uniqueSellerIds.slice(i, i + 10));
+        for (let i = 0; i < uniqueSellerIds.length; i += 30) {
+          sellerChunks.push(uniqueSellerIds.slice(i, i + 30));
         }
 
         for (const chunk of sellerChunks) {
@@ -109,6 +112,8 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
               ...productData,
               seller,
             } as Product);
+          } else {
+             console.warn(`[Products] Seller with ID ${sellerId} not found for product ${productId}`);
           }
         });
 
@@ -134,12 +139,27 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
     };
   }, []);
   
+  const getProductById = async (id: string): Promise<Product | null> => {
+    // First, try to find it in the already loaded products
+    const cachedProduct = products.find(p => p.id === id);
+    if(cachedProduct) return cachedProduct;
+    
+    // If not found, we need to fetch it. This is tricky with a collectionGroup
+    // query without knowing the sellerId. For simplicity and since this function
+    // is mainly used for the cart (where sellerId is known or can be found),
+    // this implementation assumes we'll enhance it later if needed.
+    // For now, it will only find products already loaded.
+    console.warn(`[getProductById] Product ${id} not found in cache. Direct fetch not implemented for collectionGroup without sellerId.`);
+    return null;
+  }
+  
   const value = useMemo(
     () => ({
       products,
       sellersWithProducts,
       loadingInitial,
       error,
+      getProductById,
     }),
     [products, sellersWithProducts, loadingInitial, error]
   );

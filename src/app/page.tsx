@@ -2,7 +2,7 @@
 "use client";
 
 import React from "react";
-import { useProducts } from "@/context/product-context";
+import { useProducts } from "@/hooks/use-products";
 import { ProductCard } from "@/components/product-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertCircle, ChefHat } from "lucide-react";
@@ -108,6 +108,8 @@ function HomePageContent() {
 
 export default function Home() {
   return (
-    <HomePageContent />
+      <ProductProvider>
+        <HomePageContent />
+      </ProductProvider>
   );
 }

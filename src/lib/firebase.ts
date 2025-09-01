@@ -1,7 +1,7 @@
 
 import { initializeApp, getApps, getApp, type FirebaseOptions } from "firebase/app";
 import { getAuth, onAuthStateChanged, signInAnonymously } from "firebase/auth";
-import { getFirestore, CACHE_SIZE_UNLIMITED, persistentLocalCache, persistentMultipleTabManager } from "firebase/firestore";
+import { getFirestore } from "firebase/firestore";
 
 const firebaseConfig: FirebaseOptions = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -15,7 +15,7 @@ const firebaseConfig: FirebaseOptions = {
 
 // Log environment variables for debugging purposes, ONLY IN DEVELOPMENT
 if (process.env.NODE_ENV === 'development') {
-    console.log("[Firebase] Initializing with config:", {
+    console.log("[Firebase Client] Initializing with config:", {
         apiKey: firebaseConfig.apiKey ? '***' : '(undefined)',
         authDomain: firebaseConfig.authDomain,
         projectId: firebaseConfig.projectId,
@@ -30,7 +30,8 @@ const db = getFirestore(app);
 onAuthStateChanged(auth, (user) => {
   if (!user) {
     signInAnonymously(auth).catch((error) => {
-        console.error("Anonymous sign-in failed:", error);
+        // This is a critical error for data fetching, log it prominently.
+        console.error("CRITICAL: Anonymous sign-in failed.", error);
     });
   }
 });

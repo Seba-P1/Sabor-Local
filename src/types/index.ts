@@ -1,7 +1,7 @@
 
 import type { User as FirebaseUser, UserCredential } from "firebase/auth";
 import type { User as FirebaseAdminUser } from "firebase-admin/auth";
-import type { Timestamp, QueryDocumentSnapshot, DocumentData } from "firebase/firestore";
+import type { Timestamp, QueryDocumentSnapshot, DocumentData, DocumentReference } from "firebase/firestore";
 
 export type UserRole = 'buyer' | 'seller' | 'delivery' | 'admin';
 
@@ -89,7 +89,7 @@ export interface Product extends DocumentData {
   seller: Seller;
   variants: VariantGroup[];
   createdAt: Timestamp;
-  ref?: any;
+  ref?: DocumentReference;
 }
 
 export interface SelectedVariant {
@@ -224,6 +224,7 @@ export interface ProductContextType {
   sellersWithProducts: Seller[];
   loadingInitial: boolean;
   error: any | null;
+  getProductById: (id: string) => Promise<Product | null>;
 }
 
 export interface SellerContextType {
