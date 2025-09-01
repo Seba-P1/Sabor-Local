@@ -223,7 +223,7 @@ export interface ProductContextType {
   products: Product[];
   sellersWithProducts: Seller[];
   loadingInitial: boolean;
-  error: string | null;
+  error: any | null;
 }
 
 export interface SellerContextType {

@@ -5,7 +5,7 @@
 import type { ReactNode } from "react";
 import { createContext, useState, useEffect, useMemo, useContext, useCallback, useRef } from "react";
 import type { Product, CartItem, CartContextType, SelectedVariant } from "@/types";
-import { ProductContext } from "./product-context";
+import { useProducts } from "@/hooks/use-products";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import { getCartItemIdentifier } from "@/lib/utils";
@@ -17,7 +17,7 @@ export const CartContext = createContext<CartContextType | undefined>(undefined)
 
 export const CartProvider = ({ children }: { children: ReactNode }) => {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
-  const productContext = useContext(ProductContext);
+  const { getProductById } = useProducts();
   const { user } = useAuth();
   const { toast } = useToast();
   const previousCartCount = useRef(0);
@@ -64,13 +64,6 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       }
     }
   }, [cartItems, user, toast]);
-
-
-  if (!productContext) {
-    throw new Error("CartProvider must be used within a ProductProvider");
-  }
-
-  const { getProductById } = productContext;
 
   const addToCart = useCallback(async (itemToAdd: CartItem) => {
     const product = await getProductById(itemToAdd.productId);
