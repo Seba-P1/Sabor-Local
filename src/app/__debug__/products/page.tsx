@@ -1,3 +1,4 @@
+
 // src/app/__debug__/products/page.tsx
 "use client";
 import React, { useEffect, useState } from "react";
@@ -57,7 +58,7 @@ export default function DebugProductsPage() {
 
   return (
     <div style={{ fontFamily: 'monospace', padding: 24, background: '#111', color: '#eee' }}>
-      <h1>DEBUG: collectionGroup(&quot;products&quot;)</h1>
+      <h1>DEBUG: collectionGroup("products")</h1>
       <hr style={{ borderColor: '#444' }}/>
       {loading && <p style={{ color: 'yellow' }}>Loading...</p>}
       

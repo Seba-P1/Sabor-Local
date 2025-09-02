@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useEffect, useState, useMemo } from "react";
-import { getFirestore, collectionGroup, query, where, orderBy, limit, getDocs, collection, documentId } from "firebase/firestore";
+import { getFirestore, collectionGroup, query, where, orderBy, limit, getDocs, collection, documentId, Timestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { ProductCard } from "@/components/product-card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -16,7 +16,7 @@ import type { Product, Seller } from "@/types";
 
 function HomePageContent() {
   const [products, setProducts] = useState<Product[]>([]);
-  const [sellersWithProducts, setSellersWithProducts] = useState<Seller[]>([]);
+  const [sellers, setSellers] = useState<Seller[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<any>(null);
 
@@ -25,10 +25,11 @@ function HomePageContent() {
       console.log("[HomePage] Starting data fetch...");
       try {
         setLoading(true);
+        // This is the most robust query. It avoids relying on a composite index that might not exist.
+        // We will sort by date on the client side.
         const productsQuery = query(
           collectionGroup(db, "products"),
           where("isActive", "==", true),
-          orderBy("createdAt", "desc"),
           limit(50)
         );
 
@@ -37,7 +38,7 @@ function HomePageContent() {
 
         if (querySnapshot.empty) {
           setProducts([]);
-          setSellersWithProducts([]);
+          setSellers([]);
           setLoading(false);
           return;
         }
@@ -58,7 +59,7 @@ function HomePageContent() {
         const uniqueSellerIds = [...new Set(sellerIdMap.values())];
         if (uniqueSellerIds.length === 0) {
           setProducts([]);
-          setSellersWithProducts([]);
+          setSellers([]);
           setLoading(false);
           return;
         }
@@ -86,11 +87,20 @@ function HomePageContent() {
             }
         });
         
-        const activeSellers = Array.from(sellersMap.values());
+        // Sort products by date on the client side
+        enrichedProducts.sort((a, b) => {
+            const dateA = a.createdAt instanceof Timestamp ? a.createdAt.toMillis() : 0;
+            const dateB = b.createdAt instanceof Timestamp ? b.createdAt.toMillis() : 0;
+            return dateB - dateA;
+        });
 
-        console.log(`[HomePage] Enrichment complete. Products: ${enrichedProducts.length}, Sellers: ${activeSellers.length}`);
+        const activeSellersWithProducts = Array.from(sellersMap.values()).filter(seller => 
+          enrichedProducts.some(p => p.seller.id === seller.id)
+        );
+
+        console.log(`[HomePage] Enrichment complete. Products: ${enrichedProducts.length}, Sellers: ${activeSellersWithProducts.length}`);
         setProducts(enrichedProducts);
-        setSellersWithProducts(activeSellers);
+        setSellers(activeSellersWithProducts);
         setError(null);
       } catch (err: any) {
         console.error("[HomePage] Firestore query failed", err);
@@ -109,13 +119,29 @@ function HomePageContent() {
       <div>
         <Skeleton className="h-8 w-64 mb-6" />
         <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
-          {[...Array(6)].map((_, i) => <Skeleton key={i} className="h-32 w-full rounded-lg" />)}
+          {[...Array(6)].map((_, i) => (
+             <Card className="p-4"><div className="flex flex-col items-center gap-2"><Skeleton className="h-16 w-16 rounded-full" /><Skeleton className="h-4 w-20" /></div></Card>
+          ))}
         </div>
       </div>
       <div>
         <Skeleton className="h-8 w-56 mb-8" />
         <div className="flex flex-col gap-6">
-          {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-[135px] w-full rounded-xl" />)}
+          {[...Array(3)].map((_, i) => (
+             <Card key={i} className="w-full flex flex-col md:flex-row overflow-hidden rounded-xl">
+                <Skeleton className="h-48 md:h-auto md:w-48" />
+                <div className="p-4 flex flex-col flex-grow w-full">
+                    <Skeleton className="h-5 w-3/4 mb-2" />
+                    <Skeleton className="h-4 w-full mb-1" />
+                    <Skeleton className="h-4 w-1/2 mb-4" />
+                    <div className="flex items-center gap-2"><Skeleton className="h-4 w-1/4" /></div>
+                    <div className="flex items-center justify-between mt-auto">
+                        <Skeleton className="h-6 w-1/3" />
+                        <Skeleton className="h-9 w-24" />
+                    </div>
+                </div>
+            </Card>
+          ))}
         </div>
       </div>
     </div>
@@ -130,7 +156,7 @@ function HomePageContent() {
           {JSON.stringify({
             loading,
             productsCount: products.length, 
-            sellersCount: sellersWithProducts.length,
+            sellersCount: sellers.length,
             error: error ? { code: error.code, message: error.message } : null
           }, null, 2)}
         </pre>
@@ -153,16 +179,16 @@ function HomePageContent() {
                     <ChefHat className="h-8 w-8 text-primary" />
                     Cocineros de acá
                 </h2>
-                {sellersWithProducts.length > 0 ? (
-                    <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
-                        {sellersWithProducts.map(seller => (
+                {sellers.length > 0 ? (
+                    <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-4">
+                        {sellers.map(seller => (
                             <Link href={`/vendedor/${seller.id}`} key={seller.id} className="group">
-                               <Card className="text-center p-4 hover:border-primary transition-all hover:shadow-lg">
-                                   <Avatar className="h-16 w-16 mx-auto mb-2 ring-2 ring-offset-2 ring-offset-background ring-transparent group-hover:ring-primary transition-all">
+                               <Card className="text-center p-2 sm:p-4 hover:border-primary transition-all hover:shadow-lg h-full flex flex-col justify-center items-center">
+                                   <Avatar className="h-12 w-12 sm:h-16 sm:w-16 mx-auto mb-2 ring-2 ring-offset-2 ring-offset-background ring-transparent group-hover:ring-primary transition-all">
                                        <AvatarImage src={seller.avatar} alt={seller.name} className="object-cover" />
                                        <AvatarFallback>{seller.name.charAt(0)}</AvatarFallback>
                                    </Avatar>
-                                   <p className="text-sm font-semibold truncate">{seller.name}</p>
+                                   <p className="text-xs sm:text-sm font-semibold line-clamp-2">{seller.name}</p>
                                </Card>
                             </Link>
                         ))}
