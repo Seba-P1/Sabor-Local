@@ -86,6 +86,7 @@ function HomePageContent() {
             }
         });
         
+        // Sort products on the client-side
         enrichedProducts.sort((a, b) => {
             const dateA = a.createdAt instanceof Timestamp ? a.createdAt.toMillis() : 0;
             const dateB = b.createdAt instanceof Timestamp ? b.createdAt.toMillis() : 0;
@@ -116,16 +117,15 @@ function HomePageContent() {
     <div className="space-y-12">
       <div>
         <Skeleton className="h-8 w-64 mb-6" />
-        <div className="grid grid-cols-1 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {[...Array(3)].map((_, i) => (
              <Card key={i} className="p-4">
                 <div className="flex items-center gap-4">
-                    <Skeleton className="h-16 w-16 rounded-md" />
+                    <Skeleton className="h-12 w-12 rounded-md" />
                     <div className="flex-grow space-y-2">
                         <Skeleton className="h-5 w-3/4" />
                         <Skeleton className="h-4 w-1/2" />
                     </div>
-                    <Skeleton className="h-9 w-24 rounded-md" />
                 </div>
             </Card>
           ))}
@@ -178,21 +178,18 @@ function HomePageContent() {
                     Cocineros de acá
                 </h2>
                 {sellers.length > 0 ? (
-                    <div className="grid grid-cols-1 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                         {sellers.map(seller => (
                            <Card key={seller.id} className="hover:border-primary transition-all hover:shadow-md">
-                                <Link href={`/vendedor/${seller.id}`} className="flex items-center gap-4 p-3">
-                                   <Avatar className="h-16 w-16 rounded-md">
+                                <Link href={`/vendedor/${seller.id}`} className="flex items-center gap-3 p-3">
+                                   <Avatar className="h-12 w-12 rounded-md">
                                        <AvatarImage src={seller.avatar} alt={seller.name} className="object-cover" />
-                                       <AvatarFallback className="rounded-md text-2xl">{seller.name.charAt(0)}</AvatarFallback>
+                                       <AvatarFallback className="rounded-md text-xl">{seller.name.charAt(0)}</AvatarFallback>
                                    </Avatar>
                                    <div className="flex-grow">
-                                       <p className="font-bold text-lg">{seller.name}</p>
-                                       <p className="text-sm text-muted-foreground">{seller.sellerType.charAt(0).toUpperCase() + seller.sellerType.slice(1)}</p>
+                                       <p className="font-semibold text-base leading-tight">{seller.name}</p>
+                                       <p className="text-xs text-muted-foreground">{seller.sellerType.charAt(0).toUpperCase() + seller.sellerType.slice(1)}</p>
                                    </div>
-                                   <Button variant="destructive" className="bg-red-500 hover:bg-red-600 hidden sm:flex">
-                                       Ver productos
-                                   </Button>
                                 </Link>
                            </Card>
                         ))}
