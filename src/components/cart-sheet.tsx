@@ -20,7 +20,7 @@ import { Separator } from "@/components/ui/separator";
 import { Trash2, Truck, Store, ArrowLeft, Loader2, ShoppingCart, Plus, Minus } from "lucide-react";
 import type { ReactNode } from "react";
 import { useToast } from "@/hooks/use-toast";
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import { RadioGroup, RadioGroupItem } from "./ui/radio-group";
 import { Label } from "./ui/label";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
@@ -81,7 +81,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
     return subtotal + shippingCost;
   }, [subtotal, shippingCost]);
 
-  const handleGoToPayment = async () => {
+  const handleGoToPayment = useCallback(async () => {
     if (!user || cartItems.length === 0 || !sellerInfo) {
         toast({
             variant: 'destructive',
@@ -172,7 +172,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
     } finally {
         setIsProcessing(false);
     }
-  }
+  }, [user, cartItems, sellerInfo, shippingOption, deliveryAddress, finalTotalPrice, getBuyerById, router, toast]);
   
   const formatPrice = (price: number) => {
     return price.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0 });

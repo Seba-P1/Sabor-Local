@@ -42,7 +42,7 @@ function VariantSelectionDialog({ product, baseQuantity, onConfirm, trigger }: V
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const { toast } = useToast();
 
-    const handleOptionChange = (group: VariantGroup, option: VariantOption, change: number, type: 'base' | 'extra') => {
+    const handleOptionChange = useCallback((group: VariantGroup, option: VariantOption, change: number, type: 'base' | 'extra') => {
         setSelectedVariants(prev => {
             const newSelectedVariants = JSON.parse(JSON.stringify(prev)); // Deep copy
             let groupSelection = newSelectedVariants.find((v: SelectedVariant) => v.variantGroup === group.variantGroup);
@@ -106,7 +106,7 @@ function VariantSelectionDialog({ product, baseQuantity, onConfirm, trigger }: V
             
             return newSelectedVariants.filter((g: SelectedVariant) => g.selectedOptions.length > 0);
         });
-    };
+    }, [baseQuantity, toast]);
     
     const { finalPrice, isSelectionComplete } = useMemo(() => {
         let extraPrice = 0;
@@ -133,7 +133,7 @@ function VariantSelectionDialog({ product, baseQuantity, onConfirm, trigger }: V
     }, [selectedVariants, product, baseQuantity]);
 
 
-    const handleConfirmClick = () => {
+    const handleConfirmClick = useCallback(() => {
         if (!isSelectionComplete) {
              toast({
                 variant: "destructive",
@@ -144,14 +144,14 @@ function VariantSelectionDialog({ product, baseQuantity, onConfirm, trigger }: V
         }
         onConfirm(selectedVariants, finalPrice);
         setIsDialogOpen(false);
-    };
+    }, [isSelectionComplete, onConfirm, selectedVariants, finalPrice, toast]);
 
-    const handleOpenChange = (open: boolean) => {
+    const handleOpenChange = useCallback((open: boolean) => {
         setIsDialogOpen(open);
         if (!open) {
            setSelectedVariants([]);
         }
-    };
+    }, []);
     
     return (
         <Dialog open={isDialogOpen} onOpenChange={handleOpenChange}>
@@ -304,19 +304,16 @@ export function ProductCard({ product }: ProductCardProps) {
         const checkStoreStatus = () => {
             const seller = product.seller;
 
-            // Rule 1: Manual status is 'closed'
             if (seller.manualStatus === 'closed') {
                 setIsStoreOpen(false);
                 return;
             }
 
-            // Rule 2: Manual status is 'open', and there are no schedules defined. Store is always open.
             if (seller.manualStatus === 'open' && (!seller.workingDays || seller.workingDays.length === 0)) {
                 setIsStoreOpen(true);
                 return;
             }
 
-            // Rule 3: Temporary closure is active
             if (seller.temporaryCloseUntil && seller.temporaryCloseUntil.toMillis() > Date.now()) {
                 setIsStoreOpen(false);
                 return;
@@ -326,7 +323,6 @@ export function ProductCard({ product }: ProductCardProps) {
             const dayNames: DayOfWeek[] = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
             const currentDayName = dayNames[now.getDay()];
             
-            // Rule 4: Not a working day
             if (!seller.workingDays?.includes(currentDayName)) {
                 setIsStoreOpen(false);
                 return;
@@ -339,19 +335,16 @@ export function ProductCard({ product }: ProductCardProps) {
 
             const currentTimeInMinutes = now.getHours() * 60 + now.getMinutes();
 
-            // Rule 5: Check if current time is within any shift
             const isOpenInShift = seller.shifts?.some(shift => {
                 if (shift.day !== currentDayName) return false;
 
                 const openingTime = timeToMinutes(shift.opening);
                 const closingTime = timeToMinutes(shift.closing);
                 
-                // Handle overnight shifts (e.g., opens 20:00, closes 02:00)
                 if (closingTime < openingTime) {
                     return currentTimeInMinutes >= openingTime || currentTimeInMinutes < closingTime;
                 }
 
-                // Normal same-day shift
                 return currentTimeInMinutes >= openingTime && currentTimeInMinutes < closingTime;
             });
 
@@ -377,7 +370,7 @@ export function ProductCard({ product }: ProductCardProps) {
     setQuantity(1);
   }, [addToCart, product, quantity]);
 
-  const handleSimpleAddToCart = (e: React.MouseEvent) => {
+  const handleSimpleAddToCart = useCallback((e: React.MouseEvent) => {
     e.preventDefault();
     const finalPrice = product.basePrice * quantity;
     const cartItem: CartItem = {
@@ -390,9 +383,9 @@ export function ProductCard({ product }: ProductCardProps) {
     };
     addToCart(cartItem);
     setQuantity(1);
-  };
+  }, [addToCart, product, quantity]);
   
-  const handleQuantityChange = (e: React.MouseEvent, change: number) => {
+  const handleQuantityChange = useCallback((e: React.MouseEvent, change: number) => {
     e.preventDefault(); 
     setQuantity(prev => {
         const newQuantity = prev + change;
@@ -400,7 +393,7 @@ export function ProductCard({ product }: ProductCardProps) {
         if (newQuantity > product.stock) return prev;
         return newQuantity;
     })
-  };
+  }, [product.stock]);
 
   const hasStock = product.stock > 0;
   const canPurchase = hasStock && isStoreOpen;

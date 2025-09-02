@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import type { ReactNode } from "react";
@@ -28,7 +29,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         if (storedCart) {
           const parsedCart = JSON.parse(storedCart);
           setCartItems(parsedCart);
-          previousCartCount.current = parsedCart.length;
+          previousCartCount.current = parsedCart.reduce((acc: number, item: CartItem) => acc + item.quantity, 0);
         } else {
           setCartItems([]);
           previousCartCount.current = 0;
@@ -77,24 +78,25 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         return;
     }
 
-    // Comprehensive stock check for variants
-    for (const group of itemToAdd.selected_variants) {
-        for (const selectedOpt of group.selectedOptions) {
-            const variantGroup = product.variants.find(vg => vg.variantGroup === group.variantGroup);
-            const variantOption = variantGroup?.options.find(vo => vo.id === selectedOpt.id);
-            if (!variantOption || (selectedOpt.quantity + (selectedOpt.extraQuantity || 0)) > variantOption.stock) {
-                 toast({ 
-                    variant: 'destructive', 
-                    title: "Stock insuficiente",
-                    description: `No hay suficiente stock para la opción "${selectedOpt.label}".`
-                });
-                return;
-            }
-        }
+    if (itemToAdd.selected_variants) {
+      for (const group of itemToAdd.selected_variants) {
+          for (const selectedOpt of group.selectedOptions) {
+              const variantGroup = product.variants.find(vg => vg.variantGroup === group.variantGroup);
+              const variantOption = variantGroup?.options.find(vo => vo.id === selectedOpt.id);
+              if (!variantOption || (selectedOpt.quantity + (selectedOpt.extraQuantity || 0)) > variantOption.stock) {
+                  toast({ 
+                      variant: 'destructive', 
+                      title: "Stock insuficiente",
+                      description: `No hay suficiente stock para la opción "${selectedOpt.label}".`
+                  });
+                  return;
+              }
+          }
+      }
     }
 
+
     setCartItems((prevItems) => {
-        // If the cart has items from a different seller, clear it first.
         const mustClearCart = prevItems.length > 0 && prevItems[0].sellerId !== product.seller.id;
         if (mustClearCart) {
             toast({ variant: 'destructive', title: "Carrito de otro vendedor", description: "Solo puedes agregar productos de un mismo vendedor a la vez. Tu carrito ha sido vaciado." });
@@ -117,13 +119,13 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     });
   }, [getProductById, toast]);
 
-  const removeFromCart = (itemIdentifier: string) => {
+  const removeFromCart = useCallback((itemIdentifier: string) => {
     setCartItems((prevItems) =>
       prevItems.filter(item => getCartItemIdentifier(item) !== itemIdentifier)
     );
-  };
+  }, []);
 
-  const updateQuantity = async (itemIdentifier: string, newQuantity: number) => {
+  const updateQuantity = useCallback(async (itemIdentifier: string, newQuantity: number) => {
       if (newQuantity <= 0) {
           removeFromCart(itemIdentifier);
           return;
@@ -156,9 +158,9 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
               return item;
           })
       );
-  };
+  }, [cartItems, getProductById, removeFromCart, toast]);
 
-  const clearCart = () => {
+  const clearCart = useCallback(() => {
     setCartItems([]);
     if(user) {
         try {
@@ -167,7 +169,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
             console.error("Failed to remove cart from storage", e);
         }
     }
-  };
+  }, [user]);
 
   const cartCount = useMemo(() => {
     return cartItems.reduce((acc, item) => acc + item.quantity, 0);
@@ -177,18 +179,18 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     return cartItems.reduce((total, item) => total + item.totalPrice, 0);
   }, [cartItems]);
 
+  const value = useMemo(() => ({
+    cartItems,
+    addToCart,
+    removeFromCart,
+    updateQuantity,
+    clearCart,
+    cartCount,
+    totalPrice,
+  }), [cartItems, addToCart, removeFromCart, updateQuantity, clearCart, cartCount, totalPrice]);
+
   return (
-    <CartContext.Provider
-      value={{
-        cartItems,
-        addToCart,
-        removeFromCart,
-        updateQuantity,
-        clearCart,
-        cartCount,
-        totalPrice,
-      }}
-    >
+    <CartContext.Provider value={value}>
       {children}
     </CartContext.Provider>
   );

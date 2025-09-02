@@ -331,7 +331,6 @@ export default function SellerDashboardPage() {
         isActive: true,
         images: [],
         variants: [],
-        createdAt: Timestamp.now(),
     }
   });
 
@@ -438,29 +437,31 @@ export default function SellerDashboardPage() {
       return () => clearInterval(interval);
   }, [fetchSellerAlerts]);
 
+  const sellerOrders = useMemo(() => {
+    if (!user) return [];
+    return orders
+      .filter(o => o.sellerId === user.uid && o.status && statusConfig[o.status])
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  }, [orders, user]);
 
-  if (isAuthLoading || isProfileLoading || !currentSeller) {
-    return <AuthLoader />;
-  }
+  const ordersReadyForShipping = useMemo(() => {
+    return sellerOrders.filter(
+      o => o.status === 'aceptado' && o.shippingOption === 'delivery' && !sellerActiveAlerts.some(sa => sa.orderId === o.id)
+    );
+  }, [sellerOrders, sellerActiveAlerts]);
   
-  const sellerOrders = orders
-    .filter(o => o.sellerId === user?.uid && o.status && statusConfig[o.status])
-    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  const pendingOrdersCount = useMemo(() => {
+    return sellerOrders.filter(o => o.status === 'pendiente' && o.paymentStatus === 'approved').length;
+  }, [sellerOrders]);
 
-  const ordersReadyForShipping = sellerOrders.filter(
-    o => o.status === 'aceptado' && o.shippingOption === 'delivery' && !sellerActiveAlerts.some(sa => sa.orderId === o.id)
-  );
-  
-  const pendingOrdersCount = sellerOrders.filter(o => o.status === 'pendiente' && o.paymentStatus === 'approved').length;
-
-  const handleMercadoPagoConnect = () => {
+  const handleMercadoPagoConnect = useCallback(() => {
     if (!user) return;
     const clientId = process.env.NEXT_PUBLIC_MERCADOPAGO_CLIENT_ID;
     const redirectUri = `${process.env.NEXT_PUBLIC_BASE_URL}/api/mercadopago/oauth/callback`;
     const state = user.uid;
     const oauthUrl = `https://auth.mercadopago.com.ar/authorization?client_id=${clientId}&response_type=code&platform_id=mp&state=${state}&redirect_uri=${redirectUri}`;
     router.push(oauthUrl);
-  };
+  }, [user, router]);
 
   const readFileAsDataURL = (file: File): Promise<string> => {
     return new Promise((resolve, reject) => {
@@ -477,7 +478,7 @@ export default function SellerDashboardPage() {
     });
   };
 
-  const onProductSubmit: SubmitHandler<ProductFormValues> = async (data) => {
+  const onProductSubmit: SubmitHandler<ProductFormValues> = useCallback(async (data) => {
     if(!currentSeller) return;
     try {
         const imageDataUrls = await Promise.all(
@@ -495,7 +496,7 @@ export default function SellerDashboardPage() {
             return;
         }
         
-        const productData: Omit<Product, 'id' | 'seller'> = {
+        const productData: Omit<Product, 'id' | 'seller' | 'createdAt'> = {
             name: data.name,
             description: data.description,
             basePrice: data.basePrice,
@@ -503,16 +504,20 @@ export default function SellerDashboardPage() {
             isActive: data.isActive,
             images: finalImages,
             stock: data.stock,
-            createdAt: data.createdAt,
             dataAiHint: `${data.category} ${data.name}`.toLowerCase().substring(0, 20),
             variants: data.variants || [],
         };
+        
+        const finalProductData = {
+          ...productData,
+          createdAt: editingProduct ? editingProduct.createdAt : Timestamp.now(),
+        };
 
         if (editingProduct) {
-            await updateProduct(currentSeller.id, editingProduct.id, { ...editingProduct, ...productData });
+            await updateProduct(currentSeller.id, editingProduct.id, finalProductData);
              toast({ title: "¡Producto actualizado!", description: `${productData.name} se ha modificado correctamente.` });
         } else {
-            await addProduct(productData, currentSeller);
+            await addProduct(finalProductData as any, currentSeller); // `any` cast to handle createdAt mismatch temporarily
              toast({ title: "¡Producto agregado!", description: `${productData.name} ya está a la venta.` });
         }
       
@@ -524,9 +529,9 @@ export default function SellerDashboardPage() {
       console.error("Error al procesar el formulario de producto:", error);
        toast({ variant: 'destructive', title: "Error", description: "No se pudo guardar el producto." });
     }
-  };
+  }, [currentSeller, editingProduct, addProduct, updateProduct, resetProductForm, toast]);
 
-  const onSellerSubmit: SubmitHandler<SellerFormValues> = async (data) => {
+  const onSellerSubmit: SubmitHandler<SellerFormValues> = useCallback(async (data) => {
     if (currentSeller) {
         let avatarDataUrl = currentSeller.avatar;
 
@@ -548,17 +553,17 @@ export default function SellerDashboardPage() {
         setCurrentSeller(prev => prev ? { ...prev, ...updatedSellerData } : null);
         toast({ title: "Perfil actualizado", description: "Tu información de vendedor se ha guardado." });
     }
-  };
+  }, [currentSeller, updateSellerInContext, toast]);
 
-  const handleScheduleSave = async (data: Partial<Seller>) => {
+  const handleScheduleSave = useCallback(async (data: Partial<Seller>) => {
     if (currentSeller) {
       await updateSellerInContext(currentSeller.id, data);
       setCurrentSeller(prev => prev ? { ...prev, ...data } : null);
       toast({ title: "Horarios actualizados", description: "Tu nuevo horario de atención ha sido guardado." });
     }
-  };
+  }, [currentSeller, updateSellerInContext, toast]);
 
-  const onShippingSubmit: SubmitHandler<{shippingPrice?: number}> = async (data) => {
+  const onShippingSubmit: SubmitHandler<{shippingPrice?: number}> = useCallback(async (data) => {
      if (currentSeller) {
         await updateSellerInContext(currentSeller.id, { shippingPrice: data.shippingPrice });
         setCurrentSeller(prev => prev ? { ...prev, shippingPrice: data.shippingPrice } : null);
@@ -566,21 +571,21 @@ export default function SellerDashboardPage() {
         setIsEditingShipping(false);
         toast({ title: "Configuración guardada", description: "El costo de envío ha sido actualizado." });
     }
-  };
+  }, [currentSeller, updateSellerInContext, setSellerValue, toast]);
   
   const formatPrice = (price: number) => {
     return price.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0 });
   };
   
-  const handleEditProduct = async (product: Product) => {
+  const handleEditProduct = useCallback(async (product: Product) => {
     const fullProduct = await getProductById(product.id);
     if(!fullProduct) return;
     setEditingProduct(fullProduct);
     resetProductForm({...fullProduct, images: fullProduct.images || [], variants: fullProduct.variants || [] });
     setIsFormOpen(true);
-  };
+  }, [getProductById, resetProductForm]);
   
-  const handleNewProductClick = () => {
+  const handleNewProductClick = useCallback(() => {
     setEditingProduct(null);
     resetProductForm({
         isActive: true, 
@@ -593,21 +598,21 @@ export default function SellerDashboardPage() {
         createdAt: Timestamp.now(),
     });
     setIsFormOpen(true);
-  }
+  }, [resetProductForm]);
 
-  const handleCloseDialog = () => {
+  const handleCloseDialog = useCallback(() => {
     setIsFormOpen(false);
     setTimeout(() => {
       setEditingProduct(null);
       resetProductForm({isActive: true, images: [], variants: [], createdAt: Timestamp.now()});
     }, 300);
-  }
+  }, [resetProductForm]);
   
   const formatDate = (dateString: string) => {
     return format(new Date(dateString), "dd 'de' MMMM 'de' yyyy, HH:mm", { locale: es });
   };
 
-  const handleCreateAlert = (order: Order) => {
+  const handleCreateAlert = useCallback((order: Order) => {
     if (!currentSeller) return;
     createShippingAlert({
         orderId: order.id,
@@ -626,9 +631,9 @@ export default function SellerDashboardPage() {
         title: "Alerta de envío creada",
         description: "Los repartidores disponibles han sido notificados."
     });
-  }
+  }, [currentSeller, createShippingAlert, fetchSellerAlerts, toast]);
 
-   const handleLoadTemplate = async (productId: string) => {
+   const handleLoadTemplate = useCallback(async (productId: string) => {
     if (!productId) {
       resetProductForm({isActive: true, images: [], name: '', description: '', basePrice: 0, stock: 0, variants: [], createdAt: Timestamp.now()});
       return;
@@ -642,9 +647,13 @@ export default function SellerDashboardPage() {
       });
       toast({title: "Plantilla cargada", description: `Datos de "${templateProduct.name}" listos para usar.`})
     }
-  };
+  }, [getProductById, resetProductForm, toast]);
 
-  const isMpConnected = !!currentSeller.mp_access_token;
+  const isMpConnected = !!currentSeller?.mp_access_token;
+  
+  if (isAuthLoading || isProfileLoading || !currentSeller) {
+    return <AuthLoader />;
+  }
 
   return (
     <div className="flex flex-col min-h-screen bg-muted/20">
@@ -680,7 +689,7 @@ export default function SellerDashboardPage() {
         )}
 
         <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-            <DialogContent className="sm:max-w-4xl" onInteractOutside={handleCloseDialog} onEscapeKeyDown={handleCloseDialog}>
+            <DialogContent className="sm:max-w-4xl" onInteractOutside={(e) => { e.preventDefault(); handleCloseDialog(); }} onEscapeKeyDown={handleCloseDialog}>
                  <form onSubmit={handleProductSubmit(onProductSubmit)} className="flex flex-col h-full overflow-hidden">
                     <DialogHeader>
                         <DialogTitle>{editingProduct ? 'Editar Producto' : 'Nuevo Producto'}</DialogTitle>
