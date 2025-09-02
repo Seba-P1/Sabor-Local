@@ -13,6 +13,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import type { Product, Seller } from "@/types";
+import { Button } from "@/components/ui/button";
 
 function HomePageContent() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -25,8 +26,6 @@ function HomePageContent() {
       console.log("[HomePage] Starting data fetch...");
       try {
         setLoading(true);
-        // This is the most robust query. It avoids relying on a composite index that might not exist.
-        // We will sort by date on the client side.
         const productsQuery = query(
           collectionGroup(db, "products"),
           where("isActive", "==", true),
@@ -87,7 +86,6 @@ function HomePageContent() {
             }
         });
         
-        // Sort products by date on the client side
         enrichedProducts.sort((a, b) => {
             const dateA = a.createdAt instanceof Timestamp ? a.createdAt.toMillis() : 0;
             const dateB = b.createdAt instanceof Timestamp ? b.createdAt.toMillis() : 0;
@@ -118,9 +116,18 @@ function HomePageContent() {
     <div className="space-y-12">
       <div>
         <Skeleton className="h-8 w-64 mb-6" />
-        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
-          {[...Array(6)].map((_, i) => (
-             <Card key={i} className="p-4"><div className="flex flex-col items-center gap-2"><Skeleton className="h-16 w-16 rounded-full" /><Skeleton className="h-4 w-20" /></div></Card>
+        <div className="grid grid-cols-1 gap-4">
+          {[...Array(3)].map((_, i) => (
+             <Card key={i} className="p-4">
+                <div className="flex items-center gap-4">
+                    <Skeleton className="h-16 w-16 rounded-md" />
+                    <div className="flex-grow space-y-2">
+                        <Skeleton className="h-5 w-3/4" />
+                        <Skeleton className="h-4 w-1/2" />
+                    </div>
+                    <Skeleton className="h-9 w-24 rounded-md" />
+                </div>
+            </Card>
           ))}
         </div>
       </div>
@@ -152,15 +159,6 @@ function HomePageContent() {
       <Header />
       <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
         
-        <pre className="text-xs opacity-70 p-2 rounded bg-yellow-50 dark:bg-yellow-900/20 mb-4 whitespace-pre-wrap">
-          {JSON.stringify({
-            loading,
-            productsCount: products.length, 
-            sellersCount: sellers.length,
-            error: error ? { code: error.code, message: error.message } : null
-          }, null, 2)}
-        </pre>
-
         {loading ? (
           <HomeSkeleton />
         ) : error ? (
@@ -175,22 +173,28 @@ function HomePageContent() {
         ) : (
           <>
             <section className="mb-12">
-                <h2 className="text-3xl font-bold font-headline mb-6 flex items-center gap-3">
+                <h2 className="text-2xl font-bold font-headline mb-6 flex items-center gap-3">
                     <ChefHat className="h-8 w-8 text-primary" />
                     Cocineros de acá
                 </h2>
                 {sellers.length > 0 ? (
-                    <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-4">
+                    <div className="grid grid-cols-1 gap-4">
                         {sellers.map(seller => (
-                            <Link href={`/vendedor/${seller.id}`} key={seller.id} className="group">
-                               <Card className="text-center p-2 sm:p-4 hover:border-primary transition-all hover:shadow-lg h-full flex flex-col justify-center items-center">
-                                   <Avatar className="h-12 w-12 sm:h-16 sm:w-16 mx-auto mb-2 ring-2 ring-offset-2 ring-offset-background ring-transparent group-hover:ring-primary transition-all">
+                           <Card key={seller.id} className="hover:border-primary transition-all hover:shadow-md">
+                                <Link href={`/vendedor/${seller.id}`} className="flex items-center gap-4 p-3">
+                                   <Avatar className="h-16 w-16 rounded-md">
                                        <AvatarImage src={seller.avatar} alt={seller.name} className="object-cover" />
-                                       <AvatarFallback>{seller.name.charAt(0)}</AvatarFallback>
+                                       <AvatarFallback className="rounded-md text-2xl">{seller.name.charAt(0)}</AvatarFallback>
                                    </Avatar>
-                                   <p className="text-xs sm:text-sm font-semibold line-clamp-2">{seller.name}</p>
-                               </Card>
-                            </Link>
+                                   <div className="flex-grow">
+                                       <p className="font-bold text-lg">{seller.name}</p>
+                                       <p className="text-sm text-muted-foreground">{seller.sellerType.charAt(0).toUpperCase() + seller.sellerType.slice(1)}</p>
+                                   </div>
+                                   <Button variant="destructive" className="bg-red-500 hover:bg-red-600 hidden sm:flex">
+                                       Ver productos
+                                   </Button>
+                                </Link>
+                           </Card>
                         ))}
                     </div>
                 ) : (
