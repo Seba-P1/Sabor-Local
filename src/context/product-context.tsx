@@ -1,16 +1,15 @@
 
-// src/context/product-context.tsx
 "use client";
-import React, { createContext, useContext, useEffect, useState, useMemo, useCallback } from "react";
+
+import React, { createContext, useContext, useState, useMemo, useCallback } from "react";
 import {
   getFirestore,
-  collection,
   doc,
   getDoc,
-  getDocs,
   addDoc,
   updateDoc,
-  deleteDoc
+  deleteDoc,
+  collection
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import type { Product, Seller, ProductContextType } from "@/types";
@@ -18,9 +17,6 @@ import { useAuth } from "@/hooks/use-auth";
 
 export const ProductContext = createContext<ProductContextType | undefined>(undefined);
 
-// This provider is now simplified. It will primarily be used for CRUD operations
-// from the seller's dashboard, NOT for fetching the main product list for the homepage.
-// The homepage will fetch its own data to remain decoupled and robust.
 export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user } = useAuth();
   
@@ -30,14 +26,16 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
       return;
     }
     const sellerProductCollection = collection(db, `sellers/${seller.id}/products`);
-    await addDoc(sellerProductCollection, {
+    const docRef = await addDoc(sellerProductCollection, {
       ...productData,
-      sellerId: seller.id // Keep a denormalized sellerId for easier querying if needed
+      sellerId: seller.id 
     });
+    // This is a local update; a full re-fetch might be better for consistency.
+    // For now, we assume the component will handle its own data refresh.
   }, [user]);
 
   const updateProduct = useCallback(async (sellerId: string, productId: string, productData: Partial<Product>) => {
-     if (!user) {
+    if (!user) {
       console.error("User not authenticated to update product");
       return;
     }
@@ -46,7 +44,7 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, [user]);
 
   const removeProduct = useCallback(async (sellerId: string, productId: string) => {
-     if (!user) {
+    if (!user) {
       console.error("User not authenticated to remove product");
       return;
     }
@@ -55,17 +53,19 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, [user]);
   
   const getProductById = useCallback(async (productId: string): Promise<Product | null> => {
-    // This function might need a sellerId to be efficient, otherwise it requires a collectionGroup query.
-    // For now, it remains a placeholder as the main fetching logic is moved to the homepage.
+    // This function is problematic as it doesn't know the sellerId.
+    // A collectionGroup query would be needed, which is inefficient for a single doc.
+    // It's better for components to fetch the full product data if they need it.
     console.warn("getProductById from context is not optimized. Fetch data directly where needed.");
     return null;
   }, []);
 
   const value = useMemo(() => ({
-    // The main lists are no longer provided here
-    products: [],
+    // The main list of products is no longer provided by this context.
+    // Pages/components should fetch their own data.
+    products: [], 
     sellersWithProducts: [],
-    loadingInitial: true,
+    loadingInitial: false,
     error: null,
     addProduct,
     updateProduct,
