@@ -108,6 +108,8 @@ function HomePageContent() {
 
 export default function Home() {
   return (
+    <ProductProvider>
       <HomePageContent />
+    </ProductProvider>
   );
 }

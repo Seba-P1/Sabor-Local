@@ -1,7 +1,7 @@
 
 // src/context/product-context.tsx
 "use client";
-import React, { createContext, useContext, useEffect, useState, useMemo } from "react";
+import React, { createContext, useContext, useEffect, useState, useMemo, useCallback } from "react";
 import {
   getFirestore,
   collectionGroup,
@@ -14,6 +14,8 @@ import {
   collection,
   documentId,
   Timestamp,
+  doc,
+  getDoc,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import type { Product, Seller } from "@/types";
@@ -71,7 +73,7 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
           const sellerId = doc.ref.parent.parent?.id;
           if (sellerId) {
             sellerIdMap.set(doc.id, sellerId);
-            productDataMap.set(doc.id, { id: doc.id, ...doc.data(), ref: doc.ref });
+            productDataMap.set(doc.id, { id: doc.id, ...doc.data() });
           }
         });
 
@@ -87,6 +89,7 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
         console.log(`[Products] Found ${uniqueSellerIds.length} unique sellers. Fetching...`);
 
         const sellersMap = new Map<string, Seller>();
+        // Firestore 'in' queries are limited to 30 elements in the array
         const sellerChunks: string[][] = [];
         for (let i = 0; i < uniqueSellerIds.length; i += 30) {
           sellerChunks.push(uniqueSellerIds.slice(i, i + 30));
@@ -117,7 +120,7 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
           }
         });
 
-        const activeSellers = Array.from(sellersMap.values());
+        const activeSellers = Array.from(sellersMap.values()).filter(s => uniqueSellerIds.includes(s.id));
         
         console.log(`[Products] Enrichment complete. Products: ${enrichedProducts.length}, Sellers: ${activeSellers.length}`);
 
@@ -139,19 +142,33 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
     };
   }, []);
   
-  const getProductById = async (id: string): Promise<Product | null> => {
-    // First, try to find it in the already loaded products
+  const getProductById = useCallback(async (id: string): Promise<Product | null> => {
     const cachedProduct = products.find(p => p.id === id);
-    if(cachedProduct) return cachedProduct;
+    if (cachedProduct) return cachedProduct;
     
-    // If not found, we need to fetch it. This is tricky with a collectionGroup
-    // query without knowing the sellerId. For simplicity and since this function
-    // is mainly used for the cart (where sellerId is known or can be found),
-    // this implementation assumes we'll enhance it later if needed.
-    // For now, it will only find products already loaded.
-    console.warn(`[getProductById] Product ${id} not found in cache. Direct fetch not implemented for collectionGroup without sellerId.`);
+    // Fallback: Check if the product might exist under any known seller
+    for (const seller of sellersWithProducts) {
+        try {
+            const productRef = doc(db, "sellers", seller.id, "products", id);
+            const productSnap = await getDoc(productRef);
+            if (productSnap.exists()) {
+                const productData = {
+                    id: productSnap.id,
+                    ...productSnap.data(),
+                    seller: seller
+                } as Product;
+                // Add to cache for next time
+                setProducts(prev => [...prev, productData]);
+                return productData;
+            }
+        } catch (e) {
+             console.error(`Error fetching fallback product ${id} for seller ${seller.id}`, e);
+        }
+    }
+
+    console.warn(`[getProductById] Product ${id} not found in cache or via fallback fetch.`);
     return null;
-  }
+  }, [products, sellersWithProducts]);
   
   const value = useMemo(
     () => ({
@@ -161,7 +178,7 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
       error,
       getProductById,
     }),
-    [products, sellersWithProducts, loadingInitial, error]
+    [products, sellersWithProducts, loadingInitial, error, getProductById]
   );
 
   return (
