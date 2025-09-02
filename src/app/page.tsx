@@ -120,7 +120,7 @@ function HomePageContent() {
         <Skeleton className="h-8 w-64 mb-6" />
         <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
           {[...Array(6)].map((_, i) => (
-             <Card className="p-4"><div className="flex flex-col items-center gap-2"><Skeleton className="h-16 w-16 rounded-full" /><Skeleton className="h-4 w-20" /></div></Card>
+             <Card key={i} className="p-4"><div className="flex flex-col items-center gap-2"><Skeleton className="h-16 w-16 rounded-full" /><Skeleton className="h-4 w-20" /></div></Card>
           ))}
         </div>
       </div>
