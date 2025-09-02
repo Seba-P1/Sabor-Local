@@ -1,8 +1,9 @@
 
 "use client";
 
-import React from "react";
-import { useProducts } from "@/hooks/use-products";
+import React, { useEffect, useState, useMemo } from "react";
+import { getFirestore, collectionGroup, query, where, orderBy, limit, getDocs, collection, documentId } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 import { ProductCard } from "@/components/product-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertCircle, ChefHat } from "lucide-react";
@@ -11,10 +12,97 @@ import { Header } from "@/components/header";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
-import type { Product } from "@/types";
+import type { Product, Seller } from "@/types";
 
 function HomePageContent() {
-  const { products, sellersWithProducts, loadingInitial, error } = useProducts();
+  const [products, setProducts] = useState<Product[]>([]);
+  const [sellersWithProducts, setSellersWithProducts] = useState<Seller[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<any>(null);
+
+  useEffect(() => {
+    const fetchProducts = async () => {
+      console.log("[HomePage] Starting data fetch...");
+      try {
+        setLoading(true);
+        const productsQuery = query(
+          collectionGroup(db, "products"),
+          where("isActive", "==", true),
+          orderBy("createdAt", "desc"),
+          limit(50)
+        );
+
+        const querySnapshot = await getDocs(productsQuery);
+        console.log(`[HomePage] Snapshot received, size: ${querySnapshot.size}`);
+
+        if (querySnapshot.empty) {
+          setProducts([]);
+          setSellersWithProducts([]);
+          setLoading(false);
+          return;
+        }
+
+        const productDataMap = new Map<string, any>();
+        const sellerIdMap = new Map<string, string>();
+
+        querySnapshot.forEach((doc) => {
+          const sellerId = doc.ref.parent.parent?.id;
+          if (sellerId) {
+            productDataMap.set(doc.id, { id: doc.id, ...doc.data() });
+            sellerIdMap.set(doc.id, sellerId);
+          } else {
+            console.warn(`[HomePage] Product ${doc.id} is missing a valid seller reference.`);
+          }
+        });
+
+        const uniqueSellerIds = [...new Set(sellerIdMap.values())];
+        if (uniqueSellerIds.length === 0) {
+          setProducts([]);
+          setSellersWithProducts([]);
+          setLoading(false);
+          return;
+        }
+
+        const sellersMap = new Map<string, Seller>();
+        const sellerChunks: string[][] = [];
+        for (let i = 0; i < uniqueSellerIds.length; i += 30) {
+            sellerChunks.push(uniqueSellerIds.slice(i, i + 30));
+        }
+        
+        for (const chunk of sellerChunks) {
+            const sellersQuery = query(collection(db, "sellers"), where(documentId(), "in", chunk));
+            const sellersSnapshot = await getDocs(sellersQuery);
+            sellersSnapshot.forEach((doc) => {
+                sellersMap.set(doc.id, { id: doc.id, ...doc.data() } as Seller);
+            });
+        }
+        
+        const enrichedProducts: Product[] = [];
+        productDataMap.forEach((productData, productId) => {
+            const sellerId = sellerIdMap.get(productId);
+            const seller = sellerId ? sellersMap.get(sellerId) : undefined;
+            if (seller) {
+                enrichedProducts.push({ ...productData, seller } as Product);
+            }
+        });
+        
+        const activeSellers = Array.from(sellersMap.values());
+
+        console.log(`[HomePage] Enrichment complete. Products: ${enrichedProducts.length}, Sellers: ${activeSellers.length}`);
+        setProducts(enrichedProducts);
+        setSellersWithProducts(activeSellers);
+        setError(null);
+      } catch (err: any) {
+        console.error("[HomePage] Firestore query failed", err);
+        setError(err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchProducts();
+  }, []);
+
 
   const HomeSkeleton = () => (
     <div className="space-y-12">
@@ -38,17 +126,16 @@ function HomePageContent() {
       <Header />
       <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
         
-        {/* DEBUG UI */}
         <pre className="text-xs opacity-70 p-2 rounded bg-yellow-50 dark:bg-yellow-900/20 mb-4 whitespace-pre-wrap">
           {JSON.stringify({
-            loading: loadingInitial,
+            loading,
             productsCount: products.length, 
             sellersCount: sellersWithProducts.length,
             error: error ? { code: error.code, message: error.message } : null
           }, null, 2)}
         </pre>
 
-        {loadingInitial ? (
+        {loading ? (
           <HomeSkeleton />
         ) : error ? (
             <Alert variant="destructive" className="mb-8">

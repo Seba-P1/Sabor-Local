@@ -4,182 +4,74 @@
 import React, { createContext, useContext, useEffect, useState, useMemo, useCallback } from "react";
 import {
   getFirestore,
-  collectionGroup,
-  query,
-  where,
-  orderBy,
-  limit,
-  onSnapshot,
-  getDocs,
   collection,
-  documentId,
-  Timestamp,
   doc,
   getDoc,
+  getDocs,
+  addDoc,
+  updateDoc,
+  deleteDoc
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import type { Product, Seller } from "@/types";
-
-interface ProductContextType {
-  products: Product[];
-  sellersWithProducts: Seller[];
-  loadingInitial: boolean;
-  error: any;
-  getProductById: (id: string) => Promise<Product | null>;
-}
+import type { Product, Seller, ProductContextType } from "@/types";
+import { useAuth } from "@/hooks/use-auth";
 
 export const ProductContext = createContext<ProductContextType | undefined>(undefined);
 
-export const useProducts = (): ProductContextType => {
-  const ctx = useContext(ProductContext);
-  if (!ctx) {
-    throw new Error("useProducts must be used inside a ProductProvider");
-  }
-  return ctx;
-};
-
+// This provider is now simplified. It will primarily be used for CRUD operations
+// from the seller's dashboard, NOT for fetching the main product list for the homepage.
+// The homepage will fetch its own data to remain decoupled and robust.
 export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [products, setProducts] = useState<Product[]>([]);
-  const [sellersWithProducts, setSellersWithProducts] = useState<Seller[]>([]);
-  const [loadingInitial, setLoadingInitial] = useState(true);
-  const [error, setError] = useState<any>(null);
-
-  useEffect(() => {
-    console.info("[Products] Starting data stream...");
-
-    const q = query(
-      collectionGroup(db, "products"),
-      where("isActive", "==", true),
-      orderBy("createdAt", "desc"),
-      limit(50)
-    );
-
-    const unsubscribe = onSnapshot(
-      q,
-      async (querySnapshot) => {
-        console.log(`[Products] Snapshot received, size: ${querySnapshot.size}`);
-        if (querySnapshot.empty) {
-          setProducts([]);
-          setSellersWithProducts([]);
-          setLoadingInitial(false);
-          return;
-        }
-
-        const productDocs = querySnapshot.docs;
-        const sellerIdMap = new Map<string, string>(); // productId -> sellerId
-        const productDataMap = new Map<string, any>();
-
-        productDocs.forEach((doc) => {
-          const sellerId = doc.ref.parent.parent?.id;
-          if (sellerId) {
-            sellerIdMap.set(doc.id, sellerId);
-            productDataMap.set(doc.id, { id: doc.id, ...doc.data() });
-          }
-        });
-
-        const uniqueSellerIds = [...new Set(sellerIdMap.values())];
-        if (uniqueSellerIds.length === 0) {
-          setProducts([]);
-          setSellersWithProducts([]);
-          setLoadingInitial(false);
-          console.warn("[Products] No valid seller IDs found for products.");
-          return;
-        }
-        
-        console.log(`[Products] Found ${uniqueSellerIds.length} unique sellers. Fetching...`);
-
-        const sellersMap = new Map<string, Seller>();
-        // Firestore 'in' queries are limited to 30 elements in the array
-        const sellerChunks: string[][] = [];
-        for (let i = 0; i < uniqueSellerIds.length; i += 30) {
-          sellerChunks.push(uniqueSellerIds.slice(i, i + 30));
-        }
-
-        for (const chunk of sellerChunks) {
-          const sellersQuery = query(
-            collection(db, "sellers"),
-            where(documentId(), "in", chunk)
-          );
-          const sellersSnapshot = await getDocs(sellersQuery);
-          sellersSnapshot.forEach((doc) => {
-            sellersMap.set(doc.id, { id: doc.id, ...doc.data() } as Seller);
-          });
-        }
-        
-        const enrichedProducts: Product[] = [];
-        productDataMap.forEach((productData, productId) => {
-          const sellerId = sellerIdMap.get(productId);
-          const seller = sellerId ? sellersMap.get(sellerId) : undefined;
-          if (seller) {
-            enrichedProducts.push({
-              ...productData,
-              seller,
-            } as Product);
-          } else {
-             console.warn(`[Products] Seller with ID ${sellerId} not found for product ${productId}`);
-          }
-        });
-
-        const activeSellers = Array.from(sellersMap.values()).filter(s => uniqueSellerIds.includes(s.id));
-        
-        console.log(`[Products] Enrichment complete. Products: ${enrichedProducts.length}, Sellers: ${activeSellers.length}`);
-
-        setProducts(enrichedProducts);
-        setSellersWithProducts(activeSellers);
-        setError(null);
-        setLoadingInitial(false);
-      },
-      (err) => {
-        console.error("[Products] Snapshot error:", err);
-        setError(err);
-        setLoadingInitial(false);
-      }
-    );
-
-    return () => {
-      console.info("[Products] Unsubscribing from data stream.");
-      unsubscribe();
-    };
-  }, []);
+  const { user } = useAuth();
   
-  const getProductById = useCallback(async (id: string): Promise<Product | null> => {
-    const cachedProduct = products.find(p => p.id === id);
-    if (cachedProduct) return cachedProduct;
-    
-    // Fallback: Check if the product might exist under any known seller
-    for (const seller of sellersWithProducts) {
-        try {
-            const productRef = doc(db, "sellers", seller.id, "products", id);
-            const productSnap = await getDoc(productRef);
-            if (productSnap.exists()) {
-                const productData = {
-                    id: productSnap.id,
-                    ...productSnap.data(),
-                    seller: seller
-                } as Product;
-                // Add to cache for next time
-                setProducts(prev => [...prev, productData]);
-                return productData;
-            }
-        } catch (e) {
-             console.error(`Error fetching fallback product ${id} for seller ${seller.id}`, e);
-        }
+  const addProduct = useCallback(async (productData: Omit<Product, 'id' | 'seller'>, seller: Seller) => {
+    if (!user) {
+      console.error("User not authenticated to add product");
+      return;
     }
+    const sellerProductCollection = collection(db, `sellers/${seller.id}/products`);
+    await addDoc(sellerProductCollection, {
+      ...productData,
+      sellerId: seller.id // Keep a denormalized sellerId for easier querying if needed
+    });
+  }, [user]);
 
-    console.warn(`[getProductById] Product ${id} not found in cache or via fallback fetch.`);
-    return null;
-  }, [products, sellersWithProducts]);
+  const updateProduct = useCallback(async (sellerId: string, productId: string, productData: Partial<Product>) => {
+     if (!user) {
+      console.error("User not authenticated to update product");
+      return;
+    }
+    const productRef = doc(db, `sellers/${sellerId}/products`, productId);
+    await updateDoc(productRef, productData);
+  }, [user]);
+
+  const removeProduct = useCallback(async (sellerId: string, productId: string) => {
+     if (!user) {
+      console.error("User not authenticated to remove product");
+      return;
+    }
+    const productRef = doc(db, `sellers/${sellerId}/products`, productId);
+    await deleteDoc(productRef);
+  }, [user]);
   
-  const value = useMemo(
-    () => ({
-      products,
-      sellersWithProducts,
-      loadingInitial,
-      error,
-      getProductById,
-    }),
-    [products, sellersWithProducts, loadingInitial, error, getProductById]
-  );
+  const getProductById = useCallback(async (productId: string): Promise<Product | null> => {
+    // This function might need a sellerId to be efficient, otherwise it requires a collectionGroup query.
+    // For now, it remains a placeholder as the main fetching logic is moved to the homepage.
+    console.warn("getProductById from context is not optimized. Fetch data directly where needed.");
+    return null;
+  }, []);
+
+  const value = useMemo(() => ({
+    // The main lists are no longer provided here
+    products: [],
+    sellersWithProducts: [],
+    loadingInitial: true,
+    error: null,
+    addProduct,
+    updateProduct,
+    removeProduct,
+    getProductById
+  }), [addProduct, updateProduct, removeProduct, getProductById]);
 
   return (
     <ProductContext.Provider value={value}>

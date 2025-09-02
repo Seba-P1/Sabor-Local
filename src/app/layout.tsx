@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import './globals.css';
 import Link from 'next/link';
 import { AuthProvider } from '@/context/auth-context';
-import { ThemeProvider } from '@/context/theme-provider';
+import { ThemeProvider } from "@/context/theme-provider";
 import { BuyerProvider } from '@/context/buyer-context';
 import { SellerProvider } from '@/context/seller-context';
 import { DeliveryPersonProvider } from '@/context/delivery-person-context';

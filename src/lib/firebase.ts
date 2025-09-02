@@ -13,27 +13,29 @@ const firebaseConfig: FirebaseOptions = {
   measurementId: process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID,
 };
 
-// Log environment variables for debugging purposes, ONLY IN DEVELOPMENT
-if (process.env.NODE_ENV === 'development') {
-    console.log("[Firebase Client] Initializing with config:", {
-        apiKey: firebaseConfig.apiKey ? '***' : '(undefined)',
-        authDomain: firebaseConfig.authDomain,
-        projectId: firebaseConfig.projectId,
-    });
+// This function provides a robust, singleton-like approach to Firebase client initialization.
+function getFirebaseClientApp() {
+    if (getApps().length > 0) {
+        return getApp();
+    }
+    return initializeApp(firebaseConfig);
 }
 
-const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
+const app = getFirebaseClientApp();
 const auth = getAuth(app);
 const db = getFirestore(app);
 
-// Anonymous auth for all users to ensure reads are authenticated
+// Critical for Firestore security rules that require authentication.
+// This ensures that even non-logged-in users have a temporary anonymous UID.
 onAuthStateChanged(auth, (user) => {
   if (!user) {
+    console.log("[Auth] No user found, attempting anonymous sign-in...");
     signInAnonymously(auth).catch((error) => {
         // This is a critical error for data fetching, log it prominently.
         console.error("CRITICAL: Anonymous sign-in failed.", error);
     });
   }
 });
+
 
 export { app, auth, db };
