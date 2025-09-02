@@ -12,6 +12,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import type { Product } from "@/types";
+import { ProductProvider } from "@/context/product-context";
 
 function HomePageContent() {
   const { products, sellersWithProducts, loadingInitial, error } = useProducts();
