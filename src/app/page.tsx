@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useState, useMemo, useCallback } from "react";
 import { getFirestore, collectionGroup, query, where, orderBy, limit, getDocs, collection, documentId, Timestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { ProductCard } from "@/components/product-card";
@@ -87,7 +87,6 @@ function HomePageContent() {
             }
         });
         
-        // Sort products on the client-side
         enrichedProducts.sort((a, b) => {
             const dateA = a.createdAt instanceof Timestamp ? a.createdAt.toMillis() : 0;
             const dateB = b.createdAt instanceof Timestamp ? b.createdAt.toMillis() : 0;
@@ -198,17 +197,17 @@ function HomePageContent() {
                         <ChefHat className="h-8 w-8 text-primary" />
                         Cocineros de acá
                     </h2>
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                         {filteredSellers.map(seller => (
                            <Card key={seller.id} className="hover:border-primary transition-all hover:shadow-md">
                                 <Link href={`/vendedor/${seller.id}`} className="flex items-center gap-3 p-3">
-                                   <Avatar className="h-12 w-12 rounded-md">
+                                   <Avatar className="h-12 w-12 rounded-md flex-shrink-0">
                                        <AvatarImage src={seller.avatar} alt={seller.name} className="object-cover" />
                                        <AvatarFallback className="rounded-md text-xl">{seller.name.charAt(0)}</AvatarFallback>
                                    </Avatar>
-                                   <div className="flex-grow">
-                                       <p className="font-semibold text-base leading-tight">{seller.name}</p>
-                                       <p className="text-xs text-muted-foreground">{seller.sellerType.charAt(0).toUpperCase() + seller.sellerType.slice(1)}</p>
+                                   <div className="flex-grow min-w-0">
+                                       <p className="font-semibold text-base leading-tight truncate">{seller.name}</p>
+                                       <p className="text-xs text-muted-foreground capitalize">{seller.sellerType}</p>
                                    </div>
                                 </Link>
                            </Card>
