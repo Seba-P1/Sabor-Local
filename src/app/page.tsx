@@ -16,6 +16,7 @@ import type { Product, Seller } from "@/types";
 import { Button } from "@/components/ui/button";
 import { PREDEFINED_CATEGORIES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 
 function HomePageContent() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -141,7 +142,7 @@ function HomePageContent() {
     const lowercasedQuery = searchQuery.toLowerCase();
     return sellers.filter(seller =>
       seller.name.toLowerCase().includes(lowercasedQuery) ||
-      seller.sellerType.toLowerCase().includes(lowercasedQuery)
+      (seller.sellerType && seller.sellerType.toLowerCase().includes(lowercasedQuery))
     );
   }, [sellers, searchQuery]);
 
@@ -204,32 +205,6 @@ function HomePageContent() {
             </Alert>
         ) : (
           <>
-            <section className="mb-12">
-                <h2 className="text-2xl font-bold font-headline mb-4 flex items-center gap-3">
-                    <Tag className="h-7 w-7 text-primary" />
-                    Categorías
-                </h2>
-                <div className="flex flex-wrap gap-2">
-                    <Button 
-                        variant={!selectedCategory ? 'default' : 'outline'}
-                        onClick={() => setSelectedCategory(null)}
-                        className="rounded-full"
-                    >
-                        Todas
-                    </Button>
-                    {PREDEFINED_CATEGORIES.map(category => (
-                        <Button 
-                            key={category}
-                            variant={selectedCategory === category ? 'default' : 'outline'}
-                            onClick={() => setSelectedCategory(category)}
-                            className="rounded-full"
-                        >
-                            {category}
-                        </Button>
-                    ))}
-                </div>
-            </section>
-
             {filteredSellers.length > 0 && !selectedCategory && (
                 <section className="mb-12">
                     <h2 className="text-2xl font-bold font-headline mb-6 flex items-center gap-3">
@@ -255,6 +230,49 @@ function HomePageContent() {
                 </section>
             )}
 
+            <section className="mb-12">
+              <Carousel
+                opts={{
+                  align: "start",
+                  loop: false,
+                }}
+                className="w-full"
+              >
+                <div className="flex justify-between items-center mb-4">
+                  <h2 className="text-2xl font-bold font-headline flex items-center gap-3">
+                    <Tag className="h-7 w-7 text-primary" />
+                    Categorías
+                  </h2>
+                   <div className="flex gap-2">
+                      <CarouselPrevious className="relative top-0 left-0 right-0 translate-y-0" />
+                      <CarouselNext className="relative top-0 left-0 right-0 translate-y-0" />
+                   </div>
+                </div>
+                <CarouselContent className="-ml-2">
+                   <CarouselItem className="pl-2 basis-auto">
+                        <Button 
+                            variant={!selectedCategory ? 'default' : 'outline'}
+                            onClick={() => setSelectedCategory(null)}
+                            className="rounded-full"
+                        >
+                            Todas
+                        </Button>
+                    </CarouselItem>
+                  {PREDEFINED_CATEGORIES.map((category) => (
+                    <CarouselItem key={category} className="pl-2 basis-auto">
+                        <Button 
+                            variant={selectedCategory === category ? 'default' : 'outline'}
+                            onClick={() => setSelectedCategory(category)}
+                            className="rounded-full whitespace-nowrap"
+                        >
+                            {category}
+                        </Button>
+                    </CarouselItem>
+                  ))}
+                </CarouselContent>
+              </Carousel>
+            </section>
+            
             <h1 className="text-3xl font-bold font-headline mb-8">
                 {selectedCategory ? `Resultados para "${selectedCategory}"` : "Productos Destacados"}
             </h1>
@@ -285,5 +303,3 @@ export default function Home() {
       <HomePageContent />
   );
 }
-
-    
