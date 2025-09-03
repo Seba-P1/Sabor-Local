@@ -6,7 +6,7 @@ import { getFirestore, collectionGroup, query, where, orderBy, limit, getDocs, c
 import { db } from "@/lib/firebase";
 import { ProductCard } from "@/components/product-card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { AlertCircle, ChefHat } from "lucide-react";
+import { AlertCircle, ChefHat, Tag } from "lucide-react";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { Header } from "@/components/header";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -14,6 +14,8 @@ import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import type { Product, Seller } from "@/types";
 import { Button } from "@/components/ui/button";
+import { PREDEFINED_CATEGORIES } from "@/lib/constants";
+import { cn } from "@/lib/utils";
 
 function HomePageContent() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -21,6 +23,7 @@ function HomePageContent() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<any>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchProducts = async () => {
@@ -113,15 +116,25 @@ function HomePageContent() {
   }, []);
 
   const filteredProducts = useMemo(() => {
-    if (!searchQuery) return products;
-    const lowercasedQuery = searchQuery.toLowerCase();
-    return products.filter(product =>
-      product.name.toLowerCase().includes(lowercasedQuery) ||
-      product.description.toLowerCase().includes(lowercasedQuery) ||
-      product.category.toLowerCase().includes(lowercasedQuery) ||
-      product.seller.name.toLowerCase().includes(lowercasedQuery)
-    );
-  }, [products, searchQuery]);
+    let tempProducts = products;
+
+    if (selectedCategory) {
+        tempProducts = tempProducts.filter(product => product.category === selectedCategory);
+    }
+      
+    if (searchQuery) {
+        const lowercasedQuery = searchQuery.toLowerCase();
+        tempProducts = tempProducts.filter(product =>
+          product.name.toLowerCase().includes(lowercasedQuery) ||
+          product.description.toLowerCase().includes(lowercasedQuery) ||
+          product.category.toLowerCase().includes(lowercasedQuery) ||
+          product.seller.name.toLowerCase().includes(lowercasedQuery)
+        );
+    }
+      
+    return tempProducts;
+  }, [products, searchQuery, selectedCategory]);
+
 
   const filteredSellers = useMemo(() => {
     if (!searchQuery) return sellers;
@@ -191,7 +204,33 @@ function HomePageContent() {
             </Alert>
         ) : (
           <>
-            {filteredSellers.length > 0 && (
+            <section className="mb-12">
+                <h2 className="text-2xl font-bold font-headline mb-4 flex items-center gap-3">
+                    <Tag className="h-7 w-7 text-primary" />
+                    Categorías
+                </h2>
+                <div className="flex flex-wrap gap-2">
+                    <Button 
+                        variant={!selectedCategory ? 'default' : 'outline'}
+                        onClick={() => setSelectedCategory(null)}
+                        className="rounded-full"
+                    >
+                        Todas
+                    </Button>
+                    {PREDEFINED_CATEGORIES.map(category => (
+                        <Button 
+                            key={category}
+                            variant={selectedCategory === category ? 'default' : 'outline'}
+                            onClick={() => setSelectedCategory(category)}
+                            className="rounded-full"
+                        >
+                            {category}
+                        </Button>
+                    ))}
+                </div>
+            </section>
+
+            {filteredSellers.length > 0 && !selectedCategory && (
                 <section className="mb-12">
                     <h2 className="text-2xl font-bold font-headline mb-6 flex items-center gap-3">
                         <ChefHat className="h-8 w-8 text-primary" />
@@ -216,13 +255,15 @@ function HomePageContent() {
                 </section>
             )}
 
-            <h1 className="text-3xl font-bold font-headline mb-8">Productos Destacados</h1>
+            <h1 className="text-3xl font-bold font-headline mb-8">
+                {selectedCategory ? `Resultados para "${selectedCategory}"` : "Productos Destacados"}
+            </h1>
 
             {filteredProducts.length === 0 ? (
               <div className="text-center py-20">
                 <h2 className="text-2xl font-semibold">No se encontraron productos</h2>
                 <p className="text-muted-foreground mt-2">
-                    {searchQuery ? `No hay resultados para "${searchQuery}".` : "Parece que no hay productos activos en este momento."}
+                    {searchQuery ? `No hay resultados para "${searchQuery}".` : "Parece que no hay productos activos en esta categoría."}
                 </p>
               </div>
             ) : (
@@ -244,3 +285,5 @@ export default function Home() {
       <HomePageContent />
   );
 }
+
+    
