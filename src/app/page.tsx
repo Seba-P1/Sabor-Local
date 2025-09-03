@@ -20,6 +20,7 @@ function HomePageContent() {
   const [sellers, setSellers] = useState<Seller[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<any>(null);
+  const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
     const fetchProducts = async () => {
@@ -112,6 +113,25 @@ function HomePageContent() {
     fetchProducts();
   }, []);
 
+  const filteredProducts = useMemo(() => {
+    if (!searchQuery) return products;
+    const lowercasedQuery = searchQuery.toLowerCase();
+    return products.filter(product =>
+      product.name.toLowerCase().includes(lowercasedQuery) ||
+      product.description.toLowerCase().includes(lowercasedQuery) ||
+      product.category.toLowerCase().includes(lowercasedQuery) ||
+      product.seller.name.toLowerCase().includes(lowercasedQuery)
+    );
+  }, [products, searchQuery]);
+
+  const filteredSellers = useMemo(() => {
+    if (!searchQuery) return sellers;
+    const lowercasedQuery = searchQuery.toLowerCase();
+    return sellers.filter(seller =>
+      seller.name.toLowerCase().includes(lowercasedQuery) ||
+      seller.sellerType.toLowerCase().includes(lowercasedQuery)
+    );
+  }, [sellers, searchQuery]);
 
   const HomeSkeleton = () => (
     <div className="space-y-12">
@@ -156,7 +176,7 @@ function HomePageContent() {
 
   return (
     <>
-      <Header />
+      <Header searchQuery={searchQuery} setSearchQuery={setSearchQuery} />
       <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
         
         {loading ? (
@@ -172,14 +192,14 @@ function HomePageContent() {
             </Alert>
         ) : (
           <>
-            <section className="mb-12">
-                <h2 className="text-2xl font-bold font-headline mb-6 flex items-center gap-3">
-                    <ChefHat className="h-8 w-8 text-primary" />
-                    Cocineros de acá
-                </h2>
-                {sellers.length > 0 ? (
+            {filteredSellers.length > 0 && (
+                <section className="mb-12">
+                    <h2 className="text-2xl font-bold font-headline mb-6 flex items-center gap-3">
+                        <ChefHat className="h-8 w-8 text-primary" />
+                        Cocineros de acá
+                    </h2>
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                        {sellers.map(seller => (
+                        {filteredSellers.map(seller => (
                            <Card key={seller.id} className="hover:border-primary transition-all hover:shadow-md">
                                 <Link href={`/vendedor/${seller.id}`} className="flex items-center gap-3 p-3">
                                    <Avatar className="h-12 w-12 rounded-md">
@@ -194,21 +214,21 @@ function HomePageContent() {
                            </Card>
                         ))}
                     </div>
-                ) : (
-                    <p className="text-muted-foreground">No hay cocineros con productos activos en este momento.</p>
-                )}
-            </section>
+                </section>
+            )}
 
             <h1 className="text-3xl font-bold font-headline mb-8">Productos Destacados</h1>
 
-            {products.length === 0 ? (
+            {filteredProducts.length === 0 ? (
               <div className="text-center py-20">
                 <h2 className="text-2xl font-semibold">No se encontraron productos</h2>
-                <p className="text-muted-foreground mt-2">Parece que no hay productos activos en este momento. ¡Vuelve más tarde!</p>
+                <p className="text-muted-foreground mt-2">
+                    {searchQuery ? `No hay resultados para "${searchQuery}".` : "Parece que no hay productos activos en este momento."}
+                </p>
               </div>
             ) : (
               <div className="flex flex-col gap-6">
-                {products.map((product) => (
+                {filteredProducts.map((product) => (
                   <ProductCard key={product.id} product={product as Product} />
                 ))}
               </div>
