@@ -85,21 +85,12 @@ export default function DeliveryPersonDashboardPage() {
     return !!(currentPerson.name && currentPerson.dni && currentPerson.phone);
   }, [currentPerson]);
 
-  useEffect(() => {
-    if (isAuthLoading) {
-      return;
-    }
-    if (!user) {
-      router.push('/login');
-      return;
-    }
-
-    const fetchPersonData = async () => {
+  const fetchPersonData = useCallback(async () => {
+    if (!user) return;
       setIsPageLoading(true);
       try {
         let personData = await getDeliveryPersonById(user.uid);
         if (!personData) {
-            // Profile doesn't exist, create a default one in local state to allow completion
             personData = {
                 id: user.uid,
                 name: user.displayName || '',
@@ -113,16 +104,31 @@ export default function DeliveryPersonDashboardPage() {
             };
         }
         setCurrentPerson(personData);
-        reset(personData);
+        reset({
+          name: personData.name,
+          phone: personData.phone,
+          dni: personData.dni,
+          avatar: personData.avatar,
+          workZones: personData.workZones,
+        });
       } catch (error) {
         console.error("Failed to fetch delivery person profile:", error);
         toast({ variant: 'destructive', title: "Error", description: "No se pudo cargar tu perfil de repartidor." });
       } finally {
         setIsPageLoading(false);
       }
-    };
+    }, [user, getDeliveryPersonById, reset, toast]);
+
+  useEffect(() => {
+    if (isAuthLoading) {
+      return;
+    }
+    if (!user) {
+      router.push('/login');
+      return;
+    }
     fetchPersonData();
-  }, [user, isAuthLoading, router, getDeliveryPersonById, reset, toast]);
+  }, [user, isAuthLoading, router, fetchPersonData]);
 
 
   const fetchAlerts = useCallback(async () => {
