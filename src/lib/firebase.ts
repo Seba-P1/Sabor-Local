@@ -1,6 +1,7 @@
 
+
 import { initializeApp, getApps, getApp, type FirebaseOptions } from "firebase/app";
-import { getAuth, onAuthStateChanged, signInAnonymously } from "firebase/auth";
+import { getAuth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 
 const firebaseConfig: FirebaseOptions = {
@@ -24,18 +25,6 @@ function getFirebaseClientApp() {
 const app = getFirebaseClientApp();
 const auth = getAuth(app);
 const db = getFirestore(app);
-
-// Critical for Firestore security rules that require authentication.
-// This ensures that even non-logged-in users have a temporary anonymous UID.
-onAuthStateChanged(auth, (user) => {
-  if (!user) {
-    console.log("[Auth] No user found, attempting anonymous sign-in...");
-    signInAnonymously(auth).catch((error) => {
-        // This is a critical error for data fetching, log it prominently.
-        console.error("CRITICAL: Anonymous sign-in failed.", error);
-    });
-  }
-});
 
 
 export { app, auth, db };
