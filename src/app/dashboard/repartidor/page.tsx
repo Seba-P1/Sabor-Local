@@ -56,14 +56,13 @@ const deliveryPersonSchema = z.object({
 type DeliveryPersonFormValues = z.infer<typeof deliveryPersonSchema>;
 
 export default function DeliveryPersonDashboardPage() {
-  const { user, loading: isAuthLoading } = useAuth();
+  const { user, deliveryPersonProfile, loading: isAuthLoading, refetchProfiles } = useAuth();
   const router = useRouter();
   const { acceptShippingAlert, updateShippingAlertStatus, getAvailableAlerts, getAlertsByDeliveryPerson } = useShippingAlerts();
-  const { getDeliveryPersonById, updateDeliveryPerson, setAvailability } = useDeliveryPersons();
+  const { updateDeliveryPerson, setAvailability } = useDeliveryPersons();
   const { updateOrderStatus } = useOrders();
   const { toast } = useToast();
-  const [currentPerson, setCurrentPerson] = useState<DeliveryPerson | null>(null);
-  const [isPageLoading, setIsPageLoading] = useState(true);
+  
   const [availableAlerts, setAvailableAlerts] = useState<ShippingAlert[]>([]);
   const [myAcceptedAlerts, setMyAcceptedAlerts] = useState<ShippingAlert[]>([]);
   const [isFetchingAlerts, setIsFetchingAlerts] = useState(false);
@@ -79,59 +78,42 @@ export default function DeliveryPersonDashboardPage() {
     resolver: zodResolver(deliveryPersonSchema)
   });
   
+  // The profile from AuthContext is the source of truth
+  const currentPerson = useMemo(() => deliveryPersonProfile, [deliveryPersonProfile]);
+  
+  useEffect(() => {
+    if (!isAuthLoading) {
+      if (!user) {
+        router.push('/login');
+        return;
+      }
+      
+      let initialProfileData;
+      if (currentPerson) {
+        // If profile exists, use it for the form
+        initialProfileData = currentPerson;
+      } else {
+        // If no profile exists, create a default local object for the form
+        initialProfileData = {
+          id: user.uid,
+          name: user.displayName || '',
+          phone: user.phoneNumber || '',
+          email: user.email!,
+          avatar: user.photoURL || '',
+          isAvailable: false,
+          rating: { average: 0, count: 0 },
+          dni: '',
+          workZones: [],
+        };
+      }
+      reset(initialProfileData);
+    }
+  }, [user, isAuthLoading, currentPerson, reset, router]);
+
   const isProfileComplete = useMemo(() => {
     if (!currentPerson) return false;
     return !!(currentPerson.name && currentPerson.dni && currentPerson.phone);
   }, [currentPerson]);
-
-  const fetchPersonData = useCallback(async (firebaseUser: NonNullable<typeof user>) => {
-    if (!firebaseUser) return;
-    setIsPageLoading(true);
-    try {
-      let personData = await getDeliveryPersonById(firebaseUser.uid);
-      
-      // If profile doesn't exist in Firestore, create a default local object
-      // This allows new users to see the profile form instead of an error/loader.
-      if (!personData) {
-          personData = {
-              id: firebaseUser.uid,
-              name: firebaseUser.displayName || '',
-              phone: firebaseUser.phoneNumber || '',
-              email: firebaseUser.email!,
-              avatar: firebaseUser.photoURL || '',
-              isAvailable: false,
-              rating: { average: 0, count: 0 },
-              dni: '',
-              workZones: [],
-          };
-      }
-      setCurrentPerson(personData);
-      // Reset the form with the found or newly created local profile data.
-      reset({
-        name: personData.name,
-        phone: personData.phone,
-        dni: personData.dni,
-        avatar: personData.avatar,
-        workZones: personData.workZones || [],
-      });
-    } catch (error) {
-      console.error("Failed to fetch delivery person profile:", error);
-      toast({ variant: 'destructive', title: "Error", description: "No se pudo cargar tu perfil de repartidor." });
-    } finally {
-      setIsPageLoading(false);
-    }
-  }, [getDeliveryPersonById, reset, toast]);
-
-  useEffect(() => {
-    if (isAuthLoading) return;
-    
-    if (!user) {
-      router.push('/login');
-      return;
-    }
-    fetchPersonData(user);
-  }, [user, isAuthLoading, router, fetchPersonData]);
-
 
   const fetchAlerts = useCallback(async () => {
         if (!currentPerson) return;
@@ -161,52 +143,30 @@ export default function DeliveryPersonDashboardPage() {
     }
   }, [currentPerson, fetchAlerts]);
 
-
-  if (isAuthLoading || isPageLoading) {
+  if (isAuthLoading) {
     return <AuthLoader />;
   }
-
-  // This check is crucial. We now always have a `currentPerson` object in state
-  // (either from Firestore or a local default), so this loader only shows during initial fetch.
-  if (!currentPerson) {
-     return (
-        <div className="flex flex-col min-h-screen">
-            <Header />
-            <main className="flex-grow flex items-center justify-center">
-                <Alert variant="destructive" className="max-w-lg">
-                    <ShieldAlert className="h-4 w-4" />
-                    <AlertTitle>Error al Cargar el Perfil</AlertTitle>
-                    <AlertDescription>
-                        No pudimos cargar tu perfil de repartidor. Esto puede deberse a un problema de permisos. Por favor, intenta recargar la página o contacta a soporte.
-                    </AlertDescription>
-                </Alert>
-            </main>
-        </div>
-    );
-  }
-
 
   const onProfileSubmit: SubmitHandler<DeliveryPersonFormValues> = async (data) => {
     if (!user) return;
     
     // Construct the full profile object to save, merging form data with existing data.
     const updatedPersonData: DeliveryPerson = { 
-      ...currentPerson, 
-      id: user.uid, // Ensure id is always set
-      email: user.email!, // Ensure email is always set
-      name: data.name,
-      phone: data.phone,
-      dni: data.dni,
-      workZones: data.workZones || [],
+      id: user.uid,
+      email: user.email!,
+      avatar: currentPerson?.avatar || user.photoURL || '',
+      isAvailable: currentPerson?.isAvailable || false,
+      rating: currentPerson?.rating || { average: 0, count: 0 },
+      ...data,
     };
 
     try {
         await updateDeliveryPerson(updatedPersonData);
-        setCurrentPerson(updatedPersonData); // Update local state to reflect changes instantly.
+        await refetchProfiles(); // Ask AuthProvider to refetch all profiles
         toast({ title: "Perfil actualizado", description: "Tu información se ha guardado correctamente." });
     } catch (error) {
         console.error("Error updating delivery person profile:", error);
-        toast({ variant: "destructive", title: "Error al guardar", description: "No se pudo guardar el perfil. Verifica tus permisos."});
+        toast({ variant: "destructive", title: "Error al guardar", description: "No se pudo guardar el perfil."});
     }
   };
   
@@ -221,7 +181,7 @@ export default function DeliveryPersonDashboardPage() {
             return;
         }
         await setAvailability(currentPerson.id, isAvailable);
-        setCurrentPerson(prev => prev ? { ...prev, isAvailable } : null);
+        await refetchProfiles();
         toast({
             title: isAvailable ? "¡Estás disponible!" : "Ahora no estás disponible",
             description: isAvailable ? "Empezarás a ver nuevas alertas de envío." : "No recibirás nuevas alertas.",
@@ -246,6 +206,9 @@ export default function DeliveryPersonDashboardPage() {
     return format(new Date(dateString), "dd 'de' MMMM, HH:mm", { locale: es });
   };
 
+  const displayName = currentPerson?.name || user?.displayName || "Repartidor";
+  const displayAvatar = currentPerson?.avatar || user?.photoURL || '';
+
   return (
     <div className="bg-muted/20">
       <Header />
@@ -253,37 +216,41 @@ export default function DeliveryPersonDashboardPage() {
         <Card className="mb-6 p-4 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-md">
             <div className="flex items-center gap-4">
                 <Avatar className="h-12 w-12 sm:h-16 sm:w-16">
-                    <AvatarImage src={currentPerson.avatar} alt={currentPerson.name} className="object-cover" />
+                    <AvatarImage src={displayAvatar} alt={displayName} className="object-cover" />
                     <AvatarFallback><User /></AvatarFallback>
                 </Avatar>
                 <div>
-                  <h1 className="text-xl sm:text-2xl font-bold font-headline">{currentPerson.name || "Repartidor"}</h1>
-                  <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                    <Star className="h-4 w-4 text-yellow-500 fill-yellow-500" />
-                    <span className="font-bold">{currentPerson.rating?.average.toFixed(1) ?? 'N/A'}</span>
-                    <span>({currentPerson.rating?.count ?? 0} valoraciones)</span>
-                  </div>
+                  <h1 className="text-xl sm:text-2xl font-bold font-headline">{displayName}</h1>
+                  {currentPerson && (
+                    <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                      <Star className="h-4 w-4 text-yellow-500 fill-yellow-500" />
+                      <span className="font-bold">{currentPerson.rating?.average.toFixed(1) ?? 'N/A'}</span>
+                      <span>({currentPerson.rating?.count ?? 0} valoraciones)</span>
+                    </div>
+                  )}
                 </div>
             </div>
-            <div className="flex items-center space-x-2 p-2 rounded-lg bg-muted">
-                <Label htmlFor="availability-switch" className={cn("font-medium", currentPerson.isAvailable ? "text-green-600" : "text-red-600")}>
-                    {currentPerson.isAvailable ? "Disponible" : "No Disponible"}
-                </Label>
-                <Switch
-                    id="availability-switch"
-                    checked={currentPerson.isAvailable}
-                    onCheckedChange={handleAvailabilityChange}
-                    disabled={!isProfileComplete || isSubmitting}
-                />
-            </div>
+            {currentPerson && (
+              <div className="flex items-center space-x-2 p-2 rounded-lg bg-muted">
+                  <Label htmlFor="availability-switch" className={cn("font-medium", currentPerson.isAvailable ? "text-green-600" : "text-red-600")}>
+                      {currentPerson.isAvailable ? "Disponible" : "No Disponible"}
+                  </Label>
+                  <Switch
+                      id="availability-switch"
+                      checked={currentPerson.isAvailable}
+                      onCheckedChange={handleAvailabilityChange}
+                      disabled={!isProfileComplete || isSubmitting}
+                  />
+              </div>
+            )}
         </Card>
         
         {!isProfileComplete && (
             <Alert variant="destructive" className="mb-6">
                 <ShieldAlert className="h-4 w-4" />
-                <AlertTitle>¡Perfil Incompleto!</AlertTitle>
+                <AlertTitle>¡Completa tu Perfil!</AlertTitle>
                 <AlertDescription>
-                    Para poder recibir alertas de envíos, debes completar tu nombre, DNI y teléfono de contacto en la pestaña "Mi Perfil".
+                    Para poder recibir alertas de envíos, debes completar tu nombre, DNI y teléfono de contacto en la pestaña "Mi Perfil" y guardar los cambios.
                 </AlertDescription>
             </Alert>
         )}
@@ -403,7 +370,7 @@ export default function DeliveryPersonDashboardPage() {
                         <CardDescription>Estos son los envíos que puedes aceptar ahora mismo.</CardDescription>
                     </CardHeader>
                     <CardContent>
-                        {!currentPerson.isAvailable && isProfileComplete && (
+                        {currentPerson && !currentPerson.isAvailable && isProfileComplete && (
                             <Alert>
                                 <Bell className="h-4 w-4" />
                                 <AlertTitle>No estás disponible</AlertTitle>
@@ -412,7 +379,7 @@ export default function DeliveryPersonDashboardPage() {
                                 </AlertDescription>
                             </Alert>
                         )}
-                        {currentPerson.isAvailable && availableAlerts.length > 0 && isProfileComplete ? (
+                        {currentPerson && currentPerson.isAvailable && availableAlerts.length > 0 && isProfileComplete ? (
                             <div className="space-y-6">
                                 {availableAlerts.map(alert => (
                                     <Card key={alert.id} className="p-4 shadow-sm hover:shadow-lg transition-shadow">
@@ -440,7 +407,7 @@ export default function DeliveryPersonDashboardPage() {
                                         <div className="flex justify-end">
                                             <AlertDialog>
                                                 <AlertDialogTrigger asChild>
-                                                    <Button className="w-full sm:w-auto">Aceptar Envío</Button>
+                                                    <Button className="w-full sm:w-auto" disabled={!currentPerson}>Aceptar Envío</Button>
                                                 </AlertDialogTrigger>
                                                 <AlertDialogContent>
                                                     <AlertDialogHeader>
@@ -462,7 +429,7 @@ export default function DeliveryPersonDashboardPage() {
                                 ))}
                             </div>
                         ) : (
-                            currentPerson.isAvailable && isProfileComplete && !isFetchingAlerts && <Alert className="max-w-md mx-auto">
+                           currentPerson && currentPerson.isAvailable && isProfileComplete && !isFetchingAlerts && <Alert className="max-w-md mx-auto">
                                 <Bell className="h-4 w-4" />
                                 <AlertTitle>¡No hay envíos disponibles!</AlertTitle>
                                 <AlertDescription>

@@ -13,8 +13,7 @@ export const DeliveryPersonProvider = ({ children }: { children: ReactNode }) =>
   const [isLoaded, setIsLoaded] = useState(false);
 
    useEffect(() => {
-    // This provider no longer pre-loads all delivery persons.
-    // It provides functions for components to get data on demand.
+    // AuthProvider now handles loading the profile. This context just provides functions.
     setIsLoaded(true);
   }, []);
 
@@ -27,28 +26,24 @@ export const DeliveryPersonProvider = ({ children }: { children: ReactNode }) =>
         if (docSnap.exists()) {
           return { id: docSnap.id, ...docSnap.data() } as DeliveryPerson;
         }
-        // It's correct for this to return null if the profile doesn't exist yet.
-        // The component will handle creating it on first save.
         return null;
 
     } catch (error) {
         console.error(`Error fetching delivery person ${userId}:`, error);
-        // On permission error, returning null is the expected behavior.
         return null;
     }
   }, []);
 
   const updateDeliveryPerson = useCallback(async (person: Partial<DeliveryPerson> & { id: string }) => {
     const docRef = doc(db, "deliveryPersons", person.id);
-    // Use setDoc with merge to both create and update the document safely.
-    // This is the operation that will create the profile the first time.
-    // Security rules must allow an authenticated user to write to their own deliveryPerson doc.
+    // Use setDoc with merge to create the doc if it doesn't exist, or update it if it does.
+    // This is the key to allowing new users to create their delivery profile.
+    // The AuthProvider's refetch function will pick up the new profile.
     await setDoc(docRef, person, { merge: true });
   }, []);
 
   const setAvailability = useCallback(async (id: string, isAvailable: boolean) => {
      const docRef = doc(db, "deliveryPersons", id);
-     // updateDoc is fine here as we assume the doc exists if we're setting availability.
      await updateDoc(docRef, { isAvailable });
   }, []);
 

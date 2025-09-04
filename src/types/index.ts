@@ -206,6 +206,10 @@ export interface AuthContextType {
   loginWithEmail: (email: string, pass: string) => Promise<UserCredential | null>;
   registerWithEmail: (email: string, pass: string) => Promise<UserCredential | null>;
   loginWithGoogle: () => Promise<UserCredential | null>;
+  buyerProfile: Buyer | null;
+  sellerProfile: Seller | null;
+  deliveryPersonProfile: DeliveryPerson | null;
+  refetchProfiles: () => Promise<void>;
 }
 
 export interface CartContextType {

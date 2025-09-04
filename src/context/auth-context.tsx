@@ -12,7 +12,7 @@ import {
   GoogleAuthProvider
 } from "firebase/auth";
 import { auth, db } from "@/lib/firebase";
-import type { AuthContextType, Buyer } from "@/types";
+import type { AuthContextType, Buyer, Seller, DeliveryPerson } from "@/types";
 import { doc, getDoc, setDoc } from "firebase/firestore";
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -25,36 +25,15 @@ async function updateSession(idToken: string | null) {
   });
 }
 
-// Function to create a default buyer profile if one doesn't exist
-const createDefaultBuyerProfile = async (firebaseUser: User) => {
-  if (!firebaseUser) return;
-  const buyerRef = doc(db, "buyers", firebaseUser.uid);
-  const buyerSnap = await getDoc(buyerRef);
-
-  if (!buyerSnap.exists()) {
-    console.log(`[AuthProvider] No buyer profile found for ${firebaseUser.uid}. Creating one.`);
-    const newBuyerProfile: Buyer = {
-      id: firebaseUser.uid,
-      name: firebaseUser.displayName || 'Nuevo Comprador',
-      email: firebaseUser.email!,
-      phone: firebaseUser.phoneNumber || '',
-      reputation: { average: 0, count: 0 },
-      role: 'buyer'
-    };
-    try {
-      await setDoc(buyerRef, newBuyerProfile);
-      console.log(`[AuthProvider] Successfully created buyer profile for ${firebaseUser.uid}.`);
-    } catch (error) {
-       console.error(`[AuthProvider] CRITICAL: Failed to create default buyer profile for ${firebaseUser.uid}.`, error);
-    }
-  }
-};
-
-
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
+  
+  // States for user profiles
+  const [buyerProfile, setBuyerProfile] = useState<Buyer | null>(null);
+  const [sellerProfile, setSellerProfile] = useState<Seller | null>(null);
+  const [deliveryPersonProfile, setDeliveryPersonProfile] = useState<DeliveryPerson | null>(null);
 
   const handleAuthError = useCallback((err: any) => {
     if (err.code === 'auth/popup-closed-by-user') {
@@ -85,36 +64,71 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   }, []);
 
+  const fetchAndSetProfiles = useCallback(async (firebaseUser: User) => {
+    if (!firebaseUser) return;
+    
+    // --- Create default buyer profile if it doesn't exist ---
+    const buyerRef = doc(db, "buyers", firebaseUser.uid);
+    const buyerSnap = await getDoc(buyerRef);
+    if (!buyerSnap.exists()) {
+      console.log(`[AuthProvider] No buyer profile for ${firebaseUser.uid}. Creating one.`);
+      const newBuyer: Buyer = {
+        id: firebaseUser.uid,
+        name: firebaseUser.displayName || 'Nuevo Comprador',
+        email: firebaseUser.email!,
+        phone: firebaseUser.phoneNumber || '',
+        reputation: { average: 0, count: 0 },
+        role: 'buyer'
+      };
+      await setDoc(buyerRef, newBuyer);
+      setBuyerProfile(newBuyer);
+    } else {
+      setBuyerProfile({ id: buyerSnap.id, ...buyerSnap.data() } as Buyer);
+    }
+
+    // --- Fetch other profiles if they exist ---
+    const sellerRef = doc(db, "sellers", firebaseUser.uid);
+    const sellerSnap = await getDoc(sellerRef);
+    setSellerProfile(sellerSnap.exists() ? { id: sellerSnap.id, ...sellerSnap.data() } as Seller : null);
+
+    const deliveryPersonRef = doc(db, "deliveryPersons", firebaseUser.uid);
+    const deliveryPersonSnap = await getDoc(deliveryPersonRef);
+    setDeliveryPersonProfile(deliveryPersonSnap.exists() ? { id: deliveryPersonSnap.id, ...deliveryPersonSnap.data() } as DeliveryPerson : null);
+
+  }, []);
+
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      setLoading(true);
       if (firebaseUser) {
-        // Create profile first, then set user, to ensure profile exists
-        // before any other part of the app tries to access it.
-        await createDefaultBuyerProfile(firebaseUser);
         setUser(firebaseUser);
+        await fetchAndSetProfiles(firebaseUser);
         const idToken = await firebaseUser.getIdToken();
         await updateSession(idToken);
       } else {
         setUser(null);
+        setBuyerProfile(null);
+        setSellerProfile(null);
+        setDeliveryPersonProfile(null);
         await updateSession(null);
       }
       setLoading(false);
     });
     
     return () => unsubscribe();
-  }, []);
+  }, [fetchAndSetProfiles]);
 
   const performAuthAction = async <T>(action: () => Promise<T>): Promise<T | null> => {
     setLoading(true);
     setAuthError(null);
     try {
       const result = await action();
+      // onAuthStateChanged will handle setting user and profiles
       return result;
     } catch (error) {
       handleAuthError(error);
+      setLoading(false); // Ensure loading is false on error
       return null;
-    } finally {
-      // setLoading will be handled by onAuthStateChanged
     }
   };
 
@@ -141,7 +155,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     loginWithEmail,
     registerWithEmail,
     loginWithGoogle,
-  }), [user, loading, authError, handleAuthError]);
+    buyerProfile,
+    sellerProfile,
+    deliveryPersonProfile,
+    refetchProfiles: () => user ? fetchAndSetProfiles(user) : Promise.resolve(),
+  }), [user, loading, authError, handleAuthError, buyerProfile, sellerProfile, deliveryPersonProfile, fetchAndSetProfiles]);
   
   return (
     <AuthContext.Provider value={value}>

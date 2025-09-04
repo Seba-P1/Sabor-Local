@@ -141,15 +141,13 @@ function GeneralRating({ order, roleToRate, onRated }: { order: Order, roleToRat
 
 
 export default function BuyerDashboardPage() {
-  const { user, loading: isAuthLoading } = useAuth();
+  const { user, buyerProfile, loading: isAuthLoading, refetchProfiles } = useAuth();
   const router = useRouter();
   const { orders, updateOrderStatus, setSellerAsRated } = useOrders();
-  const { updateBuyer, getBuyerById } = useBuyers();
+  const { updateBuyer } = useBuyers();
   const { getSellerById, isLoaded: sellersLoaded } = useSellers();
   const { getRatingsForUser, isLoaded: ratingsLoaded } = useRatings();
   const { toast } = useToast();
-  const [currentBuyer, setCurrentBuyer] = useState<Buyer | null>(null);
-  const [isPageLoading, setIsPageLoading] = useState(true);
   const [buyerRatings, setBuyerRatings] = useState<Rating[]>([]);
   const [buyerOrders, setBuyerOrders] = useState<Order[]>([]);
   const [sellersMap, setSellersMap] = useState<Map<string, Seller>>(new Map());
@@ -163,53 +161,16 @@ export default function BuyerDashboardPage() {
     resolver: zodResolver(buyerSchema)
   });
 
-  const fetchBuyerData = useCallback(async (firebaseUser: NonNullable<typeof user>) => {
-    setIsPageLoading(true);
-    try {
-        let buyerData = await getBuyerById(firebaseUser.uid);
-        // The AuthProvider should have created a default profile.
-        // If we are here, something is wrong, but we can try to recover.
-        if (!buyerData) {
-            console.warn(`[BuyerDashboard] Buyer profile for ${firebaseUser.uid} not found. This should not happen.`);
-             toast({
-                variant: "destructive",
-                title: "Error de Perfil",
-                description: "No se pudo cargar tu perfil. Reintentando..."
-            });
-            // Give it a second for Firestore replication and retry
-            await new Promise(resolve => setTimeout(resolve, 1500));
-            buyerData = await getBuyerById(firebaseUser.uid);
-        }
-        
-        if (buyerData) {
-            setCurrentBuyer(buyerData);
-            reset({ name: buyerData.name, phone: buyerData.phone });
-        } else {
-             // If still not found, then it's a critical error.
-             throw new Error("Failed to load or create buyer profile after retry.");
-        }
-
-    } catch (error) {
-        console.error("Error fetching or creating buyer profile:", error);
-        toast({
-            variant: "destructive",
-            title: "Error de perfil",
-            description: "No se pudo cargar tu perfil de comprador. Por favor, recarga la página."
-        });
-    } finally {
-        setIsPageLoading(false);
-    }
-  }, [getBuyerById, reset, toast]);
-
   useEffect(() => {
     if (isAuthLoading) return;
     if (!user) {
       router.push('/login');
       return;
     }
-    fetchBuyerData(user);
-  }, [user, isAuthLoading, router, fetchBuyerData]);
-
+    if (buyerProfile) {
+        reset({ name: buyerProfile.name, phone: buyerProfile.phone });
+    }
+  }, [user, buyerProfile, isAuthLoading, router, reset]);
 
   useEffect(() => {
       if(user && ratingsLoaded) {
@@ -247,11 +208,11 @@ export default function BuyerDashboardPage() {
     }
   }, [buyerOrders, sellersLoaded, getSellerById]);
 
-  if (isAuthLoading || isPageLoading) {
+  if (isAuthLoading) {
     return <AuthLoader />;
   }
 
-  if (!currentBuyer) {
+  if (!buyerProfile) {
     return (
         <div className="flex flex-col min-h-screen">
             <Header />
@@ -271,7 +232,7 @@ export default function BuyerDashboardPage() {
   const onProfileSubmit: SubmitHandler<BuyerFormValues> = async (data) => {
     if (user) {
       await updateBuyer(user.uid, { name: data.name, phone: data.phone });
-      setCurrentBuyer(prev => prev ? { ...prev, ...data } : null);
+      await refetchProfiles(); // Refetch profiles from AuthProvider
       toast({ title: "Perfil actualizado", description: "Tu información se ha guardado." });
     }
   };
@@ -318,8 +279,8 @@ export default function BuyerDashboardPage() {
                                 <h3 className="text-lg font-semibold">Mi Reputación</h3>
                                  <div className="flex items-center gap-2 text-muted-foreground mt-2">
                                     <Star className="h-5 w-5 text-yellow-500 fill-yellow-500" />
-                                    <span className="font-bold text-lg">{currentBuyer?.reputation?.average.toFixed(1) ?? 'N/A'}</span>
-                                    <span className="text-sm">({currentBuyer?.reputation?.count ?? 0} calificaciones)</span>
+                                    <span className="font-bold text-lg">{buyerProfile?.reputation?.average.toFixed(1) ?? 'N/A'}</span>
+                                    <span className="text-sm">({buyerProfile?.reputation?.count ?? 0} calificaciones)</span>
                                 </div>
                             </div>
                              <div>

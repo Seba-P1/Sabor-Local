@@ -11,29 +11,33 @@ import { useAuth } from "@/hooks/use-auth";
 export const BuyerContext = createContext<BuyerContextType | undefined>(undefined);
 
 export const BuyerProvider = ({ children }: { children: ReactNode }) => {
+  const { buyerProfile } = useAuth();
   const [isLoaded, setIsLoaded] = useState(false);
   
   useEffect(() => {
-    // This provider no longer pre-loads all buyers.
-    // It provides functions for components to get data on demand.
+    // The AuthProvider now handles the initial load of the profile.
+    // This provider just makes the data and functions available.
     setIsLoaded(true);
   }, []);
 
   const getBuyerById = useCallback(async (userId: string): Promise<Buyer | null> => {
+    // This function remains for cases where we need to look up another user's profile
     if (!userId) return null;
+    // If we're getting the current user's profile, return the one from AuthContext
+    if (buyerProfile && buyerProfile.id === userId) {
+      return buyerProfile;
+    }
     const docRef = doc(db, "buyers", userId);
     const docSnap = await getDoc(docRef);
     if (docSnap.exists()) {
       return { id: docSnap.id, ...docSnap.data() } as Buyer;
     }
-    // The creation logic is now handled by the AuthProvider to ensure a default profile exists.
-    console.warn(`[BuyerContext] getBuyerById: No buyer document found for user ${userId}. A default should have been created on login.`);
+    console.warn(`[BuyerContext] getBuyerById: No buyer document found for user ${userId}.`);
     return null;
-  }, []);
+  }, [buyerProfile]);
 
   const updateBuyer = useCallback(async (buyerId: string, dataToUpdate: Partial<Omit<Buyer, 'id'>>) => {
     const docRef = doc(db, "buyers", buyerId);
-    // Use setDoc with merge: true to safely update, avoiding overwrites of unsynced fields.
     await setDoc(docRef, dataToUpdate, { merge: true });
   }, []);
 
