@@ -243,7 +243,7 @@ function VariantSelectionDialog({ product, baseQuantity, onConfirm, trigger }: V
 const ProductImageDialog = ({ product }: { product: Product }) => {
     return (
         <Dialog>
-            <Carousel className="w-full md:w-48 flex-shrink-0 relative rounded-t-xl md:rounded-l-xl md:rounded-t-none overflow-hidden group-hover:opacity-90 transition-opacity">
+            <Carousel className="w-full md:w-40 flex-shrink-0 relative rounded-t-xl md:rounded-l-xl md:rounded-t-none overflow-hidden group-hover:opacity-90 transition-opacity">
                 <DialogTrigger asChild>
                     <CarouselContent>
                         {product.images.map((img, index) => (
@@ -402,7 +402,7 @@ export function ProductCard({ product }: ProductCardProps) {
   return (
     <Card className="w-full flex flex-col md:flex-row overflow-hidden transition-all duration-300 hover:shadow-lg dark:hover:border-primary/20 rounded-xl group">
         <ProductImageDialog product={product} />
-        <div className="p-3 flex flex-col flex-grow">
+        <div className="p-2 flex flex-col flex-grow">
             <div className="flex-grow">
                 <Link href={`/vendedor/${product.seller.id}`} className="hover:underline">
                     <CardTitle className="font-bold text-base leading-tight">{product.name}</CardTitle>
