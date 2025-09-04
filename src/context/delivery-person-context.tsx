@@ -3,33 +3,47 @@
 
 import type { ReactNode } from "react";
 import { createContext, useState, useMemo, useCallback, useEffect } from "react";
-import type { DeliveryPerson, DeliveryPersonContextType } from "@/types";
+import type { DeliveryPerson, DeliveryPersonContextType, User } from "@/types";
 import { db } from "@/lib/firebase";
 import { doc, getDoc, setDoc, updateDoc } from "firebase/firestore";
-import { useAuth } from "@/hooks/use-auth";
 
 export const DeliveryPersonContext = createContext<DeliveryPersonContextType | undefined>(undefined);
 
 export const DeliveryPersonProvider = ({ children }: { children: ReactNode }) => {
   const [isLoaded, setIsLoaded] = useState(false);
-  const { user } = useAuth();
 
    useEffect(() => {
-    // Global listener removed to prevent permission issues and improve performance.
     // Data will be fetched on demand.
     setIsLoaded(true);
-  }, [user]);
+  }, []);
 
-  const getDeliveryPersonById = useCallback(async (id: string): Promise<DeliveryPerson | null> => {
+  const getDeliveryPersonById = useCallback(async (user: User): Promise<DeliveryPerson | null> => {
+    if (!user) return null;
     try {
-        const docRef = doc(db, "deliveryPersons", id);
+        const docRef = doc(db, "deliveryPersons", user.uid);
         const docSnap = await getDoc(docRef);
+        
         if (docSnap.exists()) {
           return { id: docSnap.id, ...docSnap.data() } as DeliveryPerson;
         }
-        return null;
+        
+        // If delivery person profile doesn't exist, create it.
+        const newPerson: DeliveryPerson = {
+            id: user.uid,
+            name: user.displayName || '',
+            phone: user.phoneNumber || '',
+            email: user.email!,
+            avatar: user.photoURL || '',
+            isAvailable: false,
+            rating: { average: 0, count: 0 },
+            dni: '',
+            workZones: [],
+        };
+        await setDoc(docRef, newPerson);
+        return newPerson;
+
     } catch (error) {
-        console.error(`Error fetching delivery person ${id}:`, error);
+        console.error(`Error fetching or creating delivery person ${user.uid}:`, error);
         return null;
     }
   }, []);
@@ -76,3 +90,5 @@ export const DeliveryPersonProvider = ({ children }: { children: ReactNode }) =>
     </DeliveryPersonContext.Provider>
   );
 };
+
+    

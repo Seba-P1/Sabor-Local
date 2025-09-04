@@ -3,7 +3,7 @@
 
 import type { ReactNode } from "react";
 import { createContext, useState, useMemo, useCallback, useEffect } from "react";
-import type { Buyer, BuyerContextType } from "@/types";
+import type { Buyer, BuyerContextType, User } from "@/types";
 import { db } from "@/lib/firebase";
 import { doc, getDoc, setDoc, updateDoc } from "firebase/firestore";
 import { useAuth } from "@/hooks/use-auth";
@@ -15,21 +15,29 @@ export const BuyerProvider = ({ children }: { children: ReactNode }) => {
   const { user } = useAuth();
   
   useEffect(() => {
-    if (!user) {
-        setIsLoaded(true);
-        return;
-    }
-    // Logic to fetch initial data for an authenticated user can go here
+    // Data will be fetched on demand.
     setIsLoaded(true);
-  }, [user]);
+  }, []);
 
-  const getBuyerById = useCallback(async (id: string): Promise<Buyer | null> => {
-    const docRef = doc(db, "buyers", id);
+  const getBuyerById = useCallback(async (user: User): Promise<Buyer | null> => {
+    if (!user) return null;
+    const docRef = doc(db, "buyers", user.uid);
     const docSnap = await getDoc(docRef);
     if (docSnap.exists()) {
       return { id: docSnap.id, ...docSnap.data() } as Buyer;
     }
-    return null;
+    
+    // If buyer profile doesn't exist, create it.
+    const newBuyer: Buyer = {
+        id: user.uid,
+        name: user.displayName || 'Nuevo Comprador',
+        phone: user.phoneNumber || '',
+        email: user.email!,
+        reputation: { average: 0, count: 0 },
+        role: 'buyer'
+    };
+    await setDoc(docRef, newBuyer);
+    return newBuyer;
   }, []);
 
   const updateBuyer = useCallback(async (buyerId: string, dataToUpdate: Partial<Omit<Buyer, 'id'>>) => {
@@ -74,3 +82,5 @@ export const BuyerProvider = ({ children }: { children: ReactNode }) => {
     </BuyerContext.Provider>
   );
 };
+
+    

@@ -164,7 +164,7 @@ export default function BuyerDashboardPage() {
 
   useEffect(() => {
     if (isAuthLoading) {
-      return; // Wait until auth state is determined
+      return;
     }
     if (!user) {
       router.push('/login');
@@ -174,20 +174,11 @@ export default function BuyerDashboardPage() {
     const fetchBuyerData = async () => {
       setIsPageLoading(true);
       try {
-        let buyerData = await getBuyerById(user.uid);
-        if (!buyerData) {
-          buyerData = {
-            id: user.uid,
-            name: user.displayName || 'Nuevo Comprador',
-            phone: user.phoneNumber || '',
-            email: user.email!,
-            reputation: { average: 0, count: 0 },
-            role: 'buyer'
-          };
-          await updateBuyer(user.uid, buyerData);
-        }
+        const buyerData = await getBuyerById(user);
         setCurrentBuyer(buyerData);
-        reset({ name: buyerData.name, phone: buyerData.phone });
+        if (buyerData) {
+          reset({ name: buyerData.name, phone: buyerData.phone });
+        }
       } catch (error) {
         console.error("Error fetching or creating buyer profile:", error);
         toast({
@@ -201,7 +192,7 @@ export default function BuyerDashboardPage() {
     };
 
     fetchBuyerData();
-  }, [user, isAuthLoading]);
+  }, [user, isAuthLoading, router, getBuyerById, reset, toast]);
 
 
   useEffect(() => {
@@ -445,3 +436,5 @@ export default function BuyerDashboardPage() {
     </>
   );
 }
+
+    

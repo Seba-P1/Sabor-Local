@@ -12,11 +12,10 @@ export interface UserProfile {
     phone: string;
     role: UserRole;
     sellerId?: string; // Present if role is 'seller'
-    reputation?: Reputation;
 }
 
 
-export type User = FirebaseUser | FirebaseAdminUser | null;
+export type User = FirebaseUser | null;
 
 export type SellerType = 'cocinero' | 'cocinera' | 'restaurante' | 'bar' | 'local';
 
@@ -251,14 +250,14 @@ export interface OrderContextType {
 }
 
 export interface BuyerContextType {
-  getBuyerById: (id: string) => Promise<Buyer | null>;
+  getBuyerById: (user: User) => Promise<Buyer | null>;
   updateBuyer: (buyerId: string, buyerData: Partial<Omit<Buyer, 'id'>>) => Promise<void>;
   addBuyerRating: (buyerId: string, newRating: number) => Promise<void>;
   isLoaded: boolean;
 }
 
 export interface DeliveryPersonContextType {
-    getDeliveryPersonById: (id: string) => Promise<DeliveryPerson | null>;
+    getDeliveryPersonById: (user: User) => Promise<DeliveryPerson | null>;
     updateDeliveryPerson: (person: Partial<DeliveryPerson> & { id: string }) => void;
     setAvailability: (id: string, isAvailable: boolean) => void;
     addRating: (id: string, newRating: number) => void;
@@ -284,3 +283,5 @@ export interface RatingContextType {
 export type SellerFormValues = Partial<Omit<Seller, 'id' | 'avatar'>> & {
     avatar?: FileList | string | null;
 };
+
+    

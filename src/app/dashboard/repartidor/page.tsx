@@ -2,7 +2,7 @@
 
 "use client";
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useForm, type SubmitHandler, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -60,7 +60,7 @@ export default function DeliveryPersonDashboardPage() {
   const { user, loading: isAuthLoading } = useAuth();
   const router = useRouter();
   const { acceptShippingAlert, updateShippingAlertStatus, getAvailableAlerts, getAlertsByDeliveryPerson } = useShippingAlerts();
-  const { getDeliveryPersonById, updateDeliveryPerson, setAvailability, isLoaded: deliveryPersonLoaded } = useDeliveryPersons();
+  const { getDeliveryPersonById, updateDeliveryPerson, setAvailability } = useDeliveryPersons();
   const { updateOrderStatus } = useOrders();
   const { toast } = useToast();
   const [currentPerson, setCurrentPerson] = useState<DeliveryPerson | null>(null);
@@ -96,31 +96,24 @@ export default function DeliveryPersonDashboardPage() {
     
     const fetchPersonData = async () => {
         setIsProfileLoading(true);
-        let personData = await getDeliveryPersonById(user.uid);
-        if (!personData) {
-            personData = {
-                id: user.uid,
-                name: user.displayName || '',
-                phone: user.phoneNumber || '',
-                email: user.email!,
-                avatar: user.photoURL || '',
-                isAvailable: false,
-                rating: { average: 0, count: 0 },
-                dni: '',
-                workZones: [],
-            };
-            await updateDeliveryPerson(personData);
+        try {
+            const personData = await getDeliveryPersonById(user);
+            setCurrentPerson(personData);
+            if (personData) {
+              reset(personData);
+            }
+        } catch (error) {
+            console.error("Failed to fetch or create delivery person profile:", error);
+            toast({ variant: 'destructive', title: "Error", description: "No se pudo cargar tu perfil de repartidor."});
+        } finally {
+            setIsProfileLoading(false);
         }
-        setCurrentPerson(personData);
-        reset(personData);
-        setIsProfileLoading(false);
     }
     fetchPersonData();
-  }, [user, isAuthLoading, getDeliveryPersonById, reset, updateDeliveryPerson, router]);
+  }, [user, isAuthLoading]);
 
 
-  useEffect(() => {
-    const fetchAlerts = async () => {
+  const fetchAlerts = useCallback(async () => {
         if (!currentPerson) return;
         setIsFetchingAlerts(true);
         try {
@@ -138,15 +131,15 @@ export default function DeliveryPersonDashboardPage() {
         } finally {
             setIsFetchingAlerts(false);
         }
-    }
-    
+    }, [currentPerson, isProfileComplete, getAvailableAlerts, getAlertsByDeliveryPerson, toast]);
+
+  useEffect(() => {
     if(currentPerson) {
         fetchAlerts();
         const intervalId = setInterval(fetchAlerts, 30000); 
         return () => clearInterval(intervalId);
     }
-
-  }, [currentPerson, isProfileComplete, getAvailableAlerts, getAlertsByDeliveryPerson, toast]);
+  }, [currentPerson, fetchAlerts]);
 
 
   if (isAuthLoading || isProfileLoading || !currentPerson) {
@@ -482,3 +475,5 @@ export default function DeliveryPersonDashboardPage() {
     </div>
   );
 }
+
+    
