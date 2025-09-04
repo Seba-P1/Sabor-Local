@@ -116,7 +116,7 @@ export default function DeliveryPersonDashboardPage() {
         setIsProfileLoading(false);
     }
     fetchPersonData();
-  }, [user, isAuthLoading, getDeliveryPersonById, reset, updateDeliveryPerson, router]);
+  }, [user, isAuthLoading, getDeliveryPersonById, reset]);
 
 
   useEffect(() => {
