@@ -206,7 +206,7 @@ function HomePageContent() {
         ) : (
           <>
             {filteredSellers.length > 0 && !selectedCategory && (
-                <section className="mb-12">
+                <section className="mb-16">
                     <h2 className="text-2xl font-bold font-headline mb-6 flex items-center gap-3">
                         <ChefHat className="h-8 w-8 text-primary" />
                         Cocineros de acá
@@ -230,7 +230,7 @@ function HomePageContent() {
                 </section>
             )}
 
-            <section className="mb-12">
+            <section className="mb-16">
               <Carousel
                 opts={{
                   align: "start",
@@ -273,9 +273,9 @@ function HomePageContent() {
               </Carousel>
             </section>
             
-            <h1 className="text-3xl font-bold font-headline mb-8">
+            <h2 className="text-2xl font-bold font-headline mb-6">
                 {selectedCategory ? `Resultados para "${selectedCategory}"` : "Productos Destacados"}
-            </h1>
+            </h2>
 
             {filteredProducts.length === 0 ? (
               <div className="text-center py-20">
@@ -303,3 +303,5 @@ export default function Home() {
       <HomePageContent />
   );
 }
+
+    
