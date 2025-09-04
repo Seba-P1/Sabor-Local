@@ -17,6 +17,9 @@ import { Button } from "@/components/ui/button";
 import { PREDEFINED_CATEGORIES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
+import { useAuth } from "@/hooks/use-auth";
+import { PantallaDeOportunidad } from "@/components/pantalla-de-oportunidad";
+import { AuthLoader } from "@/components/auth-loader";
 
 function HomePageContent() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -150,7 +153,7 @@ function HomePageContent() {
     <div className="space-y-12">
       <div>
         <Skeleton className="h-8 w-64 mb-6" />
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {[...Array(3)].map((_, i) => (
              <Card key={i} className="p-4">
                 <div className="flex items-center gap-4">
@@ -169,7 +172,7 @@ function HomePageContent() {
         <div className="flex flex-col gap-6">
           {[...Array(3)].map((_, i) => (
              <Card key={i} className="w-full flex flex-col md:flex-row overflow-hidden rounded-xl">
-                <Skeleton className="h-48 md:h-auto md:w-48" />
+                <Skeleton className="h-48 md:h-auto md:w-40" />
                 <div className="p-4 flex flex-col flex-grow w-full">
                     <Skeleton className="h-5 w-3/4 mb-2" />
                     <Skeleton className="h-4 w-full mb-1" />
@@ -315,6 +318,16 @@ function HomePageContent() {
 }
 
 export default function Home() {
+  const { user, loading } = useAuth();
+  
+  if (loading) {
+    return <AuthLoader />;
+  }
+
+  if (!user) {
+    return <PantallaDeOportunidad />;
+  }
+  
   return (
       <HomePageContent />
   );

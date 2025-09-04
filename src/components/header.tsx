@@ -209,7 +209,7 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (
-            <Button onClick={() => router.push("/login")}>
+            <Button onClick={() => router.push("/")}>
                 Ingresar
             </Button>
           )}
