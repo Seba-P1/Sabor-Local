@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { useState, useEffect, useCallback } from 'react';
@@ -168,9 +167,9 @@ export default function BuyerDashboardPage() {
     setIsPageLoading(true);
     try {
         let buyerData = await getBuyerById(firebaseUser.uid);
+        // The AuthProvider should have created a default profile.
+        // If we are here, something is wrong, but we can try to recover.
         if (!buyerData) {
-            // The AuthProvider should have created a default profile.
-            // If we are here, something is wrong, but we can try to recover.
             console.warn(`[BuyerDashboard] Buyer profile for ${firebaseUser.uid} not found. This should not happen.`);
              toast({
                 variant: "destructive",

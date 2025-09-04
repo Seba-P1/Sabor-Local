@@ -87,14 +87,18 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
-      setUser(firebaseUser);
-      if(firebaseUser) {
+      if (firebaseUser) {
+        // Create profile first, then set user, to ensure profile exists
+        // before any other part of the app tries to access it.
         await createDefaultBuyerProfile(firebaseUser);
+        setUser(firebaseUser);
+        const idToken = await firebaseUser.getIdToken();
+        await updateSession(idToken);
+      } else {
+        setUser(null);
+        await updateSession(null);
       }
       setLoading(false);
-      
-      const idToken = firebaseUser ? await firebaseUser.getIdToken() : null;
-      await updateSession(idToken);
     });
     
     return () => unsubscribe();

@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
@@ -75,7 +74,7 @@ export default function DeliveryPersonDashboardPage() {
     handleSubmit,
     control,
     reset,
-    formState: { errors }
+    formState: { errors, isSubmitting }
   } = useForm<DeliveryPersonFormValues>({
     resolver: zodResolver(deliveryPersonSchema)
   });
@@ -85,42 +84,43 @@ export default function DeliveryPersonDashboardPage() {
     return !!(currentPerson.name && currentPerson.dni && currentPerson.phone);
   }, [currentPerson]);
 
-  const fetchPersonData = useCallback(async () => {
-    if (!user) return;
-      setIsPageLoading(true);
-      try {
-        let personData = await getDeliveryPersonById(user.uid);
-        // If profile doesn't exist in Firestore, create a default local object
-        // This allows new users to see the profile form instead of an error/loader.
-        if (!personData) {
-            personData = {
-                id: user.uid,
-                name: user.displayName || '',
-                phone: user.phoneNumber || '',
-                email: user.email!,
-                avatar: user.photoURL || '',
-                isAvailable: false,
-                rating: { average: 0, count: 0 },
-                dni: '',
-                workZones: [],
-            };
-        }
-        setCurrentPerson(personData);
-        // Reset the form with the found or newly created local profile data.
-        reset({
-          name: personData.name,
-          phone: personData.phone,
-          dni: personData.dni,
-          avatar: personData.avatar,
-          workZones: personData.workZones || [],
-        });
-      } catch (error) {
-        console.error("Failed to fetch delivery person profile:", error);
-        toast({ variant: 'destructive', title: "Error", description: "No se pudo cargar tu perfil de repartidor." });
-      } finally {
-        setIsPageLoading(false);
+  const fetchPersonData = useCallback(async (firebaseUser: NonNullable<typeof user>) => {
+    if (!firebaseUser) return;
+    setIsPageLoading(true);
+    try {
+      let personData = await getDeliveryPersonById(firebaseUser.uid);
+      
+      // If profile doesn't exist in Firestore, create a default local object
+      // This allows new users to see the profile form instead of an error/loader.
+      if (!personData) {
+          personData = {
+              id: firebaseUser.uid,
+              name: firebaseUser.displayName || '',
+              phone: firebaseUser.phoneNumber || '',
+              email: firebaseUser.email!,
+              avatar: firebaseUser.photoURL || '',
+              isAvailable: false,
+              rating: { average: 0, count: 0 },
+              dni: '',
+              workZones: [],
+          };
       }
-    }, [user, getDeliveryPersonById, reset, toast]);
+      setCurrentPerson(personData);
+      // Reset the form with the found or newly created local profile data.
+      reset({
+        name: personData.name,
+        phone: personData.phone,
+        dni: personData.dni,
+        avatar: personData.avatar,
+        workZones: personData.workZones || [],
+      });
+    } catch (error) {
+      console.error("Failed to fetch delivery person profile:", error);
+      toast({ variant: 'destructive', title: "Error", description: "No se pudo cargar tu perfil de repartidor." });
+    } finally {
+      setIsPageLoading(false);
+    }
+  }, [getDeliveryPersonById, reset, toast]);
 
   useEffect(() => {
     if (isAuthLoading) return;
@@ -129,8 +129,7 @@ export default function DeliveryPersonDashboardPage() {
       router.push('/login');
       return;
     }
-    // This now only runs once when the user is confirmed to be loaded.
-    fetchPersonData();
+    fetchPersonData(user);
   }, [user, isAuthLoading, router, fetchPersonData]);
 
 
@@ -188,19 +187,22 @@ export default function DeliveryPersonDashboardPage() {
 
 
   const onProfileSubmit: SubmitHandler<DeliveryPersonFormValues> = async (data) => {
-    if (!currentPerson) return;
-    // Construct the full profile object to save.
-    // This ensures we don't lose fields like email, avatar, etc., that aren't in the form.
-    const updatedPerson: DeliveryPerson = { 
+    if (!user) return;
+    
+    // Construct the full profile object to save, merging form data with existing data.
+    const updatedPersonData: DeliveryPerson = { 
       ...currentPerson, 
+      id: user.uid, // Ensure id is always set
+      email: user.email!, // Ensure email is always set
       name: data.name,
       phone: data.phone,
       dni: data.dni,
       workZones: data.workZones || [],
     };
+
     try {
-        await updateDeliveryPerson(updatedPerson);
-        setCurrentPerson(updatedPerson); // Update local state to reflect changes instantly.
+        await updateDeliveryPerson(updatedPersonData);
+        setCurrentPerson(updatedPersonData); // Update local state to reflect changes instantly.
         toast({ title: "Perfil actualizado", description: "Tu información se ha guardado correctamente." });
     } catch (error) {
         console.error("Error updating delivery person profile:", error);
@@ -208,8 +210,8 @@ export default function DeliveryPersonDashboardPage() {
     }
   };
   
-  const handleAvailabilityChange = (isAvailable: boolean) => {
-    if(currentPerson) {
+  const handleAvailabilityChange = async (isAvailable: boolean) => {
+    if(!currentPerson) return;
         if(!isProfileComplete && isAvailable) {
             toast({
                 variant: 'destructive',
@@ -218,13 +220,12 @@ export default function DeliveryPersonDashboardPage() {
             });
             return;
         }
-        setAvailability(currentPerson.id, isAvailable);
+        await setAvailability(currentPerson.id, isAvailable);
         setCurrentPerson(prev => prev ? { ...prev, isAvailable } : null);
         toast({
             title: isAvailable ? "¡Estás disponible!" : "Ahora no estás disponible",
             description: isAvailable ? "Empezarás a ver nuevas alertas de envío." : "No recibirás nuevas alertas.",
         });
-    }
   }
 
   const handleMarkAsDelivered = async (alert: ShippingAlert) => {
@@ -272,7 +273,7 @@ export default function DeliveryPersonDashboardPage() {
                     id="availability-switch"
                     checked={currentPerson.isAvailable}
                     onCheckedChange={handleAvailabilityChange}
-                    disabled={!isProfileComplete}
+                    disabled={!isProfileComplete || isSubmitting}
                 />
             </div>
         </Card>
@@ -384,7 +385,10 @@ export default function DeliveryPersonDashboardPage() {
                             </div>
                         </CardContent>
                         <CardFooter>
-                            <Button type="submit" className="w-full sm:w-auto">Guardar Cambios</Button>
+                            <Button type="submit" className="w-full sm:w-auto" disabled={isSubmitting}>
+                                {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}
+                                Guardar Cambios
+                            </Button>
                         </CardFooter>
                     </form>
                 </Card>
