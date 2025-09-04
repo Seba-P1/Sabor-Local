@@ -64,7 +64,7 @@ export default function DeliveryPersonDashboardPage() {
   const { updateOrderStatus } = useOrders();
   const { toast } = useToast();
   const [currentPerson, setCurrentPerson] = useState<DeliveryPerson | null>(null);
-  const [isProfileLoading, setIsProfileLoading] = useState(true);
+  const [isPageLoading, setIsPageLoading] = useState(true);
   const [availableAlerts, setAvailableAlerts] = useState<ShippingAlert[]>([]);
   const [myAcceptedAlerts, setMyAcceptedAlerts] = useState<ShippingAlert[]>([]);
   const [isFetchingAlerts, setIsFetchingAlerts] = useState(false);
@@ -87,30 +87,46 @@ export default function DeliveryPersonDashboardPage() {
 
   useEffect(() => {
     if (isAuthLoading) {
-        return;
+      return;
     }
     if (!user) {
-        router.push('/login');
-        return;
+      router.push('/login');
+      return;
     }
-    
+
     const fetchPersonData = async () => {
-        setIsProfileLoading(true);
-        try {
-            const personData = await getDeliveryPersonById(user);
-            setCurrentPerson(personData);
-            if (personData) {
-              reset(personData);
-            }
-        } catch (error) {
-            console.error("Failed to fetch or create delivery person profile:", error);
-            toast({ variant: 'destructive', title: "Error", description: "No se pudo cargar tu perfil de repartidor."});
-        } finally {
-            setIsProfileLoading(false);
+      setIsPageLoading(true);
+      try {
+        let personData = await getDeliveryPersonById(user.uid);
+        if (!personData) {
+            // Profile doesn't exist, create a default one
+            const newPerson: DeliveryPerson = {
+                id: user.uid,
+                name: user.displayName || '',
+                phone: user.phoneNumber || '',
+                email: user.email!,
+                avatar: user.photoURL || '',
+                isAvailable: false,
+                rating: { average: 0, count: 0 },
+                dni: '',
+                workZones: [],
+            };
+            await updateDeliveryPerson(newPerson);
+            personData = newPerson;
         }
-    }
+        setCurrentPerson(personData);
+        if (personData) {
+          reset(personData);
+        }
+      } catch (error) {
+        console.error("Failed to fetch or create delivery person profile:", error);
+        toast({ variant: 'destructive', title: "Error", description: "No se pudo cargar tu perfil de repartidor." });
+      } finally {
+        setIsPageLoading(false);
+      }
+    };
     fetchPersonData();
-  }, [user, isAuthLoading]);
+  }, [user, isAuthLoading, router, getDeliveryPersonById, updateDeliveryPerson, reset, toast]);
 
 
   const fetchAlerts = useCallback(async () => {
@@ -142,9 +158,27 @@ export default function DeliveryPersonDashboardPage() {
   }, [currentPerson, fetchAlerts]);
 
 
-  if (isAuthLoading || isProfileLoading || !currentPerson) {
+  if (isAuthLoading || isPageLoading) {
     return <AuthLoader />;
   }
+
+  if (!currentPerson) {
+     return (
+        <div className="flex flex-col min-h-screen">
+            <Header />
+            <main className="flex-grow flex items-center justify-center">
+                <Alert variant="destructive" className="max-w-lg">
+                    <ShieldAlert className="h-4 w-4" />
+                    <AlertTitle>Error al Cargar el Perfil</AlertTitle>
+                    <AlertDescription>
+                        No pudimos cargar tu perfil de repartidor. Esto puede deberse a un problema de permisos. Por favor, intenta recargar la página o contacta a soporte.
+                    </AlertDescription>
+                </Alert>
+            </main>
+        </div>
+    );
+  }
+
 
   const onProfileSubmit: SubmitHandler<DeliveryPersonFormValues> = (data) => {
     if (currentPerson) {
@@ -475,5 +509,3 @@ export default function DeliveryPersonDashboardPage() {
     </div>
   );
 }
-
-    

@@ -15,40 +15,23 @@ export const BuyerProvider = ({ children }: { children: ReactNode }) => {
   const { user } = useAuth();
   
   useEffect(() => {
-    // Data will be fetched on demand.
+    // Data will now be fetched on demand by components, not pre-loaded here.
     setIsLoaded(true);
   }, []);
 
-  const getBuyerById = useCallback(async (user: User): Promise<Buyer | null> => {
-    if (!user) return null;
-    const docRef = doc(db, "buyers", user.uid);
+  const getBuyerById = useCallback(async (userId: string): Promise<Buyer | null> => {
+    if (!userId) return null;
+    const docRef = doc(db, "buyers", userId);
     const docSnap = await getDoc(docRef);
     if (docSnap.exists()) {
       return { id: docSnap.id, ...docSnap.data() } as Buyer;
     }
-    
-    // If buyer profile doesn't exist, create it.
-    const newBuyer: Buyer = {
-        id: user.uid,
-        name: user.displayName || 'Nuevo Comprador',
-        phone: user.phoneNumber || '',
-        email: user.email!,
-        reputation: { average: 0, count: 0 },
-        role: 'buyer'
-    };
-    await setDoc(docRef, newBuyer);
-    return newBuyer;
+    return null;
   }, []);
 
   const updateBuyer = useCallback(async (buyerId: string, dataToUpdate: Partial<Omit<Buyer, 'id'>>) => {
     const docRef = doc(db, "buyers", buyerId);
-    const docSnap = await getDoc(docRef);
-
-    if (docSnap.exists()) {
-      await updateDoc(docRef, dataToUpdate);
-    } else {
-      await setDoc(docRef, { ...dataToUpdate, id: buyerId }); // Also setting id in doc
-    }
+    await setDoc(docRef, dataToUpdate, { merge: true });
   }, []);
 
   const addBuyerRating = useCallback(async (buyerId: string, newRating: number) => {
@@ -78,9 +61,7 @@ export const BuyerProvider = ({ children }: { children: ReactNode }) => {
 
   return (
     <BuyerContext.Provider value={value}>
-      {isLoaded ? children : null}
+      {children}
     </BuyerContext.Provider>
   );
 };
-
-    

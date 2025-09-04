@@ -137,7 +137,7 @@ export interface Buyer {
     email: string;
     phone: string;
     reputation?: Reputation;
-    role: 'buyer' | 'seller'; // Explicit role for security rules
+    role: 'buyer';
 }
 
 export type OrderStatus = 'pendiente' | 'aceptado' | 'entregado' | 'cancelado';
@@ -250,14 +250,14 @@ export interface OrderContextType {
 }
 
 export interface BuyerContextType {
-  getBuyerById: (user: User) => Promise<Buyer | null>;
+  getBuyerById: (userId: string) => Promise<Buyer | null>;
   updateBuyer: (buyerId: string, buyerData: Partial<Omit<Buyer, 'id'>>) => Promise<void>;
   addBuyerRating: (buyerId: string, newRating: number) => Promise<void>;
   isLoaded: boolean;
 }
 
 export interface DeliveryPersonContextType {
-    getDeliveryPersonById: (user: User) => Promise<DeliveryPerson | null>;
+    getDeliveryPersonById: (userId: string) => Promise<DeliveryPerson | null>;
     updateDeliveryPerson: (person: Partial<DeliveryPerson> & { id: string }) => void;
     setAvailability: (id: string, isAvailable: boolean) => void;
     addRating: (id: string, newRating: number) => void;
@@ -283,5 +283,3 @@ export interface RatingContextType {
 export type SellerFormValues = Partial<Omit<Seller, 'id' | 'avatar'>> & {
     avatar?: FileList | string | null;
 };
-
-    

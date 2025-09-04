@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useForm, type SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -25,7 +25,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { Clock, CookingPot, CheckCircle, XCircle, Package, Store, Truck, ClipboardList, User as UserIcon, Phone, MapPin, Star, MessageSquareQuote } from 'lucide-react';
+import { Clock, CookingPot, CheckCircle, XCircle, Package, Store, Truck, ClipboardList, User as UserIcon, Phone, MapPin, Star, MessageSquareQuote, ShieldAlert } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -68,10 +68,11 @@ function GeneralRating({ order, roleToRate, onRated }: { order: Order, roleToRat
 
     useEffect(() => {
         const fetchRatedUser = async () => {
+            if (!order) return;
             let userToRate = null;
             if (roleToRate === 'seller') {
                 userToRate = await getSellerById(order.sellerId);
-            } else {
+            } else if (order.buyer.id) {
                 userToRate = await getBuyerById(order.buyer.id);
             }
             setRatedUser(userToRate);
@@ -162,37 +163,46 @@ export default function BuyerDashboardPage() {
     resolver: zodResolver(buyerSchema)
   });
 
-  useEffect(() => {
-    if (isAuthLoading) {
-      return;
-    }
-    if (!user) {
-      router.push('/login');
-      return;
-    }
-
-    const fetchBuyerData = async () => {
-      setIsPageLoading(true);
-      try {
-        const buyerData = await getBuyerById(user);
+  const fetchBuyerData = useCallback(async (firebaseUser: NonNullable<typeof user>) => {
+    setIsPageLoading(true);
+    try {
+        let buyerData = await getBuyerById(firebaseUser.uid);
+        if (!buyerData) {
+             const newBuyer: Buyer = {
+                id: firebaseUser.uid,
+                name: firebaseUser.displayName || 'Nuevo Comprador',
+                phone: firebaseUser.phoneNumber || '',
+                email: firebaseUser.email!,
+                reputation: { average: 0, count: 0 },
+                role: 'buyer'
+            };
+            await updateBuyer(firebaseUser.uid, newBuyer);
+            buyerData = newBuyer;
+        }
         setCurrentBuyer(buyerData);
         if (buyerData) {
           reset({ name: buyerData.name, phone: buyerData.phone });
         }
-      } catch (error) {
+    } catch (error) {
         console.error("Error fetching or creating buyer profile:", error);
         toast({
             variant: "destructive",
             title: "Error de perfil",
             description: "No se pudo cargar o crear tu perfil de comprador."
         });
-      } finally {
+    } finally {
         setIsPageLoading(false);
-      }
-    };
+    }
+  }, [getBuyerById, updateBuyer, reset, toast]);
 
-    fetchBuyerData();
-  }, [user, isAuthLoading, router, getBuyerById, reset, toast]);
+  useEffect(() => {
+    if (isAuthLoading) return;
+    if (!user) {
+      router.push('/login');
+      return;
+    }
+    fetchBuyerData(user);
+  }, [user, isAuthLoading, router, fetchBuyerData]);
 
 
   useEffect(() => {
@@ -231,8 +241,25 @@ export default function BuyerDashboardPage() {
     }
   }, [buyerOrders, sellersLoaded, getSellerById]);
 
-  if (isAuthLoading || isPageLoading || !currentBuyer) {
+  if (isAuthLoading || isPageLoading) {
     return <AuthLoader />;
+  }
+
+  if (!currentBuyer) {
+    return (
+        <div className="flex flex-col min-h-screen">
+            <Header />
+            <main className="flex-grow flex items-center justify-center">
+                <Alert variant="destructive" className="max-w-lg">
+                    <ShieldAlert className="h-4 w-4" />
+                    <AlertTitle>Error al Cargar el Perfil</AlertTitle>
+                    <AlertDescription>
+                        No pudimos cargar tu perfil de comprador. Por favor, intenta recargar la página o contacta a soporte.
+                    </AlertDescription>
+                </Alert>
+            </main>
+        </div>
+    );
   }
 
   const onProfileSubmit: SubmitHandler<BuyerFormValues> = async (data) => {
@@ -436,5 +463,3 @@ export default function BuyerDashboardPage() {
     </>
   );
 }
-
-    

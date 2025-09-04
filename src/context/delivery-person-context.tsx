@@ -13,37 +13,23 @@ export const DeliveryPersonProvider = ({ children }: { children: ReactNode }) =>
   const [isLoaded, setIsLoaded] = useState(false);
 
    useEffect(() => {
-    // Data will be fetched on demand.
+    // Data will now be fetched on demand by components.
     setIsLoaded(true);
   }, []);
 
-  const getDeliveryPersonById = useCallback(async (user: User): Promise<DeliveryPerson | null> => {
-    if (!user) return null;
+  const getDeliveryPersonById = useCallback(async (userId: string): Promise<DeliveryPerson | null> => {
+    if (!userId) return null;
     try {
-        const docRef = doc(db, "deliveryPersons", user.uid);
+        const docRef = doc(db, "deliveryPersons", userId);
         const docSnap = await getDoc(docRef);
         
         if (docSnap.exists()) {
           return { id: docSnap.id, ...docSnap.data() } as DeliveryPerson;
         }
-        
-        // If delivery person profile doesn't exist, create it.
-        const newPerson: DeliveryPerson = {
-            id: user.uid,
-            name: user.displayName || '',
-            phone: user.phoneNumber || '',
-            email: user.email!,
-            avatar: user.photoURL || '',
-            isAvailable: false,
-            rating: { average: 0, count: 0 },
-            dni: '',
-            workZones: [],
-        };
-        await setDoc(docRef, newPerson);
-        return newPerson;
+        return null;
 
     } catch (error) {
-        console.error(`Error fetching or creating delivery person ${user.uid}:`, error);
+        console.error(`Error fetching delivery person ${userId}:`, error);
         return null;
     }
   }, []);
@@ -90,5 +76,3 @@ export const DeliveryPersonProvider = ({ children }: { children: ReactNode }) =>
     </DeliveryPersonContext.Provider>
   );
 };
-
-    
