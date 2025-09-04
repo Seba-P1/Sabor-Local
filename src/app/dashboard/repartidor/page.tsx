@@ -99,8 +99,8 @@ export default function DeliveryPersonDashboardPage() {
       try {
         let personData = await getDeliveryPersonById(user.uid);
         if (!personData) {
-            // Profile doesn't exist, create a default one
-            const newPerson: DeliveryPerson = {
+            // Profile doesn't exist, create a default one in local state to allow completion
+            personData = {
                 id: user.uid,
                 name: user.displayName || '',
                 phone: user.phoneNumber || '',
@@ -111,22 +111,18 @@ export default function DeliveryPersonDashboardPage() {
                 dni: '',
                 workZones: [],
             };
-            await updateDeliveryPerson(newPerson);
-            personData = newPerson;
         }
         setCurrentPerson(personData);
-        if (personData) {
-          reset(personData);
-        }
+        reset(personData);
       } catch (error) {
-        console.error("Failed to fetch or create delivery person profile:", error);
+        console.error("Failed to fetch delivery person profile:", error);
         toast({ variant: 'destructive', title: "Error", description: "No se pudo cargar tu perfil de repartidor." });
       } finally {
         setIsPageLoading(false);
       }
     };
     fetchPersonData();
-  }, [user, isAuthLoading, router, getDeliveryPersonById, updateDeliveryPerson, reset, toast]);
+  }, [user, isAuthLoading, router, getDeliveryPersonById, reset, toast]);
 
 
   const fetchAlerts = useCallback(async () => {
@@ -180,10 +176,17 @@ export default function DeliveryPersonDashboardPage() {
   }
 
 
-  const onProfileSubmit: SubmitHandler<DeliveryPersonFormValues> = (data) => {
+  const onProfileSubmit: SubmitHandler<DeliveryPersonFormValues> = async (data) => {
     if (currentPerson) {
-      const updatedPerson = { ...currentPerson, ...data };
-      updateDeliveryPerson(updatedPerson);
+      const updatedPerson: DeliveryPerson = { 
+        ...currentPerson, 
+        ...data,
+        name: data.name,
+        phone: data.phone,
+        dni: data.dni,
+        workZones: data.workZones || []
+      };
+      await updateDeliveryPerson(updatedPerson);
       setCurrentPerson(updatedPerson);
       toast({ title: "Perfil actualizado", description: "Tu información se ha guardado." });
     }

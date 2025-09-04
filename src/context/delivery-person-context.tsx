@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import type { ReactNode } from "react";
@@ -34,8 +35,9 @@ export const DeliveryPersonProvider = ({ children }: { children: ReactNode }) =>
     }
   }, []);
 
-  const updateDeliveryPerson = useCallback(async (person: Partial<DeliveryPerson> & {id: string}) => {
+  const updateDeliveryPerson = useCallback(async (person: DeliveryPerson) => {
     const docRef = doc(db, "deliveryPersons", person.id);
+    // Use setDoc with merge to both create and update the document safely
     await setDoc(docRef, person, { merge: true });
   }, []);
 
