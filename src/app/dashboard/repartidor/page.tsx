@@ -180,11 +180,10 @@ export default function DeliveryPersonDashboardPage() {
     if (currentPerson) {
       const updatedPerson: DeliveryPerson = { 
         ...currentPerson, 
-        ...data,
         name: data.name,
         phone: data.phone,
         dni: data.dni,
-        workZones: data.workZones || []
+        workZones: data.workZones || [],
       };
       await updateDeliveryPerson(updatedPerson);
       setCurrentPerson(updatedPerson);
@@ -512,3 +511,4 @@ export default function DeliveryPersonDashboardPage() {
     </div>
   );
 }
+
