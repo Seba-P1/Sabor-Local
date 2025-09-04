@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useEffect, useCallback } from 'react';
@@ -168,32 +169,38 @@ export default function BuyerDashboardPage() {
     try {
         let buyerData = await getBuyerById(firebaseUser.uid);
         if (!buyerData) {
-             const newBuyer: Buyer = {
-                id: firebaseUser.uid,
-                name: firebaseUser.displayName || 'Nuevo Comprador',
-                phone: firebaseUser.phoneNumber || '',
-                email: firebaseUser.email!,
-                reputation: { average: 0, count: 0 },
-                role: 'buyer'
-            };
-            await updateBuyer(firebaseUser.uid, newBuyer);
-            buyerData = newBuyer;
+            // The AuthProvider should have created a default profile.
+            // If we are here, something is wrong, but we can try to recover.
+            console.warn(`[BuyerDashboard] Buyer profile for ${firebaseUser.uid} not found. This should not happen.`);
+             toast({
+                variant: "destructive",
+                title: "Error de Perfil",
+                description: "No se pudo cargar tu perfil. Reintentando..."
+            });
+            // Give it a second for Firestore replication and retry
+            await new Promise(resolve => setTimeout(resolve, 1500));
+            buyerData = await getBuyerById(firebaseUser.uid);
         }
-        setCurrentBuyer(buyerData);
+        
         if (buyerData) {
-          reset({ name: buyerData.name, phone: buyerData.phone });
+            setCurrentBuyer(buyerData);
+            reset({ name: buyerData.name, phone: buyerData.phone });
+        } else {
+             // If still not found, then it's a critical error.
+             throw new Error("Failed to load or create buyer profile after retry.");
         }
+
     } catch (error) {
         console.error("Error fetching or creating buyer profile:", error);
         toast({
             variant: "destructive",
             title: "Error de perfil",
-            description: "No se pudo cargar o crear tu perfil de comprador."
+            description: "No se pudo cargar tu perfil de comprador. Por favor, recarga la página."
         });
     } finally {
         setIsPageLoading(false);
     }
-  }, [getBuyerById, updateBuyer, reset, toast]);
+  }, [getBuyerById, reset, toast]);
 
   useEffect(() => {
     if (isAuthLoading) return;
@@ -265,6 +272,7 @@ export default function BuyerDashboardPage() {
   const onProfileSubmit: SubmitHandler<BuyerFormValues> = async (data) => {
     if (user) {
       await updateBuyer(user.uid, { name: data.name, phone: data.phone });
+      setCurrentBuyer(prev => prev ? { ...prev, ...data } : null);
       toast({ title: "Perfil actualizado", description: "Tu información se ha guardado." });
     }
   };

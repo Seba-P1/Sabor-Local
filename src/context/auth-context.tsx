@@ -11,8 +11,9 @@ import {
   signInWithPopup,
   GoogleAuthProvider
 } from "firebase/auth";
-import { auth } from "@/lib/firebase";
-import type { AuthContextType } from "@/types";
+import { auth, db } from "@/lib/firebase";
+import type { AuthContextType, Buyer } from "@/types";
+import { doc, getDoc, setDoc } from "firebase/firestore";
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
@@ -23,6 +24,32 @@ async function updateSession(idToken: string | null) {
     body: JSON.stringify({ idToken }),
   });
 }
+
+// Function to create a default buyer profile if one doesn't exist
+const createDefaultBuyerProfile = async (firebaseUser: User) => {
+  if (!firebaseUser) return;
+  const buyerRef = doc(db, "buyers", firebaseUser.uid);
+  const buyerSnap = await getDoc(buyerRef);
+
+  if (!buyerSnap.exists()) {
+    console.log(`[AuthProvider] No buyer profile found for ${firebaseUser.uid}. Creating one.`);
+    const newBuyerProfile: Buyer = {
+      id: firebaseUser.uid,
+      name: firebaseUser.displayName || 'Nuevo Comprador',
+      email: firebaseUser.email!,
+      phone: firebaseUser.phoneNumber || '',
+      reputation: { average: 0, count: 0 },
+      role: 'buyer'
+    };
+    try {
+      await setDoc(buyerRef, newBuyerProfile);
+      console.log(`[AuthProvider] Successfully created buyer profile for ${firebaseUser.uid}.`);
+    } catch (error) {
+       console.error(`[AuthProvider] CRITICAL: Failed to create default buyer profile for ${firebaseUser.uid}.`, error);
+    }
+  }
+};
+
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
@@ -61,6 +88,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       setUser(firebaseUser);
+      if(firebaseUser) {
+        await createDefaultBuyerProfile(firebaseUser);
+      }
       setLoading(false);
       
       const idToken = firebaseUser ? await firebaseUser.getIdToken() : null;
@@ -80,7 +110,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       handleAuthError(error);
       return null;
     } finally {
-      setLoading(false);
+      // setLoading will be handled by onAuthStateChanged
     }
   };
 

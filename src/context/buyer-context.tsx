@@ -12,10 +12,10 @@ export const BuyerContext = createContext<BuyerContextType | undefined>(undefine
 
 export const BuyerProvider = ({ children }: { children: ReactNode }) => {
   const [isLoaded, setIsLoaded] = useState(false);
-  const { user } = useAuth();
   
   useEffect(() => {
-    // Data will now be fetched on demand by components, not pre-loaded here.
+    // This provider no longer pre-loads all buyers.
+    // It provides functions for components to get data on demand.
     setIsLoaded(true);
   }, []);
 
@@ -26,11 +26,14 @@ export const BuyerProvider = ({ children }: { children: ReactNode }) => {
     if (docSnap.exists()) {
       return { id: docSnap.id, ...docSnap.data() } as Buyer;
     }
+    // The creation logic is now handled by the AuthProvider to ensure a default profile exists.
+    console.warn(`[BuyerContext] getBuyerById: No buyer document found for user ${userId}. A default should have been created on login.`);
     return null;
   }, []);
 
   const updateBuyer = useCallback(async (buyerId: string, dataToUpdate: Partial<Omit<Buyer, 'id'>>) => {
     const docRef = doc(db, "buyers", buyerId);
+    // Use setDoc with merge: true to safely update, avoiding overwrites of unsynced fields.
     await setDoc(docRef, dataToUpdate, { merge: true });
   }, []);
 

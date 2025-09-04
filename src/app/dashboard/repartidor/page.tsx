@@ -90,6 +90,8 @@ export default function DeliveryPersonDashboardPage() {
       setIsPageLoading(true);
       try {
         let personData = await getDeliveryPersonById(user.uid);
+        // If profile doesn't exist in Firestore, create a default local object
+        // This allows new users to see the profile form instead of an error/loader.
         if (!personData) {
             personData = {
                 id: user.uid,
@@ -104,12 +106,13 @@ export default function DeliveryPersonDashboardPage() {
             };
         }
         setCurrentPerson(personData);
+        // Reset the form with the found or newly created local profile data.
         reset({
           name: personData.name,
           phone: personData.phone,
           dni: personData.dni,
           avatar: personData.avatar,
-          workZones: personData.workZones,
+          workZones: personData.workZones || [],
         });
       } catch (error) {
         console.error("Failed to fetch delivery person profile:", error);
@@ -120,13 +123,13 @@ export default function DeliveryPersonDashboardPage() {
     }, [user, getDeliveryPersonById, reset, toast]);
 
   useEffect(() => {
-    if (isAuthLoading) {
-      return;
-    }
+    if (isAuthLoading) return;
+    
     if (!user) {
       router.push('/login');
       return;
     }
+    // This now only runs once when the user is confirmed to be loaded.
     fetchPersonData();
   }, [user, isAuthLoading, router, fetchPersonData]);
 
@@ -164,6 +167,8 @@ export default function DeliveryPersonDashboardPage() {
     return <AuthLoader />;
   }
 
+  // This check is crucial. We now always have a `currentPerson` object in state
+  // (either from Firestore or a local default), so this loader only shows during initial fetch.
   if (!currentPerson) {
      return (
         <div className="flex flex-col min-h-screen">
@@ -183,17 +188,23 @@ export default function DeliveryPersonDashboardPage() {
 
 
   const onProfileSubmit: SubmitHandler<DeliveryPersonFormValues> = async (data) => {
-    if (currentPerson) {
-      const updatedPerson: DeliveryPerson = { 
-        ...currentPerson, 
-        name: data.name,
-        phone: data.phone,
-        dni: data.dni,
-        workZones: data.workZones || [],
-      };
-      await updateDeliveryPerson(updatedPerson);
-      setCurrentPerson(updatedPerson);
-      toast({ title: "Perfil actualizado", description: "Tu información se ha guardado." });
+    if (!currentPerson) return;
+    // Construct the full profile object to save.
+    // This ensures we don't lose fields like email, avatar, etc., that aren't in the form.
+    const updatedPerson: DeliveryPerson = { 
+      ...currentPerson, 
+      name: data.name,
+      phone: data.phone,
+      dni: data.dni,
+      workZones: data.workZones || [],
+    };
+    try {
+        await updateDeliveryPerson(updatedPerson);
+        setCurrentPerson(updatedPerson); // Update local state to reflect changes instantly.
+        toast({ title: "Perfil actualizado", description: "Tu información se ha guardado correctamente." });
+    } catch (error) {
+        console.error("Error updating delivery person profile:", error);
+        toast({ variant: "destructive", title: "Error al guardar", description: "No se pudo guardar el perfil. Verifica tus permisos."});
     }
   };
   
@@ -517,4 +528,3 @@ export default function DeliveryPersonDashboardPage() {
     </div>
   );
 }
-
