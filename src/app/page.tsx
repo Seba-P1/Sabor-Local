@@ -164,7 +164,7 @@ function HomePageContent() {
           ))}
         </div>
       </div>
-      <div>
+      <div className="mt-8">
         <Skeleton className="h-8 w-56 mb-8" />
         <div className="flex flex-col gap-6">
           {[...Array(3)].map((_, i) => (
@@ -207,14 +207,28 @@ function HomePageContent() {
           <>
             {filteredSellers.length > 0 && !selectedCategory && (
                 <section className="mb-16">
-                    <h2 className="text-2xl font-bold font-headline mb-6 flex items-center gap-3">
-                        <ChefHat className="h-8 w-8 text-primary" />
-                        Cocineros de acá
-                    </h2>
-                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <Carousel
+                      opts={{
+                        align: "start",
+                        loop: false,
+                      }}
+                      className="w-full"
+                    >
+                      <div className="flex justify-between items-center mb-4">
+                        <h2 className="text-2xl font-bold font-headline flex items-center gap-3">
+                          <ChefHat className="h-8 w-8 text-primary" />
+                          Cocineros de acá
+                        </h2>
+                        <div className="flex gap-2">
+                           <CarouselPrevious className="relative top-0 left-0 right-0 translate-y-0" />
+                           <CarouselNext className="relative top-0 left-0 right-0 translate-y-0" />
+                        </div>
+                      </div>
+                      <CarouselContent className="-ml-4">
                         {filteredSellers.map(seller => (
-                           <Card key={seller.id} className="hover:border-primary transition-all hover:shadow-md">
-                                <Link href={`/vendedor/${seller.id}`} className="flex items-center gap-3 p-3">
+                          <CarouselItem key={seller.id} className="pl-4 basis-full sm:basis-1/2 md:basis-1/3">
+                            <Card className="hover:border-primary transition-all hover:shadow-md h-full">
+                                <Link href={`/vendedor/${seller.id}`} className="flex items-center gap-3 p-3 h-full">
                                    <Avatar className="h-12 w-12 rounded-md flex-shrink-0">
                                        <AvatarImage src={seller.avatar} alt={seller.name} className="object-cover" />
                                        <AvatarFallback className="rounded-md text-xl">{seller.name.charAt(0)}</AvatarFallback>
@@ -225,8 +239,10 @@ function HomePageContent() {
                                    </div>
                                 </Link>
                            </Card>
+                          </CarouselItem>
                         ))}
-                    </div>
+                      </CarouselContent>
+                    </Carousel>
                 </section>
             )}
 
@@ -303,5 +319,3 @@ export default function Home() {
       <HomePageContent />
   );
 }
-
-    
