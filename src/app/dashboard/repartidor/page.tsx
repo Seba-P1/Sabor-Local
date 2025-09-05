@@ -125,12 +125,12 @@ export default function DeliveryPersonDashboardPage() {
     }, [deliveryPersonProfile, isProfileComplete, getAvailableAlerts, getAlertsByDeliveryPerson, toast, user]);
 
   useEffect(() => {
-    if(deliveryPersonProfile && user) {
+    if(deliveryPersonProfile && user && isProfileComplete) {
         fetchAlerts();
         const intervalId = setInterval(fetchAlerts, 30000); 
         return () => clearInterval(intervalId);
     }
-  }, [deliveryPersonProfile, fetchAlerts, user]);
+  }, [deliveryPersonProfile, fetchAlerts, user, isProfileComplete]);
 
   if (isAuthLoading || !deliveryPersonLoaded) {
     return <AuthLoader />;
@@ -139,22 +139,26 @@ export default function DeliveryPersonDashboardPage() {
   const onProfileSubmit: SubmitHandler<DeliveryPersonFormValues> = async (data) => {
     if (!user) return;
     
-    const profileDataToSave = { 
-      name: data.name,
-      phone: data.phone,
-      dni: data.dni,
-      workZones: data.workZones || [],
-      email: user.email!,
-      avatar: user.photoURL || '',
-    };
-
     try {
         if (deliveryPersonProfile) {
+            const profileDataToSave = { 
+              name: data.name,
+              phone: data.phone,
+              dni: data.dni,
+              workZones: data.workZones || [],
+              email: user.email!,
+              avatar: user.photoURL || '',
+            };
             await updateDeliveryPerson(user.uid, profileDataToSave);
             toast({ title: "Perfil actualizado", description: "Tu información se ha guardado correctamente." });
         } else {
             const newProfileData: Omit<DeliveryPerson, 'id'> = {
-                ...profileDataToSave,
+                name: data.name,
+                phone: data.phone,
+                dni: data.dni,
+                workZones: data.workZones || [],
+                email: user.email!,
+                avatar: user.photoURL || '',
                 isAvailable: false,
                 rating: { average: 0, count: 0 },
             };
@@ -372,7 +376,15 @@ export default function DeliveryPersonDashboardPage() {
                         <CardDescription>Estos son los envíos que puedes aceptar ahora mismo.</CardDescription>
                     </CardHeader>
                     <CardContent>
-                        {deliveryPersonProfile && !deliveryPersonProfile.isAvailable && isProfileComplete && (
+                        {!isProfileComplete ? (
+                             <Alert>
+                                <Bell className="h-4 w-4" />
+                                <AlertTitle>¡Completa tu perfil para ver los envíos!</AlertTitle>
+                                <AlertDescription>
+                                    Para poder aceptar envíos y ver las alertas disponibles, primero debes completar y guardar tu perfil.
+                                </AlertDescription>
+                            </Alert>
+                        ) : !deliveryPersonProfile?.isAvailable ? (
                             <Alert>
                                 <Bell className="h-4 w-4" />
                                 <AlertTitle>No estás disponible</AlertTitle>
@@ -380,8 +392,7 @@ export default function DeliveryPersonDashboardPage() {
                                     Activa tu disponibilidad en la parte superior de la pantalla para ver y aceptar nuevos envíos.
                                 </AlertDescription>
                             </Alert>
-                        )}
-                        {deliveryPersonProfile && deliveryPersonProfile.isAvailable && availableAlerts.length > 0 && isProfileComplete ? (
+                        ) : availableAlerts.length > 0 ? (
                             <div className="space-y-6">
                                 {availableAlerts.map(alert => (
                                     <Card key={alert.id} className="p-4 shadow-sm hover:shadow-lg transition-shadow">
@@ -431,7 +442,7 @@ export default function DeliveryPersonDashboardPage() {
                                 ))}
                             </div>
                         ) : (
-                           deliveryPersonProfile && deliveryPersonProfile.isAvailable && isProfileComplete && !isFetchingAlerts && <Alert className="max-w-md mx-auto">
+                            !isFetchingAlerts && <Alert className="max-w-md mx-auto">
                                 <Bell className="h-4 w-4" />
                                 <AlertTitle>¡No hay envíos disponibles!</AlertTitle>
                                 <AlertDescription>
