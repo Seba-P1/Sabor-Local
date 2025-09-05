@@ -214,7 +214,9 @@ function GeneralRating({ order, roleToRate, onRated }: { order: Order, roleToRat
     )
 }
 
-function MercadoPagoConnectCard({ seller, onConnect }: { seller: Seller, onConnect: () => void }) {
+function MercadoPagoConnectCard({ seller, onConnect }: { seller: Seller | null, onConnect: () => void }) {
+    if (!seller) return null;
+
     if (seller.mp_access_token) {
         return (
             <Card className="border-green-500 bg-green-50 dark:bg-green-950/50 dark:border-green-700/50">
@@ -296,10 +298,11 @@ export default function SellerDashboardPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { addProduct, removeProduct, updateProduct, getProductById } = useProducts();
-  const { sellerProfile, updateSeller, isLoaded: sellersLoaded } = useSellers();
+  const { sellerProfile, updateSeller, createSellerProfile, isLoaded: sellersLoaded } = useSellers();
   const { orders, updateOrderStatus, setBuyerAsRated } = useOrders();
   const { createShippingAlert, getAlertsBySeller } = useShippingAlerts();
   const { getRatingsForUser, isLoaded: ratingsLoaded } = useRatings();
+  
   const [currentSeller, setCurrentSeller] = useState<Seller | null>(null);
   const [sellerProducts, setSellerProducts] = useState<Product[]>([]);
   const [sellerRatings, setSellerRatings] = useState<Rating[]>([]);
@@ -312,6 +315,17 @@ export default function SellerDashboardPage() {
   const [isEditingShipping, setIsEditingShipping] = useState(false);
   const [activeTab, setActiveTab] = useState("profile");
   const [sellerActiveAlerts, setSellerActiveAlerts] = useState<ShippingAlert[]>([]);
+  
+  const {
+    register: registerSeller,
+    handleSubmit: handleSellerSubmit,
+    reset: resetSellerForm,
+    control: sellerControl,
+    setValue: setSellerValue,
+    formState: { errors: sellerErrors }
+  } = useForm<SellerFormValues>({
+      resolver: zodResolver(sellerSchema),
+  });
 
   useEffect(() => {
     if (isAuthLoading || !sellersLoaded) return;
@@ -325,8 +339,6 @@ export default function SellerDashboardPage() {
         resetSellerForm(sellerProfile);
         setAvatarPreview(sellerProfile.avatar);
     } else {
-        // If no seller profile exists, create a temporary one for the form
-        // This allows new users to see and fill out the form
         const defaultProfile: Seller = {
             id: user.uid,
             name: user.displayName || '',
@@ -336,35 +348,39 @@ export default function SellerDashboardPage() {
             phone: user.phoneNumber || '',
             bio: '',
             reputation: { average: 0, count: 0 },
+            shippingPrice: 0,
         };
-        setCurrentSeller(defaultProfile);
+        setCurrentSeller(null);
         resetSellerForm(defaultProfile);
         setAvatarPreview(defaultProfile.avatar);
     }
-  }, [user, isAuthLoading, sellerProfile, sellersLoaded, router]);
+  }, [user, isAuthLoading, sellerProfile, sellersLoaded, router, resetSellerForm]);
+  
+  const fetchSellerProducts = useCallback(async () => {
+    if (!currentSeller) return;
+    const productsQuery = query(collection(db, `sellers/${currentSeller.id}/products`));
+    const snapshot = await getDocs(productsQuery);
+    const prods = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
+    setSellerProducts(prods);
+  }, [currentSeller]);
 
   useEffect(() => {
-    const fetchSellerProducts = async () => {
-        if (!currentSeller) return;
-        const productsQuery = query(collection(db, `sellers/${currentSeller.id}/products`));
-        const snapshot = await getDocs(productsQuery);
-        const prods = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
-        setSellerProducts(prods);
-    };
     if (currentSeller) {
         fetchSellerProducts();
+    } else {
+        setSellerProducts([]);
     }
-  }, [currentSeller]);
+  }, [currentSeller, fetchSellerProducts]);
   
   useEffect(() => {
     const fetchRatings = async () => {
-      if (user && ratingsLoaded) {
+      if (user && ratingsLoaded && currentSeller) {
         const ratings = await getRatingsForUser(user.uid);
         setSellerRatings(ratings);
       }
     };
     fetchRatings();
-  }, [user, ratingsLoaded, getRatingsForUser]);
+  }, [user, ratingsLoaded, getRatingsForUser, currentSeller]);
 
 
   const {
@@ -391,18 +407,6 @@ export default function SellerDashboardPage() {
   const { fields: variantGroupFields, append: appendVariantGroup, remove: removeVariantGroup } = useFieldArray({
     control: productControl,
     name: "variants"
-  });
-
-
-  const {
-    register: registerSeller,
-    handleSubmit: handleSellerSubmit,
-    reset: resetSellerForm,
-    control: sellerControl,
-    setValue: setSellerValue,
-    formState: { errors: sellerErrors }
-  } = useForm<SellerFormValues>({
-      resolver: zodResolver(sellerSchema),
   });
 
   useEffect(() => {
@@ -481,7 +485,7 @@ export default function SellerDashboardPage() {
   };
 
   const onProductSubmit: SubmitHandler<ProductFormValues> = useCallback(async (data) => {
-    if(!currentSeller) return;
+    if(!user) return;
     try {
         const imageDataUrls = await Promise.all(
           (data.images as (string | File)[]).map(image => {
@@ -516,45 +520,59 @@ export default function SellerDashboardPage() {
         };
 
         if (editingProduct) {
-            await updateProduct(currentSeller.id, editingProduct.id, finalProductData);
+            await updateProduct(user.uid, editingProduct.id, finalProductData);
              toast({ title: "¡Producto actualizado!", description: `${productData.name} se ha modificado correctamente.` });
         } else {
-            await addProduct(finalProductData as any, currentSeller); // `any` cast to handle createdAt mismatch temporarily
+            await addProduct(user.uid, finalProductData as any);
              toast({ title: "¡Producto agregado!", description: `${productData.name} ya está a la venta.` });
         }
       
         resetProductForm({isActive: true, images: [], variants: [], createdAt: Timestamp.now()});
         setEditingProduct(null);
         setIsFormOpen(false);
+        fetchSellerProducts();
 
     } catch (error) {
       console.error("Error al procesar el formulario de producto:", error);
        toast({ variant: 'destructive', title: "Error", description: "No se pudo guardar el producto." });
     }
-  }, [currentSeller, editingProduct, addProduct, updateProduct, resetProductForm, toast]);
+  }, [user, editingProduct, addProduct, updateProduct, resetProductForm, toast, fetchSellerProducts]);
 
   const onSellerSubmit: SubmitHandler<SellerFormValues> = useCallback(async (data) => {
-    if (currentSeller) {
-        let avatarDataUrl = currentSeller.avatar;
+    if (!user) return;
 
-        if (data.avatar && typeof data.avatar !== 'string' && data.avatar[0]) {
-            const avatarFile = data.avatar[0] as File;
-            avatarDataUrl = await readFileAsDataURL(avatarFile);
-        }
-
-        const updatedSellerData: Partial<Seller> = { 
-            name: data.name,
-            sellerType: data.sellerType,
-            bio: data.bio,
-            phone: data.phone,
-            address: data.address,
-            shippingPrice: data.shippingPrice,
-            avatar: avatarDataUrl
-        };
-        await updateSeller(currentSeller.id, updatedSellerData);
-        toast({ title: "Perfil actualizado", description: "Tu información de vendedor se ha guardado." });
+    let avatarDataUrl = currentSeller?.avatar || user.photoURL || '';
+    if (data.avatar && typeof data.avatar !== 'string' && data.avatar[0]) {
+        const avatarFile = data.avatar[0] as File;
+        avatarDataUrl = await readFileAsDataURL(avatarFile);
     }
-  }, [currentSeller, updateSeller, toast]);
+    
+    const sellerDataToSave: Partial<Seller> = { 
+        name: data.name,
+        sellerType: data.sellerType,
+        bio: data.bio || '',
+        phone: data.phone || '',
+        address: data.address || '',
+        shippingPrice: data.shippingPrice || 0,
+        avatar: avatarDataUrl
+    };
+
+    try {
+        if (currentSeller) {
+            await updateSeller(user.uid, sellerDataToSave);
+            toast({ title: "Perfil actualizado", description: "Tu información de vendedor se ha guardado." });
+        } else {
+            await createSellerProfile(user.uid, {
+                ...sellerDataToSave,
+                reputation: { average: 0, count: 0 },
+            } as Omit<Seller, 'id'>);
+            toast({ title: "¡Perfil Creado!", description: "Tu perfil de vendedor ha sido creado exitosamente." });
+        }
+    } catch (error) {
+        console.error("Error saving seller profile:", error);
+        toast({ variant: 'destructive', title: "Error al guardar", description: "No se pudo guardar el perfil." });
+    }
+  }, [user, currentSeller, updateSeller, createSellerProfile, toast]);
 
   const handleScheduleSave = useCallback(async (data: Partial<Seller>) => {
     if (currentSeller) {
@@ -565,7 +583,7 @@ export default function SellerDashboardPage() {
 
   const onShippingSubmit: SubmitHandler<{shippingPrice?: number}> = useCallback(async (data) => {
      if (currentSeller) {
-        await updateSeller(currentSeller.id, { shippingPrice: data.shippingPrice });
+        await updateSeller(currentSeller.id, { shippingPrice: data.shippingPrice || 0 });
         setSellerValue("shippingPrice", data.shippingPrice);
         setIsEditingShipping(false);
         toast({ title: "Configuración guardada", description: "El costo de envío ha sido actualizado." });
@@ -577,12 +595,12 @@ export default function SellerDashboardPage() {
   };
   
   const handleEditProduct = useCallback(async (product: Product) => {
-    const fullProduct = await getProductById(product.id);
+    const fullProduct = await getProductById(user!.uid, product.id);
     if(!fullProduct) return;
     setEditingProduct(fullProduct);
     resetProductForm({...fullProduct, images: fullProduct.images || [], variants: fullProduct.variants || [] });
     setIsFormOpen(true);
-  }, [getProductById, resetProductForm]);
+  }, [user, getProductById, resetProductForm]);
   
   const handleNewProductClick = useCallback(() => {
     setEditingProduct(null);
@@ -633,11 +651,11 @@ export default function SellerDashboardPage() {
   }, [currentSeller, createShippingAlert, fetchSellerAlerts, toast]);
 
    const handleLoadTemplate = useCallback(async (productId: string) => {
-    if (!productId) {
+    if (!productId || !user) {
       resetProductForm({isActive: true, images: [], name: '', description: '', basePrice: 0, stock: 0, variants: [], createdAt: Timestamp.now()});
       return;
     };
-    const templateProduct = await getProductById(productId);
+    const templateProduct = await getProductById(user.uid, productId);
     if (templateProduct) {
       resetProductForm({
         ...templateProduct,
@@ -646,17 +664,20 @@ export default function SellerDashboardPage() {
       });
       toast({title: "Plantilla cargada", description: `Datos de "${templateProduct.name}" listos para usar.`})
     }
-  }, [getProductById, resetProductForm, toast]);
+  }, [user, getProductById, resetProductForm, toast]);
 
   if (isAuthLoading || !sellersLoaded) {
     return <AuthLoader />;
   }
-
-  if (!currentSeller) {
-    return <AuthLoader />; // or a message indicating no seller profile
-  }
-
-  const isMpConnected = !!currentSeller.mp_access_token;
+  
+  const displaySeller = currentSeller || {
+      id: user!.uid,
+      name: user!.displayName || "Nuevo Vendedor",
+      avatar: user!.photoURL || '',
+      reputation: { average: 0, count: 0 },
+  };
+  
+  const isMpConnected = !!currentSeller?.mp_access_token;
 
   return (
     <div className="flex flex-col min-h-screen bg-muted/20">
@@ -665,19 +686,21 @@ export default function SellerDashboardPage() {
         <Card className="mb-6 sm:mb-8 p-4 sm:p-6 flex items-center justify-between">
             <div className="flex items-center gap-4">
                 <Avatar className="h-12 w-12 sm:h-16 sm:w-16">
-                    <AvatarImage src={currentSeller.avatar} alt={currentSeller.name} className="object-cover" />
+                    <AvatarImage src={avatarPreview || displaySeller.avatar} alt={displaySeller.name} className="object-cover" />
                     <AvatarFallback><UserIcon /></AvatarFallback>
                 </Avatar>
                 <div>
-                    <h1 className="text-xl sm:text-2xl font-bold font-headline">{currentSeller.name}</h1>
-                    <Link href={`/vendedor/${currentSeller.id}`} className="text-sm text-primary hover:underline">
-                        Ver perfil público
-                    </Link>
+                    <h1 className="text-xl sm:text-2xl font-bold font-headline">{displaySeller.name}</h1>
+                    {currentSeller && (
+                        <Link href={`/vendedor/${currentSeller.id}`} className="text-sm text-primary hover:underline">
+                            Ver perfil público
+                        </Link>
+                    )}
                 </div>
             </div>
         </Card>
 
-        {!isMpConnected && (
+        {!isMpConnected && currentSeller && (
             <Card className="mb-6 bg-yellow-50 border-yellow-400 dark:bg-yellow-950/60 dark:border-yellow-700/50">
                 <CardHeader>
                     <CardTitle className="flex items-center gap-3 dark:text-yellow-200">
@@ -1059,8 +1082,8 @@ export default function SellerDashboardPage() {
                      <CardContent>
                         <div className="flex items-center gap-2 text-muted-foreground mt-2">
                             <Star className="h-5 w-5 text-yellow-500 fill-yellow-500" />
-                            <span className="font-bold text-lg">{currentSeller.reputation?.average.toFixed(1) ?? 'N/A'}</span>
-                            <span className="text-sm">({currentSeller.reputation?.count ?? 0} calificaciones)</span>
+                            <span className="font-bold text-lg">{displaySeller.reputation?.average.toFixed(1) ?? 'N/A'}</span>
+                            <span className="text-sm">({displaySeller.reputation?.count ?? 0} calificaciones)</span>
                         </div>
                         <h4 className="font-semibold mt-4 mb-2">Comentarios Recibidos:</h4>
                         {sellerRatings.length > 0 ? (
@@ -1084,7 +1107,17 @@ export default function SellerDashboardPage() {
                 </form>
             </TabsContent>
             <TabsContent value="schedule" className="mt-4">
-                <WorkingHoursManager seller={currentSeller} onSave={handleScheduleSave} />
+                {currentSeller ? (
+                    <WorkingHoursManager seller={currentSeller} onSave={handleScheduleSave} />
+                ) : (
+                    <Alert>
+                        <Clock className="h-4 w-4" />
+                        <AlertTitle>Completa tu perfil</AlertTitle>
+                        <AlertDescription>
+                            Guarda tu perfil de vendedor primero para poder configurar tus horarios.
+                        </AlertDescription>
+                    </Alert>
+                )}
             </TabsContent>
             <TabsContent value="sales" className="mt-4">
                 <Card>
@@ -1250,7 +1283,17 @@ export default function SellerDashboardPage() {
                 </Card>
             </TabsContent>
             <TabsContent value="products" className="mt-4 space-y-6">
-                 {!isMpConnected && <MercadoPagoConnectCard seller={currentSeller} onConnect={handleMercadoPagoConnect} />}
+                 {!currentSeller ? (
+                    <Alert>
+                        <Clock className="h-4 w-4" />
+                        <AlertTitle>Completa tu perfil</AlertTitle>
+                        <AlertDescription>
+                            Guarda tu perfil de vendedor primero para poder agregar productos y gestionar tu tienda.
+                        </AlertDescription>
+                    </Alert>
+                 ) : !isMpConnected && (
+                    <MercadoPagoConnectCard seller={currentSeller} onConnect={handleMercadoPagoConnect} />
+                 )}
                 
                 <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
                     <Card className="flex-grow w-full sm:w-auto">
@@ -1273,10 +1316,10 @@ export default function SellerDashboardPage() {
                                     <Truck className="text-muted-foreground" />
                                     <div>
                                         <p className="text-sm font-medium">Costo de Envío</p>
-                                        <p className="text-sm text-muted-foreground">{formatPrice(currentSeller.shippingPrice || 0)}</p>
+                                        <p className="text-sm text-muted-foreground">{formatPrice(currentSeller?.shippingPrice || 0)}</p>
                                     </div>
                                 </div>
-                                <Button variant="ghost" size="sm" onClick={() => setIsEditingShipping(true)}>
+                                <Button variant="ghost" size="sm" onClick={() => setIsEditingShipping(true)} disabled={!currentSeller}>
                                     <Edit className="mr-2 h-4 w-4" />
                                     Editar
                                 </Button>
@@ -1285,7 +1328,7 @@ export default function SellerDashboardPage() {
                     </Card>
 
                     <div className="flex-shrink-0 w-full sm:w-auto">
-                        <Button onClick={handleNewProductClick} className="w-full">
+                        <Button onClick={handleNewProductClick} className="w-full" disabled={!currentSeller}>
                             <PlusCircle className="mr-2"/>
                             Agregar Producto
                         </Button>
@@ -1337,7 +1380,7 @@ export default function SellerDashboardPage() {
                                         </AlertDialogHeader>
                                         <AlertDialogFooter>
                                         <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                        <AlertDialogAction onClick={() => removeProduct(currentSeller.id, product.id)}>
+                                        <AlertDialogAction onClick={() => removeProduct(currentSeller!.id, product.id).then(() => fetchSellerProducts())}>
                                             Sí, eliminar
                                         </AlertDialogAction>
                                         </AlertDialogFooter>
@@ -1348,13 +1391,15 @@ export default function SellerDashboardPage() {
                     ))}
                     </div>
                 ) : (
-                    <Alert className="max-w-md mx-auto mt-6">
-                        <UtensilsCrossed className="h-4 w-4" />
-                        <AlertTitle>¡Aún no tienes productos!</AlertTitle>
-                        <AlertDescription>
-                            Usa el botón "Agregar Producto" para empezar a vender.
-                        </AlertDescription>
-                    </Alert>
+                    currentSeller && (
+                        <Alert className="max-w-md mx-auto mt-6">
+                            <UtensilsCrossed className="h-4 w-4" />
+                            <AlertTitle>¡Aún no tienes productos!</AlertTitle>
+                            <AlertDescription>
+                                Usa el botón "Agregar Producto" para empezar a vender.
+                            </AlertDescription>
+                        </Alert>
+                    )
                 )}
             </TabsContent>
         </Tabs>

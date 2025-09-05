@@ -1,4 +1,5 @@
 
+
 import type { User as FirebaseUser, UserCredential } from "firebase/auth";
 import type { User as FirebaseAdminUser } from "firebase-admin/auth";
 import type { Timestamp, QueryDocumentSnapshot, DocumentData, DocumentReference } from "firebase/firestore";
@@ -220,16 +221,17 @@ export interface CartContextType {
 
 export interface ProductContextType {
   products: Product[];
-  addProduct: (productData: Omit<Product, 'id' | 'seller'>, seller: Seller) => Promise<void>;
+  addProduct: (sellerId: string, productData: Omit<Product, 'id' | 'seller'>) => Promise<void>;
   updateProduct: (sellerId: string, productId: string, productData: Partial<Product>) => Promise<void>;
   removeProduct: (sellerId: string, productId: string) => Promise<void>;
-  getProductById: (id: string) => Promise<Product | null>;
+  getProductById: (sellerId: string, id: string) => Promise<Product | null>;
   isLoaded: boolean;
 }
 
 export interface SellerContextType {
-  sellers: Seller[];
+  sellerProfile: Seller | null,
   getSellerById: (id: string) => Promise<Seller | null>;
+  createSellerProfile: (sellerId: string, initialData: Omit<Seller, 'id'>) => Promise<void>;
   updateSeller: (sellerId: string, sellerData: Partial<Omit<Seller, 'id'>>) => Promise<void>;
   addSellerRating: (sellerId: string, newRating: number) => Promise<void>;
   isLoaded: boolean;

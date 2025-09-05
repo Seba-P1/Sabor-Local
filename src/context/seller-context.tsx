@@ -5,33 +5,35 @@ import type { ReactNode } from "react";
 import { createContext, useState, useMemo, useCallback, useEffect } from "react";
 import type { Seller, SellerContextType } from "@/types";
 import { db } from "@/lib/firebase";
-import { collection, doc, getDoc, getDocs, updateDoc, setDoc, onSnapshot } from "firebase/firestore";
+import { collection, doc, getDoc, updateDoc, setDoc, onSnapshot } from "firebase/firestore";
+import { useAuth } from "@/hooks/use-auth";
 
 export const SellerContext = createContext<SellerContextType | undefined>(undefined);
 
 export const SellerProvider = ({ children }: { children: ReactNode }) => {
-  const [sellers, setSellers] = useState<Seller[]>([]);
+  const [sellerProfile, setSellerProfile] = useState<Seller | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
-
+  const { user, loading: authLoading } = useAuth();
+  
   useEffect(() => {
-    // This listener fetches all sellers, which should be public info for the store.
-    // Firestore rules must allow this read operation for any authenticated user.
-    const unsubscribe = onSnapshot(collection(db, "sellers"), (snapshot) => {
-      const sellersData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Seller));
-      setSellers(sellersData);
-      setIsLoaded(true);
-    }, (error) => {
-      console.error("Error fetching sellers:", error);
-      setIsLoaded(true); 
-    });
-
-    return () => unsubscribe();
-  }, []);
+      const fetchProfile = async () => {
+          if (user) {
+              setIsLoaded(false);
+              const profile = await getSellerById(user.uid);
+              setSellerProfile(profile);
+              setIsLoaded(true);
+          } else {
+              setSellerProfile(null);
+              setIsLoaded(true);
+          }
+      };
+      if (!authLoading) {
+          fetchProfile();
+      }
+  }, [user, authLoading]);
 
   const getSellerById = useCallback(async (id: string): Promise<Seller | null> => {
-    const cachedSeller = sellers.find(s => s.id === id);
-    if (cachedSeller) return cachedSeller;
-
+    if (!id) return null;
     try {
         const docRef = doc(db, "sellers", id);
         const docSnap = await getDoc(docRef);
@@ -43,12 +45,21 @@ export const SellerProvider = ({ children }: { children: ReactNode }) => {
         console.error(`Error fetching seller ${id}:`, error);
         return null;
     }
-  }, [sellers]);
+  }, []);
+
+  const createSellerProfile = useCallback(async (sellerId: string, initialData: Omit<Seller, 'id'>) => {
+    const sellerDocRef = doc(db, "sellers", sellerId);
+    await setDoc(sellerDocRef, initialData);
+    const newProfile = await getSellerById(sellerId);
+    setSellerProfile(newProfile);
+  }, [getSellerById]);
 
   const updateSeller = useCallback(async (sellerId: string, updatedData: Partial<Omit<Seller, 'id'>>) => {
     const sellerDocRef = doc(db, "sellers", sellerId);
-    await setDoc(sellerDocRef, updatedData, { merge: true });
-  }, []);
+    await updateDoc(sellerDocRef, updatedData);
+    const newProfile = await getSellerById(sellerId);
+    setSellerProfile(newProfile);
+  }, [getSellerById]);
 
   const addSellerRating = useCallback(async (sellerId: string, newRating: number) => {
     const sellerDocRef = doc(db, "sellers", sellerId);
@@ -65,12 +76,13 @@ export const SellerProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const value = useMemo(() => ({
-    sellers,
+    sellerProfile,
     getSellerById,
+    createSellerProfile,
     updateSeller,
     addSellerRating,
     isLoaded
-  }), [sellers, getSellerById, updateSeller, addSellerRating, isLoaded]);
+  }), [sellerProfile, getSellerById, createSellerProfile, updateSeller, addSellerRating, isLoaded]);
 
   return (
     <SellerContext.Provider value={value}>
@@ -78,3 +90,4 @@ export const SellerProvider = ({ children }: { children: ReactNode }) => {
     </SellerContext.Provider>
   );
 };
+

@@ -31,16 +31,15 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const { getSellerById } = useSellers();
   
   useEffect(() => {
-    // This is intentionally left blank. Product loading is now on-demand.
     setIsLoaded(true);
   }, []);
 
-  const addProduct = useCallback(async (productData: Omit<Product, 'id' | 'seller' | 'createdAt'>, seller: Seller) => {
+  const addProduct = useCallback(async (sellerId: string, productData: Omit<Product, 'id' | 'seller' | 'createdAt'>) => {
     if (!user) {
       console.error("User not authenticated to add product");
       return;
     }
-    const sellerProductCollection = collection(db, `sellers/${seller.id}/products`);
+    const sellerProductCollection = collection(db, `sellers/${sellerId}/products`);
     await addDoc(sellerProductCollection, {
       ...productData,
       createdAt: Timestamp.now(),
@@ -65,19 +64,14 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
     await deleteDoc(productRef);
   }, [user]);
   
-  const getProductById = useCallback(async (productId: string): Promise<Product | null> => {
-    const q = query(collectionGroup(db, 'products'), where('__name__', 'ends with', `/${productId}`));
-    const snapshot = await getDocs(q);
+  const getProductById = useCallback(async (sellerId: string, productId: string): Promise<Product | null> => {
+    const productRef = doc(db, `sellers/${sellerId}/products`, productId);
+    const productDoc = await getDoc(productRef);
     
-    if (snapshot.empty) {
-        console.warn(`getProductById: Product with ID ${productId} not found in any seller's subcollection.`);
+    if (!productDoc.exists()) {
+        console.warn(`getProductById: Product with ID ${productId} not found in seller ${sellerId} subcollection.`);
         return null;
     }
-
-    const productDoc = snapshot.docs[0];
-    const sellerId = productDoc.ref.parent.parent?.id;
-
-    if (!sellerId) return null;
     
     const seller = await getSellerById(sellerId);
     if (!seller) {
