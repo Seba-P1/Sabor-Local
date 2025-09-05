@@ -19,8 +19,11 @@ function sanitizeDeliveryPayload(data: Partial<DeliveryPerson>): Partial<Deliver
 
 
 export async function createDeliveryPersonProfile(uid: string, data: Partial<DeliveryPerson>) {
+  if (!uid) throw new Error("Authentication UID is required to create a profile.");
+  
   const ref = doc(db, 'deliveryPersons', uid);
   const snap = await getDoc(ref);
+
   if (snap.exists()) {
     throw new Error('El perfil de repartidor ya existe.');
   }
@@ -30,19 +33,25 @@ export async function createDeliveryPersonProfile(uid: string, data: Partial<Del
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
   };
-
+  
+  console.info("[DeliveryService] Attempting to create profile...", { uid, payload });
   await setDoc(ref, payload);
 }
 
 
 export async function updateDeliveryPersonProfile(uid: string, data: Partial<DeliveryPerson>) {
+  if (!uid) throw new Error("Authentication UID is required to update a profile.");
+  
   const ref = doc(db, 'deliveryPersons', uid);
   
-  const payload = {
+  const payload: any = {
       ...sanitizeDeliveryPayload(data),
       updatedAt: serverTimestamp(),
   };
+  // Don't overwrite createdAt on update
+  delete payload.createdAt;
   
+  console.info("[DeliveryService] Attempting to update profile...", { uid, payload });
   await updateDoc(ref, payload);
 }
 

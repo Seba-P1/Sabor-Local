@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { createContext, useState, useMemo, useCallback } from "react";
 import type { DeliveryPerson, DeliveryPersonContextType } from "@/types";
 import { db } from "@/lib/firebase";
-import { doc, updateDoc, onSnapshot } from "firebase/firestore";
+import { doc, updateDoc } from "firebase/firestore";
 import { 
     getDeliveryPersonById, 
     createDeliveryPersonProfile as createProfileService,

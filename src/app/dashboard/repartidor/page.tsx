@@ -153,11 +153,13 @@ export default function DeliveryPersonDashboardPage() {
             toast({ title: "Perfil actualizado", description: "Tu información se ha guardado correctamente." });
         } else {
             console.info("Attempting to CREATE profile for UID:", user.uid);
-            await createDeliveryPersonProfile(user.uid, {
-                ...data,
-                email: user.email!,
-                avatar: user.photoURL || '',
-            });
+            const profileDataToSave = {
+              ...data,
+              email: user.email!,
+              avatar: user.photoURL || '',
+              rating: { average: 0, count: 0 } // Ensure rating is initialized
+            };
+            await createDeliveryPersonProfile(user.uid, profileDataToSave);
             toast({ title: "¡Perfil de Repartidor Creado!", description: "Ahora puedes empezar a recibir alertas de envíos." });
         }
     } catch (error: any) {
