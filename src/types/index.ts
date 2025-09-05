@@ -1,5 +1,4 @@
 
-
 import type { User as FirebaseUser, UserCredential } from "firebase/auth";
 import type { User as FirebaseAdminUser } from "firebase-admin/auth";
 import type { Timestamp, QueryDocumentSnapshot, DocumentData, DocumentReference } from "firebase/firestore";
@@ -171,6 +170,8 @@ export interface DeliveryPerson {
     rating?: Reputation;
     dni?: string;
     workZones?: string[];
+    createdAt?: Timestamp;
+    updatedAt?: Timestamp;
 }
 
 export type ShippingAlertStatus = 'pending' | 'accepted' | 'completed' | 'cancelled';
@@ -260,9 +261,8 @@ export interface BuyerContextType {
 
 export interface DeliveryPersonContextType {
     loadDeliveryPersonProfile: (uid: string) => Promise<void>;
-    getDeliveryPersonById: (userId: string) => Promise<DeliveryPerson | null>;
-    createDeliveryPersonProfile: (personId: string, data: Omit<DeliveryPerson, 'id'>) => Promise<void>;
-    updateDeliveryPerson: (personId: string, data: Partial<DeliveryPerson>) => Promise<void>;
+    createDeliveryPersonProfile: (personId: string, data: Partial<DeliveryPerson>) => Promise<void>;
+    updateDeliveryPersonProfile: (personId: string, data: Partial<DeliveryPerson>) => Promise<void>;
     setAvailability: (id: string, isAvailable: boolean) => void;
     addRating: (id: string, newRating: number) => void;
     isLoaded: boolean;

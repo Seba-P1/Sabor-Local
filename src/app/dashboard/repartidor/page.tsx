@@ -57,7 +57,14 @@ type DeliveryPersonFormValues = z.infer<typeof deliveryPersonSchema>;
 
 export default function DeliveryPersonDashboardPage() {
   const { user, loading: isAuthLoading } = useAuth();
-  const { deliveryPersonProfile, loadDeliveryPersonProfile, createDeliveryPersonProfile, updateDeliveryPerson, setAvailability, isLoaded: deliveryPersonLoaded } = useDeliveryPersons();
+  const { 
+    deliveryPersonProfile, 
+    loadDeliveryPersonProfile, 
+    createDeliveryPersonProfile, 
+    updateDeliveryPersonProfile,
+    setAvailability, 
+    isLoaded: deliveryPersonLoaded 
+  } = useDeliveryPersons();
   const router = useRouter();
   const { acceptShippingAlert, updateShippingAlertStatus, getAvailableAlerts, getAlertsByDeliveryPerson } = useShippingAlerts();
   const { updateOrderStatus } = useOrders();
@@ -141,33 +148,21 @@ export default function DeliveryPersonDashboardPage() {
     
     try {
         if (deliveryPersonProfile) {
-            const profileDataToSave = { 
-              name: data.name,
-              phone: data.phone,
-              dni: data.dni,
-              workZones: data.workZones || [],
-              email: user.email!,
-              avatar: user.photoURL || '',
-            };
-            await updateDeliveryPerson(user.uid, profileDataToSave);
+            console.info("Attempting to UPDATE profile for UID:", user.uid);
+            await updateDeliveryPersonProfile(user.uid, data);
             toast({ title: "Perfil actualizado", description: "Tu información se ha guardado correctamente." });
         } else {
-            const newProfileData: Omit<DeliveryPerson, 'id'> = {
-                name: data.name,
-                phone: data.phone,
-                dni: data.dni,
-                workZones: data.workZones || [],
+            console.info("Attempting to CREATE profile for UID:", user.uid);
+            await createDeliveryPersonProfile(user.uid, {
+                ...data,
                 email: user.email!,
                 avatar: user.photoURL || '',
-                isAvailable: false,
-                rating: { average: 0, count: 0 },
-            };
-            await createDeliveryPersonProfile(user.uid, newProfileData);
+            });
             toast({ title: "¡Perfil de Repartidor Creado!", description: "Ahora puedes empezar a recibir alertas de envíos." });
         }
-    } catch (error) {
+    } catch (error: any) {
         console.error("Error saving delivery person profile:", error);
-        toast({ variant: "destructive", title: "Error al guardar", description: "No se pudo guardar el perfil."});
+        toast({ variant: "destructive", title: "Error al guardar", description: error.message || "No se pudo guardar el perfil."});
     }
   };
   

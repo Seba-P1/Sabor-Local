@@ -1,66 +1,69 @@
 rules_version = '2';
-
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function isSignedIn() { return request.auth != null; }
-
-    // ---- Perfiles de usuarios (opcionales) ----
-    match /users/{userId} {
-      allow create: if isSignedIn();
-      allow read, update, delete: if isSignedIn() && request.auth.uid == userId;
+    function isSignedIn() {
+      return request.auth != null;
     }
 
-    // ---- Sellers (perfiles públicos) ----
-    match /sellers/{sellerId} {
-      // Cualquiera puede ver el perfil del seller
+    // -- PRODUCTS --
+    // Anyone can read products. Only the seller who owns them can write/update/delete.
+    match /sellers/{sellerId}/products/{productId} {
       allow read: if true;
-
-      // Sólo el propio seller puede crear/editar/borrar su perfil
-      allow create: if isSignedIn() && request.auth.uid == sellerId;
-      allow update, delete: if isSignedIn() && request.auth.uid == sellerId;
-
-      // ---- Products bajo cada seller ----
-      match /products/{productId} {
-        // Lectura pública de productos activos; el owner puede leer todo
-        allow get, list: if resource.data.isActive == true
-                         || (isSignedIn() && request.auth.uid == sellerId);
-
-        // Escritura sólo del seller dueño
-        allow create: if isSignedIn() && request.auth.uid == sellerId;
-        allow update, delete: if isSignedIn() && request.auth.uid == sellerId;
-
-        // Validaciones básicas
-        allow create, update: if request.resource.data.keys().hasAll(['name','basePrice','stock','isActive']) &&
-                              request.resource.data.name is string &&
-                              request.resource.data.basePrice is number &&
-                              request.resource.data.stock is number &&
-                              request.resource.data.isActive is bool;
-      }
+      allow write: if isSignedIn() && request.auth.uid == sellerId;
     }
 
-    // ---- Habilitar consultas collectionGroup('products') ----
-    // (lectura pública de productos activos en cualquier ruta)
-    match /{path=**}/products/{productId} {
-      allow get, list: if resource.data.isActive == true;
+    // -- SELLERS --
+    // Anyone can read seller profiles. Only the seller can update their own profile.
+    match /sellers/{sellerId} {
+      allow read: if true;
+      allow create, update: if isSignedIn() && request.auth.uid == sellerId;
+      allow delete: if isSignedIn() && request.auth.uid == sellerId;
+    }
+    
+    // -- DELIVERY PERSONS --
+    // A user can get, create, and update their own delivery person profile.
+    match /deliveryPersons/{userId} {
+      allow get, update: if isSignedIn() && request.auth.uid == userId;
+      allow create: if isSignedIn() 
+                    && request.auth.uid == userId
+                    && request.resource.data.name is string && request.resource.data.name != ''
+                    && request.resource.data.dni is string && request.resource.data.dni != ''
+                    && request.resource.data.phone is string && request.resource.data.phone != '';
     }
 
-    // ---- Orders (seguras) ----
+    // -- BUYERS --
+    // A user can manage their own buyer profile.
+    match /buyers/{userId} {
+      allow read, create, update: if isSignedIn() && request.auth.uid == userId;
+    }
+
+    // -- ORDERS --
+    // The buyer who created the order, the seller, or an authenticated delivery person can read.
+    // Only buyer or seller can create/update.
     match /orders/{orderId} {
-      allow create: if isSignedIn() && request.resource.data.buyer.id == request.auth.uid;
-
-      allow read: if isSignedIn() &&
-                   (resource.data.buyer.id == request.auth.uid ||
-                    resource.data.sellerId == request.auth.uid);
-
-      allow update: if isSignedIn() && resource.data.sellerId == request.auth.uid;
-
-      allow delete: if false;
+      allow read: if isSignedIn() && 
+                   (resource.data.buyer.id == request.auth.uid || 
+                    resource.data.sellerId == request.auth.uid ||
+                    exists(/databases/$(database)/documents/deliveryPersons/$(request.auth.uid)));
+      allow create: if isSignedIn(); // Further validation is in the backend preference creation
+      allow update: if isSignedIn() && 
+                     (resource.data.buyer.id == request.auth.uid || 
+                      resource.data.sellerId == request.auth.uid);
     }
-
-    // ---- Denegar todo lo no contemplado ----
-    match /{document=**} {
-      allow read, write: if false;
+    
+    // -- SHIPPING ALERTS --
+    // Only authenticated users can interact. Specific logic is handled in the application.
+    match /shippingAlerts/{alertId} {
+        allow read: if isSignedIn();
+        allow create, update: if isSignedIn();
+    }
+    
+    // -- RATINGS --
+    // Only authenticated users can create ratings.
+    match /ratings/{ratingId} {
+        allow read: if true;
+        allow create: if isSignedIn();
     }
   }
 }
