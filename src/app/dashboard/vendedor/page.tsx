@@ -296,7 +296,7 @@ export default function SellerDashboardPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { addProduct, removeProduct, updateProduct, getProductById } = useProducts();
-  const { sellers, getSellerById, updateSeller: updateSellerInContext, isLoaded: sellersLoaded } = useSellers();
+  const { sellers, updateSeller: updateSellerInContext, isLoaded: sellersLoaded } = useSellers();
   const { orders, updateOrderStatus, setBuyerAsRated } = useOrders();
   const { createShippingAlert, getAlertsBySeller } = useShippingAlerts();
   const { getRatingsForUser, isLoaded: ratingsLoaded } = useRatings();
@@ -356,51 +356,46 @@ export default function SellerDashboardPage() {
       resolver: zodResolver(sellerSchema),
   });
 
-  useEffect(() => {
-    if (isAuthLoading) {
-        return;
-    }
+ useEffect(() => {
     if (!user) {
-        router.push('/login');
+        if (!isAuthLoading) {
+            router.push('/login');
+        }
         return;
-    }
-
-    const loadSellerData = async () => {
-        setIsProfileLoading(true);
-        let sellerData = await getSellerById(user.uid);
-
-        if (!sellerData) {
-            sellerData = {
-                id: user.uid,
-                name: user.displayName || 'Nuevo Vendedor',
-                sellerType: 'cocinero',
-                avatar: user.photoURL || '',
-                address: '',
-                phone: user.phoneNumber || '',
-                bio: '',
-                reputation: { average: 0, count: 0 },
-            };
-            await updateSellerInContext(user.uid, sellerData);
-        }
-        
-        const ratings = await getRatingsForUser(user.uid);
-        setSellerRatings(ratings);
-        setCurrentSeller(sellerData);
-        resetSellerForm(sellerData);
-        setAvatarPreview(sellerData.avatar);
-        setIsEditingShipping(!sellerData.shippingPrice && sellerData.shippingPrice !== 0);
-
-        if (searchParams.get('new_seller') === 'true' && !sellerData.mp_access_token) {
-            setActiveTab("profile");
-            router.replace('/dashboard/vendedor');
-        }
-        setIsProfileLoading(false);
     }
 
     if (sellersLoaded && ratingsLoaded) {
+        const loadSellerData = async () => {
+            setIsProfileLoading(true);
+            const sellerData = sellers.find(s => s.id === user.uid);
+            
+            if (sellerData) {
+                setCurrentSeller(sellerData);
+                resetSellerForm(sellerData);
+                setAvatarPreview(sellerData.avatar);
+                const ratings = await getRatingsForUser(user.uid);
+                setSellerRatings(ratings);
+            } else {
+                // This is a new seller, create a default profile structure
+                const defaultProfile: Seller = {
+                    id: user.uid,
+                    name: user.displayName || '',
+                    sellerType: 'cocinero', // default
+                    avatar: user.photoURL || '',
+                    address: '',
+                    phone: user.phoneNumber || '',
+                    bio: '',
+                    reputation: { average: 0, count: 0 },
+                };
+                setCurrentSeller(defaultProfile);
+                resetSellerForm(defaultProfile);
+                setAvatarPreview(defaultProfile.avatar);
+            }
+            setIsProfileLoading(false);
+        };
         loadSellerData();
     }
-  }, [user, isAuthLoading, sellersLoaded, ratingsLoaded, getSellerById, getRatingsForUser, resetSellerForm, router, searchParams, updateSellerInContext]);
+}, [user, isAuthLoading, sellersLoaded, ratingsLoaded, sellers, getRatingsForUser, resetSellerForm, router]);
 
 
   useEffect(() => {

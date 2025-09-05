@@ -20,7 +20,9 @@ export const SellerProvider = ({ children }: { children: ReactNode }) => {
       setIsLoaded(true);
     }, (error) => {
       console.error("Error fetching sellers:", error);
-      setIsLoaded(true);
+      // A pesar del error (ej. permisos), marcamos como cargado para no bloquear la UI.
+      // Los componentes que necesiten estos datos deberán manejar el estado de `sellers` vacío.
+      setIsLoaded(true); 
     });
 
     return () => unsubscribe();
@@ -47,12 +49,8 @@ export const SellerProvider = ({ children }: { children: ReactNode }) => {
 
   const updateSeller = useCallback(async (sellerId: string, updatedData: Partial<Omit<Seller, 'id'>>) => {
     const sellerDocRef = doc(db, "sellers", sellerId);
-    const docSnap = await getDoc(sellerDocRef);
-    if(docSnap.exists()) {
-        await updateDoc(sellerDocRef, updatedData);
-    } else {
-        await setDoc(sellerDocRef, updatedData);
-    }
+    // Use setDoc with merge to create or update, ensuring the document is created if it's the first time.
+    await setDoc(sellerDocRef, updatedData, { merge: true });
   }, []);
 
   const addSellerRating = useCallback(async (sellerId: string, newRating: number) => {
