@@ -15,27 +15,35 @@ import {
   where,
   getDocs,
   Timestamp,
+  onSnapshot,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import type { Product, Seller, ProductContextType } from "@/types";
 import { useAuth } from "@/hooks/use-auth";
-import { useSellers } from "./use-sellers"; // Import useSellers hook
+import { useSellers } from "@/hooks/use-sellers";
 
 export const ProductContext = createContext<ProductContextType | undefined>(undefined);
 
 export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user } = useAuth();
+  const [products, setProducts] = useState<Product[]>([]);
+  const [isLoaded, setIsLoaded] = useState(false);
+  const { getSellerById } = useSellers();
   
+  useEffect(() => {
+    // This is intentionally left blank. Product loading is now on-demand.
+    setIsLoaded(true);
+  }, []);
+
   const addProduct = useCallback(async (productData: Omit<Product, 'id' | 'seller' | 'createdAt'>, seller: Seller) => {
     if (!user) {
       console.error("User not authenticated to add product");
       return;
     }
-    // Firestore security rules should ensure only the seller can write to their own subcollection.
     const sellerProductCollection = collection(db, `sellers/${seller.id}/products`);
-    const docRef = await addDoc(sellerProductCollection, {
+    await addDoc(sellerProductCollection, {
       ...productData,
-      createdAt: Timestamp.now(), // Use server-side timestamp
+      createdAt: Timestamp.now(),
     });
   }, [user]);
 
@@ -71,26 +79,23 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
     if (!sellerId) return null;
     
-    // Fetch the seller document to enrich the product
-    const sellerRef = doc(db, "sellers", sellerId);
-    const sellerSnap = await getDoc(sellerRef);
-    
-    if (!sellerSnap.exists()) {
+    const seller = await getSellerById(sellerId);
+    if (!seller) {
         console.warn(`getProductById: Seller with ID ${sellerId} not found for product ${productId}.`);
         return null;
     }
 
-    const sellerData = { id: sellerSnap.id, ...sellerSnap.data() } as Seller;
-    return { id: productDoc.id, ...productDoc.data(), seller: sellerData } as Product;
-
-  }, []);
+    return { id: productDoc.id, ...productDoc.data(), seller: seller } as Product;
+  }, [getSellerById]);
 
   const value = useMemo(() => ({
+    products,
     addProduct,
     updateProduct,
     removeProduct,
-    getProductById
-  }), [addProduct, updateProduct, removeProduct, getProductById]);
+    getProductById,
+    isLoaded
+  }), [products, addProduct, updateProduct, removeProduct, getProductById, isLoaded]);
 
   return (
     <ProductContext.Provider value={value}>

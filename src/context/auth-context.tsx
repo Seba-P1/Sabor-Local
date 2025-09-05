@@ -30,11 +30,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
   
-  // States for user profiles
-  const [buyerProfile, setBuyerProfile] = useState<Buyer | null>(null);
-  const [sellerProfile, setSellerProfile] = useState<Seller | null>(null);
-  const [deliveryPersonProfile, setDeliveryPersonProfile] = useState<DeliveryPerson | null>(null);
-
   const handleAuthError = useCallback((err: any) => {
     if (err.code === 'auth/popup-closed-by-user') {
         setAuthError(null);
@@ -64,65 +59,34 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   }, []);
 
-  const fetchAndSetProfiles = useCallback(async (firebaseUser: User) => {
-    if (!firebaseUser) return;
-    
-    try {
-      const buyerRef = doc(db, "buyers", firebaseUser.uid);
-      const sellerRef = doc(db, "sellers", firebaseUser.uid);
-      const deliveryPersonRef = doc(db, "deliveryPersons", firebaseUser.uid);
-
-      const [buyerSnap, sellerSnap, deliveryPersonSnap] = await Promise.all([
-        getDoc(buyerRef),
-        getDoc(sellerRef),
-        getDoc(deliveryPersonRef),
-      ]);
-      
-      setBuyerProfile(buyerSnap.exists() ? { id: buyerSnap.id, ...buyerSnap.data() } as Buyer : null);
-      setSellerProfile(sellerSnap.exists() ? { id: sellerSnap.id, ...sellerSnap.data() } as Seller : null);
-      setDeliveryPersonProfile(deliveryPersonSnap.exists() ? { id: deliveryPersonSnap.id, ...deliveryPersonSnap.data() } as DeliveryPerson : null);
-    } catch (error) {
-        console.error("[AuthProvider] Error fetching profiles:", error);
-        // Set profiles to null to avoid inconsistent states
-        setBuyerProfile(null);
-        setSellerProfile(null);
-        setDeliveryPersonProfile(null);
-    }
-
-  }, []);
-
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       setLoading(true);
       if (firebaseUser) {
         setUser(firebaseUser);
-        await fetchAndSetProfiles(firebaseUser);
         const idToken = await firebaseUser.getIdToken();
         await updateSession(idToken);
       } else {
         setUser(null);
-        setBuyerProfile(null);
-        setSellerProfile(null);
-        setDeliveryPersonProfile(null);
         await updateSession(null);
       }
       setLoading(false);
     });
     
     return () => unsubscribe();
-  }, [fetchAndSetProfiles]);
+  }, []);
 
   const performAuthAction = async <T>(action: () => Promise<T>): Promise<T | null> => {
     setLoading(true);
     setAuthError(null);
     try {
       const result = await action();
-      // onAuthStateChanged will handle setting user and profiles
       return result;
     } catch (error) {
       handleAuthError(error);
-      setLoading(false); // Ensure loading is false on error
       return null;
+    } finally {
+        setLoading(false);
     }
   };
 
@@ -149,11 +113,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     loginWithEmail,
     registerWithEmail,
     loginWithGoogle,
-    buyerProfile,
-    sellerProfile,
-    deliveryPersonProfile,
-    refetchProfiles: () => user ? fetchAndSetProfiles(user) : Promise.resolve(),
-  }), [user, loading, authError, handleAuthError, buyerProfile, sellerProfile, deliveryPersonProfile, fetchAndSetProfiles]);
+  }), [user, loading, authError, handleAuthError]);
   
   return (
     <AuthContext.Provider value={value}>

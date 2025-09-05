@@ -43,26 +43,26 @@ export default async function RootLayout({
             disableTransitionOnChange
           >
             <AuthProvider>
-              <BuyerProvider>
                 <SellerProvider>
-                  <DeliveryPersonProvider>
-                    <OrderProvider>
-                      <ShippingAlertProvider>
-                        <RatingProvider>
-                          <ProductProvider>
-                            <CartProvider>
-                              <div className="flex-grow flex flex-col">
-                                {children}
-                              </div>
-                              <Toaster />
-                            </CartProvider>
-                          </ProductProvider>
-                        </RatingProvider>
-                      </ShippingAlertProvider>
-                    </OrderProvider>
-                  </DeliveryPersonProvider>
+                  <ProductProvider>
+                    <BuyerProvider>
+                      <DeliveryPersonProvider>
+                        <OrderProvider>
+                          <ShippingAlertProvider>
+                            <RatingProvider>
+                                <CartProvider>
+                                  <div className="flex-grow flex flex-col">
+                                    {children}
+                                  </div>
+                                  <Toaster />
+                                </CartProvider>
+                            </RatingProvider>
+                          </ShippingAlertProvider>
+                        </OrderProvider>
+                      </DeliveryPersonProvider>
+                    </BuyerProvider>
+                  </ProductProvider>
                 </SellerProvider>
-              </BuyerProvider>
             </AuthProvider>
           </ThemeProvider>
       </body>

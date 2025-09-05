@@ -56,10 +56,10 @@ const deliveryPersonSchema = z.object({
 type DeliveryPersonFormValues = z.infer<typeof deliveryPersonSchema>;
 
 export default function DeliveryPersonDashboardPage() {
-  const { user, deliveryPersonProfile, loading: isAuthLoading, refetchProfiles } = useAuth();
+  const { user, loading: isAuthLoading } = useAuth();
+  const { deliveryPersonProfile, isLoaded: deliveryPersonLoaded, updateDeliveryPerson, setAvailability } = useDeliveryPersons();
   const router = useRouter();
   const { acceptShippingAlert, updateShippingAlertStatus, getAvailableAlerts, getAlertsByDeliveryPerson } = useShippingAlerts();
-  const { updateDeliveryPerson, setAvailability } = useDeliveryPersons();
   const { updateOrderStatus } = useOrders();
   const { toast } = useToast();
   
@@ -78,20 +78,16 @@ export default function DeliveryPersonDashboardPage() {
     resolver: zodResolver(deliveryPersonSchema)
   });
   
-  const currentPerson = useMemo(() => deliveryPersonProfile, [deliveryPersonProfile]);
-  
   useEffect(() => {
-    if (isAuthLoading) return;
-
+    if (isAuthLoading || !deliveryPersonLoaded) return;
     if (!user) {
       router.push('/login');
       return;
     }
     
-    if (currentPerson) {
-      reset(currentPerson);
+    if (deliveryPersonProfile) {
+      reset(deliveryPersonProfile);
     } else {
-      // If no profile exists in AuthContext, prime the form with auth data
       reset({
         name: user.displayName || '',
         phone: user.phoneNumber || '',
@@ -100,24 +96,24 @@ export default function DeliveryPersonDashboardPage() {
         workZones: [],
       });
     }
-  }, [user, currentPerson, isAuthLoading, reset, router]);
+  }, [user, deliveryPersonProfile, isAuthLoading, deliveryPersonLoaded, reset, router]);
 
   const isProfileComplete = useMemo(() => {
-    if (!currentPerson) return false;
-    return !!(currentPerson.name && currentPerson.dni && currentPerson.phone);
-  }, [currentPerson]);
+    if (!deliveryPersonProfile) return false;
+    return !!(deliveryPersonProfile.name && deliveryPersonProfile.dni && deliveryPersonProfile.phone);
+  }, [deliveryPersonProfile]);
 
   const fetchAlerts = useCallback(async () => {
-        if (!currentPerson) return;
+        if (!deliveryPersonProfile) return;
         setIsFetchingAlerts(true);
         try {
-            if (currentPerson.isAvailable && isProfileComplete) {
+            if (deliveryPersonProfile.isAvailable && isProfileComplete) {
                 const available = await getAvailableAlerts();
                 setAvailableAlerts(available);
             } else {
                 setAvailableAlerts([]);
             }
-            const accepted = await getAlertsByDeliveryPerson(currentPerson.id);
+            const accepted = await getAlertsByDeliveryPerson(deliveryPersonProfile.id);
             setMyAcceptedAlerts(accepted.filter(a => a.status === 'accepted'));
         } catch(error) {
             console.error("Error fetching alerts:", error);
@@ -125,17 +121,17 @@ export default function DeliveryPersonDashboardPage() {
         } finally {
             setIsFetchingAlerts(false);
         }
-    }, [currentPerson, isProfileComplete, getAvailableAlerts, getAlertsByDeliveryPerson, toast]);
+    }, [deliveryPersonProfile, isProfileComplete, getAvailableAlerts, getAlertsByDeliveryPerson, toast]);
 
   useEffect(() => {
-    if(currentPerson) {
+    if(deliveryPersonProfile) {
         fetchAlerts();
         const intervalId = setInterval(fetchAlerts, 30000); 
         return () => clearInterval(intervalId);
     }
-  }, [currentPerson, fetchAlerts]);
+  }, [deliveryPersonProfile, fetchAlerts]);
 
-  if (isAuthLoading) {
+  if (isAuthLoading || !deliveryPersonLoaded) {
     return <AuthLoader />;
   }
 
@@ -147,10 +143,9 @@ export default function DeliveryPersonDashboardPage() {
       phone: data.phone,
       dni: data.dni,
       workZones: data.workZones,
-      email: user.email!, // Essential for linking
-      avatar: currentPerson?.avatar || user.photoURL || '',
-      // If it's a new profile, initialize availability and rating
-      ...(!currentPerson && {
+      email: user.email!,
+      avatar: deliveryPersonProfile?.avatar || user.photoURL || '',
+      ...(!deliveryPersonProfile && {
           isAvailable: false,
           rating: { average: 0, count: 0 },
       })
@@ -158,7 +153,6 @@ export default function DeliveryPersonDashboardPage() {
 
     try {
         await updateDeliveryPerson(user.uid, profileDataToSave);
-        await refetchProfiles(); // Ask AuthProvider to refetch all profiles
         toast({ title: "Perfil actualizado", description: "Tu información se ha guardado correctamente." });
     } catch (error) {
         console.error("Error updating delivery person profile:", error);
@@ -167,7 +161,7 @@ export default function DeliveryPersonDashboardPage() {
   };
   
   const handleAvailabilityChange = async (isAvailable: boolean) => {
-    if(!currentPerson) return;
+    if(!deliveryPersonProfile) return;
         if(!isProfileComplete && isAvailable) {
             toast({
                 variant: 'destructive',
@@ -176,8 +170,7 @@ export default function DeliveryPersonDashboardPage() {
             });
             return;
         }
-        await setAvailability(currentPerson.id, isAvailable);
-        await refetchProfiles();
+        await setAvailability(deliveryPersonProfile.id, isAvailable);
         toast({
             title: isAvailable ? "¡Estás disponible!" : "Ahora no estás disponible",
             description: isAvailable ? "Empezarás a ver nuevas alertas de envío." : "No recibirás nuevas alertas.",
@@ -202,8 +195,8 @@ export default function DeliveryPersonDashboardPage() {
     return format(new Date(dateString), "dd 'de' MMMM, HH:mm", { locale: es });
   };
 
-  const displayName = currentPerson?.name || user?.displayName || "Repartidor";
-  const displayAvatar = currentPerson?.avatar || user?.photoURL || '';
+  const displayName = deliveryPersonProfile?.name || user?.displayName || "Repartidor";
+  const displayAvatar = deliveryPersonProfile?.avatar || user?.photoURL || '';
 
   return (
     <div className="bg-muted/20">
@@ -217,23 +210,23 @@ export default function DeliveryPersonDashboardPage() {
                 </Avatar>
                 <div>
                   <h1 className="text-xl sm:text-2xl font-bold font-headline">{displayName}</h1>
-                  {currentPerson && (
+                  {deliveryPersonProfile && (
                     <div className="flex items-center gap-1 text-sm text-muted-foreground">
                       <Star className="h-4 w-4 text-yellow-500 fill-yellow-500" />
-                      <span className="font-bold">{currentPerson.rating?.average.toFixed(1) ?? 'N/A'}</span>
-                      <span>({currentPerson.rating?.count ?? 0} valoraciones)</span>
+                      <span className="font-bold">{deliveryPersonProfile.rating?.average.toFixed(1) ?? 'N/A'}</span>
+                      <span>({deliveryPersonProfile.rating?.count ?? 0} valoraciones)</span>
                     </div>
                   )}
                 </div>
             </div>
-            {currentPerson && (
+            {deliveryPersonProfile && (
               <div className="flex items-center space-x-2 p-2 rounded-lg bg-muted">
-                  <Label htmlFor="availability-switch" className={cn("font-medium", currentPerson.isAvailable ? "text-green-600" : "text-red-600")}>
-                      {currentPerson.isAvailable ? "Disponible" : "No Disponible"}
+                  <Label htmlFor="availability-switch" className={cn("font-medium", deliveryPersonProfile.isAvailable ? "text-green-600" : "text-red-600")}>
+                      {deliveryPersonProfile.isAvailable ? "Disponible" : "No Disponible"}
                   </Label>
                   <Switch
                       id="availability-switch"
-                      checked={currentPerson.isAvailable}
+                      checked={deliveryPersonProfile.isAvailable}
                       onCheckedChange={handleAvailabilityChange}
                       disabled={!isProfileComplete || isSubmitting}
                   />
@@ -263,7 +256,7 @@ export default function DeliveryPersonDashboardPage() {
                         <CardHeader>
                             <CardTitle>Mi Perfil de Repartidor</CardTitle>
                             <CardDescription>
-                                {currentPerson 
+                                {deliveryPersonProfile 
                                     ? "Mantén tu información actualizada para poder recibir envíos."
                                     : "Crea tu perfil de repartidor para empezar a recibir alertas de envíos."
                                 }
@@ -371,7 +364,7 @@ export default function DeliveryPersonDashboardPage() {
                         <CardDescription>Estos son los envíos que puedes aceptar ahora mismo.</CardDescription>
                     </CardHeader>
                     <CardContent>
-                        {currentPerson && !currentPerson.isAvailable && isProfileComplete && (
+                        {deliveryPersonProfile && !deliveryPersonProfile.isAvailable && isProfileComplete && (
                             <Alert>
                                 <Bell className="h-4 w-4" />
                                 <AlertTitle>No estás disponible</AlertTitle>
@@ -380,7 +373,7 @@ export default function DeliveryPersonDashboardPage() {
                                 </AlertDescription>
                             </Alert>
                         )}
-                        {currentPerson && currentPerson.isAvailable && availableAlerts.length > 0 && isProfileComplete ? (
+                        {deliveryPersonProfile && deliveryPersonProfile.isAvailable && availableAlerts.length > 0 && isProfileComplete ? (
                             <div className="space-y-6">
                                 {availableAlerts.map(alert => (
                                     <Card key={alert.id} className="p-4 shadow-sm hover:shadow-lg transition-shadow">
@@ -408,7 +401,7 @@ export default function DeliveryPersonDashboardPage() {
                                         <div className="flex justify-end">
                                             <AlertDialog>
                                                 <AlertDialogTrigger asChild>
-                                                    <Button className="w-full sm:w-auto" disabled={!currentPerson}>Aceptar Envío</Button>
+                                                    <Button className="w-full sm:w-auto" disabled={!deliveryPersonProfile}>Aceptar Envío</Button>
                                                 </AlertDialogTrigger>
                                                 <AlertDialogContent>
                                                     <AlertDialogHeader>
@@ -419,7 +412,7 @@ export default function DeliveryPersonDashboardPage() {
                                                     </AlertDialogHeader>
                                                     <AlertDialogFooter>
                                                         <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                                        <AlertDialogAction onClick={() => acceptShippingAlert(alert.id, currentPerson!.id)}>
+                                                        <AlertDialogAction onClick={() => acceptShippingAlert(alert.id, deliveryPersonProfile!.id)}>
                                                             Sí, aceptar
                                                         </AlertDialogAction>
                                                     </AlertDialogFooter>
@@ -430,7 +423,7 @@ export default function DeliveryPersonDashboardPage() {
                                 ))}
                             </div>
                         ) : (
-                           currentPerson && currentPerson.isAvailable && isProfileComplete && !isFetchingAlerts && <Alert className="max-w-md mx-auto">
+                           deliveryPersonProfile && deliveryPersonProfile.isAvailable && isProfileComplete && !isFetchingAlerts && <Alert className="max-w-md mx-auto">
                                 <Bell className="h-4 w-4" />
                                 <AlertTitle>¡No hay envíos disponibles!</AlertTitle>
                                 <AlertDescription>

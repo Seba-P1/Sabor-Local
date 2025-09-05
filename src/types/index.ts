@@ -206,10 +206,6 @@ export interface AuthContextType {
   loginWithEmail: (email: string, pass: string) => Promise<UserCredential | null>;
   registerWithEmail: (email: string, pass: string) => Promise<UserCredential | null>;
   loginWithGoogle: () => Promise<UserCredential | null>;
-  buyerProfile: Buyer | null;
-  sellerProfile: Seller | null;
-  deliveryPersonProfile: DeliveryPerson | null;
-  refetchProfiles: () => Promise<void>;
 }
 
 export interface CartContextType {
@@ -223,10 +219,12 @@ export interface CartContextType {
 }
 
 export interface ProductContextType {
+  products: Product[];
   addProduct: (productData: Omit<Product, 'id' | 'seller'>, seller: Seller) => Promise<void>;
   updateProduct: (sellerId: string, productId: string, productData: Partial<Product>) => Promise<void>;
   removeProduct: (sellerId: string, productId: string) => Promise<void>;
   getProductById: (id: string) => Promise<Product | null>;
+  isLoaded: boolean;
 }
 
 export interface SellerContextType {
@@ -254,14 +252,16 @@ export interface BuyerContextType {
   updateBuyer: (buyerId: string, buyerData: Partial<Omit<Buyer, 'id'>>) => Promise<void>;
   addBuyerRating: (buyerId: string, newRating: number) => Promise<void>;
   isLoaded: boolean;
+  buyerProfile: Buyer | null;
 }
 
 export interface DeliveryPersonContextType {
     getDeliveryPersonById: (userId: string) => Promise<DeliveryPerson | null>;
-    updateDeliveryPerson: (person: Partial<DeliveryPerson> & { id: string }) => void;
+    updateDeliveryPerson: (personId: string, data: Partial<DeliveryPerson>) => Promise<void>;
     setAvailability: (id: string, isAvailable: boolean) => void;
     addRating: (id: string, newRating: number) => void;
     isLoaded: boolean;
+    deliveryPersonProfile: DeliveryPerson | null;
 }
 
 export interface ShippingAlertContextType {

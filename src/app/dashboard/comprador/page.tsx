@@ -141,10 +141,10 @@ function GeneralRating({ order, roleToRate, onRated }: { order: Order, roleToRat
 
 
 export default function BuyerDashboardPage() {
-  const { user, buyerProfile, loading: isAuthLoading, refetchProfiles } = useAuth();
+  const { user, loading: isAuthLoading } = useAuth();
+  const { buyerProfile, isLoaded: buyerLoaded, updateBuyer } = useBuyers();
   const router = useRouter();
   const { orders, updateOrderStatus, setSellerAsRated } = useOrders();
-  const { updateBuyer } = useBuyers();
   const { getSellerById, isLoaded: sellersLoaded } = useSellers();
   const { getRatingsForUser, isLoaded: ratingsLoaded } = useRatings();
   const { toast } = useToast();
@@ -162,21 +162,18 @@ export default function BuyerDashboardPage() {
   });
 
   useEffect(() => {
-    if (isAuthLoading) return;
+    if (isAuthLoading || !buyerLoaded) return;
     if (!user) {
       router.push('/login');
       return;
     }
     
-    // If buyerProfile from AuthContext exists, use it to set form defaults.
-    // Otherwise, the form will be blank, ready for initial creation.
     if (buyerProfile) {
         reset({ name: buyerProfile.name, phone: buyerProfile.phone });
     } else {
-        // If there's no profile, prime the form with user's auth data
         reset({ name: user.displayName || '', phone: user.phoneNumber || '' });
     }
-  }, [user, buyerProfile, isAuthLoading, router, reset]);
+  }, [user, buyerProfile, isAuthLoading, buyerLoaded, router, reset]);
 
   useEffect(() => {
       if(user && ratingsLoaded) {
@@ -214,7 +211,7 @@ export default function BuyerDashboardPage() {
     }
   }, [buyerOrders, sellersLoaded, getSellerById]);
 
-  if (isAuthLoading) {
+  if (isAuthLoading || !buyerLoaded) {
     return <AuthLoader />;
   }
 
@@ -226,12 +223,10 @@ export default function BuyerDashboardPage() {
         phone: data.phone,
         email: user.email!,
         role: 'buyer',
-        // If it's a new profile, initialize reputation
         ...(!buyerProfile && { reputation: { average: 0, count: 0 }})
     };
 
     await updateBuyer(user.uid, profileDataToSave);
-    await refetchProfiles(); // Refetch profiles from AuthProvider to update the UI
     toast({ title: "Perfil actualizado", description: "Tu información se ha guardado." });
   };
 

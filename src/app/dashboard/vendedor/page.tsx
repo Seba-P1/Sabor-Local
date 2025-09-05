@@ -301,7 +301,7 @@ export default function SellerDashboardPage() {
   const { createShippingAlert, getAlertsBySeller } = useShippingAlerts();
   const { getRatingsForUser, isLoaded: ratingsLoaded } = useRatings();
   const [currentSeller, setCurrentSeller] = useState<Seller | null>(null);
-  const [isProfileLoading, setIsProfileLoading] = useState(true);
+  const [sellerProducts, setSellerProducts] = useState<Product[]>([]);
   const [sellerRatings, setSellerRatings] = useState<Rating[]>([]);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -313,10 +313,59 @@ export default function SellerDashboardPage() {
   const [activeTab, setActiveTab] = useState("profile");
   const [sellerActiveAlerts, setSellerActiveAlerts] = useState<ShippingAlert[]>([]);
 
-  const sellerProducts = useMemo(() => {
-    if (!currentSeller || !sellers) return [];
-    return sellers.flatMap(s => s.id === currentSeller.id ? (s as any).products || [] : []);
-  }, [sellers, currentSeller]);
+  useEffect(() => {
+    if (isAuthLoading || !sellersLoaded) return;
+    if (!user) {
+        router.push('/login');
+        return;
+    }
+    
+    const sellerData = sellers.find(s => s.id === user.uid);
+    if (sellerData) {
+        setCurrentSeller(sellerData);
+        resetSellerForm(sellerData);
+        setAvatarPreview(sellerData.avatar);
+    } else {
+        // If no seller profile exists, create a temporary one for the form
+        const defaultProfile: Seller = {
+            id: user.uid,
+            name: user.displayName || '',
+            sellerType: 'cocinero',
+            avatar: user.photoURL || '',
+            address: '',
+            phone: user.phoneNumber || '',
+            bio: '',
+            reputation: { average: 0, count: 0 },
+        };
+        setCurrentSeller(defaultProfile);
+        resetSellerForm(defaultProfile);
+        setAvatarPreview(defaultProfile.avatar);
+    }
+  }, [user, isAuthLoading, sellers, sellersLoaded, router]);
+
+  useEffect(() => {
+    const fetchSellerProducts = async () => {
+        if (!currentSeller) return;
+        const productsQuery = query(collection(db, `sellers/${currentSeller.id}/products`));
+        const snapshot = await getDocs(productsQuery);
+        const prods = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
+        setSellerProducts(prods);
+    };
+    if (currentSeller) {
+        fetchSellerProducts();
+    }
+  }, [currentSeller]);
+  
+  useEffect(() => {
+    const fetchRatings = async () => {
+      if (user && ratingsLoaded) {
+        const ratings = await getRatingsForUser(user.uid);
+        setSellerRatings(ratings);
+      }
+    };
+    fetchRatings();
+  }, [user, ratingsLoaded, getRatingsForUser]);
+
 
   const {
     register: registerProduct,
@@ -355,48 +404,6 @@ export default function SellerDashboardPage() {
   } = useForm<SellerFormValues>({
       resolver: zodResolver(sellerSchema),
   });
-
- useEffect(() => {
-    if (!user) {
-        if (!isAuthLoading) {
-            router.push('/login');
-        }
-        return;
-    }
-
-    if (sellersLoaded && ratingsLoaded) {
-        const loadSellerData = async () => {
-            setIsProfileLoading(true);
-            const sellerData = sellers.find(s => s.id === user.uid);
-            
-            if (sellerData) {
-                setCurrentSeller(sellerData);
-                resetSellerForm(sellerData);
-                setAvatarPreview(sellerData.avatar);
-                const ratings = await getRatingsForUser(user.uid);
-                setSellerRatings(ratings);
-            } else {
-                // This is a new seller, create a default profile structure
-                const defaultProfile: Seller = {
-                    id: user.uid,
-                    name: user.displayName || '',
-                    sellerType: 'cocinero', // default
-                    avatar: user.photoURL || '',
-                    address: '',
-                    phone: user.phoneNumber || '',
-                    bio: '',
-                    reputation: { average: 0, count: 0 },
-                };
-                setCurrentSeller(defaultProfile);
-                resetSellerForm(defaultProfile);
-                setAvatarPreview(defaultProfile.avatar);
-            }
-            setIsProfileLoading(false);
-        };
-        loadSellerData();
-    }
-}, [user, isAuthLoading, sellersLoaded, ratingsLoaded, sellers, getRatingsForUser, resetSellerForm, router]);
-
 
   useEffect(() => {
     const mpStatus = searchParams.get('mp_status');
@@ -644,11 +651,15 @@ export default function SellerDashboardPage() {
     }
   }, [getProductById, resetProductForm, toast]);
 
-  const isMpConnected = !!currentSeller?.mp_access_token;
-  
-  if (isAuthLoading || isProfileLoading || !currentSeller) {
+  if (isAuthLoading || !sellersLoaded) {
     return <AuthLoader />;
   }
+
+  if (!currentSeller) {
+    return <AuthLoader />; // or a message indicating no seller profile
+  }
+
+  const isMpConnected = !!currentSeller.mp_access_token;
 
   return (
     <div className="flex flex-col min-h-screen bg-muted/20">

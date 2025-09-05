@@ -14,14 +14,14 @@ export const SellerProvider = ({ children }: { children: ReactNode }) => {
   const [isLoaded, setIsLoaded] = useState(false);
 
   useEffect(() => {
+    // This listener fetches all sellers, which should be public info for the store.
+    // Firestore rules must allow this read operation for any authenticated user.
     const unsubscribe = onSnapshot(collection(db, "sellers"), (snapshot) => {
       const sellersData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Seller));
       setSellers(sellersData);
       setIsLoaded(true);
     }, (error) => {
       console.error("Error fetching sellers:", error);
-      // A pesar del error (ej. permisos), marcamos como cargado para no bloquear la UI.
-      // Los componentes que necesiten estos datos deberán manejar el estado de `sellers` vacío.
       setIsLoaded(true); 
     });
 
@@ -29,11 +29,9 @@ export const SellerProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const getSellerById = useCallback(async (id: string): Promise<Seller | null> => {
-    // First, try to get from the cached list for performance
     const cachedSeller = sellers.find(s => s.id === id);
-    if(cachedSeller) return cachedSeller;
+    if (cachedSeller) return cachedSeller;
 
-    // If not found, fetch directly from Firestore
     try {
         const docRef = doc(db, "sellers", id);
         const docSnap = await getDoc(docRef);
@@ -49,7 +47,6 @@ export const SellerProvider = ({ children }: { children: ReactNode }) => {
 
   const updateSeller = useCallback(async (sellerId: string, updatedData: Partial<Omit<Seller, 'id'>>) => {
     const sellerDocRef = doc(db, "sellers", sellerId);
-    // Use setDoc with merge to create or update, ensuring the document is created if it's the first time.
     await setDoc(sellerDocRef, updatedData, { merge: true });
   }, []);
 

@@ -3,19 +3,34 @@
 
 import type { ReactNode } from "react";
 import { createContext, useState, useMemo, useCallback, useEffect } from "react";
-import type { DeliveryPerson, DeliveryPersonContextType, User } from "@/types";
+import type { DeliveryPerson, DeliveryPersonContextType } from "@/types";
 import { db } from "@/lib/firebase";
 import { doc, getDoc, setDoc, updateDoc } from "firebase/firestore";
+import { useAuth } from "@/hooks/use-auth";
 
 export const DeliveryPersonContext = createContext<DeliveryPersonContextType | undefined>(undefined);
 
 export const DeliveryPersonProvider = ({ children }: { children: ReactNode }) => {
+  const [deliveryPersonProfile, setDeliveryPersonProfile] = useState<DeliveryPerson | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
-
-   useEffect(() => {
-    // AuthProvider now handles loading the profile. This context just provides functions.
-    setIsLoaded(true);
-  }, []);
+  const { user, loading: authLoading } = useAuth();
+  
+  useEffect(() => {
+    const fetchProfile = async () => {
+      if (user) {
+        setIsLoaded(false);
+        const profile = await getDeliveryPersonById(user.uid);
+        setDeliveryPersonProfile(profile);
+        setIsLoaded(true);
+      } else {
+        setDeliveryPersonProfile(null);
+        setIsLoaded(true);
+      }
+    };
+    if (!authLoading) {
+      fetchProfile();
+    }
+  }, [user, authLoading]);
 
   const getDeliveryPersonById = useCallback(async (userId: string): Promise<DeliveryPerson | null> => {
     if (!userId) return null;
@@ -27,25 +42,25 @@ export const DeliveryPersonProvider = ({ children }: { children: ReactNode }) =>
           return { id: docSnap.id, ...docSnap.data() } as DeliveryPerson;
         }
         return null;
-
     } catch (error) {
         console.error(`Error fetching delivery person ${userId}:`, error);
         return null;
     }
   }, []);
 
-  const updateDeliveryPerson = useCallback(async (person: Partial<DeliveryPerson> & { id: string }) => {
-    const docRef = doc(db, "deliveryPersons", person.id);
-    // Use setDoc with merge to create the doc if it doesn't exist, or update it if it does.
-    // This is the key to allowing new users to create their delivery profile.
-    // The AuthProvider's refetch function will pick up the new profile.
-    await setDoc(docRef, person, { merge: true });
-  }, []);
+  const updateDeliveryPerson = useCallback(async (personId: string, data: Partial<DeliveryPerson>) => {
+    const docRef = doc(db, "deliveryPersons", personId);
+    await setDoc(docRef, data, { merge: true });
+    const updatedProfile = await getDeliveryPersonById(personId);
+    setDeliveryPersonProfile(updatedProfile);
+  }, [getDeliveryPersonById]);
 
   const setAvailability = useCallback(async (id: string, isAvailable: boolean) => {
      const docRef = doc(db, "deliveryPersons", id);
      await updateDoc(docRef, { isAvailable });
-  }, []);
+     const updatedProfile = await getDeliveryPersonById(id);
+     setDeliveryPersonProfile(updatedProfile);
+  }, [getDeliveryPersonById]);
 
   const addRating = useCallback(async (id: string, newRating: number) => {
     const docRef = doc(db, "deliveryPersons", id);
@@ -66,12 +81,13 @@ export const DeliveryPersonProvider = ({ children }: { children: ReactNode }) =>
   }, []);
 
   const value = useMemo(() => ({
+    deliveryPersonProfile,
     getDeliveryPersonById,
     updateDeliveryPerson,
     setAvailability,
     addRating,
     isLoaded,
-  }), [getDeliveryPersonById, updateDeliveryPerson, setAvailability, addRating, isLoaded]);
+  }), [deliveryPersonProfile, getDeliveryPersonById, updateDeliveryPerson, setAvailability, addRating, isLoaded]);
 
   return (
     <DeliveryPersonContext.Provider value={value}>

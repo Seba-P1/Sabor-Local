@@ -3,20 +3,34 @@
 
 import type { ReactNode } from "react";
 import { createContext, useState, useMemo, useCallback, useEffect } from "react";
-import type { Buyer, BuyerContextType, User } from "@/types";
+import type { Buyer, BuyerContextType } from "@/types";
 import { db } from "@/lib/firebase";
 import { doc, getDoc, setDoc, updateDoc } from "firebase/firestore";
+import { useAuth } from "@/hooks/use-auth";
 
 export const BuyerContext = createContext<BuyerContextType | undefined>(undefined);
 
 export const BuyerProvider = ({ children }: { children: ReactNode }) => {
+  const [buyerProfile, setBuyerProfile] = useState<Buyer | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
-  
+  const { user, loading: authLoading } = useAuth();
+
   useEffect(() => {
-    // The AuthProvider now handles the initial load of the profile.
-    // This provider just makes the data and functions available.
-    setIsLoaded(true);
-  }, []);
+    const fetchProfile = async () => {
+      if (user) {
+        setIsLoaded(false);
+        const profile = await getBuyerById(user.uid);
+        setBuyerProfile(profile);
+        setIsLoaded(true);
+      } else {
+        setBuyerProfile(null);
+        setIsLoaded(true);
+      }
+    };
+    if (!authLoading) {
+        fetchProfile();
+    }
+  }, [user, authLoading]);
 
   const getBuyerById = useCallback(async (userId: string): Promise<Buyer | null> => {
     if (!userId) return null;
@@ -35,9 +49,11 @@ export const BuyerProvider = ({ children }: { children: ReactNode }) => {
 
   const updateBuyer = useCallback(async (buyerId: string, dataToUpdate: Partial<Omit<Buyer, 'id'>>) => {
     const docRef = doc(db, "buyers", buyerId);
-    // Use set with merge to create or update, ensuring new profiles can be saved.
     await setDoc(docRef, dataToUpdate, { merge: true });
-  }, []);
+    // After updating, refetch the profile to update the context state
+    const updatedProfile = await getBuyerById(buyerId);
+    setBuyerProfile(updatedProfile);
+  }, [getBuyerById]);
 
   const addBuyerRating = useCallback(async (buyerId: string, newRating: number) => {
     const docRef = doc(db, "buyers", buyerId);
@@ -58,11 +74,12 @@ export const BuyerProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const value = useMemo(() => ({
+    buyerProfile,
     getBuyerById,
     updateBuyer,
     addBuyerRating,
     isLoaded
-  }), [getBuyerById, updateBuyer, addBuyerRating, isLoaded]);
+  }), [buyerProfile, getBuyerById, updateBuyer, addBuyerRating, isLoaded]);
 
   return (
     <BuyerContext.Provider value={value}>
