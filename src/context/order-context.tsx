@@ -15,55 +15,40 @@ export const OrderProvider = ({ children }: { children: ReactNode }) => {
   const [isLoaded, setIsLoaded] = useState(false);
   const { user } = useAuth();
 
-  useEffect(() => {
-    if (!user) {
+  const loadUserOrders = useCallback(async (uid: string) => {
+    if (!uid) {
       setOrders([]);
       setIsLoaded(true);
       return;
     }
 
-    // Listener for orders where the current user is the buyer
-    const buyerQuery = query(collection(db, "orders"), where("buyer.id", "==", user.uid), orderBy("createdAt", "asc"));
-    const unsubscribeBuyer = onSnapshot(buyerQuery, (querySnapshot) => {
-      const buyerOrders = querySnapshot.docs.map(doc => ({ ...doc.data() } as Order)).reverse();
-      setOrders(prevOrders => {
-        const otherOrders = prevOrders.filter(o => o.buyer.id !== user.uid);
-        const newOrders = [...buyerOrders, ...otherOrders];
-        // Remove duplicates
-        return newOrders.filter((order, index, self) =>
-            index === self.findIndex((o) => (o.id === order.id))
-        );
-      });
+    setIsLoaded(false);
+    
+    try {
+      const buyerQuery = query(collection(db, "orders"), where("buyer.id", "==", uid));
+      const sellerQuery = query(collection(db, "orders"), where("sellerId", "==", uid));
+
+      const [buyerSnapshot, sellerSnapshot] = await Promise.all([
+        getDocs(buyerQuery),
+        getDocs(sellerQuery),
+      ]);
+
+      const buyerOrders = buyerSnapshot.docs.map(doc => ({ ...doc.data() } as Order));
+      const sellerOrders = sellerSnapshot.docs.map(doc => ({ ...doc.data() } as Order));
+      
+      const combinedOrders = [...buyerOrders, ...sellerOrders];
+      const uniqueOrders = Array.from(new Map(combinedOrders.map(order => [order.id, order])).values());
+      
+      uniqueOrders.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      
+      setOrders(uniqueOrders);
+    } catch (error) {
+      console.error("Error fetching user orders:", error);
+      setOrders([]); // Clear orders on error
+    } finally {
       setIsLoaded(true);
-    }, (error) => {
-        console.error("Error fetching buyer orders:", error);
-        setIsLoaded(true);
-    });
-
-    // Listener for orders where the current user is the seller
-    const sellerQuery = query(collection(db, "orders"), where("sellerId", "==", user.uid), orderBy("createdAt", "asc"));
-    const unsubscribeSeller = onSnapshot(sellerQuery, (querySnapshot) => {
-      const sellerOrders = querySnapshot.docs.map(doc => ({ ...doc.data() } as Order)).reverse();
-       setOrders(prevOrders => {
-        const otherOrders = prevOrders.filter(o => o.sellerId !== user.uid);
-        const newOrders = [...sellerOrders, ...otherOrders];
-         // Remove duplicates
-        return newOrders.filter((order, index, self) =>
-            index === self.findIndex((o) => (o.id === order.id))
-        );
-      });
-      setIsLoaded(true);
-    }, (error) => {
-        console.error("Error fetching seller orders:", error);
-        setIsLoaded(true);
-    });
-
-    return () => {
-      unsubscribeBuyer();
-      unsubscribeSeller();
-    };
-
-  }, [user]);
+    }
+  }, []);
 
   const addOrder = useCallback(async (orderData: Omit<Order, 'createdAt'>) => {
     const docRef = doc(db, "orders", orderData.id);
@@ -80,11 +65,13 @@ export const OrderProvider = ({ children }: { children: ReactNode }) => {
         updateData.deliveryPersonId = deliveryPersonId;
     }
     await updateDoc(orderRef, updateData);
+    setOrders(prev => prev.map(o => o.id === orderId ? { ...o, ...updateData } : o));
   }, []);
 
   const updateOrderPaymentStatus = useCallback(async (orderId: string, paymentStatus: PaymentStatus) => {
     const orderRef = doc(db, "orders", orderId);
     await updateDoc(orderRef, { paymentStatus });
+    setOrders(prev => prev.map(o => o.id === orderId ? { ...o, paymentStatus } : o));
   }, []);
 
   const getOrderById = useCallback((id: string): Order | null => {
@@ -93,7 +80,9 @@ export const OrderProvider = ({ children }: { children: ReactNode }) => {
   
   const setRatedFlag = async (orderId: string, flag: 'isSellerRated' | 'isBuyerRated' | 'isDeliveryRated') => {
     const orderRef = doc(db, "orders", orderId);
-    await updateDoc(orderRef, { [flag]: true });
+    const updateData = { [flag]: true };
+    await updateDoc(orderRef, updateData);
+    setOrders(prev => prev.map(o => o.id === orderId ? { ...o, ...updateData } : o));
   };
 
   const setDeliveryAsRated = useCallback((orderId: string) => setRatedFlag(orderId, 'isDeliveryRated'), []);
@@ -102,6 +91,7 @@ export const OrderProvider = ({ children }: { children: ReactNode }) => {
 
   const value = useMemo(() => ({
     orders,
+    loadUserOrders,
     addOrder,
     updateOrderStatus,
     updateOrderPaymentStatus,
@@ -110,7 +100,7 @@ export const OrderProvider = ({ children }: { children: ReactNode }) => {
     setSellerAsRated,
     setBuyerAsRated,
     isLoaded,
-  }), [orders, addOrder, updateOrderStatus, updateOrderPaymentStatus, getOrderById, setDeliveryAsRated, setSellerAsRated, setBuyerAsRated, isLoaded]);
+  }), [orders, loadUserOrders, addOrder, updateOrderStatus, updateOrderPaymentStatus, getOrderById, setDeliveryAsRated, setSellerAsRated, setBuyerAsRated, isLoaded]);
 
   return (
     <OrderContext.Provider value={value}>

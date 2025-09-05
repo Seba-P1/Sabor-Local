@@ -15,25 +15,12 @@ export const DeliveryPersonProvider = ({ children }: { children: ReactNode }) =>
   const [isLoaded, setIsLoaded] = useState(false);
   const { user, loading: authLoading } = useAuth();
   
-  useEffect(() => {
-    if (user && !authLoading) {
-      const unsubscribe = onSnapshot(doc(db, "deliveryPersons", user.uid), (doc) => {
-        if (doc.exists()) {
-          setDeliveryPersonProfile({ id: doc.id, ...doc.data() } as DeliveryPerson);
-        } else {
-          setDeliveryPersonProfile(null);
-        }
-        setIsLoaded(true);
-      }, (error) => {
-        console.error("Error listening to delivery person profile:", error);
-        setIsLoaded(true);
-      });
-      return () => unsubscribe();
-    } else if (!authLoading) {
-      setDeliveryPersonProfile(null);
-      setIsLoaded(true);
-    }
-  }, [user, authLoading]);
+  const loadDeliveryPersonProfile = useCallback(async (uid: string) => {
+    setIsLoaded(false);
+    const profile = await getDeliveryPersonById(uid);
+    setDeliveryPersonProfile(profile);
+    setIsLoaded(true);
+  }, []);
 
   const getDeliveryPersonById = useCallback(async (userId: string): Promise<DeliveryPerson | null> => {
     if (!userId) return null;
@@ -54,19 +41,19 @@ export const DeliveryPersonProvider = ({ children }: { children: ReactNode }) =>
   const createDeliveryPersonProfile = useCallback(async (personId: string, data: Omit<DeliveryPerson, 'id'>) => {
     const docRef = doc(db, "deliveryPersons", personId);
     await setDoc(docRef, data);
-    // The onSnapshot listener will automatically update the state
+    setDeliveryPersonProfile({ id: personId, ...data });
   }, []);
 
   const updateDeliveryPerson = useCallback(async (personId: string, data: Partial<DeliveryPerson>) => {
     const docRef = doc(db, "deliveryPersons", personId);
     await updateDoc(docRef, data);
-     // The onSnapshot listener will automatically update the state
+    setDeliveryPersonProfile(prev => prev ? { ...prev, ...data } : null);
   }, []);
 
   const setAvailability = useCallback(async (id: string, isAvailable: boolean) => {
      const docRef = doc(db, "deliveryPersons", id);
      await updateDoc(docRef, { isAvailable });
-      // The onSnapshot listener will automatically update the state
+     setDeliveryPersonProfile(prev => prev ? { ...prev, isAvailable } : null);
   }, []);
 
   const addRating = useCallback(async (id: string, newRating: number) => {
@@ -89,13 +76,14 @@ export const DeliveryPersonProvider = ({ children }: { children: ReactNode }) =>
 
   const value = useMemo(() => ({
     deliveryPersonProfile,
+    loadDeliveryPersonProfile,
     getDeliveryPersonById,
     createDeliveryPersonProfile,
     updateDeliveryPerson,
     setAvailability,
     addRating,
     isLoaded,
-  }), [deliveryPersonProfile, getDeliveryPersonById, createDeliveryPersonProfile, updateDeliveryPerson, setAvailability, addRating, isLoaded]);
+  }), [deliveryPersonProfile, loadDeliveryPersonProfile, getDeliveryPersonById, createDeliveryPersonProfile, updateDeliveryPerson, setAvailability, addRating, isLoaded]);
 
   return (
     <DeliveryPersonContext.Provider value={value}>

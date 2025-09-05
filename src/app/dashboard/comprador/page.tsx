@@ -144,12 +144,11 @@ export default function BuyerDashboardPage() {
   const { user, loading: isAuthLoading } = useAuth();
   const { buyerProfile, isLoaded: buyerLoaded, updateBuyer } = useBuyers();
   const router = useRouter();
-  const { orders, updateOrderStatus, setSellerAsRated } = useOrders();
+  const { orders, loadUserOrders, updateOrderStatus, setSellerAsRated, isLoaded: ordersLoaded } = useOrders();
   const { getSellerById, isLoaded: sellersLoaded } = useSellers();
   const { getRatingsForUser, isLoaded: ratingsLoaded } = useRatings();
   const { toast } = useToast();
   const [buyerRatings, setBuyerRatings] = useState<Rating[]>([]);
-  const [buyerOrders, setBuyerOrders] = useState<Order[]>([]);
   const [sellersMap, setSellersMap] = useState<Map<string, Seller>>(new Map());
 
   const {
@@ -160,6 +159,12 @@ export default function BuyerDashboardPage() {
   } = useForm<BuyerFormValues>({
     resolver: zodResolver(buyerSchema)
   });
+
+  useEffect(() => {
+    if (user && !isAuthLoading) {
+        loadUserOrders(user.uid);
+    }
+  }, [user, isAuthLoading, loadUserOrders]);
 
   useEffect(() => {
     if (isAuthLoading || !buyerLoaded) return;
@@ -184,19 +189,10 @@ export default function BuyerDashboardPage() {
           fetchRatings();
       }
   }, [user, ratingsLoaded, getRatingsForUser]);
-
-  useEffect(() => {
-    if(user && orders.length > 0) {
-      const filteredOrders = orders
-        .filter(o => o.buyer.id === user.uid)
-        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-      setBuyerOrders(filteredOrders);
-    }
-  }, [user, orders]);
   
   useEffect(() => {
     const fetchSellers = async () => {
-        const sellerIds = [...new Set(buyerOrders.map(o => o.sellerId))];
+        const sellerIds = [...new Set(orders.map(o => o.sellerId))];
         const newSellersMap = new Map<string, Seller>();
         for (const id of sellerIds) {
             const seller = await getSellerById(id);
@@ -206,12 +202,12 @@ export default function BuyerDashboardPage() {
         }
         setSellersMap(newSellersMap);
     };
-    if (buyerOrders.length > 0 && sellersLoaded) {
+    if (orders.length > 0 && sellersLoaded) {
         fetchSellers();
     }
-  }, [buyerOrders, sellersLoaded, getSellerById]);
+  }, [orders, sellersLoaded, getSellerById]);
 
-  if (isAuthLoading || !buyerLoaded) {
+  if (isAuthLoading || !buyerLoaded || !ordersLoaded) {
     return <AuthLoader />;
   }
 
@@ -237,6 +233,8 @@ export default function BuyerDashboardPage() {
   const formatDate = (dateString: string) => {
     return format(new Date(dateString), "dd 'de' MMMM 'de' yyyy, HH:mm", { locale: es });
   };
+  
+  const buyerOrders = orders.filter(o => o.buyer.id === user?.uid);
 
   return (
     <>

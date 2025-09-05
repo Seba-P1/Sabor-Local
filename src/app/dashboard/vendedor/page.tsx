@@ -299,11 +299,10 @@ export default function SellerDashboardPage() {
   const searchParams = useSearchParams();
   const { addProduct, removeProduct, updateProduct, getProductById } = useProducts();
   const { sellerProfile, updateSeller, createSellerProfile, isLoaded: sellersLoaded } = useSellers();
-  const { orders, updateOrderStatus, setBuyerAsRated } = useOrders();
+  const { orders, loadUserOrders, updateOrderStatus, setBuyerAsRated, isLoaded: ordersLoaded } = useOrders();
   const { createShippingAlert, getAlertsBySeller } = useShippingAlerts();
   const { getRatingsForUser, isLoaded: ratingsLoaded } = useRatings();
   
-  const [currentSeller, setCurrentSeller] = useState<Seller | null>(null);
   const [sellerProducts, setSellerProducts] = useState<Product[]>([]);
   const [sellerRatings, setSellerRatings] = useState<Rating[]>([]);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
@@ -328,6 +327,12 @@ export default function SellerDashboardPage() {
   });
 
   useEffect(() => {
+    if (user && !isAuthLoading) {
+      loadUserOrders(user.uid);
+    }
+  }, [user, isAuthLoading, loadUserOrders]);
+
+  useEffect(() => {
     if (isAuthLoading || !sellersLoaded) return;
     if (!user) {
         router.push('/login');
@@ -335,52 +340,48 @@ export default function SellerDashboardPage() {
     }
     
     if (sellerProfile) {
-        setCurrentSeller(sellerProfile);
         resetSellerForm(sellerProfile);
         setAvatarPreview(sellerProfile.avatar);
     } else {
-        const defaultProfile: Seller = {
-            id: user.uid,
+        const defaultProfile: SellerFormValues = {
             name: user.displayName || '',
             sellerType: 'cocinero',
             avatar: user.photoURL || '',
             address: '',
             phone: user.phoneNumber || '',
             bio: '',
-            reputation: { average: 0, count: 0 },
             shippingPrice: 0,
         };
-        setCurrentSeller(null);
         resetSellerForm(defaultProfile);
-        setAvatarPreview(defaultProfile.avatar);
+        setAvatarPreview(defaultProfile.avatar as string);
     }
   }, [user, isAuthLoading, sellerProfile, sellersLoaded, router, resetSellerForm]);
   
   const fetchSellerProducts = useCallback(async () => {
-    if (!currentSeller) return;
-    const productsQuery = query(collection(db, `sellers/${currentSeller.id}/products`));
+    if (!user) return;
+    const productsQuery = query(collection(db, `sellers/${user.uid}/products`));
     const snapshot = await getDocs(productsQuery);
     const prods = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
     setSellerProducts(prods);
-  }, [currentSeller]);
+  }, [user]);
 
   useEffect(() => {
-    if (currentSeller) {
+    if (sellerProfile) {
         fetchSellerProducts();
     } else {
         setSellerProducts([]);
     }
-  }, [currentSeller, fetchSellerProducts]);
+  }, [sellerProfile, fetchSellerProducts]);
   
   useEffect(() => {
     const fetchRatings = async () => {
-      if (user && ratingsLoaded && currentSeller) {
+      if (user && ratingsLoaded && sellerProfile) {
         const ratings = await getRatingsForUser(user.uid);
         setSellerRatings(ratings);
       }
     };
     fetchRatings();
-  }, [user, ratingsLoaded, getRatingsForUser, currentSeller]);
+  }, [user, ratingsLoaded, getRatingsForUser, sellerProfile]);
 
 
   const {
@@ -447,7 +448,6 @@ export default function SellerDashboardPage() {
     if (!user) return [];
     return orders
       .filter(o => o.sellerId === user.uid && o.status && statusConfig[o.status])
-      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }, [orders, user]);
 
   const ordersReadyForShipping = useMemo(() => {
@@ -541,7 +541,7 @@ export default function SellerDashboardPage() {
   const onSellerSubmit: SubmitHandler<SellerFormValues> = useCallback(async (data) => {
     if (!user) return;
 
-    let avatarDataUrl = currentSeller?.avatar || user.photoURL || '';
+    let avatarDataUrl = sellerProfile?.avatar || user.photoURL || '';
     if (data.avatar && typeof data.avatar !== 'string' && data.avatar[0]) {
         const avatarFile = data.avatar[0] as File;
         avatarDataUrl = await readFileAsDataURL(avatarFile);
@@ -558,7 +558,7 @@ export default function SellerDashboardPage() {
     };
 
     try {
-        if (currentSeller) {
+        if (sellerProfile) {
             await updateSeller(user.uid, sellerDataToSave);
             toast({ title: "Perfil actualizado", description: "Tu información de vendedor se ha guardado." });
         } else {
@@ -572,23 +572,23 @@ export default function SellerDashboardPage() {
         console.error("Error saving seller profile:", error);
         toast({ variant: 'destructive', title: "Error al guardar", description: "No se pudo guardar el perfil." });
     }
-  }, [user, currentSeller, updateSeller, createSellerProfile, toast]);
+  }, [user, sellerProfile, updateSeller, createSellerProfile, toast]);
 
   const handleScheduleSave = useCallback(async (data: Partial<Seller>) => {
-    if (currentSeller) {
-      await updateSeller(currentSeller.id, data);
+    if (sellerProfile) {
+      await updateSeller(sellerProfile.id, data);
       toast({ title: "Horarios actualizados", description: "Tu nuevo horario de atención ha sido guardado." });
     }
-  }, [currentSeller, updateSeller, toast]);
+  }, [sellerProfile, updateSeller, toast]);
 
   const onShippingSubmit: SubmitHandler<{shippingPrice?: number}> = useCallback(async (data) => {
-     if (currentSeller) {
-        await updateSeller(currentSeller.id, { shippingPrice: data.shippingPrice || 0 });
+     if (sellerProfile) {
+        await updateSeller(sellerProfile.id, { shippingPrice: data.shippingPrice || 0 });
         setSellerValue("shippingPrice", data.shippingPrice);
         setIsEditingShipping(false);
         toast({ title: "Configuración guardada", description: "El costo de envío ha sido actualizado." });
     }
-  }, [currentSeller, updateSeller, setSellerValue, toast]);
+  }, [sellerProfile, updateSeller, setSellerValue, toast]);
   
   const formatPrice = (price: number) => {
     return price.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0 });
@@ -630,14 +630,14 @@ export default function SellerDashboardPage() {
   };
 
   const handleCreateAlert = useCallback((order: Order) => {
-    if (!currentSeller) return;
+    if (!sellerProfile) return;
     createShippingAlert({
         orderId: order.id,
         seller: {
-            id: currentSeller.id,
-            name: currentSeller.name,
-            address: currentSeller.address,
-            phone: currentSeller.phone
+            id: sellerProfile.id,
+            name: sellerProfile.name,
+            address: sellerProfile.address,
+            phone: sellerProfile.phone
         },
         deliveryAddress: order.deliveryAddress!,
         items: order.items,
@@ -648,7 +648,7 @@ export default function SellerDashboardPage() {
         title: "Alerta de envío creada",
         description: "Los repartidores disponibles han sido notificados."
     });
-  }, [currentSeller, createShippingAlert, fetchSellerAlerts, toast]);
+  }, [sellerProfile, createShippingAlert, fetchSellerAlerts, toast]);
 
    const handleLoadTemplate = useCallback(async (productId: string) => {
     if (!productId || !user) {
@@ -666,18 +666,18 @@ export default function SellerDashboardPage() {
     }
   }, [user, getProductById, resetProductForm, toast]);
 
-  if (isAuthLoading || !sellersLoaded) {
+  if (isAuthLoading || !sellersLoaded || !ordersLoaded) {
     return <AuthLoader />;
   }
   
-  const displaySeller = currentSeller || {
+  const displaySeller = sellerProfile || {
       id: user!.uid,
       name: user!.displayName || "Nuevo Vendedor",
       avatar: user!.photoURL || '',
       reputation: { average: 0, count: 0 },
   };
   
-  const isMpConnected = !!currentSeller?.mp_access_token;
+  const isMpConnected = !!sellerProfile?.mp_access_token;
 
   return (
     <div className="flex flex-col min-h-screen bg-muted/20">
@@ -691,8 +691,8 @@ export default function SellerDashboardPage() {
                 </Avatar>
                 <div>
                     <h1 className="text-xl sm:text-2xl font-bold font-headline">{displaySeller.name}</h1>
-                    {currentSeller && (
-                        <Link href={`/vendedor/${currentSeller.id}`} className="text-sm text-primary hover:underline">
+                    {sellerProfile && (
+                        <Link href={`/vendedor/${sellerProfile.id}`} className="text-sm text-primary hover:underline">
                             Ver perfil público
                         </Link>
                     )}
@@ -700,7 +700,7 @@ export default function SellerDashboardPage() {
             </div>
         </Card>
 
-        {!isMpConnected && currentSeller && (
+        {!isMpConnected && sellerProfile && (
             <Card className="mb-6 bg-yellow-50 border-yellow-400 dark:bg-yellow-950/60 dark:border-yellow-700/50">
                 <CardHeader>
                     <CardTitle className="flex items-center gap-3 dark:text-yellow-200">
@@ -1006,7 +1006,7 @@ export default function SellerDashboardPage() {
                                                             reader.readAsDataURL(file);
                                                         } else {
                                                            field.onChange(null);
-                                                           setAvatarPreview(currentSeller?.avatar || null);
+                                                           setAvatarPreview(sellerProfile?.avatar || null);
                                                         }
                                                     }}
                                                     accept="image/png, image/jpeg, image/webp"
@@ -1072,7 +1072,7 @@ export default function SellerDashboardPage() {
                 </Card>
 
                  <div className="mt-6">
-                    <MercadoPagoConnectCard seller={currentSeller} onConnect={handleMercadoPagoConnect} />
+                    <MercadoPagoConnectCard seller={sellerProfile} onConnect={handleMercadoPagoConnect} />
                  </div>
 
                 <Card className="mt-6">
@@ -1107,8 +1107,8 @@ export default function SellerDashboardPage() {
                 </form>
             </TabsContent>
             <TabsContent value="schedule" className="mt-4">
-                {currentSeller ? (
-                    <WorkingHoursManager seller={currentSeller} onSave={handleScheduleSave} />
+                {sellerProfile ? (
+                    <WorkingHoursManager seller={sellerProfile} onSave={handleScheduleSave} />
                 ) : (
                     <Alert>
                         <Clock className="h-4 w-4" />
@@ -1283,7 +1283,7 @@ export default function SellerDashboardPage() {
                 </Card>
             </TabsContent>
             <TabsContent value="products" className="mt-4 space-y-6">
-                 {!currentSeller ? (
+                 {!sellerProfile ? (
                     <Alert>
                         <Clock className="h-4 w-4" />
                         <AlertTitle>Completa tu perfil</AlertTitle>
@@ -1292,7 +1292,7 @@ export default function SellerDashboardPage() {
                         </AlertDescription>
                     </Alert>
                  ) : !isMpConnected && (
-                    <MercadoPagoConnectCard seller={currentSeller} onConnect={handleMercadoPagoConnect} />
+                    <MercadoPagoConnectCard seller={sellerProfile} onConnect={handleMercadoPagoConnect} />
                  )}
                 
                 <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
@@ -1316,19 +1316,18 @@ export default function SellerDashboardPage() {
                                     <Truck className="text-muted-foreground" />
                                     <div>
                                         <p className="text-sm font-medium">Costo de Envío</p>
-                                        <p className="text-sm text-muted-foreground">{formatPrice(currentSeller?.shippingPrice || 0)}</p>
+                                        <p className="text-sm text-muted-foreground">{formatPrice(sellerProfile?.shippingPrice || 0)}</p>
                                     </div>
                                 </div>
-                                <Button variant="ghost" size="sm" onClick={() => setIsEditingShipping(true)} disabled={!currentSeller}>
+                                <Button variant="ghost" size="sm" onClick={() => setIsEditingShipping(true)} disabled={!sellerProfile}>
                                     <Edit className="mr-2 h-4 w-4" />
                                     Editar
                                 </Button>
                             </div>
                         )}
                     </Card>
-
                     <div className="flex-shrink-0 w-full sm:w-auto">
-                        <Button onClick={handleNewProductClick} className="w-full" disabled={!currentSeller}>
+                        <Button onClick={handleNewProductClick} className="w-full" disabled={!sellerProfile}>
                             <PlusCircle className="mr-2"/>
                             Agregar Producto
                         </Button>
@@ -1380,7 +1379,7 @@ export default function SellerDashboardPage() {
                                         </AlertDialogHeader>
                                         <AlertDialogFooter>
                                         <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                        <AlertDialogAction onClick={() => removeProduct(currentSeller!.id, product.id).then(() => fetchSellerProducts())}>
+                                        <AlertDialogAction onClick={() => removeProduct(sellerProfile!.id, product.id).then(() => fetchSellerProducts())}>
                                             Sí, eliminar
                                         </AlertDialogAction>
                                         </AlertDialogFooter>
@@ -1391,7 +1390,7 @@ export default function SellerDashboardPage() {
                     ))}
                     </div>
                 ) : (
-                    currentSeller && (
+                    sellerProfile && (
                         <Alert className="max-w-md mx-auto mt-6">
                             <UtensilsCrossed className="h-4 w-4" />
                             <AlertTitle>¡Aún no tienes productos!</AlertTitle>
@@ -1461,5 +1460,3 @@ function VariantOptions({ groupIndex, control }: { groupIndex: number, control: 
         </div>
     );
 }
-
-    

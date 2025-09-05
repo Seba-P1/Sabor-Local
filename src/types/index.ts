@@ -239,6 +239,7 @@ export interface SellerContextType {
 
 export interface OrderContextType {
     orders: Order[];
+    loadUserOrders: (uid: string) => Promise<void>;
     addOrder: (order: Omit<Order, 'createdAt' | 'id'> & { id: string }) => Promise<void>;
     updateOrderStatus: (orderId: string, status: OrderStatus, deliveryPersonId?: string | null) => Promise<void>;
     updateOrderPaymentStatus: (orderId: string, paymentStatus: PaymentStatus) => Promise<void>;
@@ -258,6 +259,7 @@ export interface BuyerContextType {
 }
 
 export interface DeliveryPersonContextType {
+    loadDeliveryPersonProfile: (uid: string) => Promise<void>;
     getDeliveryPersonById: (userId: string) => Promise<DeliveryPerson | null>;
     createDeliveryPersonProfile: (personId: string, data: Omit<DeliveryPerson, 'id'>) => Promise<void>;
     updateDeliveryPerson: (personId: string, data: Partial<DeliveryPerson>) => Promise<void>;
