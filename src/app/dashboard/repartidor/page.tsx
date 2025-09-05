@@ -88,7 +88,6 @@ export default function DeliveryPersonDashboardPage() {
     if (deliveryPersonProfile) {
       reset(deliveryPersonProfile);
     } else {
-        // If no profile exists, create a default structure for the form
         const defaultProfileData = {
             name: user.displayName || '',
             phone: user.phoneNumber || '',
@@ -106,7 +105,7 @@ export default function DeliveryPersonDashboardPage() {
   }, [deliveryPersonProfile]);
 
   const fetchAlerts = useCallback(async () => {
-        if (!deliveryPersonProfile) return;
+        if (!deliveryPersonProfile || !user) return;
         setIsFetchingAlerts(true);
         try {
             if (deliveryPersonProfile.isAvailable && isProfileComplete) {
@@ -115,7 +114,7 @@ export default function DeliveryPersonDashboardPage() {
             } else {
                 setAvailableAlerts([]);
             }
-            const accepted = await getAlertsByDeliveryPerson(deliveryPersonProfile.id);
+            const accepted = await getAlertsByDeliveryPerson(user.uid);
             setMyAcceptedAlerts(accepted.filter(a => a.status === 'accepted'));
         } catch(error) {
             console.error("Error fetching alerts:", error);
@@ -123,15 +122,15 @@ export default function DeliveryPersonDashboardPage() {
         } finally {
             setIsFetchingAlerts(false);
         }
-    }, [deliveryPersonProfile, isProfileComplete, getAvailableAlerts, getAlertsByDeliveryPerson, toast]);
+    }, [deliveryPersonProfile, isProfileComplete, getAvailableAlerts, getAlertsByDeliveryPerson, toast, user]);
 
   useEffect(() => {
-    if(deliveryPersonProfile) {
+    if(deliveryPersonProfile && user) {
         fetchAlerts();
         const intervalId = setInterval(fetchAlerts, 30000); 
         return () => clearInterval(intervalId);
     }
-  }, [deliveryPersonProfile, fetchAlerts]);
+  }, [deliveryPersonProfile, fetchAlerts, user]);
 
   if (isAuthLoading || !deliveryPersonLoaded) {
     return <AuthLoader />;
@@ -153,11 +152,9 @@ export default function DeliveryPersonDashboardPage() {
 
     try {
         if (deliveryPersonProfile) {
-            // Profile exists, update it
             await updateDeliveryPerson(user.uid, profileDataToSave);
             toast({ title: "Perfil actualizado", description: "Tu información se ha guardado correctamente." });
         } else {
-            // Profile does not exist, create it
             await createDeliveryPersonProfile(user.uid, profileDataToSave);
             toast({ title: "¡Perfil de Repartidor Creado!", description: "Ahora puedes empezar a recibir alertas de envíos." });
         }
@@ -185,6 +182,7 @@ export default function DeliveryPersonDashboardPage() {
   }
 
   const handleMarkAsDelivered = async (alert: ShippingAlert) => {
+    if (!alert.deliveryPersonId) return;
     await updateOrderStatus(alert.orderId, 'entregado', alert.deliveryPersonId);
     await updateShippingAlertStatus(alert.id, 'completed');
     setMyAcceptedAlerts(prev => prev.filter(a => a.id !== alert.id));
@@ -408,7 +406,7 @@ export default function DeliveryPersonDashboardPage() {
                                         <div className="flex justify-end">
                                             <AlertDialog>
                                                 <AlertDialogTrigger asChild>
-                                                    <Button className="w-full sm:w-auto" disabled={!deliveryPersonProfile}>Aceptar Envío</Button>
+                                                    <Button className="w-full sm:w-auto" disabled={!deliveryPersonProfile || !user}>Aceptar Envío</Button>
                                                 </AlertDialogTrigger>
                                                 <AlertDialogContent>
                                                     <AlertDialogHeader>
@@ -419,7 +417,7 @@ export default function DeliveryPersonDashboardPage() {
                                                     </AlertDialogHeader>
                                                     <AlertDialogFooter>
                                                         <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                                        <AlertDialogAction onClick={() => acceptShippingAlert(alert.id, deliveryPersonProfile!.id)}>
+                                                        <AlertDialogAction onClick={() => user && acceptShippingAlert(alert.id, user.uid)}>
                                                             Sí, aceptar
                                                         </AlertDialogAction>
                                                     </AlertDialogFooter>

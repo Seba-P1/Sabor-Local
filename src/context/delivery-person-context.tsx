@@ -15,13 +15,6 @@ export const DeliveryPersonProvider = ({ children }: { children: ReactNode }) =>
   const [isLoaded, setIsLoaded] = useState(false);
   const { user, loading: authLoading } = useAuth();
   
-  const fetchProfile = useCallback(async (uid: string) => {
-    setIsLoaded(false);
-    const profile = await getDeliveryPersonById(uid);
-    setDeliveryPersonProfile(profile);
-    setIsLoaded(true);
-  }, []);
-  
   useEffect(() => {
     if (user && !authLoading) {
       const unsubscribe = onSnapshot(doc(db, "deliveryPersons", user.uid), (doc) => {
