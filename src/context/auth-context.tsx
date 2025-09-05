@@ -67,33 +67,27 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const fetchAndSetProfiles = useCallback(async (firebaseUser: User) => {
     if (!firebaseUser) return;
     
-    // --- Create default buyer profile if it doesn't exist ---
-    const buyerRef = doc(db, "buyers", firebaseUser.uid);
-    const buyerSnap = await getDoc(buyerRef);
-    if (!buyerSnap.exists()) {
-      console.log(`[AuthProvider] No buyer profile for ${firebaseUser.uid}. Creating one.`);
-      const newBuyer: Buyer = {
-        id: firebaseUser.uid,
-        name: firebaseUser.displayName || 'Nuevo Comprador',
-        email: firebaseUser.email!,
-        phone: firebaseUser.phoneNumber || '',
-        reputation: { average: 0, count: 0 },
-        role: 'buyer'
-      };
-      await setDoc(buyerRef, newBuyer);
-      setBuyerProfile(newBuyer);
-    } else {
-      setBuyerProfile({ id: buyerSnap.id, ...buyerSnap.data() } as Buyer);
+    try {
+      const buyerRef = doc(db, "buyers", firebaseUser.uid);
+      const sellerRef = doc(db, "sellers", firebaseUser.uid);
+      const deliveryPersonRef = doc(db, "deliveryPersons", firebaseUser.uid);
+
+      const [buyerSnap, sellerSnap, deliveryPersonSnap] = await Promise.all([
+        getDoc(buyerRef),
+        getDoc(sellerRef),
+        getDoc(deliveryPersonRef),
+      ]);
+      
+      setBuyerProfile(buyerSnap.exists() ? { id: buyerSnap.id, ...buyerSnap.data() } as Buyer : null);
+      setSellerProfile(sellerSnap.exists() ? { id: sellerSnap.id, ...sellerSnap.data() } as Seller : null);
+      setDeliveryPersonProfile(deliveryPersonSnap.exists() ? { id: deliveryPersonSnap.id, ...deliveryPersonSnap.data() } as DeliveryPerson : null);
+    } catch (error) {
+        console.error("[AuthProvider] Error fetching profiles:", error);
+        // Set profiles to null to avoid inconsistent states
+        setBuyerProfile(null);
+        setSellerProfile(null);
+        setDeliveryPersonProfile(null);
     }
-
-    // --- Fetch other profiles if they exist ---
-    const sellerRef = doc(db, "sellers", firebaseUser.uid);
-    const sellerSnap = await getDoc(sellerRef);
-    setSellerProfile(sellerSnap.exists() ? { id: sellerSnap.id, ...sellerSnap.data() } as Seller : null);
-
-    const deliveryPersonRef = doc(db, "deliveryPersons", firebaseUser.uid);
-    const deliveryPersonSnap = await getDoc(deliveryPersonRef);
-    setDeliveryPersonProfile(deliveryPersonSnap.exists() ? { id: deliveryPersonSnap.id, ...deliveryPersonSnap.data() } as DeliveryPerson : null);
 
   }, []);
 

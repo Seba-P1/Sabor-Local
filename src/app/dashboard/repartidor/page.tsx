@@ -78,37 +78,29 @@ export default function DeliveryPersonDashboardPage() {
     resolver: zodResolver(deliveryPersonSchema)
   });
   
-  // The profile from AuthContext is the source of truth
   const currentPerson = useMemo(() => deliveryPersonProfile, [deliveryPersonProfile]);
   
   useEffect(() => {
-    if (!isAuthLoading) {
-      if (!user) {
-        router.push('/login');
-        return;
-      }
-      
-      let initialProfileData;
-      if (currentPerson) {
-        // If profile exists, use it for the form
-        initialProfileData = currentPerson;
-      } else {
-        // If no profile exists, create a default local object for the form
-        initialProfileData = {
-          id: user.uid,
-          name: user.displayName || '',
-          phone: user.phoneNumber || '',
-          email: user.email!,
-          avatar: user.photoURL || '',
-          isAvailable: false,
-          rating: { average: 0, count: 0 },
-          dni: '',
-          workZones: [],
-        };
-      }
-      reset(initialProfileData);
+    if (isAuthLoading) return;
+
+    if (!user) {
+      router.push('/login');
+      return;
     }
-  }, [user, isAuthLoading, currentPerson, reset, router]);
+    
+    if (currentPerson) {
+      reset(currentPerson);
+    } else {
+      // If no profile exists in AuthContext, prime the form with auth data
+      reset({
+        name: user.displayName || '',
+        phone: user.phoneNumber || '',
+        avatar: user.photoURL || '',
+        dni: '',
+        workZones: [],
+      });
+    }
+  }, [user, currentPerson, isAuthLoading, reset, router]);
 
   const isProfileComplete = useMemo(() => {
     if (!currentPerson) return false;
@@ -150,18 +142,22 @@ export default function DeliveryPersonDashboardPage() {
   const onProfileSubmit: SubmitHandler<DeliveryPersonFormValues> = async (data) => {
     if (!user) return;
     
-    // Construct the full profile object to save, merging form data with existing data.
-    const updatedPersonData: DeliveryPerson = { 
-      id: user.uid,
-      email: user.email!,
+    const profileDataToSave: Partial<DeliveryPerson> = { 
+      name: data.name,
+      phone: data.phone,
+      dni: data.dni,
+      workZones: data.workZones,
+      email: user.email!, // Essential for linking
       avatar: currentPerson?.avatar || user.photoURL || '',
-      isAvailable: currentPerson?.isAvailable || false,
-      rating: currentPerson?.rating || { average: 0, count: 0 },
-      ...data,
+      // If it's a new profile, initialize availability and rating
+      ...(!currentPerson && {
+          isAvailable: false,
+          rating: { average: 0, count: 0 },
+      })
     };
 
     try {
-        await updateDeliveryPerson(updatedPersonData);
+        await updateDeliveryPerson(user.uid, profileDataToSave);
         await refetchProfiles(); // Ask AuthProvider to refetch all profiles
         toast({ title: "Perfil actualizado", description: "Tu información se ha guardado correctamente." });
     } catch (error) {
@@ -263,11 +259,16 @@ export default function DeliveryPersonDashboardPage() {
             </TabsList>
             <TabsContent value="profile" className="mt-4">
                 <Card className="shadow-md">
-                    <CardHeader>
-                        <CardTitle>Mi Perfil de Repartidor</CardTitle>
-                        <CardDescription>Mantén tu información actualizada para poder recibir envíos.</CardDescription>
-                    </CardHeader>
                     <form onSubmit={handleSubmit(onProfileSubmit)}>
+                        <CardHeader>
+                            <CardTitle>Mi Perfil de Repartidor</CardTitle>
+                            <CardDescription>
+                                {currentPerson 
+                                    ? "Mantén tu información actualizada para poder recibir envíos."
+                                    : "Crea tu perfil de repartidor para empezar a recibir alertas de envíos."
+                                }
+                            </CardDescription>
+                        </CardHeader>
                         <CardContent className="space-y-6">
                             <div className="space-y-2">
                                 <Label htmlFor="name">Nombre y Apellido</Label>

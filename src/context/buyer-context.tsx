@@ -6,12 +6,10 @@ import { createContext, useState, useMemo, useCallback, useEffect } from "react"
 import type { Buyer, BuyerContextType, User } from "@/types";
 import { db } from "@/lib/firebase";
 import { doc, getDoc, setDoc, updateDoc } from "firebase/firestore";
-import { useAuth } from "@/hooks/use-auth";
 
 export const BuyerContext = createContext<BuyerContextType | undefined>(undefined);
 
 export const BuyerProvider = ({ children }: { children: ReactNode }) => {
-  const { buyerProfile } = useAuth();
   const [isLoaded, setIsLoaded] = useState(false);
   
   useEffect(() => {
@@ -21,23 +19,23 @@ export const BuyerProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const getBuyerById = useCallback(async (userId: string): Promise<Buyer | null> => {
-    // This function remains for cases where we need to look up another user's profile
     if (!userId) return null;
-    // If we're getting the current user's profile, return the one from AuthContext
-    if (buyerProfile && buyerProfile.id === userId) {
-      return buyerProfile;
+    try {
+        const docRef = doc(db, "buyers", userId);
+        const docSnap = await getDoc(docRef);
+        if (docSnap.exists()) {
+          return { id: docSnap.id, ...docSnap.data() } as Buyer;
+        }
+        return null;
+    } catch(error) {
+        console.error(`[BuyerContext] Error fetching buyer ${userId}:`, error);
+        return null;
     }
-    const docRef = doc(db, "buyers", userId);
-    const docSnap = await getDoc(docRef);
-    if (docSnap.exists()) {
-      return { id: docSnap.id, ...docSnap.data() } as Buyer;
-    }
-    console.warn(`[BuyerContext] getBuyerById: No buyer document found for user ${userId}.`);
-    return null;
-  }, [buyerProfile]);
+  }, []);
 
   const updateBuyer = useCallback(async (buyerId: string, dataToUpdate: Partial<Omit<Buyer, 'id'>>) => {
     const docRef = doc(db, "buyers", buyerId);
+    // Use set with merge to create or update, ensuring new profiles can be saved.
     await setDoc(docRef, dataToUpdate, { merge: true });
   }, []);
 

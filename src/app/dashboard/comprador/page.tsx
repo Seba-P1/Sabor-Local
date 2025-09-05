@@ -25,7 +25,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { Clock, CookingPot, CheckCircle, XCircle, Package, Store, Truck, ClipboardList, User as UserIcon, Phone, MapPin, Star, MessageSquareQuote, ShieldAlert } from 'lucide-react';
+import { Clock, CookingPot, CheckCircle, XCircle, Package, Store, Truck, ClipboardList, User as UserIcon, Phone, MapPin, Star, MessageSquareQuote, ShieldAlert, Loader2 } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -156,7 +156,7 @@ export default function BuyerDashboardPage() {
     register,
     handleSubmit,
     reset,
-    formState: { errors }
+    formState: { errors, isSubmitting }
   } = useForm<BuyerFormValues>({
     resolver: zodResolver(buyerSchema)
   });
@@ -167,8 +167,14 @@ export default function BuyerDashboardPage() {
       router.push('/login');
       return;
     }
+    
+    // If buyerProfile from AuthContext exists, use it to set form defaults.
+    // Otherwise, the form will be blank, ready for initial creation.
     if (buyerProfile) {
         reset({ name: buyerProfile.name, phone: buyerProfile.phone });
+    } else {
+        // If there's no profile, prime the form with user's auth data
+        reset({ name: user.displayName || '', phone: user.phoneNumber || '' });
     }
   }, [user, buyerProfile, isAuthLoading, router, reset]);
 
@@ -212,29 +218,21 @@ export default function BuyerDashboardPage() {
     return <AuthLoader />;
   }
 
-  if (!buyerProfile) {
-    return (
-        <div className="flex flex-col min-h-screen">
-            <Header />
-            <main className="flex-grow flex items-center justify-center">
-                <Alert variant="destructive" className="max-w-lg">
-                    <ShieldAlert className="h-4 w-4" />
-                    <AlertTitle>Error al Cargar el Perfil</AlertTitle>
-                    <AlertDescription>
-                        No pudimos cargar tu perfil de comprador. Por favor, intenta recargar la página o contacta a soporte.
-                    </AlertDescription>
-                </Alert>
-            </main>
-        </div>
-    );
-  }
-
   const onProfileSubmit: SubmitHandler<BuyerFormValues> = async (data) => {
-    if (user) {
-      await updateBuyer(user.uid, { name: data.name, phone: data.phone });
-      await refetchProfiles(); // Refetch profiles from AuthProvider
-      toast({ title: "Perfil actualizado", description: "Tu información se ha guardado." });
-    }
+    if (!user) return;
+    
+    const profileDataToSave: Partial<Buyer> = {
+        name: data.name,
+        phone: data.phone,
+        email: user.email!,
+        role: 'buyer',
+        // If it's a new profile, initialize reputation
+        ...(!buyerProfile && { reputation: { average: 0, count: 0 }})
+    };
+
+    await updateBuyer(user.uid, profileDataToSave);
+    await refetchProfiles(); // Refetch profiles from AuthProvider to update the UI
+    toast({ title: "Perfil actualizado", description: "Tu información se ha guardado." });
   };
 
   const formatPrice = (price: number) => {
@@ -258,11 +256,16 @@ export default function BuyerDashboardPage() {
             </TabsList>
             <TabsContent value="profile" className="mt-4">
                 <Card>
-                    <CardHeader>
-                        <CardTitle>Mi Perfil de Comprador</CardTitle>
-                        <CardDescription>Esta información se compartirá con el vendedor para coordinar la entrega.</CardDescription>
-                    </CardHeader>
                     <form onSubmit={handleSubmit(onProfileSubmit)}>
+                        <CardHeader>
+                            <CardTitle>Mi Perfil de Comprador</CardTitle>
+                            <CardDescription>
+                                {buyerProfile 
+                                    ? "Esta información se compartirá con el vendedor para coordinar la entrega."
+                                    : "¡Bienvenido! Completa tu perfil para empezar a comprar."
+                                }
+                            </CardDescription>
+                        </CardHeader>
                         <CardContent className="space-y-6">
                              <div className="space-y-2">
                                 <Label htmlFor="buyerName">Tu Nombre</Label>
@@ -274,37 +277,44 @@ export default function BuyerDashboardPage() {
                                 <Input id="buyerPhone" {...register("phone")} />
                                 {errors.phone && <p className="text-sm text-destructive">{errors.phone.message}</p>}
                             </div>
-                             <Separator />
-                            <div>
-                                <h3 className="text-lg font-semibold">Mi Reputación</h3>
-                                 <div className="flex items-center gap-2 text-muted-foreground mt-2">
-                                    <Star className="h-5 w-5 text-yellow-500 fill-yellow-500" />
-                                    <span className="font-bold text-lg">{buyerProfile?.reputation?.average.toFixed(1) ?? 'N/A'}</span>
-                                    <span className="text-sm">({buyerProfile?.reputation?.count ?? 0} calificaciones)</span>
-                                </div>
-                            </div>
-                             <div>
-                                <h4 className="font-semibold mb-2">Comentarios Recibidos:</h4>
-                                {buyerRatings.length > 0 ? (
-                                    <div className="space-y-4">
-                                        {buyerRatings.slice(0, 5).map(rating => (
-                                            <Card key={rating.id} className="p-3 bg-muted/50">
-                                                <div className="flex items-center gap-2 mb-1">
-                                                    {[...Array(5)].map((_, i) => (
-                                                        <Star key={i} className={cn("h-4 w-4", i < rating.score ? "text-yellow-500 fill-yellow-500" : "text-gray-300")} />
-                                                    ))}
-                                                </div>
-                                                <blockquote className="italic text-sm text-foreground">"{rating.comment}"</blockquote>
-                                            </Card>
-                                        ))}
+                             {buyerProfile && (
+                                <>
+                                <Separator />
+                                <div>
+                                    <h3 className="text-lg font-semibold">Mi Reputación</h3>
+                                    <div className="flex items-center gap-2 text-muted-foreground mt-2">
+                                        <Star className="h-5 w-5 text-yellow-500 fill-yellow-500" />
+                                        <span className="font-bold text-lg">{buyerProfile?.reputation?.average.toFixed(1) ?? 'N/A'}</span>
+                                        <span className="text-sm">({buyerProfile?.reputation?.count ?? 0} calificaciones)</span>
                                     </div>
-                                ) : (
-                                    <p className="text-sm text-muted-foreground">Aún no has recibido comentarios.</p>
-                                )}
-                            </div>
+                                </div>
+                                <div>
+                                    <h4 className="font-semibold mb-2">Comentarios Recibidos:</h4>
+                                    {buyerRatings.length > 0 ? (
+                                        <div className="space-y-4">
+                                            {buyerRatings.slice(0, 5).map(rating => (
+                                                <Card key={rating.id} className="p-3 bg-muted/50">
+                                                    <div className="flex items-center gap-2 mb-1">
+                                                        {[...Array(5)].map((_, i) => (
+                                                            <Star key={i} className={cn("h-4 w-4", i < rating.score ? "text-yellow-500 fill-yellow-500" : "text-gray-300")} />
+                                                        ))}
+                                                    </div>
+                                                    <blockquote className="italic text-sm text-foreground">"{rating.comment}"</blockquote>
+                                                </Card>
+                                            ))}
+                                        </div>
+                                    ) : (
+                                        <p className="text-sm text-muted-foreground">Aún no has recibido comentarios.</p>
+                                    )}
+                                </div>
+                                </>
+                             )}
                         </CardContent>
                         <CardFooter>
-                            <Button type="submit" className="w-full sm:w-auto">Guardar Cambios</Button>
+                            <Button type="submit" className="w-full sm:w-auto" disabled={isSubmitting}>
+                                {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}
+                                Guardar Cambios
+                            </Button>
                         </CardFooter>
                     </form>
                 </Card>
