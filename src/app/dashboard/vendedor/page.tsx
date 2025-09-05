@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
@@ -57,8 +56,9 @@ import { useShippingAlerts } from "@/hooks/use-shipping-alerts";
 import { useDeliveryPersons } from "@/hooks/use-delivery-persons";
 import { useRatings } from "@/hooks/use-ratings";
 import { useBuyers } from "@/hooks/use-buyers";
-import { Timestamp } from "firebase/firestore";
+import { Timestamp, collection, getDocs, query } from "firebase/firestore";
 import { WorkingHoursManager } from "@/components/working-hours-manager";
+import { db } from "@/lib/firebase";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
@@ -296,7 +296,7 @@ export default function SellerDashboardPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { addProduct, removeProduct, updateProduct, getProductById } = useProducts();
-  const { sellers, updateSeller: updateSellerInContext, isLoaded: sellersLoaded } = useSellers();
+  const { sellerProfile, updateSeller, isLoaded: sellersLoaded } = useSellers();
   const { orders, updateOrderStatus, setBuyerAsRated } = useOrders();
   const { createShippingAlert, getAlertsBySeller } = useShippingAlerts();
   const { getRatingsForUser, isLoaded: ratingsLoaded } = useRatings();
@@ -320,13 +320,13 @@ export default function SellerDashboardPage() {
         return;
     }
     
-    const sellerData = sellers.find(s => s.id === user.uid);
-    if (sellerData) {
-        setCurrentSeller(sellerData);
-        resetSellerForm(sellerData);
-        setAvatarPreview(sellerData.avatar);
+    if (sellerProfile) {
+        setCurrentSeller(sellerProfile);
+        resetSellerForm(sellerProfile);
+        setAvatarPreview(sellerProfile.avatar);
     } else {
         // If no seller profile exists, create a temporary one for the form
+        // This allows new users to see and fill out the form
         const defaultProfile: Seller = {
             id: user.uid,
             name: user.displayName || '',
@@ -341,7 +341,7 @@ export default function SellerDashboardPage() {
         resetSellerForm(defaultProfile);
         setAvatarPreview(defaultProfile.avatar);
     }
-  }, [user, isAuthLoading, sellers, sellersLoaded, router]);
+  }, [user, isAuthLoading, sellerProfile, sellersLoaded, router]);
 
   useEffect(() => {
     const fetchSellerProducts = async () => {
@@ -551,29 +551,26 @@ export default function SellerDashboardPage() {
             shippingPrice: data.shippingPrice,
             avatar: avatarDataUrl
         };
-        await updateSellerInContext(currentSeller.id, updatedSellerData);
-        setCurrentSeller(prev => prev ? { ...prev, ...updatedSellerData } : null);
+        await updateSeller(currentSeller.id, updatedSellerData);
         toast({ title: "Perfil actualizado", description: "Tu información de vendedor se ha guardado." });
     }
-  }, [currentSeller, updateSellerInContext, toast]);
+  }, [currentSeller, updateSeller, toast]);
 
   const handleScheduleSave = useCallback(async (data: Partial<Seller>) => {
     if (currentSeller) {
-      await updateSellerInContext(currentSeller.id, data);
-      setCurrentSeller(prev => prev ? { ...prev, ...data } : null);
+      await updateSeller(currentSeller.id, data);
       toast({ title: "Horarios actualizados", description: "Tu nuevo horario de atención ha sido guardado." });
     }
-  }, [currentSeller, updateSellerInContext, toast]);
+  }, [currentSeller, updateSeller, toast]);
 
   const onShippingSubmit: SubmitHandler<{shippingPrice?: number}> = useCallback(async (data) => {
      if (currentSeller) {
-        await updateSellerInContext(currentSeller.id, { shippingPrice: data.shippingPrice });
-        setCurrentSeller(prev => prev ? { ...prev, shippingPrice: data.shippingPrice } : null);
+        await updateSeller(currentSeller.id, { shippingPrice: data.shippingPrice });
         setSellerValue("shippingPrice", data.shippingPrice);
         setIsEditingShipping(false);
         toast({ title: "Configuración guardada", description: "El costo de envío ha sido actualizado." });
     }
-  }, [currentSeller, updateSellerInContext, setSellerValue, toast]);
+  }, [currentSeller, updateSeller, setSellerValue, toast]);
   
   const formatPrice = (price: number) => {
     return price.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0 });
@@ -1419,3 +1416,5 @@ function VariantOptions({ groupIndex, control }: { groupIndex: number, control: 
         </div>
     );
 }
+
+    
