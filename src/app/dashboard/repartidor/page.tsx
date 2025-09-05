@@ -57,7 +57,7 @@ type DeliveryPersonFormValues = z.infer<typeof deliveryPersonSchema>;
 
 export default function DeliveryPersonDashboardPage() {
   const { user, loading: isAuthLoading } = useAuth();
-  const { deliveryPersonProfile, isLoaded: deliveryPersonLoaded, updateDeliveryPerson, setAvailability } = useDeliveryPersons();
+  const { deliveryPersonProfile, updateDeliveryPerson, createDeliveryPersonProfile, setAvailability, isLoaded: deliveryPersonLoaded } = useDeliveryPersons();
   const router = useRouter();
   const { acceptShippingAlert, updateShippingAlertStatus, getAvailableAlerts, getAlertsByDeliveryPerson } = useShippingAlerts();
   const { updateOrderStatus } = useOrders();
@@ -88,13 +88,15 @@ export default function DeliveryPersonDashboardPage() {
     if (deliveryPersonProfile) {
       reset(deliveryPersonProfile);
     } else {
-      reset({
-        name: user.displayName || '',
-        phone: user.phoneNumber || '',
-        avatar: user.photoURL || '',
-        dni: '',
-        workZones: [],
-      });
+        // If no profile exists, create a default structure for the form
+        const defaultProfileData = {
+            name: user.displayName || '',
+            phone: user.phoneNumber || '',
+            avatar: user.photoURL || '',
+            dni: '',
+            workZones: [],
+        };
+      reset(defaultProfileData);
     }
   }, [user, deliveryPersonProfile, isAuthLoading, deliveryPersonLoaded, reset, router]);
 
@@ -138,24 +140,29 @@ export default function DeliveryPersonDashboardPage() {
   const onProfileSubmit: SubmitHandler<DeliveryPersonFormValues> = async (data) => {
     if (!user) return;
     
-    const profileDataToSave: Partial<DeliveryPerson> = { 
+    const profileDataToSave: Omit<DeliveryPerson, 'id'> = { 
       name: data.name,
       phone: data.phone,
       dni: data.dni,
-      workZones: data.workZones,
+      workZones: data.workZones || [],
       email: user.email!,
-      avatar: deliveryPersonProfile?.avatar || user.photoURL || '',
-      ...(!deliveryPersonProfile && {
-          isAvailable: false,
-          rating: { average: 0, count: 0 },
-      })
+      avatar: user.photoURL || '',
+      isAvailable: deliveryPersonProfile?.isAvailable || false,
+      rating: deliveryPersonProfile?.rating || { average: 0, count: 0 },
     };
 
     try {
-        await updateDeliveryPerson(user.uid, profileDataToSave);
-        toast({ title: "Perfil actualizado", description: "Tu información se ha guardado correctamente." });
+        if (deliveryPersonProfile) {
+            // Profile exists, update it
+            await updateDeliveryPerson(user.uid, profileDataToSave);
+            toast({ title: "Perfil actualizado", description: "Tu información se ha guardado correctamente." });
+        } else {
+            // Profile does not exist, create it
+            await createDeliveryPersonProfile(user.uid, profileDataToSave);
+            toast({ title: "¡Perfil de Repartidor Creado!", description: "Ahora puedes empezar a recibir alertas de envíos." });
+        }
     } catch (error) {
-        console.error("Error updating delivery person profile:", error);
+        console.error("Error saving delivery person profile:", error);
         toast({ variant: "destructive", title: "Error al guardar", description: "No se pudo guardar el perfil."});
     }
   };
@@ -493,3 +500,4 @@ export default function DeliveryPersonDashboardPage() {
     </div>
   );
 }
+
