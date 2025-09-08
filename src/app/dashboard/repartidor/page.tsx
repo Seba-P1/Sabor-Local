@@ -151,7 +151,10 @@ export default function DeliveryPersonDashboardPage() {
   }
 
   const onProfileSubmit: SubmitHandler<DeliveryPersonFormValues> = async (data) => {
-    if (!user) return;
+    if (!user) {
+      toast({ variant: "destructive", title: "Error de autenticación", description: "Debes iniciar sesión para guardar tu perfil."});
+      return;
+    }
     
     try {
         if (deliveryPersonProfile) {
@@ -247,7 +250,7 @@ export default function DeliveryPersonDashboardPage() {
             )}
         </Card>
         
-        {!isProfileComplete && !!user && !deliveryPersonProfile && (
+        {!isProfileComplete && !!user && (
             <Alert variant="destructive" className="mb-6">
                 <ShieldAlert className="h-4 w-4" />
                 <AlertTitle>¡Completa tu Perfil!</AlertTitle>
@@ -513,3 +516,5 @@ export default function DeliveryPersonDashboardPage() {
     </div>
   );
 }
+
+    
