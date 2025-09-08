@@ -39,13 +39,12 @@ export const DeliveryPersonProvider = ({ children }: { children: ReactNode }) =>
 
   const updateDeliveryPersonProfile = useCallback(async (personId: string, data: Partial<DeliveryPerson>) => {
     await updateProfileService(personId, data);
-    const newProfile = await getDeliveryPersonById(personId);
-    setDeliveryPersonProfile(newProfile);
+    const updatedProfile = await getDeliveryPersonById(personId);
+    setDeliveryPersonProfile(updatedProfile);
   }, []);
 
   const setAvailability = useCallback(async (id: string, isAvailable: boolean) => {
-     const docRef = doc(db, "deliveryPersons", id);
-     await updateDoc(docRef, { isAvailable });
+     await updateProfileService(id, { isAvailable });
      setDeliveryPersonProfile(prev => prev ? { ...prev, isAvailable } : null);
   }, []);
 

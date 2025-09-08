@@ -12,23 +12,6 @@ import {
 import { db } from '@/lib/firebase';
 import type { DeliveryPerson } from '@/types';
 
-// Función interna para crear un payload válido y seguro para la creación.
-function buildCreatePayload(uid: string, data: Partial<DeliveryPerson>, email: string): any {
-  console.info('[DeliveryService] Building payload for CREATE operation', { uid, email, data });
-  return {
-    name: data.name || '',
-    dni: data.dni || '',
-    phone: data.phone || '',
-    email: email, // Campo obligatorio añadido
-    avatar: data.avatar || '',
-    isAvailable: data.isAvailable ?? false,
-    workZones: Array.isArray(data.workZones) ? data.workZones.filter(Boolean) : [],
-    rating: data.rating ?? { average: 0, count: 0 },
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
-  };
-}
-
 export async function createDeliveryPersonProfile(uid: string, email: string, data: Partial<DeliveryPerson>) {
   if (!uid || !email) throw new Error("Authentication UID and email are required to create a profile.");
   
@@ -39,9 +22,20 @@ export async function createDeliveryPersonProfile(uid: string, email: string, da
     throw new Error('El perfil de repartidor ya existe.');
   }
 
-  const payload = buildCreatePayload(uid, data, email);
+  const payload = {
+    name: data.name || "",
+    dni: data.dni || "",
+    phone: data.phone || "",
+    email: email, // Ensure email is always set on creation
+    avatar: data.avatar || "",
+    isAvailable: data.isAvailable ?? false,
+    workZones: Array.isArray(data.workZones) ? data.workZones.filter(Boolean) : [],
+    rating: data.rating ?? { average: 0, count: 0 },
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
 
-  console.info("[DeliveryService] Attempting to CREATE profile...", { uid, payload });
+  console.info("[DeliveryService] Attempting to CREATE profile...", { path: ref.path, payload });
   await setDoc(ref, payload);
 }
 
@@ -51,7 +45,7 @@ export async function updateDeliveryPersonProfile(uid: string, data: Partial<Del
   
   const ref = doc(db, 'deliveryPersons', uid);
   
-  // Construye un payload limpio solo con los campos que se van a actualizar
+  // Build a clean payload with only the fields to be updated
   const cleaned: Partial<DeliveryPerson> & { updatedAt: any } = {
     updatedAt: serverTimestamp(),
   };
@@ -63,7 +57,7 @@ export async function updateDeliveryPersonProfile(uid: string, data: Partial<Del
   if (data.isAvailable !== undefined) cleaned.isAvailable = data.isAvailable;
   if (data.workZones !== undefined) cleaned.workZones = data.workZones;
 
-  console.info("[DeliveryService] Attempting to UPDATE profile...", { uid, payload: cleaned });
+  console.info("[DeliveryService] Attempting to UPDATE profile...", { path: ref.path, payload: cleaned });
   await updateDoc(ref, cleaned);
 }
 
