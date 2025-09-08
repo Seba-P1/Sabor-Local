@@ -254,7 +254,7 @@ export default function DeliveryPersonDashboardPage() {
             )}
         </Card>
         
-        {!isProfileComplete && (
+        {!isProfileComplete && !!user && (
             <Alert variant="destructive" className="mb-6">
                 <ShieldAlert className="h-4 w-4" />
                 <AlertTitle>¡Completa tu Perfil!</AlertTitle>
@@ -264,7 +264,7 @@ export default function DeliveryPersonDashboardPage() {
             </Alert>
         )}
 
-        <Tabs defaultValue="alerts" className="w-full">
+        <Tabs defaultValue="profile" className="w-full">
             <TabsList className="grid w-full grid-cols-3">
                 <TabsTrigger value="alerts">Nuevos Envíos</TabsTrigger>
                 <TabsTrigger value="active">Mis Envíos</TabsTrigger>

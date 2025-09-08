@@ -6,9 +6,9 @@ import type { DeliveryPerson } from '@/types';
 function sanitizeDeliveryPayload(data: Partial<DeliveryPerson>): Partial<DeliveryPerson> {
     const payload: Partial<DeliveryPerson> = {};
     if ('name' in data) payload.name = data.name || '';
+    if ('email' in data) payload.email = data.email || '';
     if ('dni' in data) payload.dni = data.dni || '';
     if ('phone' in data) payload.phone = data.phone || '';
-    if ('email' in data) payload.email = data.email || '';
     if ('avatar' in data) payload.avatar = data.avatar || '';
     if ('isAvailable' in data) payload.isAvailable = data.isAvailable ?? false;
     payload.workZones = Array.isArray(data.workZones) ? data.workZones.filter(Boolean) : [];

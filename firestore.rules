@@ -1,4 +1,3 @@
-
 rules_version = '2';
 
 service cloud.firestore {
@@ -7,46 +6,92 @@ service cloud.firestore {
     function isSignedIn() {
       return request.auth != null;
     }
+    
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
 
+    // -- READS
+    // Sellers and their products are public
     match /sellers/{sellerId} {
-      allow read: if true;
-      allow create, update: if isSignedIn() && request.auth.uid == sellerId;
+      allow get: if true;
+      allow list: if true; // Allows collectionGroup queries
+       match /products/{productId} {
+        allow get: if true;
+        allow list: if true;
+       }
     }
     
-    match /sellers/{sellerId}/products/{productId} {
-      allow read: if true;
-      allow create, update, delete: if isSignedIn() && request.auth.uid == sellerId;
-    }
-
+    // Buyers can be read if signed in (e.g., a seller needs to see their buyer's info)
     match /buyers/{buyerId} {
-      allow read, create, update: if isSignedIn() && request.auth.uid == buyerId;
-    }
-
-    match /deliveryPersons/{userId} {
-      allow get: if isSignedIn();
-      allow create, update: if isSignedIn() && request.auth.uid == userId
-        && request.resource.data.name is string && request.resource.data.name != ''
-        && request.resource.data.dni is string && request.resource.data.dni != ''
-        && request.resource.data.phone is string && request.resource.data.phone != ''
-        && request.resource.data.email is string && request.resource.data.email.matches('.+@.+\\..+');
-    }
-
-    match /orders/{orderId} {
-      allow read: if isSignedIn() && (request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId || request.auth.uid == resource.data.deliveryPersonId);
-      allow create: if isSignedIn();
-      allow update: if isSignedIn() && (request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId);
+        allow get: if isSignedIn();
     }
     
-    match /shippingAlerts/{alertId} {
-        allow read: if isSignedIn();
-        allow create: if isSignedIn() && request.auth.uid == request.resource.data.seller.id;
-        allow update: if isSignedIn();
+    // Delivery persons can be read if signed in
+    match /deliveryPersons/{deliveryId} {
+        allow get: if isSignedIn();
     }
     
+    // Ratings are public
     match /ratings/{ratingId} {
-        allow read: if true;
+        allow get: if true;
+        allow list: if true;
+    }
+    
+    // Shipping alerts are internal, only readable by involved parties
+     match /shippingAlerts/{alertId} {
+       allow get: if isSignedIn() && (
+         resource.data.seller.id == request.auth.uid ||
+         (resource.data.deliveryPersonId != null && resource.data.deliveryPersonId == request.auth.uid) ||
+         // A new delivery person can read pending alerts to decide whether to accept
+         (resource.data.status == 'pending')
+       );
+       allow list: if isSignedIn(); // Allow listing for available alerts
+    }
+
+    // -- WRITES
+    // A user can create/update their own buyer profile
+    match /buyers/{userId} {
+      allow create, update: if isOwner(userId);
+    }
+    
+    // A user can create/update their own seller profile
+     match /sellers/{userId} {
+      allow create, update: if isOwner(userId);
+      // A seller can manage their own products
+       match /products/{productId} {
+         allow create, update, delete: if isOwner(userId);
+       }
+    }
+    
+     // A user can create/update their own delivery profile
+    match /deliveryPersons/{userId} {
+       allow create, update: if isOwner(userId)
+          && request.resource.data.name is string && request.resource.data.name != ''
+          && request.resource.data.dni is string && request.resource.data.dni != ''
+          && request.resource.data.phone is string && request.resource.data.phone != ''
+          && request.resource.data.email is string && request.resource.data.email != '';
+    }
+
+    // An authenticated user can create an order
+    match /orders/{orderId} {
+      allow create: if isSignedIn();
+      // Only buyer or seller can update an order (e.g., status)
+      allow update: if isSignedIn() && (isOwner(resource.data.buyer.id) || isOwner(resource.data.sellerId));
+      // Only buyer or seller can read their own order details
+      allow get: if isSignedIn() && (isOwner(resource.data.buyer.id) || isOwner(resource.data.sellerId));
+    }
+    
+    // An authenticated user can create a rating
+    match /ratings/{ratingId} {
         allow create: if isSignedIn() && request.auth.uid == request.resource.data.ratedByUserId;
+    }
+    
+    // An authenticated user can create a shipping alert for their own sale
+    match /shippingAlerts/{alertId} {
+        allow create: if isSignedIn() && request.auth.uid == request.resource.data.seller.id;
+        // Only an authenticated user can accept an alert (become the delivery person)
+        allow update: if isSignedIn() && resource.data.status == 'pending';
     }
   }
 }
-    
