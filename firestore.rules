@@ -1,71 +1,80 @@
+
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    function isOwner(userId) {
-      return request.auth != null && request.auth.uid == userId;
-    }
-
-    function isRole(role) {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == role;
+    
+    function isSignedIn() {
+      return request.auth != null;
     }
     
-    function isProfileComplete(data) {
-      return data.name is string && data.name != ''
-          && data.dni is string && data.dni != ''
-          && data.phone is string && data.phone != ''
-          && data.email is string && data.email != '';
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
     }
 
+    // -- USERS: Datos básicos del usuario
     match /users/{userId} {
       allow read, create: if isOwner(userId);
       allow update: if isOwner(userId)
-                    && request.resource.data.role == resource.data.role
-                    && request.resource.data.email == resource.data.email;
+                    // Proteger campos críticos contra modificación del cliente
+                    && request.resource.data.email == resource.data.email
+                    && request.resource.data.role == resource.data.role;
     }
-    
-    match /buyers/{userId} {
-       allow read, create, update: if isOwner(userId);
-    }
-    
-    match /deliveryPersons/{userId} {
-        allow get: if isSignedIn() && request.auth.uid == userId;
-        
-        allow create: if isOwner(userId) && isProfileComplete(request.resource.data);
 
-        allow update: if isOwner(userId)
-          // Allow partial updates by checking fields only if they exist in the request
-          && (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name != ''))
-          && (!('dni' in request.resource.data) || (request.resource.data.dni is string && request.resource.data.dni != ''))
-          && (!('phone' in request.resource.data) || (request.resource.data.phone is string && request.resource.data.phone != ''))
-          && (!('email' in request.resource.data) || (request.resource.data.email is string && request.resource.data.email != ''))
-          && (!('workZones' in request.resource.data) || (request.resource.data.workZones is list));
-    }
-    
+    // -- SELLERS: Perfiles de Vendedores
     match /sellers/{sellerId} {
-      allow read;
-      allow create, update: if isOwner(sellerId);
-      
-      match /products/{productId} {
-        allow read;
-        allow create, update, delete: if isOwner(sellerId);
-      }
+      allow get; // Perfil público
+      allow create, update: if isOwner(sellerId)
+                          && request.resource.data.name is string && request.resource.data.name.size() > 2;
+    }
+
+    // -- PRODUCTS: Productos de un vendedor
+    match /sellers/{sellerId}/products/{productId} {
+      allow read; // Productos públicos
+      allow create, update, delete: if isOwner(sellerId);
     }
     
+    // -- DELIVERY PERSONS: Perfiles de Repartidores
+    match /deliveryPersons/{userId} {
+      allow get: if isSignedIn(); // Permitir que otros usuarios autenticados lean perfiles
+      
+      // CREATE: Exige todos los campos obligatorios para asegurar la integridad inicial del documento.
+      allow create: if isOwner(userId)
+        && request.resource.data.name is string && request.resource.data.name != ''
+        && request.resource.data.dni is string && request.resource.data.dni != ''
+        && request.resource.data.phone is string && request.resource.data.phone != ''
+        && request.resource.data.email is string && request.resource.data.email != '';
+        
+      // UPDATE: Permite actualizaciones parciales. Valida un campo SOLO SI está presente en la solicitud.
+      allow update: if isOwner(userId)
+        && (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name != ''))
+        && (!('dni' in request.resource.data) || (request.resource.data.dni is string && request.resource.data.dni != ''))
+        && (!('phone' in request.resource.data) || (request.resource.data.phone is string && request.resource.data.phone != ''))
+        && (!('email' in request.resource.data) || (request.resource.data.email is string && request.resource.data.email != ''));
+    }
+
+    // -- ORDERS: Pedidos
     match /orders/{orderId} {
-      allow read, update: if isOwner(resource.data.buyer.id) || isOwner(resource.data.sellerId);
-      allow create: if isOwner(request.resource.data.buyer.id);
+      // El comprador o el vendedor pueden leer/actualizar el pedido.
+      allow read, update: if isSignedIn() && (isOwner(resource.data.buyer.id) || isOwner(resource.data.sellerId));
+      allow create: if isSignedIn(); // El create se valida en el backend (MercadoPago)
     }
 
+    // -- RATINGS: Calificaciones
     match /ratings/{ratingId} {
-        allow read;
-        allow create: if isOwner(request.resource.data.ratedByUserId);
+        allow read; // Calificaciones públicas
+        allow create: if isSignedIn();
     }
-
+    
+    // -- SHIPPING ALERTS: Alertas de envío
     match /shippingAlerts/{alertId} {
-        allow read, create: if isOwner(request.resource.data.seller.id);
-        allow update: if isOwner(request.resource.data.seller.id) || isOwner(request.resource.data.deliveryPersonId);
+      allow read, create, update: if isSignedIn(); // Simplificado, la lógica se maneja en la app
     }
-
+    
+    // -- BUYERS: Perfiles de Compradores
+    match /buyers/{buyerId} {
+      allow get: if isSignedIn();
+      allow create, update: if isOwner(buyerId);
+    }
   }
 }

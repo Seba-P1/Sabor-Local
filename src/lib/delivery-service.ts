@@ -29,24 +29,6 @@ function buildCreatePayload(uid: string, data: Partial<DeliveryPerson>, email: s
   };
 }
 
-// Función interna para crear un payload válido y seguro para la actualización.
-function buildUpdatePayload(data: Partial<DeliveryPerson>): any {
-  const payload: Partial<DeliveryPerson> & { updatedAt: any } = {
-      updatedAt: serverTimestamp(),
-  };
-
-  if ('name' in data && data.name !== undefined) payload.name = data.name || '';
-  if ('dni' in data && data.dni !== undefined) payload.dni = data.dni || '';
-  if ('phone' in data && data.phone !== undefined) payload.phone = data.phone || '';
-  if ('avatar' in data && data.avatar !== undefined) payload.avatar = data.avatar || '';
-  if ('isAvailable' in data && data.isAvailable !== undefined) payload.isAvailable = data.isAvailable ?? false;
-  if ('workZones' in data && data.workZones !== undefined) payload.workZones = Array.isArray(data.workZones) ? data.workZones.filter(Boolean) : [];
-  
-  console.info('[DeliveryService] Building payload for UPDATE operation', payload);
-  return payload;
-}
-
-
 export async function createDeliveryPersonProfile(uid: string, email: string, data: Partial<DeliveryPerson>) {
   if (!uid || !email) throw new Error("Authentication UID and email are required to create a profile.");
   
@@ -68,10 +50,21 @@ export async function updateDeliveryPersonProfile(uid: string, data: Partial<Del
   if (!uid) throw new Error("Authentication UID is required to update a profile.");
   
   const ref = doc(db, 'deliveryPersons', uid);
-  const payload = buildUpdatePayload(data);
+  
+  // Construye un payload limpio solo con los campos que se van a actualizar
+  const cleaned: Partial<DeliveryPerson> & { updatedAt: any } = {
+    updatedAt: serverTimestamp(),
+  };
 
-  console.info("[DeliveryService] Attempting to UPDATE profile...", { uid, payload });
-  await updateDoc(ref, payload);
+  if (data.name !== undefined) cleaned.name = data.name;
+  if (data.dni !== undefined) cleaned.dni = data.dni;
+  if (data.phone !== undefined) cleaned.phone = data.phone;
+  if (data.avatar !== undefined) cleaned.avatar = data.avatar;
+  if (data.isAvailable !== undefined) cleaned.isAvailable = data.isAvailable;
+  if (data.workZones !== undefined) cleaned.workZones = data.workZones;
+
+  console.info("[DeliveryService] Attempting to UPDATE profile...", { uid, payload: cleaned });
+  await updateDoc(ref, cleaned);
 }
 
 export async function getDeliveryPersonById(uid: string): Promise<DeliveryPerson | null> {
