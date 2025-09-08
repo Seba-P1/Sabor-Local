@@ -67,5 +67,3 @@ export async function getDeliveryPersonById(uid: string): Promise<DeliveryPerson
     }
     return { id: snap.id, ...snap.data() } as DeliveryPerson;
 }
-
-    

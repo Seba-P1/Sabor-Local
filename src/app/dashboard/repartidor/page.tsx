@@ -153,18 +153,11 @@ export default function DeliveryPersonDashboardPage() {
   const onProfileSubmit: SubmitHandler<DeliveryPersonFormValues> = async (data) => {
     if (!user) return;
     
-    console.info("[RepartidorPage] OnSubmit triggered.", {
-        hasProfile: !!deliveryPersonProfile,
-        formData: data
-    });
-
     try {
         if (deliveryPersonProfile) {
-            console.info("[RepartidorPage] Attempting to UPDATE profile for UID:", user.uid);
             await updateDeliveryPersonProfile(user.uid, data);
             toast({ title: "Perfil actualizado", description: "Tu información se ha guardado correctamente." });
         } else {
-            console.info("[RepartidorPage] Attempting to CREATE profile for UID:", user.uid);
             const profileDataToSave = {
               ...data,
               email: user.email!,
@@ -254,7 +247,7 @@ export default function DeliveryPersonDashboardPage() {
             )}
         </Card>
         
-        {!isProfileComplete && !!user && (
+        {!isProfileComplete && !!user && !deliveryPersonProfile && (
             <Alert variant="destructive" className="mb-6">
                 <ShieldAlert className="h-4 w-4" />
                 <AlertTitle>¡Completa tu Perfil!</AlertTitle>
@@ -520,5 +513,3 @@ export default function DeliveryPersonDashboardPage() {
     </div>
   );
 }
-
-    
