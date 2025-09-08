@@ -151,22 +151,22 @@ export default function DeliveryPersonDashboardPage() {
   }
 
   const onProfileSubmit: SubmitHandler<DeliveryPersonFormValues> = async (data) => {
-    if (!user) {
+    if (!user || !user.email) {
       toast({ variant: "destructive", title: "Error de autenticación", description: "Debes iniciar sesión para guardar tu perfil."});
       return;
     }
     
     try {
+        console.info("[RepartidorPage] Attempting to save profile...", { userId: user.uid, hasProfile: !!deliveryPersonProfile, data });
         if (deliveryPersonProfile) {
             await updateDeliveryPersonProfile(user.uid, data);
             toast({ title: "Perfil actualizado", description: "Tu información se ha guardado correctamente." });
         } else {
             const profileDataToSave: Partial<DeliveryPerson> = {
               ...data,
-              email: user.email!,
               avatar: user.photoURL || '',
             };
-            await createDeliveryPersonProfile(user.uid, profileDataToSave);
+            await createDeliveryPersonProfile(user.uid, user.email, profileDataToSave);
             toast({ title: "¡Perfil de Repartidor Creado!", description: "Ahora puedes empezar a recibir alertas de envíos." });
         }
     } catch (error: any) {

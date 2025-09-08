@@ -261,7 +261,7 @@ export interface BuyerContextType {
 
 export interface DeliveryPersonContextType {
     loadDeliveryPersonProfile: (uid: string) => Promise<void>;
-    createDeliveryPersonProfile: (personId: string, data: Partial<DeliveryPerson>) => Promise<void>;
+    createDeliveryPersonProfile: (personId: string, email: string, data: Partial<DeliveryPerson>) => Promise<void>;
     updateDeliveryPersonProfile: (personId: string, data: Partial<DeliveryPerson>) => Promise<void>;
     setAvailability: (id: string, isAvailable: boolean) => void;
     addRating: (id: string, newRating: number) => void;

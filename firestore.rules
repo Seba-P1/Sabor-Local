@@ -1,50 +1,71 @@
-
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function isSignedIn() {
-      return request.auth != null;
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
     }
 
-    match /sellers/{sellerId} {
-      allow read: if true;
-      allow create, update: if isSignedIn() && request.auth.uid == sellerId;
+    function isRole(role) {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == role;
+    }
+    
+    function isProfileComplete(data) {
+      return data.name is string && data.name != ''
+          && data.dni is string && data.dni != ''
+          && data.phone is string && data.phone != ''
+          && data.email is string && data.email != '';
     }
 
-    match /sellers/{sellerId}/products/{productId} {
-      allow read: if true;
-      allow create, update, delete: if isSignedIn() && request.auth.uid == sellerId;
+    match /users/{userId} {
+      allow read, create: if isOwner(userId);
+      allow update: if isOwner(userId)
+                    && request.resource.data.role == resource.data.role
+                    && request.resource.data.email == resource.data.email;
     }
-
-    match /buyers/{buyerId} {
-      allow read, create, update: if isSignedIn() && request.auth.uid == buyerId;
+    
+    match /buyers/{userId} {
+       allow read, create, update: if isOwner(userId);
     }
-
+    
     match /deliveryPersons/{userId} {
-      allow get: if isSignedIn();
-      allow create: if isSignedIn() && request.auth.uid == userId
-                    && request.resource.data.name is string && request.resource.data.name != ''
-                    && request.resource.data.dni is string && request.resource.data.dni != ''
-                    && request.resource.data.phone is string && request.resource.data.phone != ''
-                    && request.resource.data.email is string && request.resource.data.email != '';
-      allow update: if isSignedIn() && request.auth.uid == userId;
-    }
+        allow get: if isSignedIn() && request.auth.uid == userId;
+        
+        allow create: if isOwner(userId) && isProfileComplete(request.resource.data);
 
+        allow update: if isOwner(userId)
+          // Allow partial updates by checking fields only if they exist in the request
+          && (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name != ''))
+          && (!('dni' in request.resource.data) || (request.resource.data.dni is string && request.resource.data.dni != ''))
+          && (!('phone' in request.resource.data) || (request.resource.data.phone is string && request.resource.data.phone != ''))
+          && (!('email' in request.resource.data) || (request.resource.data.email is string && request.resource.data.email != ''))
+          && (!('workZones' in request.resource.data) || (request.resource.data.workZones is list));
+    }
+    
+    match /sellers/{sellerId} {
+      allow read;
+      allow create, update: if isOwner(sellerId);
+      
+      match /products/{productId} {
+        allow read;
+        allow create, update, delete: if isOwner(sellerId);
+      }
+    }
+    
     match /orders/{orderId} {
-      allow read, update: if isSignedIn() && (request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId);
-      allow create: if isSignedIn();
-    }
-
-    match /shippingAlerts/{alertId} {
-      allow read: if isSignedIn();
-      allow create: if isSignedIn() && request.auth.uid == request.resource.data.seller.id;
-      allow update: if isSignedIn();
+      allow read, update: if isOwner(resource.data.buyer.id) || isOwner(resource.data.sellerId);
+      allow create: if isOwner(request.resource.data.buyer.id);
     }
 
     match /ratings/{ratingId} {
-      allow read: if true;
-      allow create: if isSignedIn() && request.auth.uid == request.resource.data.ratedByUserId;
+        allow read;
+        allow create: if isOwner(request.resource.data.ratedByUserId);
     }
+
+    match /shippingAlerts/{alertId} {
+        allow read, create: if isOwner(request.resource.data.seller.id);
+        allow update: if isOwner(request.resource.data.seller.id) || isOwner(request.resource.data.deliveryPersonId);
+    }
+
   }
 }

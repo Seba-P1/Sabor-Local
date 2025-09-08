@@ -31,8 +31,8 @@ export const DeliveryPersonProvider = ({ children }: { children: ReactNode }) =>
     }
   }, []);
 
-  const createDeliveryPersonProfile = useCallback(async (personId: string, data: Partial<DeliveryPerson>) => {
-    await createProfileService(personId, data);
+  const createDeliveryPersonProfile = useCallback(async (personId: string, email: string, data: Partial<DeliveryPerson>) => {
+    await createProfileService(personId, email, data);
     const newProfile = await getDeliveryPersonById(personId);
     setDeliveryPersonProfile(newProfile);
   }, []);
@@ -81,5 +81,3 @@ export const DeliveryPersonProvider = ({ children }: { children: ReactNode }) =>
     </DeliveryPersonContext.Provider>
   );
 };
-
-    
