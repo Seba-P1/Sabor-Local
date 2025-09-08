@@ -48,7 +48,7 @@ export async function updateDeliveryPersonProfile(uid: string, data: Partial<Del
       ...sanitizeDeliveryPayload(data),
       updatedAt: serverTimestamp(),
   };
-  // Don't overwrite createdAt on update
+  
   delete payload.createdAt;
   
   console.info("[DeliveryService] Attempting to update profile...", { uid, payload });

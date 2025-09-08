@@ -146,6 +146,11 @@ export default function DeliveryPersonDashboardPage() {
   const onProfileSubmit: SubmitHandler<DeliveryPersonFormValues> = async (data) => {
     if (!user) return;
     
+    console.info("[RepartidorPage] OnSubmit triggered.", {
+        hasProfile: !!deliveryPersonProfile,
+        formData: data
+    });
+
     try {
         if (deliveryPersonProfile) {
             console.info("Attempting to UPDATE profile for UID:", user.uid);
@@ -157,7 +162,7 @@ export default function DeliveryPersonDashboardPage() {
               ...data,
               email: user.email!,
               avatar: user.photoURL || '',
-              rating: { average: 0, count: 0 } // Ensure rating is initialized
+              rating: { average: 0, count: 0 }
             };
             await createDeliveryPersonProfile(user.uid, profileDataToSave);
             toast({ title: "¡Perfil de Repartidor Creado!", description: "Ahora puedes empezar a recibir alertas de envíos." });
