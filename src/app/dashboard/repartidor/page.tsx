@@ -161,7 +161,7 @@ export default function DeliveryPersonDashboardPage() {
             await updateDeliveryPersonProfile(user.uid, data);
             toast({ title: "Perfil actualizado", description: "Tu información se ha guardado correctamente." });
         } else {
-            const profileDataToSave = {
+            const profileDataToSave: Partial<DeliveryPerson> = {
               ...data,
               email: user.email!,
               avatar: user.photoURL || '',
@@ -516,5 +516,3 @@ export default function DeliveryPersonDashboardPage() {
     </div>
   );
 }
-
-    
