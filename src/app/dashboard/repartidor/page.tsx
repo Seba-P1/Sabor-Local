@@ -48,8 +48,8 @@ import { Badge } from '@/components/ui/badge';
 const deliveryPersonSchema = z.object({
   name: z.string().min(3, "El nombre debe tener al menos 3 caracteres."),
   phone: z.string().regex(/^[0-9-+\s()]*$/, "Número de teléfono inválido.").min(8, "El teléfono debe tener al menos 8 caracteres."),
-  dni: z.string().regex(/^\d{7,8}$/, "El DNI debe tener 7 u 8 dígitos sin puntos.").min(7),
-  avatar: z.string().url("URL de avatar inválida").optional(),
+  dni: z.string().regex(/^\d{7,8}$/, "El DNI debe tener 7 u 8 dígitos sin puntos.").min(7, "El DNI es obligatorio"),
+  avatar: z.string().url("URL de avatar inválida").optional().or(z.literal('')),
   workZones: z.array(z.string()).optional(),
 });
 
@@ -80,9 +80,10 @@ export default function DeliveryPersonDashboardPage() {
     handleSubmit,
     control,
     reset,
-    formState: { errors, isSubmitting }
+    formState: { errors, isSubmitting, isValid }
   } = useForm<DeliveryPersonFormValues>({
-    resolver: zodResolver(deliveryPersonSchema)
+    resolver: zodResolver(deliveryPersonSchema),
+    mode: 'onChange',
   });
   
   useEffect(() => {
@@ -93,7 +94,13 @@ export default function DeliveryPersonDashboardPage() {
   
   useEffect(() => {
     if (deliveryPersonProfile) {
-      reset(deliveryPersonProfile);
+      reset({
+        name: deliveryPersonProfile.name || '',
+        phone: deliveryPersonProfile.phone || '',
+        dni: deliveryPersonProfile.dni || '',
+        avatar: deliveryPersonProfile.avatar || '',
+        workZones: deliveryPersonProfile.workZones || [],
+      });
     } else if (user) {
         const defaultProfileData = {
             name: user.displayName || '',
@@ -153,22 +160,21 @@ export default function DeliveryPersonDashboardPage() {
 
     try {
         if (deliveryPersonProfile) {
-            console.info("Attempting to UPDATE profile for UID:", user.uid);
+            console.info("[RepartidorPage] Attempting to UPDATE profile for UID:", user.uid);
             await updateDeliveryPersonProfile(user.uid, data);
             toast({ title: "Perfil actualizado", description: "Tu información se ha guardado correctamente." });
         } else {
-            console.info("Attempting to CREATE profile for UID:", user.uid);
+            console.info("[RepartidorPage] Attempting to CREATE profile for UID:", user.uid);
             const profileDataToSave = {
               ...data,
               email: user.email!,
               avatar: user.photoURL || '',
-              rating: { average: 0, count: 0 }
             };
             await createDeliveryPersonProfile(user.uid, profileDataToSave);
             toast({ title: "¡Perfil de Repartidor Creado!", description: "Ahora puedes empezar a recibir alertas de envíos." });
         }
     } catch (error: any) {
-        console.error("Error saving delivery person profile:", error);
+        console.error("[RepartidorPage] Error saving delivery person profile:", error);
         toast({ variant: "destructive", title: "Error al guardar", description: error.message || "No se pudo guardar el perfil."});
     }
   };
@@ -360,7 +366,7 @@ export default function DeliveryPersonDashboardPage() {
                             </div>
                         </CardContent>
                         <CardFooter>
-                            <Button type="submit" className="w-full sm:w-auto" disabled={isSubmitting}>
+                            <Button type="submit" className="w-full sm:w-auto" disabled={isSubmitting || !isValid}>
                                 {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}
                                 Guardar Cambios
                             </Button>
@@ -514,3 +520,5 @@ export default function DeliveryPersonDashboardPage() {
     </div>
   );
 }
+
+    

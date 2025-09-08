@@ -3,7 +3,6 @@ import { doc, getDoc, setDoc, updateDoc, serverTimestamp, Timestamp } from 'fire
 import { db } from '@/lib/firebase';
 import type { DeliveryPerson } from '@/types';
 
-
 function sanitizeDeliveryPayload(data: Partial<DeliveryPerson>): Partial<DeliveryPerson> {
     const payload: Partial<DeliveryPerson> = {};
     if ('name' in data) payload.name = data.name || '';
@@ -44,15 +43,18 @@ export async function updateDeliveryPersonProfile(uid: string, data: Partial<Del
   
   const ref = doc(db, 'deliveryPersons', uid);
   
-  const payload: any = {
-      ...sanitizeDeliveryPayload(data),
-      updatedAt: serverTimestamp(),
-  };
+  const cleaned: any = {};
+  if ('name' in data) cleaned.name = data.name ?? '';
+  if ('dni' in data) cleaned.dni = data.dni ?? '';
+  if ('phone' in data) cleaned.phone = data.phone ?? '';
+  if ('avatar' in data) cleaned.avatar = data.avatar ?? '';
+  if ('isAvailable' in data) cleaned.isAvailable = data.isAvailable ?? false;
+  if ('workZones' in data) cleaned.workZones = Array.isArray(data.workZones) ? data.workZones.filter(Boolean) : [];
   
-  delete payload.createdAt;
+  cleaned.updatedAt = serverTimestamp();
   
-  console.info("[DeliveryService] Attempting to update profile...", { uid, payload });
-  await updateDoc(ref, payload);
+  console.info("[DeliveryService] Attempting to update profile...", { uid, payload: cleaned });
+  await updateDoc(ref, cleaned);
 }
 
 export async function getDeliveryPersonById(uid: string): Promise<DeliveryPerson | null> {
@@ -65,3 +67,5 @@ export async function getDeliveryPersonById(uid: string): Promise<DeliveryPerson
     }
     return { id: snap.id, ...snap.data() } as DeliveryPerson;
 }
+
+    
