@@ -1,64 +1,81 @@
-
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Helper Functions
     function isOwner(userId) {
       return request.auth.uid == userId;
     }
 
-    // Buyers Collection
     match /buyers/{userId} {
-      allow read, update: if isOwner(userId);
-      allow create: if request.auth != null;
+      allow read: if true;
+      allow create, update: if isOwner(userId);
     }
-
-    // Sellers Collection
-    match /sellers/{userId} {
-      allow read: if true; 
-      allow create: if isOwner(userId);
-      allow update: if isOwner(userId);
-
-      // Products Subcollection
+    
+    match /sellers/{sellerId} {
+      allow read: if true;
+      allow create, update: if isOwner(sellerId)
+        && request.resource.data.name is string && request.resource.data.name != ''
+        && request.resource.data.sellerType is string && request.resource.data.sellerType != ''
+        && request.resource.data.address is string && request.resource.data.address != ''
+        && request.resource.data.phone is string && request.resource.data.phone != '';
+        
       match /products/{productId} {
         allow read: if true;
-        allow create, update, delete: if isOwner(userId);
+        allow create, update, delete: if isOwner(sellerId);
       }
     }
     
-    // DeliveryPersons Collection
     match /deliveryPersons/{userId} {
       allow read: if true;
+      
       allow create: if isOwner(userId)
         && request.resource.data.name is string && request.resource.data.name != ''
-        && request.resource.data.dni is string && request.resource.data.dni.size() >= 7 && request.resource.data.dni.size() <= 8
+        && request.resource.data.dni is string && request.resource.data.dni != ''
         && request.resource.data.phone is string && request.resource.data.phone != ''
         && request.resource.data.email is string && request.resource.data.email != ''
-        && request.resource.data.avatar is string; // PERMITE STRING VACIO
-
-      allow update: if isOwner(userId); // PERMITE UPDATES PARCIALES
+        && request.resource.data.avatar is string;
+        
+      allow update: if isOwner(userId)
+        && (
+            !("name" in request.resource.data) || 
+            (request.resource.data.name is string && request.resource.data.name != '')
+        ) && (
+            !("dni" in request.resource.data) ||
+            (request.resource.data.dni is string && request.resource.data.dni != '')
+        ) && (
+            !("phone" in request.resource.data) ||
+            (request.resource.data.phone is string && request.resource.data.phone != '')
+        ) && (
+            !("avatar" in request.resource.data) ||
+            (request.resource.data.avatar is string)
+        ) && (
+            !("workZones" in request.resource.data) ||
+            (request.resource.data.workZones is list)
+        ) && (
+            !("isAvailable" in request.resource.data) ||
+            (request.resource.data.isAvailable is bool)
+        ) && (
+            !("rating" in request.resource.data) ||
+            (request.resource.data.rating is map)
+        );
     }
 
-    // Orders Collection
     match /orders/{orderId} {
-        allow read: if request.auth != null && (resource.data.buyer.id == request.auth.uid || resource.data.sellerId == request.auth.uid);
-        allow create: if request.auth != null;
-        allow update: if request.auth != null && resource.data.sellerId == request.auth.uid;
+        allow read: if request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId;
+        allow create: if request.auth.uid != null;
+        allow update: if request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId;
     }
-
-    // ShippingAlerts Collection
+    
     match /shippingAlerts/{alertId} {
-        allow read: if request.auth != null;
-        allow create: if request.auth != null && request.resource.data.seller.id == request.auth.uid;
-        allow update: if request.auth != null;
+        allow read: if request.auth.uid != null;
+        allow create: if request.auth.uid != null;
+        allow update: if request.auth.uid != null;
     }
 
-    // Ratings Collection
     match /ratings/{ratingId} {
         allow read: if true;
-        allow create: if request.auth != null && request.resource.data.ratedByUserId == request.auth.uid;
+        allow create: if request.auth.uid != null;
     }
   }
 }

@@ -13,12 +13,16 @@ import { db } from '@/lib/firebase';
 import type { DeliveryPerson } from '@/types';
 
 export async function createDeliveryPersonProfile(uid: string, data: Partial<DeliveryPerson>) {
-  if (!uid || !data.email) throw new Error("Authentication UID and email are required to create a profile.");
+  if (!uid || !data.email) {
+    console.error("[DeliveryService] FATAL: Attempted to create profile with missing UID or email.", { uid, data });
+    throw new Error("Authentication UID and email are required to create a profile.");
+  }
   
   const ref = doc(db, 'deliveryPersons', uid);
   const snap = await getDoc(ref);
 
   if (snap.exists()) {
+    console.warn(`[DeliveryService] Profile for UID ${uid} already exists. Aborting creation.`);
     throw new Error('El perfil de repartidor ya existe.');
   }
 
@@ -27,9 +31,9 @@ export async function createDeliveryPersonProfile(uid: string, data: Partial<Del
     dni: data.dni || "",
     phone: data.phone || "",
     email: data.email,
-    avatar: data.avatar || "", // SIEMPRE incluye avatar, aunque sea un string vacío
+    avatar: data.avatar || "",
     isAvailable: data.isAvailable ?? false,
-    workZones: Array.isArray(data.workZones) ? data.workZones.filter(Boolean) : [],
+    workZones: Array.isArray(data.workZones) && data.workZones.length > 0 ? data.workZones.filter(Boolean) : [],
     rating: data.rating ?? { average: 0, count: 0 },
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
@@ -41,7 +45,10 @@ export async function createDeliveryPersonProfile(uid: string, data: Partial<Del
 
 
 export async function updateDeliveryPersonProfile(uid: string, data: Partial<DeliveryPerson>) {
-  if (!uid) throw new Error("Authentication UID is required to update a profile.");
+  if (!uid) {
+     console.error("[DeliveryService] FATAL: Attempted to update profile with missing UID.", { data });
+    throw new Error("Authentication UID is required to update a profile.");
+  }
   
   const ref = doc(db, 'deliveryPersons', uid);
   
