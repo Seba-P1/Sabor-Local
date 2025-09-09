@@ -56,6 +56,8 @@ export async function updateDeliveryPersonProfile(uid: string, data: Partial<Del
   if (data.avatar !== undefined) cleaned.avatar = data.avatar;
   if (data.isAvailable !== undefined) cleaned.isAvailable = data.isAvailable;
   if (data.workZones !== undefined) cleaned.workZones = data.workZones;
+  if (data.rating !== undefined) cleaned.rating = data.rating;
+
 
   console.info("[DeliveryService] Attempting to UPDATE profile...", { path: ref.path, payload: cleaned });
   await updateDoc(ref, cleaned);
@@ -71,3 +73,5 @@ export async function getDeliveryPersonById(uid: string): Promise<DeliveryPerson
     }
     return { id: snap.id, ...snap.data() } as DeliveryPerson;
 }
+
+    

@@ -87,7 +87,7 @@ export default function DeliveryPersonDashboardPage() {
   });
   
   useEffect(() => {
-    if (!isAuthLoading && user) {
+    if (user && !isAuthLoading) {
         loadDeliveryPersonProfile(user.uid);
     }
   }, [user, isAuthLoading, loadDeliveryPersonProfile]);
@@ -157,16 +157,17 @@ export default function DeliveryPersonDashboardPage() {
     }
     
     try {
+        const profileDataToSave: Partial<DeliveryPerson> = {
+            ...data,
+            avatar: user.photoURL || '',
+            email: user.email,
+        };
+        
         if (deliveryPersonProfile) {
-            await updateDeliveryPersonProfile(user.uid, data);
+            await updateDeliveryPersonProfile(user.uid, profileDataToSave);
             toast({ title: "Perfil actualizado", description: "Tu información se ha guardado correctamente." });
         } else {
-            const profileDataToSave: Partial<DeliveryPerson> = {
-              ...data,
-              avatar: user.photoURL || '',
-              email: user.email,
-            };
-            await createDeliveryPersonProfile(user.uid, profileDataToSave);
+            await createDeliveryPersonProfile(user.uid, user.email, profileDataToSave);
             toast({ title: "¡Perfil de Repartidor Creado!", description: "Ahora puedes empezar a recibir alertas de envíos." });
         }
     } catch (error: any) {
@@ -516,3 +517,5 @@ export default function DeliveryPersonDashboardPage() {
     </div>
   );
 }
+
+    
