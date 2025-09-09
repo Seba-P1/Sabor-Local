@@ -76,7 +76,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return () => unsubscribe();
   }, []);
 
-  const performAuthAction = async <T>(action: () => Promise<T>): Promise<T | null> => {
+  const performAuthAction = async <T,>(action: () => Promise<T>): Promise<T | null> => {
     setLoading(true);
     setAuthError(null);
     try {
@@ -113,7 +113,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     loginWithEmail,
     registerWithEmail,
     loginWithGoogle,
-  }), [user, loading, authError, handleAuthError]);
+  }), [user, loading, authError]);
   
   return (
     <AuthContext.Provider value={value}>
