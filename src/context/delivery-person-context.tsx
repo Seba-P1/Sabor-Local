@@ -4,8 +4,6 @@
 import type { ReactNode } from "react";
 import { createContext, useState, useMemo, useCallback } from "react";
 import type { DeliveryPerson, DeliveryPersonContextType } from "@/types";
-import { db } from "@/lib/firebase";
-import { doc, updateDoc } from "firebase/firestore";
 import { 
     getDeliveryPersonById, 
     createDeliveryPersonProfile as createProfileService,
@@ -33,12 +31,12 @@ export const DeliveryPersonProvider = ({ children }: { children: ReactNode }) =>
 
   const createDeliveryPersonProfile = useCallback(async (personId: string, data: Partial<DeliveryPerson>) => {
     await createProfileService(personId, data);
-    await loadDeliveryPersonProfile(personId);
+    await loadDeliveryPersonProfile(personId); // Recargar perfil tras creacion
   }, [loadDeliveryPersonProfile]);
 
   const updateDeliveryPersonProfile = useCallback(async (personId: string, data: Partial<DeliveryPerson>) => {
     await updateProfileService(personId, data);
-    await loadDeliveryPersonProfile(personId);
+    await loadDeliveryPersonProfile(personId); // Recargar perfil tras actualizacion
   }, [loadDeliveryPersonProfile]);
 
 

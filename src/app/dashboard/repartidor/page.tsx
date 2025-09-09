@@ -251,7 +251,7 @@ export default function DeliveryPersonDashboardPage() {
             )}
         </Card>
         
-        {!isProfileComplete && !!user && (
+        {!isProfileComplete && !!user && !deliveryPersonProfile && (
             <Alert variant="destructive" className="mb-6">
                 <ShieldAlert className="h-4 w-4" />
                 <AlertTitle>¡Completa tu Perfil!</AlertTitle>

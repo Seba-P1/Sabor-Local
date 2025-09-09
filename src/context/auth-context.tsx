@@ -12,7 +12,7 @@ import {
   GoogleAuthProvider
 } from "firebase/auth";
 import { auth, db } from "@/lib/firebase";
-import type { AuthContextType, Buyer, Seller, DeliveryPerson } from "@/types";
+import type { AuthContextType } from "@/types";
 import { doc, getDoc, setDoc } from "firebase/firestore";
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -30,7 +30,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
   
-  const handleAuthError = useCallback((err: any) => {
+  const handleAuthError = (err: any) => {
     if (err.code === 'auth/popup-closed-by-user') {
         setAuthError(null);
         return;
@@ -57,7 +57,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         setAuthError(`Ocurrió un error inesperado. Por favor, intenta de nuevo.`);
         break;
     }
-  }, []);
+  };
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
@@ -76,37 +76,37 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return () => unsubscribe();
   }, []);
 
-  const loginWithEmail = async (email: string, password: string): Promise<UserCredential | null> => {
+  const loginWithEmail = useCallback(async (email: string, password: string): Promise<User | null> => {
     setLoading(true);
     setAuthError(null);
     try {
       const userCredential = await signInWithEmailAndPassword(auth, email, password);
       setUser(userCredential.user);
-      return userCredential;
+      return userCredential.user;
     } catch (error) {
       handleAuthError(error);
       return null;
     } finally {
         setLoading(false);
     }
-  };
+  }, [handleAuthError]);
 
-  const registerWithEmail = async (email: string, password: string): Promise<UserCredential | null> => {
+  const registerWithEmail = useCallback(async (email: string, password: string): Promise<User | null> => {
     setLoading(true);
     setAuthError(null);
     try {
         const userCredential = await createUserWithEmailAndPassword(auth, email, password);
         setUser(userCredential.user);
-        return userCredential;
+        return userCredential.user;
     } catch (error) {
         handleAuthError(error);
         return null;
     } finally {
         setLoading(false);
     }
-  };
+  }, [handleAuthError]);
 
-  const loginWithGoogle = async (): Promise<UserCredential | null> => {
+  const loginWithGoogle = useCallback(async (): Promise<User | null> => {
     setLoading(true);
     setAuthError(null);
     try {
@@ -114,14 +114,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         provider.setCustomParameters({ prompt: 'select_account' });
         const userCredential = await signInWithPopup(auth, provider);
         setUser(userCredential.user);
-        return userCredential;
+        return userCredential.user;
     } catch(error) {
         handleAuthError(error);
         return null;
     } finally {
         setLoading(false);
     }
-  };
+  }, [handleAuthError]);
 
   const value = useMemo(() => ({ 
     user, 
@@ -132,7 +132,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     loginWithEmail,
     registerWithEmail,
     loginWithGoogle,
-  }), [user, loading, authError, handleAuthError]);
+  }), [user, loading, authError, setAuthError, loginWithEmail, registerWithEmail, loginWithGoogle]);
   
   return (
     <AuthContext.Provider value={value}>
