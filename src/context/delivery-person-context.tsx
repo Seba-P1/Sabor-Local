@@ -31,17 +31,16 @@ export const DeliveryPersonProvider = ({ children }: { children: ReactNode }) =>
     }
   }, []);
 
-  const createDeliveryPersonProfile = useCallback(async (personId: string, email: string, data: Partial<DeliveryPerson>) => {
-    await createProfileService(personId, email, data);
-    const newProfile = await getDeliveryPersonById(personId);
-    setDeliveryPersonProfile(newProfile);
-  }, []);
+  const createDeliveryPersonProfile = useCallback(async (personId: string, data: Partial<DeliveryPerson>) => {
+    await createProfileService(personId, data);
+    await loadDeliveryPersonProfile(personId); // Recargar perfil después de crear
+  }, [loadDeliveryPersonProfile]);
 
   const updateDeliveryPersonProfile = useCallback(async (personId: string, data: Partial<DeliveryPerson>) => {
     await updateProfileService(personId, data);
-    const updatedProfile = await getDeliveryPersonById(personId);
-    setDeliveryPersonProfile(updatedProfile);
-  }, []);
+    await loadDeliveryPersonProfile(personId); // Recargar perfil después de actualizar
+  }, [loadDeliveryPersonProfile]);
+
 
   const setAvailability = useCallback(async (id: string, isAvailable: boolean) => {
      await updateProfileService(id, { isAvailable });
@@ -80,5 +79,3 @@ export const DeliveryPersonProvider = ({ children }: { children: ReactNode }) =>
     </DeliveryPersonContext.Provider>
   );
 };
-
-    
