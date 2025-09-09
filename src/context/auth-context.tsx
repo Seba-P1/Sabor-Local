@@ -76,12 +76,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return () => unsubscribe();
   }, []);
 
-  const performAuthAction = async <T,>(action: () => Promise<T>): Promise<T | null> => {
+  const loginWithEmail = async (email: string, password: string): Promise<UserCredential | null> => {
     setLoading(true);
     setAuthError(null);
     try {
-      const result = await action();
-      return result;
+      const userCredential = await signInWithEmailAndPassword(auth, email, password);
+      setUser(userCredential.user);
+      return userCredential;
     } catch (error) {
       handleAuthError(error);
       return null;
@@ -90,18 +91,36 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
-  const loginWithEmail = async (email: string, password: string): Promise<UserCredential | null> => {
-    return performAuthAction(() => signInWithEmailAndPassword(auth, email, password));
-  };
-
   const registerWithEmail = async (email: string, password: string): Promise<UserCredential | null> => {
-    return performAuthAction(() => createUserWithEmailAndPassword(auth, email, password));
+    setLoading(true);
+    setAuthError(null);
+    try {
+        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+        setUser(userCredential.user);
+        return userCredential;
+    } catch (error) {
+        handleAuthError(error);
+        return null;
+    } finally {
+        setLoading(false);
+    }
   };
 
   const loginWithGoogle = async (): Promise<UserCredential | null> => {
-    const provider = new GoogleAuthProvider();
-    provider.setCustomParameters({ prompt: 'select_account' });
-    return performAuthAction(() => signInWithPopup(auth, provider));
+    setLoading(true);
+    setAuthError(null);
+    try {
+        const provider = new GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: 'select_account' });
+        const userCredential = await signInWithPopup(auth, provider);
+        setUser(userCredential.user);
+        return userCredential;
+    } catch(error) {
+        handleAuthError(error);
+        return null;
+    } finally {
+        setLoading(false);
+    }
   };
 
   const value = useMemo(() => ({ 
@@ -113,7 +132,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     loginWithEmail,
     registerWithEmail,
     loginWithGoogle,
-  }), [user, loading, authError]);
+  }), [user, loading, authError, handleAuthError]);
   
   return (
     <AuthContext.Provider value={value}>

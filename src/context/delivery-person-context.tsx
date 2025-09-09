@@ -32,20 +32,20 @@ export const DeliveryPersonProvider = ({ children }: { children: ReactNode }) =>
   }, []);
 
   const createDeliveryPersonProfile = useCallback(async (personId: string, data: Partial<DeliveryPerson>) => {
-    await createProfileService(personId, data);
-    await loadDeliveryPersonProfile(personId); // Recargar perfil después de crear
+    await createProfileService(personId, data.email!, data);
+    await loadDeliveryPersonProfile(personId);
   }, [loadDeliveryPersonProfile]);
 
   const updateDeliveryPersonProfile = useCallback(async (personId: string, data: Partial<DeliveryPerson>) => {
     await updateProfileService(personId, data);
-    await loadDeliveryPersonProfile(personId); // Recargar perfil después de actualizar
+    await loadDeliveryPersonProfile(personId);
   }, [loadDeliveryPersonProfile]);
 
 
   const setAvailability = useCallback(async (id: string, isAvailable: boolean) => {
      await updateProfileService(id, { isAvailable });
-     setDeliveryPersonProfile(prev => prev ? { ...prev, isAvailable } : null);
-  }, []);
+     await loadDeliveryPersonProfile(id);
+  }, [loadDeliveryPersonProfile]);
 
   const addRating = useCallback(async (id: string, newRating: number) => {
     const person = await getDeliveryPersonById(id);
@@ -60,8 +60,9 @@ export const DeliveryPersonProvider = ({ children }: { children: ReactNode }) =>
           count: newCount
         }
       });
+      await loadDeliveryPersonProfile(id);
     }
-  }, []);
+  }, [loadDeliveryPersonProfile]);
 
   const value = useMemo(() => ({
     deliveryPersonProfile,

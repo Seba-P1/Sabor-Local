@@ -159,7 +159,7 @@ export default function DeliveryPersonDashboardPage() {
     try {
         const profileDataToSave: Partial<DeliveryPerson> = {
             ...data,
-            avatar: user.photoURL || '',
+            avatar: user.photoURL || data.avatar || '',
             email: user.email,
         };
         
@@ -365,7 +365,7 @@ export default function DeliveryPersonDashboardPage() {
                         <CardFooter>
                             <Button type="submit" className="w-full sm:w-auto" disabled={isSubmitting || !isValid}>
                                 {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}
-                                Guardar Cambios
+                                {deliveryPersonProfile ? 'Guardar Cambios' : 'Crear Perfil'}
                             </Button>
                         </CardFooter>
                     </form>
