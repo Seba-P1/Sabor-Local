@@ -4,61 +4,61 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function isSignedIn() {
-      return request.auth != null;
-    }
-    
+    // Helper Functions
     function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
+      return request.auth.uid == userId;
     }
 
-    match /sellers/{sellerId} {
-      allow read: if true;
-      allow create: if isOwner(sellerId);
-      allow update: if isOwner(sellerId);
+    // Buyers Collection
+    match /buyers/{userId} {
+      allow read, update: if isOwner(userId);
+      allow create: if request.auth != null;
     }
 
-    match /sellers/{sellerId}/products/{productId} {
-      allow read: if true;
-      allow create, update, delete: if isOwner(sellerId);
+    // Sellers Collection
+    match /sellers/{userId} {
+      allow read: if true; 
+      allow create: if isOwner(userId);
+      allow update: if isOwner(userId);
+
+      // Products Subcollection
+      match /products/{productId} {
+        allow read: if true;
+        allow create, update, delete: if isOwner(userId);
+      }
     }
     
-    match /buyers/{buyerId} {
-        allow read: if isOwner(buyerId);
-        allow create, update: if isOwner(buyerId);
-    }
-    
+    // DeliveryPersons Collection
     match /deliveryPersons/{userId} {
-      allow read: if isSignedIn();
+      allow read: if true;
       allow create: if isOwner(userId)
         && request.resource.data.name is string && request.resource.data.name != ''
-        && request.resource.data.dni is string && request.resource.data.dni != ''
+        && request.resource.data.dni is string && request.resource.data.dni.size() >= 7 && request.resource.data.dni.size() <= 8
         && request.resource.data.phone is string && request.resource.data.phone != ''
-        && request.resource.data.email is string && request.resource.data.email.matches('.+@.+\\..+')
-        && request.resource.data.avatar is string; // Avatar must exist
-        
-      allow update: if isOwner(userId)
-        && (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name != ''))
-        && (!('dni' in request.resource.data) || (request.resource.data.dni is string && request.resource.data.dni != ''))
-        && (!('phone' in request.resource.data) || (request.resource.data.phone is string && request.resource.data.phone != ''))
-        && (!('avatar' in request.resource.data) || (request.resource.data.avatar is string));
-    }
-    
-    match /orders/{orderId} {
-        allow read: if isSignedIn() && (resource.data.buyer.id == request.auth.uid || resource.data.sellerId == request.auth.uid);
-        allow create: if isSignedIn(); // Simplified for API creation
-        allow update: if isSignedIn() && (resource.data.sellerId == request.auth.uid || resource.data.buyer.id == request.auth.uid);
+        && request.resource.data.email is string && request.resource.data.email != ''
+        && request.resource.data.avatar is string; // PERMITE STRING VACIO
+
+      allow update: if isOwner(userId); // PERMITE UPDATES PARCIALES
     }
 
-    match /ratings/{ratingId} {
-      allow read: if true;
-      allow create: if isSignedIn();
+    // Orders Collection
+    match /orders/{orderId} {
+        allow read: if request.auth != null && (resource.data.buyer.id == request.auth.uid || resource.data.sellerId == request.auth.uid);
+        allow create: if request.auth != null;
+        allow update: if request.auth != null && resource.data.sellerId == request.auth.uid;
     }
-    
+
+    // ShippingAlerts Collection
     match /shippingAlerts/{alertId} {
-        allow read: if isSignedIn();
-        allow create: if isSignedIn() && request.resource.data.seller.id == request.auth.uid;
-        allow update: if isSignedIn(); // Allow updates for status changes by seller or delivery person
+        allow read: if request.auth != null;
+        allow create: if request.auth != null && request.resource.data.seller.id == request.auth.uid;
+        allow update: if request.auth != null;
+    }
+
+    // Ratings Collection
+    match /ratings/{ratingId} {
+        allow read: if true;
+        allow create: if request.auth != null && request.resource.data.ratedByUserId == request.auth.uid;
     }
   }
 }

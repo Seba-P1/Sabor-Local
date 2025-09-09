@@ -27,7 +27,7 @@ export async function createDeliveryPersonProfile(uid: string, data: Partial<Del
     dni: data.dni || "",
     phone: data.phone || "",
     email: data.email,
-    avatar: data.avatar || "", // ALWAYS include avatar, even if it's an empty string
+    avatar: data.avatar || "", // SIEMPRE incluye avatar, aunque sea un string vacío
     isAvailable: data.isAvailable ?? false,
     workZones: Array.isArray(data.workZones) ? data.workZones.filter(Boolean) : [],
     rating: data.rating ?? { average: 0, count: 0 },
