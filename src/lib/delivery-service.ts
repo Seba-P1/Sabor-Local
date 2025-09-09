@@ -12,8 +12,8 @@ import {
 import { db } from '@/lib/firebase';
 import type { DeliveryPerson } from '@/types';
 
-export async function createDeliveryPersonProfile(uid: string, email: string, data: Partial<DeliveryPerson>) {
-  if (!uid || !email) throw new Error("Authentication UID and email are required to create a profile.");
+export async function createDeliveryPersonProfile(uid: string, data: Partial<DeliveryPerson>) {
+  if (!uid || !data.email) throw new Error("Authentication UID and email are required to create a profile.");
   
   const ref = doc(db, 'deliveryPersons', uid);
   const snap = await getDoc(ref);
@@ -26,8 +26,8 @@ export async function createDeliveryPersonProfile(uid: string, email: string, da
     name: data.name || "",
     dni: data.dni || "",
     phone: data.phone || "",
-    email: email, // Ensure email is always set on creation
-    avatar: data.avatar || "",
+    email: data.email,
+    avatar: data.avatar || "", // ALWAYS include avatar, even if it's an empty string
     isAvailable: data.isAvailable ?? false,
     workZones: Array.isArray(data.workZones) ? data.workZones.filter(Boolean) : [],
     rating: data.rating ?? { average: 0, count: 0 },
@@ -45,7 +45,6 @@ export async function updateDeliveryPersonProfile(uid: string, data: Partial<Del
   
   const ref = doc(db, 'deliveryPersons', uid);
   
-  // Build a clean payload with only the fields to be updated
   const cleaned: Partial<DeliveryPerson> & { updatedAt: any } = {
     updatedAt: serverTimestamp(),
   };
@@ -57,7 +56,6 @@ export async function updateDeliveryPersonProfile(uid: string, data: Partial<Del
   if (data.isAvailable !== undefined) cleaned.isAvailable = data.isAvailable;
   if (data.workZones !== undefined) cleaned.workZones = data.workZones;
   if (data.rating !== undefined) cleaned.rating = data.rating;
-
 
   console.info("[DeliveryService] Attempting to UPDATE profile...", { path: ref.path, payload: cleaned });
   await updateDoc(ref, cleaned);
@@ -73,5 +71,3 @@ export async function getDeliveryPersonById(uid: string): Promise<DeliveryPerson
     }
     return { id: snap.id, ...snap.data() } as DeliveryPerson;
 }
-
-    

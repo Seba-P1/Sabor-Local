@@ -1,71 +1,64 @@
+
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function isOwner(userId) {
-      return request.auth != null && request.auth.uid == userId;
+    function isSignedIn() {
+      return request.auth != null;
     }
-
-    function isAdmin() {
-      // Implement a more secure role-check, e.g., checking custom claims
-      // For now, this is a placeholder.
-      // return request.auth.token.admin == true;
-      return false; // Disable admin edits for now for safety
+    
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
     }
 
     match /sellers/{sellerId} {
       allow read: if true;
-      allow create, update, delete: if isOwner(sellerId) || isAdmin();
-
-      match /products/{productId} {
-        allow read: if true;
-        allow create, update, delete: if isOwner(sellerId) || isAdmin();
-      }
+      allow create: if isOwner(sellerId);
+      allow update: if isOwner(sellerId);
     }
 
-    match /buyers/{userId} {
-      allow read: if isOwner(userId) || isAdmin();
-      allow create, update: if isOwner(userId);
+    match /sellers/{sellerId}/products/{productId} {
+      allow read: if true;
+      allow create, update, delete: if isOwner(sellerId);
     }
-
+    
+    match /buyers/{buyerId} {
+        allow read: if isOwner(buyerId);
+        allow create, update: if isOwner(buyerId);
+    }
+    
     match /deliveryPersons/{userId} {
-      allow get: if request.auth != null; // Allow any authenticated user to get profile data
-      
-      // CREATE: Must provide all required fields
+      allow read: if isSignedIn();
       allow create: if isOwner(userId)
-        && request.resource.data.name is string && request.resource.data.name.size() > 0
-        && request.resource.data.dni is string && request.resource.data.dni.size() > 0
-        && request.resource.data.phone is string && request.resource.data.phone.size() > 0
-        && request.resource.data.email is string && request.resource.data.email.size() > 0;
-
-      // UPDATE: Allow partial updates, but validate fields if they are present
+        && request.resource.data.name is string && request.resource.data.name != ''
+        && request.resource.data.dni is string && request.resource.data.dni != ''
+        && request.resource.data.phone is string && request.resource.data.phone != ''
+        && request.resource.data.email is string && request.resource.data.email.matches('.+@.+\\..+')
+        && request.resource.data.avatar is string; // Avatar must exist
+        
       allow update: if isOwner(userId)
-        && (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() > 0))
-        && (!('dni' in request.resource.data) || (request.resource.data.dni is string && request.resource.data.dni.size() > 0))
-        && (!('phone' in request.resource.data) || (request.resource.data.phone is string && request.resource.data.phone.size() > 0))
-        && (!('email' in request.resource.data) || (request.resource.data.email is string && request.resource.data.email.size() > 0)); // Email shouldn't be changed by user, but rule is safe
+        && (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name != ''))
+        && (!('dni' in request.resource.data) || (request.resource.data.dni is string && request.resource.data.dni != ''))
+        && (!('phone' in request.resource.data) || (request.resource.data.phone is string && request.resource.data.phone != ''))
+        && (!('avatar' in request.resource.data) || (request.resource.data.avatar is string));
     }
     
     match /orders/{orderId} {
-      allow read, update: if request.auth != null && (
-        resource.data.buyer.id == request.auth.uid ||
-        resource.data.sellerId == request.auth.uid ||
-        resource.data.deliveryPersonId == request.auth.uid ||
-        isAdmin()
-      );
-      allow create: if request.auth != null && request.resource.data.buyer.id == request.auth.uid;
+        allow read: if isSignedIn() && (resource.data.buyer.id == request.auth.uid || resource.data.sellerId == request.auth.uid);
+        allow create: if isSignedIn(); // Simplified for API creation
+        allow update: if isSignedIn() && (resource.data.sellerId == request.auth.uid || resource.data.buyer.id == request.auth.uid);
     }
-    
+
     match /ratings/{ratingId} {
       allow read: if true;
-      allow create: if request.auth != null && request.resource.data.ratedByUserId == request.auth.uid;
+      allow create: if isSignedIn();
     }
     
     match /shippingAlerts/{alertId} {
-        allow read: if request.auth != null;
-        allow create: if request.auth != null && request.resource.data.seller.id == request.auth.uid;
-        allow update: if request.auth != null; // Any authenticated user can accept, then owner/admin can update
+        allow read: if isSignedIn();
+        allow create: if isSignedIn() && request.resource.data.seller.id == request.auth.uid;
+        allow update: if isSignedIn(); // Allow updates for status changes by seller or delivery person
     }
   }
 }
