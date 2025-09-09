@@ -159,8 +159,8 @@ export default function DeliveryPersonDashboardPage() {
     try {
         const profileDataToSave: Partial<DeliveryPerson> = {
             ...data,
-            avatar: user.photoURL || data.avatar || '',
             email: user.email,
+            avatar: user.photoURL || data.avatar || '',
         };
         
         if (deliveryPersonProfile) {

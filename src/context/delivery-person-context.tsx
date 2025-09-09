@@ -32,7 +32,7 @@ export const DeliveryPersonProvider = ({ children }: { children: ReactNode }) =>
   }, []);
 
   const createDeliveryPersonProfile = useCallback(async (personId: string, data: Partial<DeliveryPerson>) => {
-    await createProfileService(personId, data.email!, data);
+    await createProfileService(personId, data);
     await loadDeliveryPersonProfile(personId);
   }, [loadDeliveryPersonProfile]);
 
