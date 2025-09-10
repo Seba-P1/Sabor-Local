@@ -29,9 +29,10 @@ export const DeliveryPersonProvider = ({ children }: { children: ReactNode }) =>
     }
   }, []);
 
-  const createDeliveryPersonProfile = useCallback(async (personId: string, data: Partial<DeliveryPerson>) => {
-    await createProfileService(personId, data);
-    await loadDeliveryPersonProfile(personId); // Recargar perfil tras creacion
+  const createDeliveryPersonProfile = useCallback(async (uid: string, email: string, data: Partial<DeliveryPerson>) => {
+    if (!uid || !email) throw new Error("UID y email son requeridos");
+    await createProfileService(uid, email, data);
+    await loadDeliveryPersonProfile(uid); // Recargar perfil tras creacion
   }, [loadDeliveryPersonProfile]);
 
   const updateDeliveryPersonProfile = useCallback(async (personId: string, data: Partial<DeliveryPerson>) => {

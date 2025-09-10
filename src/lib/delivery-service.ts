@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import {
@@ -9,51 +10,39 @@ import {
   serverTimestamp,
   type Timestamp,
 } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { db } from '@/lib/firebase'; // que exporte la misma instancia usada con Auth
 import type { DeliveryPerson } from '@/types';
 import { getAuth } from "firebase/auth";
 
-export async function createDeliveryPersonProfile(uid: string, data: Partial<DeliveryPerson>) {
-  const auth = getAuth();
-  const currentUser = auth.currentUser;
 
-  console.info("[DEBUG] createDeliveryPersonProfile called", { uid, currentUser });
+export async function createDeliveryPersonProfile(uid: string, email: string, profileData: any) {
+  if (!uid) throw new Error("createDeliveryPersonProfile: missing uid");
+  if (!email) throw new Error("createDeliveryPersonProfile: missing email");
 
-  if (!uid || !data.email) {
-    console.error("[DeliveryService] FATAL: Missing UID or email", { uid, data });
-    throw new Error("Authentication UID and email are required to create a profile.");
-  }
+  const docRef = doc(db, "deliveryPersons", uid);
 
   const payload = {
-    name: (data.name || "").toString().trim(),
-    dni: (data.dni || "").toString().trim(),
-    phone: (data.phone || "").toString().trim(),
-    email: data.email,
-    avatar: (data.avatar ?? "").toString(),
-    isAvailable: data.isAvailable ?? false,
-    workZones: Array.isArray(data.workZones) ? data.workZones.filter(Boolean) : [],
-    rating: data.rating ?? { average: 0, count: 0 },
+    uid: uid.toString(),
+    email: String(email).trim(),
+    name: String(profileData?.name ?? "").trim(),
+    dni: String(profileData?.dni ?? "").trim(),
+    phone: String(profileData?.phone ?? "").trim(),
+    avatar: String(profileData?.avatar ?? "").trim(),
+    isAvailable: profileData?.isAvailable ?? false,
+    workZones: Array.isArray(profileData?.workZones) ? profileData.workZones.filter(Boolean) : [],
+    rating: profileData?.rating ?? { average: 0, count: 0 },
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   };
 
-  console.info("[DEBUG] Will attempt setDoc for deliveryPersons/%s with payload:", uid, payload);
-
   try {
-    const ref = doc(db, 'deliveryPersons', uid);
-    await setDoc(ref, payload);
-    console.info("[DEBUG] setDoc succeeded for", ref.path);
+    // uso de merge: true si quieres actualizar sin sobreescribir todo
+    await setDoc(docRef, payload, { merge: true });
+    return { ok: true };
   } catch (err: any) {
-    // Logueá todo lo que puedas en cliente
-    console.error("[DEBUG] setDoc FAILED", {
-      code: err?.code,
-      message: err?.message,
-      stack: err?.stack,
-      uidFromAuth: currentUser?.uid,
-      authEmail: currentUser?.email,
-      payload,
-    });
-    throw err;
+    console.error("[DEBUG] setDoc FAILED", err);
+    // lanzar error con mayor contexto
+    throw new Error(`createDeliveryPersonProfile failed: ${err?.message ?? err}`);
   }
 }
 

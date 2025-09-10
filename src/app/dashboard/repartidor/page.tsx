@@ -167,7 +167,6 @@ export default function DeliveryPersonDashboardPage() {
     try {
         const profileDataToSave: Partial<DeliveryPerson> = {
             ...data,
-            email: user.email, // Always ensure email is included
             avatar: user.photoURL || data.avatar || '',
         };
         
@@ -175,7 +174,7 @@ export default function DeliveryPersonDashboardPage() {
             await updateDeliveryPersonProfile(user.uid, profileDataToSave);
             toast({ title: "Perfil actualizado", description: "Tu información se ha guardado correctamente." });
         } else {
-            await createDeliveryPersonProfile(user.uid, profileDataToSave);
+            await createDeliveryPersonProfile(user.uid, user.email, profileDataToSave);
             toast({ title: "¡Perfil de Repartidor Creado!", description: "Ahora puedes empezar a recibir alertas de envíos." });
         }
     } catch (error: any) {
