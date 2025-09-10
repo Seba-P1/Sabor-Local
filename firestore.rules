@@ -1,12 +1,11 @@
+
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function isSignedIn() {
-      return request.auth != null;
-    }
-    function isOwner(id) {
-      return request.auth != null && request.auth.uid == id;
+    function isOwner(userId) {
+      return request.auth.uid == userId;
     }
 
     match /sellers/{sellerId} {
@@ -19,15 +18,15 @@ service cloud.firestore {
       }
     }
 
-    match /buyers/{uid} {
-      allow create: if isSignedIn() && request.auth.uid == uid;
-      allow read: if isSignedIn();
-      allow update, delete: if isOwner(uid);
+    match /buyers/{buyerId} {
+      allow read: if request.auth != null;
+      allow write: if isOwner(buyerId);
     }
     
-    match /deliveryPersons/{uid} {
-      allow create: if isSignedIn() && request.auth.uid == uid;
-      allow read, update, delete: if isOwner(uid);
+    match /deliveryPersons/{userId} {
+      allow read: if true;
+      allow create: if isOwner(userId);
+      allow update: if isOwner(userId);
     }
 
     match /orders/{orderId} {
