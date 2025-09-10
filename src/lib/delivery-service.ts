@@ -31,7 +31,7 @@ export async function createDeliveryPersonProfile(uid: string, data: Partial<Del
     dni: data.dni?.trim() || "",
     phone: data.phone?.trim() || "",
     email: data.email,
-    avatar: data.avatar ?? "",
+    avatar: data.avatar || "",
     isAvailable: data.isAvailable ?? false,
     workZones: Array.isArray(data.workZones) ? data.workZones.filter(Boolean) : [],
     rating: data.rating ?? { average: 0, count: 0 },
@@ -39,7 +39,13 @@ export async function createDeliveryPersonProfile(uid: string, data: Partial<Del
     updatedAt: serverTimestamp(),
   };
 
-  console.info("[DeliveryService] Attempting to CREATE profile...", { path: ref.path, payload });
+  // --- DEBUG LOGGING ---
+  console.info("[DeliveryService] Attempting to CREATE profile. Analyzing payload...", {
+    path: ref.path,
+    payload: payload
+  });
+  // --- END DEBUG LOGGING ---
+  
   await setDoc(ref, payload);
 }
 
