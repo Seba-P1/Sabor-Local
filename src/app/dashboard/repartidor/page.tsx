@@ -64,7 +64,7 @@ const deliveryPersonSchema = z.object({
 type DeliveryPersonFormValues = z.infer<typeof deliveryPersonSchema>;
 
 export default function DeliveryPersonDashboardPage() {
-  const { user, loading: isAuthLoading } = useAuth();
+  const { user, loading: isAuthLoading } from useAuth();
   const { 
     deliveryPersonProfile, 
     loadDeliveryPersonProfile, 

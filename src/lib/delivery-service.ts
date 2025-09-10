@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import {
@@ -10,7 +9,7 @@ import {
   serverTimestamp,
   type Timestamp,
 } from 'firebase/firestore';
-import { db } from '@/lib/firebase'; // que exporte la misma instancia usada con Auth
+import { db } from '@/lib/firebase';
 import type { DeliveryPerson } from '@/types';
 import { getAuth } from "firebase/auth";
 
@@ -35,13 +34,23 @@ export async function createDeliveryPersonProfile(uid: string, email: string, pr
     updatedAt: serverTimestamp(),
   };
 
+  console.info("[DEBUG] Will attempt setDoc for deliveryPersons/%s with payload:", uid, payload);
+
   try {
-    // uso de merge: true si quieres actualizar sin sobreescribir todo
     await setDoc(docRef, payload, { merge: true });
+    console.info("[DEBUG] setDoc succeeded for", ref.path);
     return { ok: true };
   } catch (err: any) {
-    console.error("[DEBUG] setDoc FAILED", err);
-    // lanzar error con mayor contexto
+    const auth = getAuth();
+    const currentUser = auth.currentUser;
+    console.error("[DEBUG] setDoc FAILED", {
+      code: err?.code,
+      message: err?.message,
+      stack: err?.stack,
+      uidFromAuth: currentUser?.uid,
+      authEmail: currentUser?.email,
+      payload,
+    });
     throw new Error(`createDeliveryPersonProfile failed: ${err?.message ?? err}`);
   }
 }
