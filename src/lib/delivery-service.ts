@@ -25,11 +25,11 @@ export async function createDeliveryPersonProfile(uid: string, data: Partial<Del
   }
 
   const payload = {
-    name: String(data.name || '').trim(),
-    dni: String(data.dni || '').trim(),
-    phone: String(data.phone || '').trim(),
+    name: (data.name || "").toString().trim(),
+    dni: (data.dni || "").toString().trim(),
+    phone: (data.phone || "").toString().trim(),
     email: data.email,
-    avatar: String(data.avatar ?? ""),
+    avatar: (data.avatar ?? "").toString(),
     isAvailable: data.isAvailable ?? false,
     workZones: Array.isArray(data.workZones) ? data.workZones.filter(Boolean) : [],
     rating: data.rating ?? { average: 0, count: 0 },
