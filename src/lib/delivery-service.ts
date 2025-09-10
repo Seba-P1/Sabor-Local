@@ -12,27 +12,25 @@ import {
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import type { DeliveryPerson } from '@/types';
+import { getAuth } from "firebase/auth";
 
 export async function createDeliveryPersonProfile(uid: string, data: Partial<DeliveryPerson>) {
-  if (!uid || !data.email) {
-    console.error("[DeliveryService] FATAL: Attempted to create profile with missing UID or email.", { uid, data });
-    throw new Error("Authentication UID and email are required to create a profile.");
-  }
-  
-  const ref = doc(db, 'deliveryPersons', uid);
-  const snap = await getDoc(ref);
+  const auth = getAuth();
+  const currentUser = auth.currentUser;
 
-  if (snap.exists()) {
-    console.warn(`[DeliveryService] Profile for UID ${uid} already exists. Aborting creation.`);
-    throw new Error('El perfil de repartidor ya existe.');
+  console.info("[DEBUG] createDeliveryPersonProfile called", { uid, currentUser });
+
+  if (!uid || !data.email) {
+    console.error("[DeliveryService] FATAL: Missing UID or email", { uid, data });
+    throw new Error("Authentication UID and email are required to create a profile.");
   }
 
   const payload = {
-    name: data.name?.trim() || "",
-    dni: data.dni?.trim() || "",
-    phone: data.phone?.trim() || "",
+    name: (data.name || "").toString().trim(),
+    dni: (data.dni || "").toString().trim(),
+    phone: (data.phone || "").toString().trim(),
     email: data.email,
-    avatar: data.avatar || "",
+    avatar: (data.avatar ?? "").toString(),
     isAvailable: data.isAvailable ?? false,
     workZones: Array.isArray(data.workZones) ? data.workZones.filter(Boolean) : [],
     rating: data.rating ?? { average: 0, count: 0 },
@@ -40,14 +38,24 @@ export async function createDeliveryPersonProfile(uid: string, data: Partial<Del
     updatedAt: serverTimestamp(),
   };
 
-  // --- DEBUG LOGGING ---
-  console.info("[DeliveryService] Attempting to CREATE profile. Analyzing payload...", {
-    path: ref.path,
-    payload: payload
-  });
-  // --- END DEBUG LOGGING ---
-  
-  await setDoc(ref, payload);
+  console.info("[DEBUG] Will attempt setDoc for deliveryPersons/%s with payload:", uid, payload);
+
+  try {
+    const ref = doc(db, 'deliveryPersons', uid);
+    await setDoc(ref, payload);
+    console.info("[DEBUG] setDoc succeeded for", ref.path);
+  } catch (err: any) {
+    // Logueá todo lo que puedas en cliente
+    console.error("[DEBUG] setDoc FAILED", {
+      code: err?.code,
+      message: err?.message,
+      stack: err?.stack,
+      uidFromAuth: currentUser?.uid,
+      authEmail: currentUser?.email,
+      payload,
+    });
+    throw err;
+  }
 }
 
 
@@ -85,4 +93,3 @@ export async function getDeliveryPersonById(uid: string): Promise<DeliveryPerson
     }
     return { id: snap.id, ...snap.data() } as DeliveryPerson;
 }
-
