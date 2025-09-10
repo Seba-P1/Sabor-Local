@@ -47,12 +47,12 @@ import { Badge } from '@/components/ui/badge';
 
 const deliveryPersonSchema = z.object({
   name: z.string().min(3, "El nombre debe tener al menos 3 caracteres."),
-  phone: z.string().regex(/^[0-9-+\s()]*$/, "Número de teléfono inválido.").min(8, "El teléfono es obligatorio"),
+  phone: z.string().regex(/^[0-9-+\s()]*$/, "Número de teléfono inválido.").min(8),
   dni: z.string().regex(/^\d{7,8}$/, "El DNI debe tener 7 u 8 dígitos sin puntos."),
   avatar: z.string().url("URL de avatar inválida").optional().or(z.literal('')),
   workZones: z.array(z.string()).optional(),
-    isAvailable: z.boolean().optional(),
-    rating: z
+  isAvailable: z.boolean().optional(),
+  rating: z
     .object({
       average: z.number(),
       count: z.number(),

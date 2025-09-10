@@ -3,27 +3,30 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-  
-    // Helper function
+
     function isOwner(userId) {
       return request.auth.uid == userId;
     }
 
-    // Allow public read of sellers and their products
     match /sellers/{sellerId} {
       allow read: if true;
       allow write: if isOwner(sellerId);
 
       match /products/{productId} {
         allow read: if true;
-        allow write: if isOwner(sellerId);
+        allow create, update, delete: if isOwner(sellerId);
       }
     }
+
+    match /buyers/{buyerId} {
+      allow read, write: if isOwner(buyerId);
+    }
     
-    // Delivery Persons
     match /deliveryPersons/{userId} {
+      // Leer cualquier perfil de repartidor
       allow read: if true;
 
+      // Crear solo tu propio perfil y validar tipos
       allow create: if isOwner(userId)
         && request.resource.data.name is string && request.resource.data.name != ''
         && request.resource.data.dni is string && request.resource.data.dni != ''
@@ -34,6 +37,7 @@ service cloud.firestore {
         && (!("isAvailable" in request.resource.data) || request.resource.data.isAvailable is bool)
         && (!("rating" in request.resource.data) || request.resource.data.rating is map);
 
+      // Actualizar solo tu perfil con validaciones flexibles
       allow update: if isOwner(userId)
         && (!("name" in request.resource.data) || (request.resource.data.name is string && request.resource.data.name != ''))
         && (!("dni" in request.resource.data) || (request.resource.data.dni is string && request.resource.data.dni != ''))
@@ -45,30 +49,22 @@ service cloud.firestore {
         && (!("rating" in request.resource.data) || request.resource.data.rating is map);
     }
 
-    // Buyers
-    match /buyers/{userId} {
-      allow read: if true; 
-      allow write: if isOwner(userId);
-    }
-    
-    // Orders
     match /orders/{orderId} {
-        allow read: if request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId;
-        allow create: if request.auth.uid != null;
-        allow update: if request.auth.uid != null;
+      allow read: if request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId;
+      allow create: if request.auth.uid == request.resource.data.buyer.id;
+      allow update: if request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId;
     }
     
-    // Shipping Alerts
     match /shippingAlerts/{alertId} {
-       allow read: if request.auth.uid != null;
-       allow create: if isOwner(request.resource.data.seller.id);
-       allow update: if isOwner(resource.data.deliveryPersonId);
+      allow read: if request.auth.uid != null;
+      allow create: if request.auth.uid == request.resource.data.seller.id;
+      // Solo el repartidor asignado puede actualizar la alerta (ej. para marcarla como 'completed')
+      allow update: if request.auth.uid == resource.data.deliveryPersonId;
     }
-    
-    // Ratings
+
     match /ratings/{ratingId} {
         allow read: if true;
-        allow create: if isOwner(request.resource.data.ratedByUserId);
+        allow create: if request.auth.uid == request.resource.data.ratedByUserId;
     }
   }
 }

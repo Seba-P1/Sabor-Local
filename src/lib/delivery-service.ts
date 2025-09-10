@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import {
@@ -26,11 +25,11 @@ export async function createDeliveryPersonProfile(uid: string, data: Partial<Del
   }
 
   const payload = {
-    name: (data.name || "").toString().trim(),
-    dni: (data.dni || "").toString().trim(),
-    phone: (data.phone || "").toString().trim(),
+    name: data.name?.trim() || "",
+    dni: data.dni?.trim() || "",
+    phone: data.phone?.trim() || "",
     email: data.email,
-    avatar: (data.avatar ?? "").toString(),
+    avatar: data.avatar ?? "",
     isAvailable: data.isAvailable ?? false,
     workZones: Array.isArray(data.workZones) ? data.workZones.filter(Boolean) : [],
     rating: data.rating ?? { average: 0, count: 0 },
