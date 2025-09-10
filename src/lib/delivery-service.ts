@@ -24,12 +24,13 @@ export async function createDeliveryPersonProfile(uid: string, data: Partial<Del
     throw new Error("Authentication UID and email are required to create a profile.");
   }
 
+  // Ensure all required fields are strings to match Firestore rules
   const payload = {
-    name: data.name?.trim() || "",
-    dni: data.dni?.trim() || "",
-    phone: data.phone?.trim() || "",
+    name: String(data.name || '').trim(),
+    dni: String(data.dni || '').trim(),
+    phone: String(data.phone || '').trim(),
     email: data.email,
-    avatar: data.avatar ?? "",
+    avatar: String(data.avatar ?? ""),
     isAvailable: data.isAvailable ?? false,
     workZones: Array.isArray(data.workZones) ? data.workZones.filter(Boolean) : [],
     rating: data.rating ?? { average: 0, count: 0 },
