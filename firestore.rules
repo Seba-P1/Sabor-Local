@@ -1,81 +1,74 @@
+
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-
+  
+    // Helper function
     function isOwner(userId) {
       return request.auth.uid == userId;
     }
 
-    match /buyers/{userId} {
-      allow read: if true;
-      allow create, update: if isOwner(userId);
-    }
-    
+    // Allow public read of sellers and their products
     match /sellers/{sellerId} {
       allow read: if true;
-      allow create, update: if isOwner(sellerId)
-        && request.resource.data.name is string && request.resource.data.name != ''
-        && request.resource.data.sellerType is string && request.resource.data.sellerType != ''
-        && request.resource.data.address is string && request.resource.data.address != ''
-        && request.resource.data.phone is string && request.resource.data.phone != '';
-        
+      allow write: if isOwner(sellerId);
+
       match /products/{productId} {
         allow read: if true;
-        allow create, update, delete: if isOwner(sellerId);
+        allow write: if isOwner(sellerId);
       }
     }
     
+    // Delivery Persons
     match /deliveryPersons/{userId} {
       allow read: if true;
-      
+
       allow create: if isOwner(userId)
         && request.resource.data.name is string && request.resource.data.name != ''
         && request.resource.data.dni is string && request.resource.data.dni != ''
         && request.resource.data.phone is string && request.resource.data.phone != ''
         && request.resource.data.email is string && request.resource.data.email != ''
-        && request.resource.data.avatar is string;
-        
+        && (!("avatar" in request.resource.data) || request.resource.data.avatar is string)
+        && (!("workZones" in request.resource.data) || request.resource.data.workZones is list)
+        && (!("isAvailable" in request.resource.data) || request.resource.data.isAvailable is bool)
+        && (!("rating" in request.resource.data) || request.resource.data.rating is map);
+
       allow update: if isOwner(userId)
-        && (
-            !("name" in request.resource.data) || 
-            (request.resource.data.name is string && request.resource.data.name != '')
-        ) && (
-            !("dni" in request.resource.data) ||
-            (request.resource.data.dni is string && request.resource.data.dni != '')
-        ) && (
-            !("phone" in request.resource.data) ||
-            (request.resource.data.phone is string && request.resource.data.phone != '')
-        ) && (
-            !("avatar" in request.resource.data) ||
-            (request.resource.data.avatar is string)
-        ) && (
-            !("workZones" in request.resource.data) ||
-            (request.resource.data.workZones is list)
-        ) && (
-            !("isAvailable" in request.resource.data) ||
-            (request.resource.data.isAvailable is bool)
-        ) && (
-            !("rating" in request.resource.data) ||
-            (request.resource.data.rating is map)
-        );
+        && (!("name" in request.resource.data) || (request.resource.data.name is string && request.resource.data.name != ''))
+        && (!("dni" in request.resource.data) || (request.resource.data.dni is string && request.resource.data.dni != ''))
+        && (!("phone" in request.resource.data) || (request.resource.data.phone is string && request.resource.data.phone != ''))
+        && (!("email" in request.resource.data) || (request.resource.data.email is string && request.resource.data.email != ''))
+        && (!("avatar" in request.resource.data) || request.resource.data.avatar is string)
+        && (!("workZones" in request.resource.data) || request.resource.data.workZones is list)
+        && (!("isAvailable" in request.resource.data) || request.resource.data.isAvailable is bool)
+        && (!("rating" in request.resource.data) || request.resource.data.rating is map);
     }
 
+    // Buyers
+    match /buyers/{userId} {
+      allow read: if true; 
+      allow write: if isOwner(userId);
+    }
+    
+    // Orders
     match /orders/{orderId} {
         allow read: if request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId;
         allow create: if request.auth.uid != null;
-        allow update: if request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId;
-    }
-    
-    match /shippingAlerts/{alertId} {
-        allow read: if request.auth.uid != null;
-        allow create: if request.auth.uid != null;
         allow update: if request.auth.uid != null;
     }
-
+    
+    // Shipping Alerts
+    match /shippingAlerts/{alertId} {
+       allow read: if request.auth.uid != null;
+       allow create: if isOwner(request.resource.data.seller.id);
+       allow update: if isOwner(resource.data.deliveryPersonId);
+    }
+    
+    // Ratings
     match /ratings/{ratingId} {
         allow read: if true;
-        allow create: if request.auth.uid != null;
+        allow create: if isOwner(request.resource.data.ratedByUserId);
     }
   }
 }

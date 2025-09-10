@@ -27,13 +27,13 @@ export async function createDeliveryPersonProfile(uid: string, data: Partial<Del
   }
 
   const payload = {
-    name: data.name || "",
-    dni: data.dni || "",
-    phone: data.phone || "",
+    name: data.name?.trim() || "",
+    dni: data.dni?.trim() || "",
+    phone: data.phone?.trim() || "",
     email: data.email,
-    avatar: data.avatar || "",
+    avatar: data.avatar ?? "",
     isAvailable: data.isAvailable ?? false,
-    workZones: Array.isArray(data.workZones) && data.workZones.length > 0 ? data.workZones.filter(Boolean) : [],
+    workZones: Array.isArray(data.workZones) ? data.workZones.filter(Boolean) : [],
     rating: data.rating ?? { average: 0, count: 0 },
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),

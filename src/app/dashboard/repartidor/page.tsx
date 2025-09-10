@@ -47,11 +47,19 @@ import { Badge } from '@/components/ui/badge';
 
 const deliveryPersonSchema = z.object({
   name: z.string().min(3, "El nombre debe tener al menos 3 caracteres."),
-  phone: z.string().regex(/^[0-9-+\s()]*$/, "Número de teléfono inválido.").min(8, "El teléfono debe tener al menos 8 caracteres."),
-  dni: z.string().regex(/^\d{7,8}$/, "El DNI debe tener 7 u 8 dígitos sin puntos.").min(7, "El DNI es obligatorio"),
+  phone: z.string().regex(/^[0-9-+\s()]*$/, "Número de teléfono inválido.").min(8, "El teléfono es obligatorio"),
+  dni: z.string().regex(/^\d{7,8}$/, "El DNI debe tener 7 u 8 dígitos sin puntos."),
   avatar: z.string().url("URL de avatar inválida").optional().or(z.literal('')),
   workZones: z.array(z.string()).optional(),
+    isAvailable: z.boolean().optional(),
+    rating: z
+    .object({
+      average: z.number(),
+      count: z.number(),
+    })
+    .optional(),
 });
+
 
 type DeliveryPersonFormValues = z.infer<typeof deliveryPersonSchema>;
 
@@ -159,7 +167,7 @@ export default function DeliveryPersonDashboardPage() {
     try {
         const profileDataToSave: Partial<DeliveryPerson> = {
             ...data,
-            email: user.email,
+            email: user.email, // Always ensure email is included
             avatar: user.photoURL || data.avatar || '',
         };
         
@@ -251,7 +259,7 @@ export default function DeliveryPersonDashboardPage() {
             )}
         </Card>
         
-        {!isProfileComplete && !!user && !deliveryPersonProfile && (
+        {!isProfileComplete && !!user && (
             <Alert variant="destructive" className="mb-6">
                 <ShieldAlert className="h-4 w-4" />
                 <AlertTitle>¡Completa tu Perfil!</AlertTitle>
