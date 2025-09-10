@@ -1,4 +1,3 @@
-
 rules_version = '2';
 
 service cloud.firestore {
@@ -19,7 +18,10 @@ service cloud.firestore {
     }
 
     match /buyers/{buyerId} {
-      allow read, write: if isOwner(buyerId);
+      // Allow any authenticated user to read a buyer's profile (e.g., for order creation)
+      allow read: if request.auth != null;
+      // Only the owner can write to their own buyer profile
+      allow write: if isOwner(buyerId);
     }
     
     match /deliveryPersons/{userId} {
