@@ -1,3 +1,4 @@
+
 rules_version = '2';
 
 service cloud.firestore {
@@ -33,10 +34,8 @@ service cloud.firestore {
         && request.resource.data.isAvailable is bool
         && request.resource.data.workZones is list
         && request.resource.data.rating is map
-        // Correctly validate that the client is requesting a server timestamp,
-        // instead of an impossible comparison with request.time.
-        && request.resource.data.createdAt is timestamp
-        && request.resource.data.updatedAt is timestamp;
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
         
       allow update: if isOwner(userId)
         && (!("name" in request.resource.data) || (request.resource.data.name is string && request.resource.data.name != ''))
@@ -59,7 +58,6 @@ service cloud.firestore {
     match /shippingAlerts/{alertId} {
       allow read: if request.auth.uid != null;
       allow create: if request.auth.uid == request.resource.data.seller.id;
-      // Only the assigned delivery person can update the alert
       allow update: if request.auth.uid == resource.data.deliveryPersonId;
     }
 
