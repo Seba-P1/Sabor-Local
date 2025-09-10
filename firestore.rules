@@ -19,13 +19,20 @@ service cloud.firestore {
     }
 
     match /buyers/{buyerId} {
+      // Cualquier usuario autenticado puede leer un perfil de comprador (necesario para crear pedidos).
+      // Solo el propietario puede modificar su propio perfil.
       allow read: if request.auth != null;
       allow write: if isOwner(buyerId);
     }
     
     match /deliveryPersons/{userId} {
+      // Leer cualquier perfil de repartidor
       allow read: if true;
+
+      // Crear solo tu propio perfil. Las validaciones de datos se delegan al cliente (Zod).
       allow create: if isOwner(userId);
+        
+      // Actualizar solo tu perfil.
       allow update: if isOwner(userId);
     }
 
@@ -38,6 +45,7 @@ service cloud.firestore {
     match /shippingAlerts/{alertId} {
       allow read: if request.auth.uid != null;
       allow create: if request.auth.uid == request.resource.data.seller.id;
+      // Solo el repartidor asignado puede actualizar la alerta (ej. para marcarla como 'completed')
       allow update: if request.auth.uid == resource.data.deliveryPersonId;
     }
 

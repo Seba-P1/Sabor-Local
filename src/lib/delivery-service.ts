@@ -24,7 +24,6 @@ export async function createDeliveryPersonProfile(uid: string, data: Partial<Del
     throw new Error("Authentication UID and email are required to create a profile.");
   }
 
-  // Ensure all required fields are strings to match Firestore rules
   const payload = {
     name: String(data.name || '').trim(),
     dni: String(data.dni || '').trim(),
@@ -86,10 +85,14 @@ export async function updateDeliveryPersonProfile(uid: string, data: Partial<Del
 export async function getDeliveryPersonById(uid: string): Promise<DeliveryPerson | null> {
     if (!uid) return null;
     const ref = doc(db, 'deliveryPersons', uid);
-    const snap = await getDoc(ref);
-
-    if (!snap.exists()) {
+    try {
+        const snap = await getDoc(ref);
+        if (!snap.exists()) {
+            return null;
+        }
+        return { id: snap.id, ...snap.data() } as DeliveryPerson;
+    } catch (error) {
+        console.error(`Error getting delivery person ${uid}:`, error);
         return null;
     }
-    return { id: snap.id, ...snap.data() } as DeliveryPerson;
 }

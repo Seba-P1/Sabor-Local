@@ -70,6 +70,7 @@ export const DeliveryPersonProvider = ({ children }: { children: ReactNode }) =>
     setAvailability,
     addRating,
     isLoaded,
+    getDeliveryPersonById
   }), [deliveryPersonProfile, loadDeliveryPersonProfile, createDeliveryPersonProfile, updateDeliveryPersonProfile, setAvailability, addRating, isLoaded]);
 
   return (
