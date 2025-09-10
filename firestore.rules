@@ -1,4 +1,3 @@
-
 rules_version = '2';
 
 service cloud.firestore {
@@ -32,11 +31,13 @@ service cloud.firestore {
         && request.resource.data.dni is string && request.resource.data.dni != ''
         && request.resource.data.phone is string && request.resource.data.phone != ''
         && request.resource.data.email is string && request.resource.data.email != ''
-        && (!("avatar" in request.resource.data) || request.resource.data.avatar is string)
-        && (!("workZones" in request.resource.data) || request.resource.data.workZones is list)
-        && (!("isAvailable" in request.resource.data) || request.resource.data.isAvailable is bool)
-        && (!("rating" in request.resource.data) || request.resource.data.rating is map);
-
+        && request.resource.data.avatar is string
+        && request.resource.data.isAvailable is bool
+        && request.resource.data.workZones is list
+        && request.resource.data.rating is map
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+        
       // Actualizar solo tu perfil con validaciones flexibles
       allow update: if isOwner(userId)
         && (!("name" in request.resource.data) || (request.resource.data.name is string && request.resource.data.name != ''))
@@ -46,7 +47,8 @@ service cloud.firestore {
         && (!("avatar" in request.resource.data) || request.resource.data.avatar is string)
         && (!("workZones" in request.resource.data) || request.resource.data.workZones is list)
         && (!("isAvailable" in request.resource.data) || request.resource.data.isAvailable is bool)
-        && (!("rating" in request.resource.data) || request.resource.data.rating is map);
+        && (!("rating" in request.resource.data) || request.resource.data.rating is map)
+        && request.resource.data.updatedAt == request.time;
     }
 
     match /orders/{orderId} {
