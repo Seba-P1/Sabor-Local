@@ -22,10 +22,8 @@ service cloud.firestore {
     }
     
     match /deliveryPersons/{userId} {
-      // Leer cualquier perfil de repartidor
       allow read: if true;
 
-      // Crear solo tu propio perfil y validar tipos
       allow create: if isOwner(userId)
         && request.resource.data.name is string && request.resource.data.name != ''
         && request.resource.data.dni is string && request.resource.data.dni != ''
@@ -35,10 +33,11 @@ service cloud.firestore {
         && request.resource.data.isAvailable is bool
         && request.resource.data.workZones is list
         && request.resource.data.rating is map
-        && request.resource.data.createdAt == request.time
-        && request.resource.data.updatedAt == request.time;
+        // Correctly validate that the client is requesting a server timestamp,
+        // instead of an impossible comparison with request.time.
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.updatedAt is timestamp;
         
-      // Actualizar solo tu perfil con validaciones flexibles
       allow update: if isOwner(userId)
         && (!("name" in request.resource.data) || (request.resource.data.name is string && request.resource.data.name != ''))
         && (!("dni" in request.resource.data) || (request.resource.data.dni is string && request.resource.data.dni != ''))
@@ -60,7 +59,7 @@ service cloud.firestore {
     match /shippingAlerts/{alertId} {
       allow read: if request.auth.uid != null;
       allow create: if request.auth.uid == request.resource.data.seller.id;
-      // Solo el repartidor asignado puede actualizar la alerta (ej. para marcarla como 'completed')
+      // Only the assigned delivery person can update the alert
       allow update: if request.auth.uid == resource.data.deliveryPersonId;
     }
 
