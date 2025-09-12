@@ -3,19 +3,20 @@
 
 import type { ReactNode } from "react";
 import { createContext, useEffect, useState, useMemo, useCallback } from "react";
-import type { User, UserCredential } from "firebase/auth";
+import type { User as FirebaseUser, UserCredential } from "firebase/auth";
 import { 
   onAuthStateChanged, 
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   signInWithPopup,
-  GoogleAuthProvider
+  GoogleAuthProvider,
+  signOut,
 } from "firebase/auth";
 import { auth, db } from "@/lib/firebase";
-import type { AuthContextType } from "@/types";
-import { doc, getDoc, setDoc } from "firebase/firestore";
+import type { UserContextType, UserProfile } from "@/types";
+import { doc, getDoc, setDoc, onSnapshot, serverTimestamp, arrayUnion } from "firebase/firestore";
 
-export const AuthContext = createContext<AuthContextType | undefined>(undefined);
+export const UserContext = createContext<UserContextType | undefined>(undefined);
 
 async function updateSession(idToken: string | null) {
   await fetch('/api/auth/session', {
@@ -25,11 +26,13 @@ async function updateSession(idToken: string | null) {
   });
 }
 
-export const AuthProvider = ({ children }: { children: ReactNode }) => {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+export const UserProvider = ({ children }: { children: ReactNode }) => {
+  const [user, setUser] = useState<FirebaseUser | null>(null);
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+  const [isLoaded, setIsLoaded] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
-  
+  const [isLoading, setIsLoading] = useState(true);
+
   const handleAuthError = (err: any) => {
     if (err.code === 'auth/popup-closed-by-user') {
         setAuthError(null);
@@ -47,12 +50,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       case "auth/email-already-in-use":
         setAuthError("Ya existe una cuenta con este email. Por favor, intenta ingresar.");
         break;
-      case 'auth/operation-not-allowed':
-        setAuthError("El método de inicio de sesión no está habilitado.");
-        break;
-      case 'auth/unauthorized-domain':
-        setAuthError(`Error: El dominio de esta aplicación no está autorizado para operaciones de Firebase.`);
-        break;
       default:
         setAuthError(`Ocurrió un error inesperado. Por favor, intenta de nuevo.`);
         break;
@@ -60,83 +57,141 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
-      setLoading(true);
+    const unsubscribeAuth = onAuthStateChanged(auth, async (firebaseUser) => {
+      setIsLoading(true);
       if (firebaseUser) {
         setUser(firebaseUser);
         const idToken = await firebaseUser.getIdToken();
         await updateSession(idToken);
       } else {
         setUser(null);
+        setUserProfile(null);
         await updateSession(null);
+        setIsLoading(false);
+        setIsLoaded(true);
       }
-      setLoading(false);
     });
     
-    return () => unsubscribe();
+    return () => unsubscribeAuth();
   }, []);
 
-  const loginWithEmail = useCallback(async (email: string, password: string): Promise<User | null> => {
-    setLoading(true);
+  useEffect(() => {
+    let unsubscribeProfile: (() => void) | undefined;
+
+    if (user) {
+      const profileRef = doc(db, 'users', user.uid);
+      unsubscribeProfile = onSnapshot(profileRef, async (docSnap) => {
+        if (docSnap.exists()) {
+          setUserProfile({ id: docSnap.id, ...docSnap.data() } as UserProfile);
+        } else {
+          // Create a default buyer profile for new users
+          const newProfile: UserProfile = {
+            id: user.uid,
+            name: user.displayName || 'Nuevo Usuario',
+            email: user.email!,
+            phone: user.phoneNumber || '',
+            roles: ['buyer'],
+            createdAt: serverTimestamp()
+          };
+          await setDoc(profileRef, newProfile);
+          setUserProfile(newProfile);
+        }
+        setIsLoading(false);
+        setIsLoaded(true);
+      });
+    } else {
+      setUserProfile(null);
+    }
+
+    return () => {
+      if (unsubscribeProfile) {
+        unsubscribeProfile();
+      }
+    };
+  }, [user]);
+
+  const updateUserProfile = useCallback(async (dataToUpdate: Partial<UserProfile>) => {
+    if (!user) return;
+    const profileRef = doc(db, 'users', user.uid);
+    await setDoc(profileRef, { ...dataToUpdate, updatedAt: serverTimestamp() }, { merge: true });
+  }, [user]);
+
+  const addRoleToUser = useCallback(async (role: 'seller' | 'delivery_person') => {
+      if (!user) return;
+      const profileRef = doc(db, 'users', user.uid);
+      await updateDoc(profileRef, {
+          roles: arrayUnion(role)
+      });
+  }, [user]);
+
+  const loginWithEmail = useCallback(async (email: string, password: string) => {
+    setIsLoading(true);
     setAuthError(null);
     try {
-      const userCredential = await signInWithEmailAndPassword(auth, email, password);
-      setUser(userCredential.user);
-      return userCredential.user;
+      await signInWithEmailAndPassword(auth, email, password);
     } catch (error) {
       handleAuthError(error);
-      return null;
     } finally {
-        setLoading(false);
+        // isLoading will be set to false by the onAuthStateChanged listener
     }
-  }, [handleAuthError]);
+  }, []);
 
-  const registerWithEmail = useCallback(async (email: string, password: string): Promise<User | null> => {
-    setLoading(true);
+  const registerWithEmail = useCallback(async (email: string, password: string) => {
+    setIsLoading(true);
     setAuthError(null);
     try {
-        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-        setUser(userCredential.user);
-        return userCredential.user;
+        await createUserWithEmailAndPassword(auth, email, password);
     } catch (error) {
         handleAuthError(error);
-        return null;
-    } finally {
-        setLoading(false);
     }
-  }, [handleAuthError]);
+  }, []);
 
-  const loginWithGoogle = useCallback(async (): Promise<User | null> => {
-    setLoading(true);
+  const loginWithGoogle = useCallback(async () => {
+    setIsLoading(true);
     setAuthError(null);
     try {
         const provider = new GoogleAuthProvider();
         provider.setCustomParameters({ prompt: 'select_account' });
-        const userCredential = await signInWithPopup(auth, provider);
-        setUser(userCredential.user);
-        return userCredential.user;
+        await signInWithPopup(auth, provider);
     } catch(error) {
         handleAuthError(error);
-        return null;
-    } finally {
-        setLoading(false);
     }
-  }, [handleAuthError]);
+  }, []);
+
+  const logout = useCallback(async () => {
+    await signOut(auth);
+  }, []);
 
   const value = useMemo(() => ({ 
-    user, 
-    loading,
-    isLoading: loading,
+    user,
+    userProfile,
+    isLoaded,
+    isLoading,
     authError,
     setAuthError,
     loginWithEmail,
     registerWithEmail,
     loginWithGoogle,
-  }), [user, loading, authError, setAuthError, loginWithEmail, registerWithEmail, loginWithGoogle]);
+    logout,
+    updateUserProfile,
+    addRoleToUser,
+  }), [
+    user, 
+    userProfile, 
+    isLoaded, 
+    isLoading, 
+    authError, 
+    loginWithEmail, 
+    registerWithEmail, 
+    loginWithGoogle, 
+    logout, 
+    updateUserProfile, 
+    addRoleToUser
+  ]);
   
   return (
-    <AuthContext.Provider value={value}>
+    <UserContext.Provider value={value}>
       {children}
-    </AuthContext.Provider>
+    </UserContext.Provider>
   );
 };

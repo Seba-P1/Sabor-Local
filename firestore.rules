@@ -1,9 +1,7 @@
 rules_version = '2';
-
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Helper Functions
     function isSignedIn() {
       return request.auth != null;
     }
@@ -12,57 +10,57 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    // Collection: sellers
+    // --- Colección de Usuarios Unificada ---
+    // Cada usuario solo puede leer y escribir su propio documento.
+    match /users/{userId} {
+      allow read, write: if isOwner(userId);
+    }
+
+    // --- Perfiles de Vendedores ---
+    // Cualquiera puede leer perfiles de vendedor, pero solo el dueño puede modificarlo.
     match /sellers/{sellerId} {
       allow get, list: if isSignedIn();
-      allow create: if isOwner(sellerId);
-      allow update, delete: if isOwner(sellerId);
+      allow create, update, delete: if isOwner(sellerId);
 
-      // Sub-collection: products
+      // --- Productos de un Vendedor ---
+      // Cualquiera puede leer productos, solo el vendedor puede crearlos/modificarlos.
       match /products/{productId} {
-        allow read: if isSignedIn();
+        allow get, list: if true; // Productos son públicos
         allow create, update, delete: if isOwner(sellerId);
       }
     }
-
-    // Collection: buyers
-    match /buyers/{buyerId} {
-      allow get: if isSignedIn();
-      allow create, update, delete: if isOwner(buyerId);
-    }
-
-    // Collection: deliveryPersons
-    match /deliveryPersons/{userId} {
-      allow get, list: if isSignedIn();
-      allow create: if isOwner(userId);
-      allow update, delete: if isOwner(userId);
-    }
-
-    // Collection: orders
+    
+    // --- Órdenes ---
     match /orders/{orderId} {
-      function isOrderParticipant() {
-        return isOwner(resource.data.buyer.id) || isOwner(resource.data.sellerId);
-      }
-      allow read: if isSignedIn() && isOrderParticipant();
+      // El comprador (dueño) o el vendedor pueden leer la orden.
+      allow get: if isSignedIn() && (isOwner(resource.data.buyer.id) || isOwner(resource.data.sellerId));
+      // Solo el comprador puede crear la orden.
       allow create: if isOwner(request.resource.data.buyer.id);
-      allow update: if isSignedIn() && (isOrderParticipant() || (resource.data.deliveryPersonId != null && isOwner(resource.data.deliveryPersonId)));
+      // El vendedor o el comprador pueden actualizar el estado.
+      allow update: if isSignedIn() && (isOwner(resource.data.buyer.id) || isOwner(resource.data.sellerId));
     }
 
-    // Collection: shippingAlerts
+    // --- Alertas de Envío ---
     match /shippingAlerts/{alertId} {
-      allow read: if isSignedIn();
-      allow create: if isOwner(request.resource.data.seller.id);
-      // Only the seller can cancel, only a delivery person (not yet assigned) can accept.
-      allow update: if isSignedIn() && (isOwner(resource.data.seller.id) || request.auth.uid == request.resource.data.deliveryPersonId);
-    }
-
-    // Collection: ratings
-    match /ratings/{ratingId} {
-        allow read: if isSignedIn();
-        allow create: if isOwner(request.resource.data.ratedByUserId);
+        // Vendedor, comprador o repartidor asignado pueden leerla.
+        allow get: if isSignedIn() && (isOwner(resource.data.seller.id) || isOwner(resource.data.buyerId) || (resource.data.deliveryPersonId != null && isOwner(resource.data.deliveryPersonId)));
+        // Cualquiera autenticado puede ver la lista de alertas pendientes.
+        allow list: if isSignedIn();
+        // Solo el vendedor puede crearla.
+        allow create: if isOwner(request.resource.data.seller.id);
+        // El vendedor, o un repartidor para aceptarla.
+        allow update: if isSignedIn() && (isOwner(resource.data.seller.id) || request.resource.data.deliveryPersonId != null);
     }
     
-    // Default rule: Deny all other access
+    // --- Calificaciones (Ratings) ---
+    match /ratings/{ratingId} {
+        // Cualquiera autenticado puede leerlas (para promedios de reputación).
+        allow list, get: if isSignedIn();
+        // Solo el autor de la calificación puede crearla.
+        allow create: if isOwner(request.resource.data.ratedByUserId);
+    }
+
+    // Denegar todo lo demás por defecto.
     match /{document=**} {
       allow read, write: if false;
     }

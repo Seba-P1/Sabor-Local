@@ -1,28 +1,41 @@
 
-import type { User as FirebaseUser, UserCredential } from "firebase/auth";
-import type { User as FirebaseAdminUser } from "firebase-admin/auth";
-import type { Timestamp, QueryDocumentSnapshot, DocumentData, DocumentReference } from "firebase/firestore";
+import type { User as FirebaseUser } from "firebase/auth";
+import type { Timestamp, DocumentReference } from "firebase/firestore";
 
-export type UserRole = 'buyer' | 'seller' | 'delivery' | 'admin';
+export type UserRole = 'buyer' | 'seller' | 'delivery_person' | 'admin';
+
+export interface Reputation {
+    average: number;
+    count: number;
+}
 
 export interface UserProfile {
     id: string;
     name: string;
     email: string;
     phone: string;
-    role: UserRole;
-    sellerId?: string; // Present if role is 'seller'
+    roles: UserRole[];
+    createdAt: any; // serverTimestamp on create
+    updatedAt?: any; // serverTimestamp on update
+
+    // Delivery Person Specific Fields
+    dni?: string;
+    avatar?: string;
+    isAvailable?: boolean;
+    workZones?: string[];
+    deliveryReputation?: Reputation;
+
+    // Buyer Specific Fields
+    buyerReputation?: Reputation;
+
+    // Seller Specific fields are in the 'sellers' collection
+    sellerId?: string; 
 }
 
 
-export type User = FirebaseUser | null;
+export type User = FirebaseUser;
 
 export type SellerType = 'cocinero' | 'cocinera' | 'restaurante' | 'bar' | 'local';
-
-export interface Reputation {
-    average: number;
-    count: number;
-}
 
 export type DayOfWeek = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday';
 
@@ -75,7 +88,7 @@ export interface VariantGroup {
 }
 
 
-export interface Product extends DocumentData {
+export interface Product {
   id: string;
   name: string;
   description: string;
@@ -131,15 +144,6 @@ export interface OrderItemForApi {
 }
 
 
-export interface Buyer {
-    id: string;
-    name: string;
-    email: string;
-    phone: string;
-    reputation?: Reputation;
-    role: 'buyer';
-}
-
 export type OrderStatus = 'pendiente' | 'aceptado' | 'entregado' | 'cancelado';
 export type PaymentStatus = 'pending' | 'approved' | 'rejected';
 
@@ -160,19 +164,7 @@ export interface Order {
     isBuyerRated?: boolean;
 }
 
-export interface DeliveryPerson {
-    id: string;
-    name: string;
-    phone: string;
-    email: string;
-    avatar: string;
-    isAvailable: boolean;
-    rating?: Reputation;
-    dni?: string;
-    workZones?: string[];
-    createdAt?: Timestamp;
-    updatedAt?: Timestamp;
-}
+export type DeliveryPerson = UserProfile; // DeliveryPerson is now part of the unified UserProfile
 
 export type ShippingAlertStatus = 'pending' | 'accepted' | 'completed' | 'cancelled';
 
@@ -193,21 +185,25 @@ export interface Rating {
     orderId: string;
     ratedByUserId: string;
     ratedUserId: string;
-    roleOfRatedUser: 'seller' | 'buyer' | 'delivery';
+    roleOfRatedUser: 'seller' | 'buyer' | 'delivery_person';
     score: number;
     comment: string;
     createdAt: string;
 }
 
-export interface AuthContextType {
-  user: User | null;
-  loading: boolean;
+export interface UserContextType {
+  user: FirebaseUser | null;
+  userProfile: UserProfile | null;
+  isLoaded: boolean;
   isLoading: boolean;
   authError: string | null;
   setAuthError: (error: string | null) => void;
-  loginWithEmail: (email: string, pass: string) => Promise<UserCredential | null>;
-  registerWithEmail: (email: string, pass: string) => Promise<UserCredential | null>;
-  loginWithGoogle: () => Promise<UserCredential | null>;
+  loginWithEmail: (email: string, pass: string) => Promise<void>;
+  registerWithEmail: (email: string, pass: string) => Promise<void>;
+  loginWithGoogle: () => Promise<void>;
+  logout: () => Promise<void>;
+  updateUserProfile: (data: Partial<UserProfile>) => Promise<void>;
+  addRoleToUser: (role: UserRole) => Promise<void>;
 }
 
 export interface CartContextType {
@@ -251,14 +247,8 @@ export interface OrderContextType {
     isLoaded: boolean;
 }
 
-export interface BuyerContextType {
-  getBuyerById: (userId: string) => Promise<Buyer | null>;
-  updateBuyer: (buyerId: string, buyerData: Partial<Omit<Buyer, 'id'>>) => Promise<void>;
-  addBuyerRating: (buyerId: string, newRating: number) => Promise<void>;
-  isLoaded: boolean;
-  buyerProfile: Buyer | null;
-}
 
+// Deprecated
 export interface DeliveryPersonContextType {
     loadDeliveryPersonProfile: (uid: string) => Promise<void>;
     createDeliveryPersonProfile: (uid: string, email: string, data: Partial<DeliveryPerson>) => Promise<void>;

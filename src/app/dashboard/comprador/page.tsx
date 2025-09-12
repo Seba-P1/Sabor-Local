@@ -8,10 +8,9 @@ import * as z from 'zod';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 
-import { useAuth } from '@/hooks/use-auth';
+import { useUser } from '@/hooks/use-user';
 import { useOrders } from '@/hooks/use-orders';
-import { useBuyers } from '@/hooks/use-buyers';
-import type { Order, OrderStatus, Buyer, Seller, Rating, OrderItem, SelectedVariant } from '@/types';
+import type { Order, OrderStatus, Seller, Rating, OrderItem, UserProfile } from '@/types';
 import { useRouter } from 'next/navigation';
 
 import { Header } from '@/components/header';
@@ -38,7 +37,6 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { useSellers } from '@/hooks/use-sellers';
-import { useDeliveryPersons } from '@/hooks/use-delivery-persons';
 import { useRatings } from '@/hooks/use-ratings';
 import { Textarea } from '@/components/ui/textarea';
 
@@ -49,36 +47,30 @@ const buyerSchema = z.object({
 
 type BuyerFormValues = z.infer<typeof buyerSchema>;
 
-const statusConfig: Record<OrderStatus, { label: string; icon: React.ElementType; color: string }> = {
-    pendiente: { label: 'Pendiente', icon: Clock, color: 'text-yellow-600 border-yellow-500 bg-yellow-50' },
-    aceptado: { label: 'En Preparación', icon: CookingPot, color: 'text-blue-600 border-blue-500 bg-blue-50' },
-    entregado: { label: 'Entregado', icon: CheckCircle, color: 'text-green-600 border-green-500 bg-green-50' },
-    cancelado: { label: 'Cancelado', icon: XCircle, color: 'text-red-600 border-red-500 bg-red-50' },
-};
-
 function GeneralRating({ order, roleToRate, onRated }: { order: Order, roleToRate: 'seller' | 'buyer' | 'delivery', onRated: () => void }) {
     const { addRating } = useRatings();
-    const { user } = useAuth();
+    const { user } = useUser();
     const { getSellerById } = useSellers();
-    const { getBuyerById } = useBuyers();
     const [hoverRating, setHoverRating] = useState(0);
     const [currentRating, setCurrentRating] = useState(0);
     const [comment, setComment] = useState('');
-    const [ratedUser, setRatedUser] = useState<Seller | Buyer | null>(null);
+    const [ratedUser, setRatedUser] = useState<Seller | UserProfile | null>(null);
 
     useEffect(() => {
         const fetchRatedUser = async () => {
-            if (!order) return;
+            if (!order || !user) return;
             let userToRate = null;
             if (roleToRate === 'seller') {
                 userToRate = await getSellerById(order.sellerId);
             } else if (order.buyer.id) {
-                userToRate = await getBuyerById(order.buyer.id);
+                // Assuming you have a function to get a user by ID in useUser
+                // userToRate = await getUserById(order.buyer.id); 
+                userToRate = {id: order.buyer.id, name: order.buyer.name, email: order.buyer.email, phone: order.buyer.phone, roles: ['buyer']}
             }
             setRatedUser(userToRate);
         };
         fetchRatedUser();
-    }, [order, getSellerById, getBuyerById, roleToRate]);
+    }, [order, getSellerById, roleToRate, user]);
     
     const ratedRole = roleToRate === 'seller' ? 'vendedor' : 'comprador';
 
@@ -141,8 +133,7 @@ function GeneralRating({ order, roleToRate, onRated }: { order: Order, roleToRat
 
 
 export default function BuyerDashboardPage() {
-  const { user, loading: isAuthLoading } = useAuth();
-  const { buyerProfile, isLoaded: buyerLoaded, updateBuyer } = useBuyers();
+  const { user, userProfile, isLoaded: userLoaded, updateUserProfile } = useUser();
   const router = useRouter();
   const { orders, loadUserOrders, updateOrderStatus, setSellerAsRated, isLoaded: ordersLoaded } = useOrders();
   const { getSellerById, isLoaded: sellersLoaded } = useSellers();
@@ -159,26 +150,26 @@ export default function BuyerDashboardPage() {
   } = useForm<BuyerFormValues>({
     resolver: zodResolver(buyerSchema)
   });
-
+  
   useEffect(() => {
-    if (user && !isAuthLoading) {
-        loadUserOrders(user.uid);
-    }
-  }, [user, isAuthLoading, loadUserOrders]);
-
-  useEffect(() => {
-    if (isAuthLoading || !buyerLoaded) return;
+    if (!userLoaded) return;
     if (!user) {
       router.push('/login');
-      return;
     }
-    
-    if (buyerProfile) {
-        reset({ name: buyerProfile.name, phone: buyerProfile.phone });
-    } else {
-        reset({ name: user.displayName || '', phone: user.phoneNumber || '' });
+  }, [user, userLoaded, router]);
+
+
+  useEffect(() => {
+    if (user && userLoaded) {
+        loadUserOrders(user.uid);
     }
-  }, [user, buyerProfile, isAuthLoading, buyerLoaded, router, reset]);
+  }, [user, userLoaded, loadUserOrders]);
+
+  useEffect(() => {
+    if (userProfile) {
+        reset({ name: userProfile.name, phone: userProfile.phone });
+    }
+  }, [userProfile, reset]);
 
   useEffect(() => {
       if(user && ratingsLoaded) {
@@ -207,22 +198,19 @@ export default function BuyerDashboardPage() {
     }
   }, [orders, sellersLoaded, getSellerById]);
 
-  if (isAuthLoading || !buyerLoaded || !ordersLoaded) {
+  if (!userLoaded || !user || !ordersLoaded) {
     return <AuthLoader />;
   }
 
   const onProfileSubmit: SubmitHandler<BuyerFormValues> = async (data) => {
     if (!user) return;
     
-    const profileDataToSave: Partial<Buyer> = {
+    const profileDataToSave: Partial<UserProfile> = {
         name: data.name,
         phone: data.phone,
-        email: user.email!,
-        role: 'buyer',
-        ...(!buyerProfile && { reputation: { average: 0, count: 0 }})
     };
 
-    await updateBuyer(user.uid, profileDataToSave);
+    await updateUserProfile(profileDataToSave);
     toast({ title: "Perfil actualizado", description: "Tu información se ha guardado." });
   };
 
@@ -253,10 +241,7 @@ export default function BuyerDashboardPage() {
                         <CardHeader>
                             <CardTitle>Mi Perfil de Comprador</CardTitle>
                             <CardDescription>
-                                {buyerProfile 
-                                    ? "Esta información se compartirá con el vendedor para coordinar la entrega."
-                                    : "¡Bienvenido! Completa tu perfil para empezar a comprar."
-                                }
+                                Esta información se compartirá con el vendedor para coordinar la entrega.
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-6">
@@ -270,15 +255,15 @@ export default function BuyerDashboardPage() {
                                 <Input id="buyerPhone" {...register("phone")} />
                                 {errors.phone && <p className="text-sm text-destructive">{errors.phone.message}</p>}
                             </div>
-                             {buyerProfile && (
+                             {userProfile && (
                                 <>
                                 <Separator />
                                 <div>
                                     <h3 className="text-lg font-semibold">Mi Reputación</h3>
                                     <div className="flex items-center gap-2 text-muted-foreground mt-2">
                                         <Star className="h-5 w-5 text-yellow-500 fill-yellow-500" />
-                                        <span className="font-bold text-lg">{buyerProfile?.reputation?.average.toFixed(1) ?? 'N/A'}</span>
-                                        <span className="text-sm">({buyerProfile?.reputation?.count ?? 0} calificaciones)</span>
+                                        <span className="font-bold text-lg">{userProfile?.buyerReputation?.average.toFixed(1) ?? 'N/A'}</span>
+                                        <span className="text-sm">({userProfile?.buyerReputation?.count ?? 0} calificaciones)</span>
                                     </div>
                                 </div>
                                 <div>
@@ -322,8 +307,8 @@ export default function BuyerDashboardPage() {
                         {buyerOrders.length > 0 ? (
                             <div className="space-y-6">
                                 {buyerOrders.map(order => {
-                                    if (!order.status || !statusConfig[order.status]) return null;
-                                    const { icon: StatusIcon, label: statusLabel, color } = statusConfig[order.status];
+                                    if (!order.status ) return null;
+                                    
                                     const seller = sellersMap.get(order.sellerId);
                                     return (
                                         <Card key={order.id} className="p-4">
@@ -332,12 +317,7 @@ export default function BuyerDashboardPage() {
                                                     <p className="font-semibold text-lg">{formatPrice(order.totalPrice)}</p>
                                                     <p className="text-sm text-muted-foreground">{formatDate(order.createdAt)}</p>
                                                 </div>
-                                                <div className="flex flex-col gap-2 items-start sm:items-end w-full sm:w-auto">
-                                                    <div className={cn("flex items-center gap-2 text-sm font-medium py-1 px-3 rounded-full border", color)}>
-                                                        <StatusIcon className="h-4 w-4" />
-                                                        <span>{statusLabel}</span>
-                                                    </div>
-                                                </div>
+                                                
                                             </div>
                                             <Separator className="my-4" />
                                             

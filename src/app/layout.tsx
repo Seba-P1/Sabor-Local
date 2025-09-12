@@ -2,9 +2,8 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import Link from 'next/link';
-import { AuthProvider } from '@/context/auth-context';
+import { UserProvider } from '@/context/auth-context';
 import { ThemeProvider } from "@/context/theme-provider";
-import { BuyerProvider } from '@/context/buyer-context';
 import { SellerProvider } from '@/context/seller-context';
 import { DeliveryPersonProvider } from '@/context/delivery-person-context';
 import { ProductProvider } from '@/context/product-context';
@@ -42,10 +41,9 @@ export default async function RootLayout({
             enableSystem
             disableTransitionOnChange
           >
-            <AuthProvider>
+            <UserProvider>
                 <SellerProvider>
                   <ProductProvider>
-                    <BuyerProvider>
                       <DeliveryPersonProvider>
                         <OrderProvider>
                           <ShippingAlertProvider>
@@ -60,10 +58,9 @@ export default async function RootLayout({
                           </ShippingAlertProvider>
                         </OrderProvider>
                       </DeliveryPersonProvider>
-                    </BuyerProvider>
                   </ProductProvider>
                 </SellerProvider>
-            </AuthProvider>
+            </UserProvider>
           </ThemeProvider>
       </body>
     </html>
