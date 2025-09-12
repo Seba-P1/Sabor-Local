@@ -24,7 +24,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { Phone, MapPin, Package, Bell, Bike, User, CheckCircle, Clock, Star, Loader2, UserCheck, ShieldAlert, PlusCircle } from 'lucide-react';
+import { Phone, MapPin, Package, Bell, Bike, User, CheckCircle, Clock, Star, Loader2, UserCheck, ShieldAlert, PlusCircle, Search } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
@@ -119,44 +119,63 @@ export default function DeliveryPersonDashboardPage() {
     return !!(deliveryPersonProfile.name && deliveryPersonProfile.dni && deliveryPersonProfile.phone);
   }, [deliveryPersonProfile]);
 
-  const fetchAlerts = useCallback(async () => {
-        if (!deliveryPersonProfile || !user) return;
+
+  const fetchMyAcceptedAlerts = useCallback(async () => {
+        if (!user) return;
         setIsFetchingAlerts(true);
         try {
-            if (deliveryPersonProfile.isAvailable && isProfileComplete) {
-                const available = await getAvailableAlerts();
-                setAvailableAlerts(available);
-            } else {
-                setAvailableAlerts([]);
-            }
             const accepted = await getAlertsByDeliveryPerson(user.uid);
             setMyAcceptedAlerts(accepted.filter(a => a.status === 'accepted'));
         } catch(error) {
-            console.error("Error fetching alerts:", error);
-            toast({ variant: 'destructive', title: "Error", description: "No se pudieron cargar las alertas de envío."})
+            console.error("Error fetching accepted alerts:", error);
+            toast({ variant: 'destructive', title: "Error", description: "No se pudieron cargar tus envíos aceptados."})
         } finally {
             setIsFetchingAlerts(false);
         }
-    }, [deliveryPersonProfile, isProfileComplete, getAvailableAlerts, getAlertsByDeliveryPerson, toast, user]);
+  }, [getAlertsByDeliveryPerson, toast, user]);
+
+  const findAvailableAlerts = useCallback(async () => {
+      if (!deliveryPersonProfile || !user) return;
+      setIsFetchingAlerts(true);
+      try {
+          if (deliveryPersonProfile.isAvailable && isProfileComplete) {
+              const available = await getAvailableAlerts();
+              setAvailableAlerts(available);
+              if (available.length === 0) {
+                toast({ title: "No hay envíos", description: "No se encontraron nuevos envíos disponibles en este momento." });
+              }
+          } else {
+              setAvailableAlerts([]);
+          }
+      } catch (error) {
+          console.error("Error fetching available alerts:", error);
+          toast({ variant: 'destructive', title: "Error de Búsqueda", description: "No se pudieron buscar nuevos envíos." });
+      } finally {
+          setIsFetchingAlerts(false);
+      }
+  }, [deliveryPersonProfile, getAvailableAlerts, isProfileComplete, toast, user]);
 
   useEffect(() => {
-    if(deliveryPersonProfile && user && isProfileComplete) {
-        fetchAlerts();
-        const intervalId = setInterval(fetchAlerts, 30000); 
+    if(user) {
+        fetchMyAcceptedAlerts();
+        const intervalId = setInterval(fetchMyAcceptedAlerts, 30000); 
         return () => clearInterval(intervalId);
     }
-  }, [deliveryPersonProfile, fetchAlerts, user, isProfileComplete]);
+  }, [fetchMyAcceptedAlerts, user]);
 
-  const createDeliveryPersonProfile = useCallback(async (uid: string, email: string, data: Partial<UserProfile>) => {
+
+  const createDeliveryPersonProfile = useCallback(async (data: Partial<UserProfile>) => {
+    if (!user) return;
     await updateUserProfile({
         ...data,
         roles: [...(deliveryPersonProfile?.roles || []), 'delivery_person'],
     });
-  }, [updateUserProfile, deliveryPersonProfile]);
+  }, [updateUserProfile, deliveryPersonProfile, user]);
 
   const setAvailability = useCallback(async (isAvailable: boolean) => {
+     if (!user) return;
      await updateUserProfile({ isAvailable });
-  }, [updateUserProfile]);
+  }, [updateUserProfile, user]);
 
 
   if (!deliveryPersonLoaded) {
@@ -179,7 +198,8 @@ export default function DeliveryPersonDashboardPage() {
             await updateUserProfile(profileDataToSave);
             toast({ title: "Perfil actualizado", description: "Tu información se ha guardado correctamente." });
         } else {
-            await createDeliveryPersonProfile(user.uid, user.email, profileDataToSave);
+            await createDeliveryPersonProfile(profileDataToSave);
+            await addRoleToUser('delivery_person');
             toast({ title: "¡Perfil de Repartidor Creado!", description: "Ahora puedes empezar a recibir alertas de envíos." });
         }
     } catch (error: any) {
@@ -388,11 +408,16 @@ export default function DeliveryPersonDashboardPage() {
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2">
                           Alertas de Envío Disponibles
-                          {isFetchingAlerts && <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />}
                         </CardTitle>
                         <CardDescription>Estos son los envíos que puedes aceptar ahora mismo.</CardDescription>
                     </CardHeader>
                     <CardContent>
+                        <div className="flex justify-center mb-6">
+                            <Button onClick={findAvailableAlerts} disabled={isFetchingAlerts || !deliveryPersonProfile?.isAvailable || !isProfileComplete}>
+                                {isFetchingAlerts ? <Loader2 className="mr-2 animate-spin"/> : <Search className="mr-2"/>}
+                                Buscar Nuevos Envíos
+                            </Button>
+                        </div>
                         {!isProfileComplete ? (
                              <Alert>
                                 <Bell className="h-4 w-4" />
@@ -463,7 +488,7 @@ export default function DeliveryPersonDashboardPage() {
                                 <Bell className="h-4 w-4" />
                                 <AlertTitle>¡No hay envíos disponibles!</AlertTitle>
                                 <AlertDescription>
-                                    Te notificaremos cuando haya una nueva alerta de envío en tus zonas de trabajo.
+                                    Presiona el botón "Buscar Nuevos Envíos" para verificar si hay alertas disponibles.
                                 </AlertDescription>
                             </Alert>
                         )}
