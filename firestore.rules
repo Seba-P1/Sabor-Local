@@ -1,75 +1,77 @@
-
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // --- Funciones de Ayuda ---
+  
+    // Helper Functions
     function isSignedIn() {
       return request.auth != null;
     }
-
-    function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
+    
+    function isOwner(uid) {
+      return request.auth.uid == uid;
     }
 
-    // --- Reglas por Colección ---
-
-    // Perfiles de Usuario (Colección Única)
+    function hasRole(role) {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny([role]);
+    }
+    
+    // USERS
+    // Users can only read and write their own profile.
     match /users/{userId} {
-      // Un usuario solo puede leer y escribir en su propio perfil.
       allow read, write: if isOwner(userId);
     }
-
-    // Perfiles de Vendedor
+    
+    // SELLERS
+    // Public data (sellers' profiles) can be read by anyone signed in.
+    // Only the owner can create, update or delete their own seller profile.
     match /sellers/{sellerId} {
-      // Cualquiera puede leer el perfil público de un vendedor.
       allow read: if isSignedIn();
-      // Solo el dueño puede crear o actualizar su perfil de vendedor.
-      // (asumiendo que el sellerId es el mismo que el user.uid)
-      allow create, update: if isOwner(sellerId);
-    }
+      allow create: if isOwner(sellerId);
+      allow update, delete: if isOwner(sellerId);
 
-    // Productos de un Vendedor
-    match /sellers/{sellerId}/products/{productId} {
-      // Cualquiera puede ver los productos.
-      allow read: if isSignedIn();
-      // Solo el vendedor puede gestionar sus productos.
-      allow create, update, delete: if isOwner(sellerId);
+      // PRODUCTS
+      // Products can be read by anyone signed in.
+      // Only the seller who owns the product can write/delete it.
+      match /products/{productId} {
+        allow read: if isSignedIn();
+        allow write, delete: if isOwner(sellerId);
+      }
     }
-
-    // Pedidos
+    
+    // ORDERS
+    // Only the buyer or the seller involved can read the order.
+    // Only the buyer can create an order.
+    // The seller or buyer can update the order status.
     match /orders/{orderId} {
-      // El comprador que hizo el pedido o el vendedor pueden leerlo.
-      allow read: if isSignedIn() && (resource.data.buyer.id == request.auth.uid || resource.data.sellerId == request.auth.uid);
-      // El comprador es quien crea el pedido.
-      allow create: if isSignedIn() && request.resource.data.buyer.id == request.auth.uid;
-      // El vendedor o el comprador pueden actualizar el estado.
-      allow update: if isSignedIn() && (resource.data.sellerId == request.auth.uid || resource.data.buyer.id == request.auth.uid);
+        allow get: if isSignedIn() && (resource.data.buyer.id == request.auth.uid || resource.data.sellerId == request.auth.uid);
+        allow list: if isSignedIn() && (resource.data.buyer.id == request.auth.uid || resource.data.sellerId == request.auth.uid);
+        allow create: if isSignedIn() && request.resource.data.buyer.id == request.auth.uid;
+        allow update: if isSignedIn() && (resource.data.buyer.id == request.auth.uid || resource.data.sellerId == request.auth.uid);
     }
 
-    // Alertas de Envío
+    // SHIPPING ALERTS
+    // Only users with the 'delivery_person' role can see the list of available alerts.
+    // The seller or assigned delivery person can get a specific alert.
+    // Only sellers can create alerts.
+    // Only delivery persons can update (accept) an alert.
     match /shippingAlerts/{alertId} {
-      // Cualquier usuario autenticado puede leer las alertas para ver las disponibles.
-      allow read: if isSignedIn();
-      // Un vendedor crea una alerta para su propio pedido.
-      allow create: if isSignedIn() && request.resource.data.seller.id == request.auth.uid;
-      // Un repartidor puede aceptar una alerta pendiente, y el vendedor o repartidor pueden actualizarla.
-      allow update: if isSignedIn() && 
-                    ( (resource.data.status == 'pending' && request.resource.data.status == 'accepted' && request.resource.data.deliveryPersonId == request.auth.uid) || 
-                      (resource.data.deliveryPersonId == request.auth.uid) || 
-                      (resource.data.seller.id == request.auth.uid) );
+      allow get: if isSignedIn() && (resource.data.seller.id == request.auth.uid || resource.data.deliveryPersonId == request.auth.uid);
+      allow list: if hasRole('delivery_person');
+      allow create: if hasRole('seller') && request.resource.data.seller.id == request.auth.uid;
+      allow update: if hasRole('delivery_person');
     }
 
-    // Calificaciones (Ratings)
+    // RATINGS
+    // Ratings can be read by anyone to calculate averages.
+    // Only authenticated users can create ratings.
     match /ratings/{ratingId} {
-      // Cualquiera autenticado puede leer las calificaciones.
-      allow read: if isSignedIn();
-      // Solo el usuario que califica puede crear la calificación.
-      allow create: if isSignedIn() && request.resource.data.ratedByUserId == request.auth.uid;
+        allow read: if isSignedIn();
+        allow create: if isSignedIn() && request.resource.data.ratedByUserId == request.auth.uid;
     }
-
-    // Regla por defecto: Denegar todo lo demás.
+    
+    // DEFAULT DENY
+    // Deny all other reads/writes by default for security.
     match /{document=**} {
       allow read, write: if false;
     }
