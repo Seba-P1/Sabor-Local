@@ -1,94 +1,80 @@
+
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // Helper functions
+  
+    // --- Helper Functions ---
     function isSignedIn() {
       return request.auth != null;
     }
 
-    function isOwner(userId) {
-      return request.auth.uid == userId;
+    function isOwner(uid) {
+      return request.auth.uid == uid;
     }
     
+    // Function to check if the user has a specific role.
+    // This is safe to use in 'list' rules as it accesses the requesting user's own document.
     function hasRole(role) {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny([role]);
+      return isSignedIn() && role in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles;
     }
 
-    //
-    // USER PROFILES
-    // Unified collection for all user types.
-    //
+    // --- Collection Rules ---
+
+    // USERS: Users can only read and write their own profile document.
     match /users/{userId} {
-      // A user can read and write their own profile. No one else can.
       allow read, write: if isOwner(userId);
     }
     
-    //
-    // SELLERS
-    // Public seller profiles.
-    //
+    // SELLERS: Any signed-in user can read seller profiles. Only the owner can write.
     match /sellers/{sellerId} {
-      // Anyone can read a seller's public profile.
-      allow read: if isSignedIn();
-      // Only the owner can create, update, or delete their seller profile.
-      allow write: if isOwner(sellerId);
+        allow read: if isSignedIn();
+        allow write: if isOwner(sellerId);
     }
-    
-    //
-    // PRODUCTS
-    // Nested under sellers.
-    //
+
+    // PRODUCTS (subcollection of sellers): Publicly readable, only owner can write.
     match /sellers/{sellerId}/products/{productId} {
-      // Anyone can read active products.
-      allow read: if isSignedIn();
-      // Only the owner seller can create, update, or delete their products.
-      allow write: if isOwner(sellerId);
+        allow read: if isSignedIn();
+        allow write: if isOwner(sellerId);
     }
-    
-    //
-    // ORDERS
-    //
+
+    // ORDERS: Can be read by buyer or seller. Only created by buyer. 
+    // Status can be updated by buyer or seller.
     match /orders/{orderId} {
-      // The buyer or the seller involved can read the order.
-      allow read: if isSignedIn() && (isOwner(resource.data.buyer.id) || isOwner(resource.data.sellerId));
-      // Only a signed-in user can create an order (as a buyer).
-      allow create: if isSignedIn();
-      // Only the seller can update the order status (e.g., to 'accepted').
-      allow update: if isOwner(resource.data.sellerId);
+      allow read: if isSignedIn() && (resource.data.buyer.id == request.auth.uid || resource.data.sellerId == request.auth.uid);
+      allow create: if isSignedIn() && request.resource.data.buyer.id == request.auth.uid;
+      allow update: if isSignedIn() && (resource.data.buyer.id == request.auth.uid || resource.data.sellerId == request.auth.uid);
     }
-    
-    //
-    // SHIPPING ALERTS
-    //
+
+    // SHIPPING ALERTS:
     match /shippingAlerts/{alertId} {
-      // The seller who created it or the assigned delivery person can get a specific alert.
-      allow get: if isSignedIn() && (isOwner(resource.data.seller.id) || isOwner(resource.data.deliveryPersonId));
+      // Create: Only a user with the 'seller' role can create.
+      allow create: if hasRole('seller') && request.resource.data.seller.id == request.auth.uid;
+
+      // Read (Get): The seller or the assigned delivery person can get a specific alert.
+      allow get: if isSignedIn() && (resource.data.seller.id == request.auth.uid || resource.data.deliveryPersonId == request.auth.uid);
       
-      // A delivery person can ONLY list alerts assigned to them.
-      allow list: if hasRole('delivery_person') && request.query.resource.data.deliveryPersonId == request.auth.uid;
+      // Read (List): Only users with the 'delivery_person' role can list alerts.
+      // This is crucial for the real-time listener on the delivery dashboard.
+      allow list: if hasRole('delivery_person');
       
-      // Only a seller can create a new alert.
-      allow create: if hasRole('seller');
-      
-      // Only a delivery person can accept/update an alert.
+      // Update: Only a delivery person can accept an alert (update it from 'pending').
+      // The seller can cancel it (not implemented via rules, but possible).
       allow update: if hasRole('delivery_person');
     }
     
-    //
-    // RATINGS
-    //
+    // RATINGS: Can be read by anyone signed in. Can only be created by the rater.
     match /ratings/{ratingId} {
-      // Anyone signed in can read any rating.
-      allow read: if isSignedIn();
-      // A user can only create a rating if they are the one submitting it.
-      allow create: if isOwner(request.resource.data.ratedByUserId);
+        allow read: if isSignedIn();
+        allow create: if isSignedIn() && request.resource.data.ratedByUserId == request.auth.uid;
     }
 
-    // Default catch-all: deny all other access.
+    // --- Default Deny ---
+    // Deny all other reads/writes by default for security.
     match /{document=**} {
       allow read, write: if false;
     }
   }
 }
+
+    
