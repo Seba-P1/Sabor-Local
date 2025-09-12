@@ -8,10 +8,9 @@ import * as z from 'zod';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 
-import { useAuth } from '@/hooks/use-auth';
+import { useUser } from '@/hooks/use-auth';
 import { useShippingAlerts } from '@/hooks/use-shipping-alerts';
-import { useDeliveryPersons } from '@/hooks/use-delivery-persons';
-import type { DeliveryPerson, ShippingAlert } from '@/types';
+import type { DeliveryPerson, ShippingAlert, UserProfile } from '@/types';
 import { useRouter } from 'next/navigation';
 
 import { Header } from '@/components/header';
@@ -44,6 +43,8 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { ZONAS_RIO_COLORADO } from '@/lib/constants';
 import { Badge } from '@/components/ui/badge';
+import { doc, getDoc } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 
 const deliveryPersonSchema = z.object({
   name: z.string().min(3, "El nombre debe tener al menos 3 caracteres."),
@@ -52,7 +53,7 @@ const deliveryPersonSchema = z.object({
   avatar: z.string().url("URL de avatar inválida").optional().or(z.literal('')),
   workZones: z.array(z.string()).optional(),
   isAvailable: z.boolean().optional(),
-  rating: z
+  deliveryReputation: z
     .object({
       average: z.number(),
       count: z.number(),
@@ -64,18 +65,15 @@ const deliveryPersonSchema = z.object({
 type DeliveryPersonFormValues = z.infer<typeof deliveryPersonSchema>;
 
 export default function DeliveryPersonDashboardPage() {
-  const { user, loading: isAuthLoading } from useAuth();
+  const { user, userProfile: deliveryPersonProfile, isLoaded: deliveryPersonLoaded, updateUserProfile, addRoleToUser } = useUser();
   const { 
-    deliveryPersonProfile, 
-    loadDeliveryPersonProfile, 
-    createDeliveryPersonProfile, 
-    updateDeliveryPersonProfile,
-    setAvailability, 
-    isLoaded: deliveryPersonLoaded 
-  } = useDeliveryPersons();
-  const router = useRouter();
-  const { acceptShippingAlert, updateShippingAlertStatus, getAvailableAlerts, getAlertsByDeliveryPerson } = useShippingAlerts();
+    acceptShippingAlert, 
+    updateShippingAlertStatus, 
+    getAvailableAlerts, 
+    getAlertsByDeliveryPerson 
+  } = useShippingAlerts();
   const { updateOrderStatus } = useOrders();
+  const router = useRouter();
   const { toast } = useToast();
   
   const [availableAlerts, setAvailableAlerts] = useState<ShippingAlert[]>([]);
@@ -94,11 +92,6 @@ export default function DeliveryPersonDashboardPage() {
     mode: 'onChange',
   });
   
-  useEffect(() => {
-    if (user && !isAuthLoading) {
-        loadDeliveryPersonProfile(user.uid);
-    }
-  }, [user, isAuthLoading, loadDeliveryPersonProfile]);
   
   useEffect(() => {
     if (deliveryPersonProfile) {
@@ -154,9 +147,21 @@ export default function DeliveryPersonDashboardPage() {
     }
   }, [deliveryPersonProfile, fetchAlerts, user, isProfileComplete]);
 
-  if (isAuthLoading || !deliveryPersonLoaded) {
+  if (!deliveryPersonLoaded) {
     return <AuthLoader />;
   }
+  
+  const createDeliveryPersonProfile = useCallback(async (uid: string, email: string, data: Partial<UserProfile>) => {
+    await updateUserProfile({
+        ...data,
+        roles: [...(deliveryPersonProfile?.roles || []), 'delivery_person'],
+    });
+  }, [updateUserProfile, deliveryPersonProfile]);
+
+  const setAvailability = useCallback(async (isAvailable: boolean) => {
+     await updateUserProfile({ isAvailable });
+  }, [updateUserProfile]);
+
 
   const onProfileSubmit: SubmitHandler<DeliveryPersonFormValues> = async (data) => {
     if (!user || !user.email) {
@@ -170,8 +175,8 @@ export default function DeliveryPersonDashboardPage() {
             avatar: user.photoURL || data.avatar || '',
         };
         
-        if (deliveryPersonProfile) {
-            await updateDeliveryPersonProfile(user.uid, profileDataToSave);
+        if (deliveryPersonProfile && deliveryPersonProfile.roles.includes('delivery_person')) {
+            await updateUserProfile(profileDataToSave);
             toast({ title: "Perfil actualizado", description: "Tu información se ha guardado correctamente." });
         } else {
             await createDeliveryPersonProfile(user.uid, user.email, profileDataToSave);
@@ -193,7 +198,7 @@ export default function DeliveryPersonDashboardPage() {
             });
             return;
         }
-        await setAvailability(deliveryPersonProfile.id, isAvailable);
+        await setAvailability(isAvailable);
         toast({
             title: isAvailable ? "¡Estás disponible!" : "Ahora no estás disponible",
             description: isAvailable ? "Empezarás a ver nuevas alertas de envío." : "No recibirás nuevas alertas.",
@@ -237,8 +242,8 @@ export default function DeliveryPersonDashboardPage() {
                   {deliveryPersonProfile && (
                     <div className="flex items-center gap-1 text-sm text-muted-foreground">
                       <Star className="h-4 w-4 text-yellow-500 fill-yellow-500" />
-                      <span className="font-bold">{deliveryPersonProfile.rating?.average.toFixed(1) ?? 'N/A'}</span>
-                      <span>({deliveryPersonProfile.rating?.count ?? 0} valoraciones)</span>
+                      <span className="font-bold">{deliveryPersonProfile.deliveryReputation?.average.toFixed(1) ?? 'N/A'}</span>
+                      <span>({deliveryPersonProfile.deliveryReputation?.count ?? 0} valoraciones)</span>
                     </div>
                   )}
                 </div>
@@ -280,7 +285,7 @@ export default function DeliveryPersonDashboardPage() {
                         <CardHeader>
                             <CardTitle>Mi Perfil de Repartidor</CardTitle>
                             <CardDescription>
-                                {deliveryPersonProfile 
+                                {deliveryPersonProfile && deliveryPersonProfile.roles.includes('delivery_person') 
                                     ? "Mantén tu información actualizada para poder recibir envíos."
                                     : "Crea tu perfil de repartidor para empezar a recibir alertas de envíos."
                                 }
@@ -372,7 +377,7 @@ export default function DeliveryPersonDashboardPage() {
                         <CardFooter>
                             <Button type="submit" className="w-full sm:w-auto" disabled={isSubmitting || !isValid}>
                                 {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}
-                                {deliveryPersonProfile ? 'Guardar Cambios' : 'Crear Perfil'}
+                                {deliveryPersonProfile && deliveryPersonProfile.roles.includes('delivery_person') ? 'Guardar Cambios' : 'Crear Perfil'}
                             </Button>
                         </CardFooter>
                     </form>
@@ -474,7 +479,34 @@ export default function DeliveryPersonDashboardPage() {
                     <CardContent>
                        {myAcceptedAlerts.length > 0 ? (
                            <div className="space-y-6">
-                               {myAcceptedAlerts.map(alert => (
+                               {myAcceptedAlerts.map(alert => {
+                                   const [deliveryPerson, setDeliveryPerson] = useState<UserProfile | null>(null);
+
+                                   useEffect(() => {
+                                        const getDeliveryPersonById = async (uid: string): Promise<UserProfile | null> => {
+                                            if (!uid) return null;
+                                            const ref = doc(db, 'users', uid);
+                                            try {
+                                                const snap = await getDoc(ref);
+                                                if (!snap.exists() || !snap.data().roles.includes('delivery_person')) {
+                                                    return null;
+                                                }
+                                                return { id: snap.id, ...snap.data() } as UserProfile;
+                                            } catch (error) {
+                                                console.error(`Error getting delivery person ${uid}:`, error);
+                                                return null;
+                                            }
+                                        };
+                                       const fetchPerson = async () => {
+                                           if (alert.deliveryPersonId) {
+                                               const person = await getDeliveryPersonById(alert.deliveryPersonId);
+                                               setDeliveryPerson(person);
+                                           }
+                                       };
+                                       fetchPerson();
+                                   }, [alert.deliveryPersonId]);
+
+                                   return (
                                    <Card key={alert.id} className="p-4 bg-green-50 border-green-200 shadow-sm">
                                        <div className="flex items-center justify-between">
                                            <p className="font-bold text-lg text-green-800">Envío Aceptado</p>
@@ -505,7 +537,7 @@ export default function DeliveryPersonDashboardPage() {
                                             </Button>
                                        </div>
                                    </Card>
-                               ))}
+                                )})}
                            </div>
                        ) : (
                             <Alert className="max-w-md mx-auto">
@@ -524,3 +556,5 @@ export default function DeliveryPersonDashboardPage() {
     </div>
   );
 }
+
+    
