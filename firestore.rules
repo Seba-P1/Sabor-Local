@@ -1,10 +1,9 @@
-
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Funciones de ayuda reutilizables
+    // Helper Functions
     function isSignedIn() {
       return request.auth != null;
     }
@@ -13,76 +12,57 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    // Reglas para Vendedores y sus Productos
+    // Collection: sellers
     match /sellers/{sellerId} {
-      // Cualquiera puede ver el perfil de un vendedor
-      allow read: if true; 
-      
-      // Solo el propietario puede crear, actualizar o eliminar su perfil de vendedor
-      allow write: if isOwner(sellerId);
+      allow get, list: if isSignedIn();
+      allow create: if isOwner(sellerId);
+      allow update, delete: if isOwner(sellerId);
 
-      // Reglas para la subcolección de productos de un vendedor
+      // Sub-collection: products
       match /products/{productId} {
-        // Cualquiera puede ver los productos
-        allow read: if true;
-        
-        // Solo el vendedor propietario puede gestionar sus productos
+        allow read: if isSignedIn();
         allow create, update, delete: if isOwner(sellerId);
       }
     }
 
-    // Reglas para Compradores
+    // Collection: buyers
     match /buyers/{buyerId} {
-      // Un usuario autenticado puede leer un perfil de comprador (necesario para la lógica de negocio)
-      allow read: if isSignedIn();
-      
-      // Solo el propietario puede crear o modificar su perfil
-      allow write: if isOwner(buyerId);
+      allow get: if isSignedIn();
+      allow create, update, delete: if isOwner(buyerId);
     }
-    
-    // Reglas para Repartidores
+
+    // Collection: deliveryPersons
     match /deliveryPersons/{userId} {
-      // Cualquiera autenticado puede leer perfiles de repartidores
-      allow read: if isSignedIn();
-      
-      // Solo el propietario puede crear o modificar su perfil
-      allow write: if isOwner(userId);
+      allow get, list: if isSignedIn();
+      allow create: if isOwner(userId);
+      allow update, delete: if isOwner(userId);
     }
 
-    // Reglas para Pedidos
+    // Collection: orders
     match /orders/{orderId} {
-      // El comprador o el vendedor pueden leer el pedido
-      allow read: if isSignedIn() && (request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId);
-      
-      // Solo el comprador puede crear un pedido
+      function isOrderParticipant() {
+        return isOwner(resource.data.buyer.id) || isOwner(resource.data.sellerId);
+      }
+      allow read: if isSignedIn() && isOrderParticipant();
       allow create: if isOwner(request.resource.data.buyer.id);
-      
-      // El comprador o el vendedor pueden actualizar el estado del pedido
-      allow update: if isSignedIn() && (request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId);
-    }
-    
-    // Reglas para Alertas de Envío
-    match /shippingAlerts/{alertId} {
-      // Cualquier usuario autenticado puede leer las alertas (para que los repartidores las vean)
-      allow read: if isSignedIn();
-      
-      // Solo el vendedor correspondiente puede crear una alerta para su pedido
-      allow create: if isOwner(request.resource.data.seller.id);
-      
-      // Solo un repartidor (que debe ser un usuario autenticado) puede aceptar y actualizar la alerta
-      allow update: if isSignedIn();
+      allow update: if isSignedIn() && (isOrderParticipant() || (resource.data.deliveryPersonId != null && isOwner(resource.data.deliveryPersonId)));
     }
 
-    // Reglas para Calificaciones
+    // Collection: shippingAlerts
+    match /shippingAlerts/{alertId} {
+      allow read: if isSignedIn();
+      allow create: if isOwner(request.resource.data.seller.id);
+      // Only the seller can cancel, only a delivery person (not yet assigned) can accept.
+      allow update: if isSignedIn() && (isOwner(resource.data.seller.id) || request.auth.uid == request.resource.data.deliveryPersonId);
+    }
+
+    // Collection: ratings
     match /ratings/{ratingId} {
-        // Cualquiera puede leer las calificaciones
-        allow read: if true;
-        
-        // Solo el usuario que califica puede crear la calificación
+        allow read: if isSignedIn();
         allow create: if isOwner(request.resource.data.ratedByUserId);
     }
-
-    // Regla de denegación por defecto: deniega el acceso a cualquier otra ruta no especificada.
+    
+    // Default rule: Deny all other access
     match /{document=**} {
       allow read, write: if false;
     }
