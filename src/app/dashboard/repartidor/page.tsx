@@ -147,10 +147,6 @@ export default function DeliveryPersonDashboardPage() {
     }
   }, [deliveryPersonProfile, fetchAlerts, user, isProfileComplete]);
 
-  if (!deliveryPersonLoaded) {
-    return <AuthLoader />;
-  }
-  
   const createDeliveryPersonProfile = useCallback(async (uid: string, email: string, data: Partial<UserProfile>) => {
     await updateUserProfile({
         ...data,
@@ -162,6 +158,10 @@ export default function DeliveryPersonDashboardPage() {
      await updateUserProfile({ isAvailable });
   }, [updateUserProfile]);
 
+
+  if (!deliveryPersonLoaded) {
+    return <AuthLoader />;
+  }
 
   const onProfileSubmit: SubmitHandler<DeliveryPersonFormValues> = async (data) => {
     if (!user || !user.email) {
