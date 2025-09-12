@@ -1,59 +1,77 @@
-
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-  
+    
     function isSignedIn() {
       return request.auth != null;
     }
     
-    function isOwner(userId) {
-      return request.auth.uid == userId;
-    }
-
+    // --- USERS ---
     match /users/{userId} {
-      allow read, write: if isOwner(userId);
+      // Un usuario solo puede leer y escribir su propio documento.
+      allow read, write: if isSignedIn() && request.auth.uid == userId;
     }
 
+    // --- SELLERS ---
     match /sellers/{sellerId} {
-      allow read: if isSignedIn();
-      allow create: if isOwner(sellerId);
-      allow update: if isOwner(sellerId);
+      // Cualquiera puede leer el perfil público de un vendedor.
+      allow read: if true;
+      // Solo el usuario dueño del perfil de vendedor puede crearlo o actualizarlo.
+      allow create, update: if isSignedIn() && request.auth.uid == sellerId;
     }
-    
+
+    // --- PRODUCTS ---
     match /sellers/{sellerId}/products/{productId} {
-      allow read: if resource.data.isActive == true || isOwner(sellerId);
-      allow write: if isOwner(sellerId);
+      // Cualquiera puede leer los productos.
+      allow read: if true;
+      // Solo el vendedor dueño puede crear, actualizar o borrar sus productos.
+      allow write: if isSignedIn() && request.auth.uid == sellerId;
     }
-    
+
+    // --- ORDERS ---
     match /orders/{orderId} {
-        allow read: if isSignedIn() && (isOwner(resource.data.buyer.id) || isOwner(resource.data.sellerId));
-        allow create: if isSignedIn(); // Preferences API will validate ownership
-        allow update: if isSignedIn() && (isOwner(resource.data.buyer.id) || isOwner(resource.data.sellerId));
+      // Solo el comprador o el vendedor pueden leer un pedido.
+      allow read: if isSignedIn() && (request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId);
+      // El comprador puede crear el pedido. El servidor (webhook, etc.) actualiza el estado.
+      allow create: if isSignedIn() && request.auth.uid == request.resource.data.buyer.id;
+      // El vendedor (para aceptar/cancelar) o el comprador (para marcar como recibido) o el repartidor (para marcar como entregado) pueden actualizar.
+      allow update: if isSignedIn() && (
+        request.auth.uid == resource.data.sellerId || 
+        request.auth.uid == resource.data.buyer.id ||
+        (resource.data.deliveryPersonId != null && request.auth.uid == resource.data.deliveryPersonId)
+      );
     }
     
+    // --- SHIPPING ALERTS ---
     match /shippingAlerts/{alertId} {
-        // A user can get a specific alert if they are the seller who created it OR the delivery person assigned to it.
-        allow get: if isSignedIn() && (isOwner(resource.data.seller.id) || isOwner(resource.data.deliveryPersonId));
-        
-        // A delivery person can LIST alerts that are currently pending.
-        allow list: if isSignedIn() && request.query.where.size() > 0 && request.query.where[0][0] == 'status' && request.query.where[0][2] == 'pending';
-        
-        // A delivery person can also LIST alerts that are assigned to them.
-        allow list: if isSignedIn() && request.query.where.size() > 0 && request.query.where[0][0] == 'deliveryPersonId' && request.query.where[0][2] == request.auth.uid;
-        
-        allow create: if isSignedIn() && isOwner(request.resource.data.seller.id);
-        
-        // Allow a delivery person to accept an alert (update status & deliveryPersonId), or anyone to update it to cancelled
-        allow update: if isSignedIn() && (isOwner(request.resource.data.deliveryPersonId) || isOwner(resource.data.deliveryPersonId));
+      // REGLAS DE LECTURA:
+      // 1. Cualquiera puede leer una alerta si está PENDIENTE (para que los repartidores la vean).
+      // 2. El VENDEDOR que la creó o el REPARTIDOR asignado pueden leerla en cualquier estado.
+      allow read: if isSignedIn() && (
+        resource.data.status == 'pending' || 
+        request.auth.uid == resource.data.seller.id ||
+        request.auth.uid == resource.data.deliveryPersonId
+      );
+      
+      // REGLAS DE ESCRITURA:
+      // Solo un vendedor puede crear una alerta.
+      allow create: if isSignedIn() && request.auth.uid == request.resource.data.seller.id;
+      // Solo un repartidor puede aceptar una alerta (actualizándola con su ID).
+      // Solo el vendedor puede cancelar una alerta que aún está pendiente.
+      allow update: if isSignedIn() && (
+        (request.resource.data.status == 'accepted' && request.resource.data.deliveryPersonId == request.auth.uid) ||
+        (request.resource.data.status == 'completed' && resource.data.deliveryPersonId == request.auth.uid) ||
+        (request.resource.data.status == 'cancelled' && resource.data.seller.id == request.auth.uid)
+      );
     }
-    
+
+    // --- RATINGS ---
     match /ratings/{ratingId} {
-        allow read: if isSignedIn();
-        allow create: if isSignedIn() && isOwner(request.resource.data.ratedByUserId);
+      // Cualquiera puede leer las calificaciones.
+      allow read: if true;
+      // Solo un usuario autenticado puede crear una calificación.
+      allow create: if isSignedIn() && request.auth.uid == request.resource.data.ratedByUserId;
     }
   }
 }
-
-    

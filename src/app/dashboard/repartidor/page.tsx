@@ -77,7 +77,7 @@ export default function DeliveryPersonDashboardPage() {
   
   const [availableAlerts, setAvailableAlerts] = useState<ShippingAlert[]>([]);
   const [myAcceptedAlerts, setMyAcceptedAlerts] = useState<ShippingAlert[]>([]);
-  const [isFetchingAlerts, setIsFetchingAlerts] = useState(false);
+  const [isFetchingAlerts, setIsFetchingAlerts] = useState(true);
   const [searchZone, setSearchZone] = useState('');
 
   const {
@@ -117,67 +117,55 @@ export default function DeliveryPersonDashboardPage() {
     if (!deliveryPersonProfile) return false;
     return !!(deliveryPersonProfile.name && deliveryPersonProfile.dni && deliveryPersonProfile.phone);
   }, [deliveryPersonProfile]);
-
-  // Real-time listener for available alerts
+  
+  // Combines listeners for available and accepted alerts
   useEffect(() => {
-    if (!user || !isProfileComplete || !deliveryPersonProfile?.isAvailable) {
-        setAvailableAlerts([]);
-        return;
-    }
+      if (!user) return;
+      
+      const q = query(
+          collection(db, "shippingAlerts"),
+          where("status", "in", ["pending", "accepted"]),
+          where("deliveryPersonId", "in", [null, user.uid])
+      );
 
-    const q = query(collection(db, "shippingAlerts"), where("status", "==", "pending"));
+      const unsubscribe = onSnapshot(q, (querySnapshot) => {
+          const alerts: ShippingAlert[] = [];
+          querySnapshot.forEach((doc) => {
+              alerts.push({ id: doc.id, ...doc.data() } as ShippingAlert);
+          });
+          
+          const available = alerts.filter(a => a.status === 'pending');
+          const accepted = alerts.filter(a => a.status === 'accepted' && a.deliveryPersonId === user.uid);
 
-    const unsubscribe = onSnapshot(q, (querySnapshot) => {
-        const alerts: ShippingAlert[] = [];
-        querySnapshot.forEach((doc) => {
-            alerts.push({ id: doc.id, ...doc.data() } as ShippingAlert);
-        });
-        setAvailableAlerts(alerts);
-    }, (error) => {
-        console.error("Error fetching available alerts in real-time: ", error);
-        toast({
-            variant: "destructive",
-            title: "Error de Conexión",
-            description: "No se pudieron cargar las nuevas alertas en tiempo real."
-        });
-    });
+          if (deliveryPersonProfile?.isAvailable && isProfileComplete) {
+              setAvailableAlerts(available);
+          } else {
+              setAvailableAlerts([]);
+          }
+          setMyAcceptedAlerts(accepted);
+          setIsFetchingAlerts(false);
+          
+      }, (error) => {
+          console.error("Error with real-time alerts listener: ", error);
+          toast({
+              variant: "destructive",
+              title: "Error de Conexión",
+              description: "No se pudieron cargar las alertas en tiempo real. Revisa tus permisos e intenta de nuevo."
+          });
+          setIsFetchingAlerts(false);
+      });
 
-    return () => unsubscribe(); // Cleanup listener on component unmount
+      return () => unsubscribe(); // Cleanup listener
 
-  }, [user, isProfileComplete, deliveryPersonProfile?.isAvailable, toast]);
-
-
-  const fetchMyAcceptedAlerts = useCallback(async () => {
-        if (!user) return;
-        setIsFetchingAlerts(true);
-        try {
-            const accepted = await getAlertsByDeliveryPerson(user.uid);
-            setMyAcceptedAlerts(accepted.filter(a => a.status === 'accepted'));
-        } catch(error) {
-            console.error("Error fetching accepted alerts:", error);
-            toast({ variant: 'destructive', title: "Error", description: "No se pudieron cargar tus envíos aceptados."})
-        } finally {
-            setIsFetchingAlerts(false);
-        }
-  }, [getAlertsByDeliveryPerson, toast, user]);
-
-
-  useEffect(() => {
-    if(user) {
-        fetchMyAcceptedAlerts();
-        const intervalId = setInterval(fetchMyAcceptedAlerts, 30000); 
-        return () => clearInterval(intervalId);
-    }
-  }, [fetchMyAcceptedAlerts, user]);
-
+  }, [user, deliveryPersonProfile?.isAvailable, isProfileComplete, toast]);
 
   const createDeliveryPersonProfile = useCallback(async (data: Partial<UserProfile>) => {
     if (!user) return;
     await updateUserProfile({
         ...data,
-        roles: [...(deliveryPersonProfile?.roles || []), 'delivery_person'],
     });
-  }, [updateUserProfile, deliveryPersonProfile, user]);
+    await addRoleToUser('delivery_person');
+  }, [updateUserProfile, addRoleToUser, user]);
 
   const setAvailability = useCallback(async (isAvailable: boolean) => {
      if (!user) return;
@@ -206,7 +194,6 @@ export default function DeliveryPersonDashboardPage() {
             toast({ title: "Perfil actualizado", description: "Tu información se ha guardado correctamente." });
         } else {
             await createDeliveryPersonProfile(profileDataToSave);
-            await addRoleToUser('delivery_person');
             toast({ title: "¡Perfil de Repartidor Creado!", description: "Ahora puedes empezar a recibir alertas de envíos." });
         }
     } catch (error: any) {
@@ -419,7 +406,11 @@ export default function DeliveryPersonDashboardPage() {
                         <CardDescription>Estos son los envíos que puedes aceptar ahora mismo. La lista se actualiza en tiempo real.</CardDescription>
                     </CardHeader>
                     <CardContent>
-                        {!isProfileComplete ? (
+                        {isFetchingAlerts ? (
+                            <div className="flex justify-center items-center h-40">
+                                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                            </div>
+                        ) :!isProfileComplete ? (
                              <Alert>
                                 <Bell className="h-4 w-4" />
                                 <AlertTitle>¡Completa tu perfil para ver los envíos!</AlertTitle>
@@ -582,5 +573,3 @@ export default function DeliveryPersonDashboardPage() {
     </div>
   );
 }
-
-    
