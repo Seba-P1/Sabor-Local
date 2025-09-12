@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useUser } from "./use-user";
+import { useUser } from "@/hooks/use-auth";
 import { useCallback } from "react";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
