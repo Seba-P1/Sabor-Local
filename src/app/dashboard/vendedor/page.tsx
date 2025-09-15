@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
@@ -215,9 +216,7 @@ function GeneralRating({ order, roleToRate, onRated }: { order: Order, roleToRat
 }
 
 function MercadoPagoConnectCard({ seller, onConnect }: { seller: Seller | null, onConnect: () => void }) {
-    if (!seller) return null;
-
-    if (seller.mp_access_token) {
+    if (seller?.mp_access_token) {
         return (
             <Card className="border-green-500 bg-green-50 dark:bg-green-950/50 dark:border-green-700/50">
                 <CardHeader>
@@ -700,7 +699,7 @@ export default function SellerDashboardPage() {
             </div>
         </Card>
 
-        {(!sellerProfile || !isMpConnected) && (
+        {!sellerProfile && (
             <Card className="mb-6 bg-yellow-50 border-yellow-400 dark:bg-yellow-950/60 dark:border-yellow-700/50">
                 <CardHeader>
                     <CardTitle className="flex items-center gap-3 dark:text-yellow-200">
@@ -708,7 +707,7 @@ export default function SellerDashboardPage() {
                         Primeros Pasos: ¡Completá tu perfil!
                     </CardTitle>
                     <CardDescription className="dark:text-yellow-300/80">
-                        Para empezar a vender, primero necesitamos que completes la información de tu perfil y conectes tu cuenta de Mercado Pago.
+                        Para empezar a vender, primero necesitamos que completes la información de tu perfil y guardes los cambios.
                     </CardDescription>
                 </CardHeader>
             </Card>
@@ -1283,17 +1282,9 @@ export default function SellerDashboardPage() {
                 </Card>
             </TabsContent>
             <TabsContent value="products" className="mt-4 space-y-6">
-                 {!sellerProfile ? (
-                    <Alert>
-                        <Clock className="h-4 w-4" />
-                        <AlertTitle>Completa tu perfil</AlertTitle>
-                        <AlertDescription>
-                            Guarda tu perfil de vendedor primero para poder agregar productos y gestionar tu tienda.
-                        </AlertDescription>
-                    </Alert>
-                 ) : !isMpConnected ? (
+                 {sellerProfile && !isMpConnected && (
                     <MercadoPagoConnectCard seller={sellerProfile} onConnect={handleMercadoPagoConnect} />
-                 ) : null}
+                 )}
                 
                 <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
                     <Card className="flex-grow w-full sm:w-auto">
@@ -1460,3 +1451,5 @@ function VariantOptions({ groupIndex, control }: { groupIndex: number, control: 
         </div>
     );
 }
+
+    
