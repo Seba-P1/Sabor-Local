@@ -244,7 +244,7 @@ function MercadoPagoConnectCard({ seller, onConnect }: { seller: Seller | null, 
                 </CardDescription>
             </CardHeader>
             <CardFooter>
-                 <Button onClick={onConnect} className="w-full sm:w-auto">
+                 <Button onClick={onConnect} className="w-full sm:w-auto" disabled={!seller}>
                     Conectar con Mercado Pago
                 </Button>
             </CardFooter>
@@ -460,13 +460,16 @@ export default function SellerDashboardPage() {
   }, [sellerOrders]);
 
   const handleMercadoPagoConnect = useCallback(() => {
-    if (!user) return;
+    if (!user || !sellerProfile) {
+        toast({ variant: 'destructive', title: 'Perfil no encontrado', description: 'Guarda tu perfil de vendedor antes de conectar Mercado Pago.'});
+        return;
+    };
     const clientId = process.env.NEXT_PUBLIC_MERCADOPAGO_CLIENT_ID;
     const redirectUri = `${process.env.NEXT_PUBLIC_BASE_URL}/api/mercadopago/oauth/callback`;
-    const state = user.uid;
+    const state = user.uid; // Use user.uid as state
     const oauthUrl = `https://auth.mercadopago.com.ar/authorization?client_id=${clientId}&response_type=code&platform_id=mp&state=${state}&redirect_uri=${redirectUri}`;
     router.push(oauthUrl);
-  }, [user, router]);
+  }, [user, sellerProfile, router, toast]);
 
   const readFileAsDataURL = (file: File): Promise<string> => {
     return new Promise((resolve, reject) => {
@@ -707,7 +710,7 @@ export default function SellerDashboardPage() {
                         Primeros Pasos: ¡Completá tu perfil!
                     </CardTitle>
                     <CardDescription className="dark:text-yellow-300/80">
-                        Para empezar a vender, primero necesitamos que completes la información de tu perfil y guardes los cambios.
+                        Para empezar a vender, primero necesitamos que completes la información de tu perfil y guardes los cambios. Una vez guardado, podrás conectar tu cuenta de Mercado Pago.
                     </CardDescription>
                 </CardHeader>
             </Card>
@@ -1070,9 +1073,11 @@ export default function SellerDashboardPage() {
                     </CardFooter>
                 </Card>
 
-                 <div className="mt-6">
-                    <MercadoPagoConnectCard seller={sellerProfile} onConnect={handleMercadoPagoConnect} />
-                 </div>
+                 {sellerProfile && (
+                     <div className="mt-6">
+                        <MercadoPagoConnectCard seller={sellerProfile} onConnect={handleMercadoPagoConnect} />
+                    </div>
+                 )}
 
                 <Card className="mt-6">
                     <CardHeader>
@@ -1451,5 +1456,3 @@ function VariantOptions({ groupIndex, control }: { groupIndex: number, control: 
         </div>
     );
 }
-
-    
