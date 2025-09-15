@@ -1,95 +1,57 @@
-
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    
+  
+    // Helper function to check user roles
+    function hasRole(role) {
+      return role in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles;
+    }
+  
+    // Helper function to check if the user is signed in
     function isSignedIn() {
       return request.auth != null;
     }
-    
-    // --- USERS ---
-    // Users collection stores public profiles and roles.
+
     match /users/{userId} {
-      // Anyone can read a user's public profile (name, avatar, roles).
       allow read: if isSignedIn();
-      
-      // A user can create their own profile upon signup.
-      allow create: if isSignedIn() && request.auth.uid == userId;
-      
-      // A user can only update their own profile.
-      allow update: if isSignedIn() && request.auth.uid == userId;
-      
-      // Users cannot delete their profiles through the client.
-      allow delete: if false;
+      allow write: if request.auth.uid == userId;
     }
-    
-    // --- SELLERS ---
-    // Sellers collection stores public business profiles.
+
     match /sellers/{sellerId} {
-      // Anyone can view a seller's public profile.
       allow read: if true;
+      allow write: if request.auth.uid == sellerId;
       
-      // Only the authenticated user can create their own seller profile.
-      allow create: if isSignedIn() && request.auth.uid == sellerId;
-      
-      // Only the seller can update their own profile.
-      allow update: if isSignedIn() && request.auth.uid == sellerId;
-      
-      // Products subcollection
       match /products/{productId} {
-        // Anyone can read active products.
         allow read: if true;
-        
-        // Only the seller can create, update, or delete their products.
-        allow write: if isSignedIn() && request.auth.uid == sellerId;
+        allow write: if request.auth.uid == sellerId;
       }
     }
     
-    // --- ORDERS ---
-    // Orders collection contains sensitive transaction details.
     match /orders/{orderId} {
-      // Only the buyer or the seller involved can read the order.
-      allow read: if isSignedIn() && (request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId);
-      
-      // Only an authenticated user can create an order.
-      // Further validation (e.g., buyer ID matches auth UID) happens in backend/Cloud Function.
-      allow create: if isSignedIn();
-      
-      // Only the buyer or seller can update the order status.
-      allow update: if isSignedIn() && (request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId);
+        allow read: if isSignedIn() && (request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId);
+        allow create: if isSignedIn();
+        allow update: if isSignedIn() && (request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId);
     }
     
-    // --- SHIPPING ALERTS ---
-    // Alerts for delivery persons.
     match /shippingAlerts/{alertId} {
-      // Case 1: Allow reading a specific alert if you're the seller or the assigned delivery person.
       allow get: if isSignedIn() && (request.auth.uid == resource.data.seller.id || request.auth.uid == resource.data.deliveryPersonId);
       
-      // Case 2: Allow listing alerts that are currently 'pending'. This is for all delivery people to see available jobs.
-      allow list: if isSignedIn() && request.query.where.size() > 0 && request.query.where[0][0] == 'status' && request.query.where[0][2] == 'pending';
+      allow list: if (
+        request.query.where.size() > 0 &&
+        request.query.where[0][0] == 'status' && request.query.where[0][2] == 'pending'
+      ) || (
+        request.query.where.size() > 0 &&
+        request.query.where[0][0] == 'deliveryPersonId' && request.query.where[0][2] == request.auth.uid
+      );
       
-      // Case 3: Allow a delivery person to list the alerts they have accepted.
-      allow list: if isSignedIn() && request.query.where.size() > 0 && request.query.where[0][0] == 'deliveryPersonId' && request.query.where[0][2] == request.auth.uid;
-      
-      // Only an authenticated seller can create a shipping alert.
       allow create: if isSignedIn() && request.auth.uid == request.resource.data.seller.id;
-      
-      // A delivery person can accept an alert (update status, assign their ID). A seller can cancel it.
       allow update: if isSignedIn();
     }
     
-    // --- RATINGS ---
-    // Ratings for sellers, buyers, and delivery persons.
     match /ratings/{ratingId} {
-        // Anyone can read ratings.
         allow read: if true;
-        
-        // A user can only create a rating if they were the one who rated.
-        allow create: if isSignedIn() && request.auth.uid == request.resource.data.ratedByUserId;
-        
-        // Ratings are immutable.
-        allow update, delete: if false;
+        allow create: if isSignedIn();
     }
   }
 }
