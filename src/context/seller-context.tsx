@@ -16,22 +16,29 @@ export const SellerProvider = ({ children }: { children: ReactNode }) => {
   const { user, loading: authLoading } = useAuth();
   
   useEffect(() => {
-      const fetchProfile = async () => {
-          if (user) {
-              setIsLoaded(false);
-              const profile = await getSellerById(user.uid);
-              setSellerProfile(profile);
+      let unsubscribe: () => void = () => {};
+      if (user && !authLoading) {
+          setIsLoaded(false);
+          const docRef = doc(db, "sellers", user.uid);
+          unsubscribe = onSnapshot(docRef, (docSnap) => {
+              if (docSnap.exists()) {
+                  setSellerProfile({ id: docSnap.id, ...docSnap.data() } as Seller);
+              } else {
+                  setSellerProfile(null);
+              }
               setIsLoaded(true);
-          } else {
+          }, (error) => {
+              console.error("Error listening to seller profile:", error);
               setSellerProfile(null);
               setIsLoaded(true);
-          }
-      };
-      if (!authLoading) {
-          fetchProfile();
+          });
+      } else if (!authLoading) {
+          setSellerProfile(null);
+          setIsLoaded(true);
       }
+      return () => unsubscribe();
   }, [user, authLoading]);
-
+  
   const getSellerById = useCallback(async (id: string): Promise<Seller | null> => {
     if (!id) return null;
     try {
@@ -50,16 +57,14 @@ export const SellerProvider = ({ children }: { children: ReactNode }) => {
   const createSellerProfile = useCallback(async (sellerId: string, initialData: Omit<Seller, 'id'>) => {
     const sellerDocRef = doc(db, "sellers", sellerId);
     await setDoc(sellerDocRef, initialData);
-    const newProfile = await getSellerById(sellerId);
-    setSellerProfile(newProfile);
-  }, [getSellerById]);
+    // The onSnapshot listener will automatically update the state
+  }, []);
 
   const updateSeller = useCallback(async (sellerId: string, updatedData: Partial<Omit<Seller, 'id'>>) => {
     const sellerDocRef = doc(db, "sellers", sellerId);
     await updateDoc(sellerDocRef, updatedData);
-    const newProfile = await getSellerById(sellerId);
-    setSellerProfile(newProfile);
-  }, [getSellerById]);
+     // The onSnapshot listener will automatically update the state
+  }, []);
 
   const addSellerRating = useCallback(async (sellerId: string, newRating: number) => {
     const sellerDocRef = doc(db, "sellers", sellerId);
@@ -90,4 +95,3 @@ export const SellerProvider = ({ children }: { children: ReactNode }) => {
     </SellerContext.Provider>
   );
 };
-

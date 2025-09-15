@@ -700,7 +700,7 @@ export default function SellerDashboardPage() {
             </div>
         </Card>
 
-        {!isMpConnected && sellerProfile && (
+        {(!sellerProfile || !isMpConnected) && (
             <Card className="mb-6 bg-yellow-50 border-yellow-400 dark:bg-yellow-950/60 dark:border-yellow-700/50">
                 <CardHeader>
                     <CardTitle className="flex items-center gap-3 dark:text-yellow-200">
@@ -1291,9 +1291,9 @@ export default function SellerDashboardPage() {
                             Guarda tu perfil de vendedor primero para poder agregar productos y gestionar tu tienda.
                         </AlertDescription>
                     </Alert>
-                 ) : !isMpConnected && (
+                 ) : !isMpConnected ? (
                     <MercadoPagoConnectCard seller={sellerProfile} onConnect={handleMercadoPagoConnect} />
-                 )}
+                 ) : null}
                 
                 <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
                     <Card className="flex-grow w-full sm:w-auto">
