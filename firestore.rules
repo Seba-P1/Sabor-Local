@@ -2,55 +2,72 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-  
-    // Helper function to check user roles
-    function hasRole(role) {
-      return role in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles;
-    }
-  
-    // Helper function to check if the user is signed in
+
+    // Helper functions
     function isSignedIn() {
       return request.auth != null;
     }
 
-    match /users/{userId} {
-      allow read: if isSignedIn();
-      allow write: if request.auth.uid == userId;
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+    
+    function hasRole(role) {
+      return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny([role]);
     }
 
+    // AUTHENTICATION
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow create: if isOwner(userId);
+      allow update: if isOwner(userId);
+    }
+    
+    // SELLERS PUBLIC PROFILE
     match /sellers/{sellerId} {
       allow read: if true;
-      allow write: if request.auth.uid == sellerId;
+      allow create: if isOwner(sellerId);
+      allow update: if isOwner(sellerId);
       
+      // PRODUCTS (Subcollection)
       match /products/{productId} {
         allow read: if true;
-        allow write: if request.auth.uid == sellerId;
+        allow create: if isOwner(sellerId);
+        allow update: if isOwner(sellerId);
+        allow delete: if isOwner(sellerId);
       }
     }
     
+    // ORDERS
     match /orders/{orderId} {
-        allow read: if isSignedIn() && (request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId);
-        allow create: if isSignedIn();
-        allow update: if isSignedIn() && (request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId);
+      allow read: if isSignedIn() && (isOwner(resource.data.buyer.id) || isOwner(resource.data.sellerId));
+      allow create: if isSignedIn();
+      allow update: if isSignedIn() && (isOwner(resource.data.buyer.id) || isOwner(resource.data.sellerId));
     }
     
+    // SHIPPING ALERTS
     match /shippingAlerts/{alertId} {
-      allow get: if isSignedIn() && (request.auth.uid == resource.data.seller.id || request.auth.uid == resource.data.deliveryPersonId);
+      // Un usuario puede LEER una alerta si:
+      // 1. La alerta está 'pendiente' (para que cualquier repartidor la vea).
+      // 2. O, es el repartidor asignado a esa alerta.
+      // 3. O, es el vendedor que creó esa alerta.
+      allow read: if isSignedIn() && 
+                  (resource.data.status == 'pending' || 
+                   request.auth.uid == resource.data.deliveryPersonId || 
+                   request.auth.uid == resource.data.seller.id);
+
+      // Un vendedor puede CREAR una alerta.
+      allow create: if hasRole('seller') && request.auth.uid == request.resource.data.seller.id;
       
-      allow list: if (
-        request.query.where.size() > 0 &&
-        request.query.where[0][0] == 'status' && request.query.where[0][2] == 'pending'
-      ) || (
-        request.query.where.size() > 0 &&
-        request.query.where[0][0] == 'deliveryPersonId' && request.query.where[0][2] == request.auth.uid
-      );
-      
-      allow create: if isSignedIn() && request.auth.uid == request.resource.data.seller.id;
-      allow update: if isSignedIn();
+      // Un repartidor puede ACEPTAR una alerta (actualizarla).
+      // El vendedor puede CANCELAR una alerta.
+      allow update: if (hasRole('delivery_person') && request.resource.data.deliveryPersonId == request.auth.uid) ||
+                    (hasRole('seller') && request.resource.data.seller.id == request.auth.uid);
     }
-    
+
+    // RATINGS
     match /ratings/{ratingId} {
-        allow read: if true;
+        allow read: if isSignedIn();
         allow create: if isSignedIn();
     }
   }
