@@ -14,7 +14,7 @@ import {
 } from "firebase/auth";
 import { auth, db } from "@/lib/firebase";
 import type { UserContextType, UserProfile } from "@/types";
-import { doc, getDoc, setDoc, onSnapshot, serverTimestamp, arrayUnion } from "firebase/firestore";
+import { doc, getDoc, setDoc, onSnapshot, serverTimestamp, arrayUnion, updateDoc } from "firebase/firestore";
 
 export const UserContext = createContext<UserContextType | undefined>(undefined);
 
@@ -128,9 +128,11 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     setIsLoading(true);
     setAuthError(null);
     try {
-      await signInWithEmailAndPassword(auth, email, password);
+      const userCredential = await signInWithEmailAndPassword(auth, email, password);
+      return userCredential.user;
     } catch (error) {
       handleAuthError(error);
+      return null;
     } finally {
         // isLoading will be set to false by the onAuthStateChanged listener
     }
@@ -140,9 +142,11 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     setIsLoading(true);
     setAuthError(null);
     try {
-        await createUserWithEmailAndPassword(auth, email, password);
+        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+        return userCredential.user;
     } catch (error) {
         handleAuthError(error);
+        return null;
     }
   }, []);
 
@@ -152,9 +156,11 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     try {
         const provider = new GoogleAuthProvider();
         provider.setCustomParameters({ prompt: 'select_account' });
-        await signInWithPopup(auth, provider);
+        const userCredential = await signInWithPopup(auth, provider);
+        return userCredential.user;
     } catch(error) {
         handleAuthError(error);
+        return null;
     }
   }, []);
 
