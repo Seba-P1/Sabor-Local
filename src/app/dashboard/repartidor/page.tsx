@@ -69,7 +69,6 @@ export default function DeliveryPersonDashboardPage() {
   const { 
     acceptShippingAlert, 
     updateShippingAlertStatus, 
-    getAlertsByDeliveryPerson 
   } = useShippingAlerts();
   const { updateOrderStatus } = useOrders();
   const router = useRouter();
@@ -118,46 +117,70 @@ export default function DeliveryPersonDashboardPage() {
     return !!(deliveryPersonProfile.name && deliveryPersonProfile.dni && deliveryPersonProfile.phone);
   }, [deliveryPersonProfile]);
   
-  // Combines listeners for available and accepted alerts
+  // Listener for available alerts ('pending' status)
   useEffect(() => {
-      if (!user) return;
-      
-      const q = query(
-          collection(db, "shippingAlerts"),
-          where("status", "in", ["pending", "accepted"]),
-          where("deliveryPersonId", "in", [null, user.uid])
-      );
+      if (!user || !deliveryPersonProfile?.isAvailable || !isProfileComplete) {
+          setAvailableAlerts([]);
+          setIsFetchingAlerts(false);
+          return;
+      }
+
+      setIsFetchingAlerts(true);
+      const q = query(collection(db, "shippingAlerts"), where("status", "==", "pending"));
 
       const unsubscribe = onSnapshot(q, (querySnapshot) => {
           const alerts: ShippingAlert[] = [];
           querySnapshot.forEach((doc) => {
               alerts.push({ id: doc.id, ...doc.data() } as ShippingAlert);
           });
-          
-          const available = alerts.filter(a => a.status === 'pending');
-          const accepted = alerts.filter(a => a.status === 'accepted' && a.deliveryPersonId === user.uid);
-
-          if (deliveryPersonProfile?.isAvailable && isProfileComplete) {
-              setAvailableAlerts(available);
-          } else {
-              setAvailableAlerts([]);
-          }
-          setMyAcceptedAlerts(accepted);
+          setAvailableAlerts(alerts);
           setIsFetchingAlerts(false);
-          
       }, (error) => {
-          console.error("Error with real-time alerts listener: ", error);
+          console.error("Error fetching available alerts in real-time: ", error);
           toast({
               variant: "destructive",
               title: "Error de Conexión",
-              description: "No se pudieron cargar las alertas en tiempo real. Revisa tus permisos e intenta de nuevo."
+              description: "No se pudieron cargar los envíos disponibles."
           });
+          setAvailableAlerts([]);
           setIsFetchingAlerts(false);
       });
 
-      return () => unsubscribe(); // Cleanup listener
-
+      return () => unsubscribe();
   }, [user, deliveryPersonProfile?.isAvailable, isProfileComplete, toast]);
+
+  // Listener for user's accepted alerts
+  useEffect(() => {
+      if (!user) {
+          setMyAcceptedAlerts([]);
+          return;
+      }
+      
+      const q = query(collection(db, "shippingAlerts"), where("deliveryPersonId", "==", user.uid));
+
+      const unsubscribe = onSnapshot(q, (querySnapshot) => {
+          const alerts: ShippingAlert[] = [];
+          querySnapshot.forEach((doc) => {
+              const data = doc.data() as ShippingAlert;
+              // Only show accepted, not completed ones
+              if (data.status === 'accepted') {
+                alerts.push({ id: doc.id, ...data });
+              }
+          });
+          setMyAcceptedAlerts(alerts);
+      }, (error) => {
+          console.error("Error fetching accepted alerts in real-time: ", error);
+          toast({
+              variant: "destructive",
+              title: "Error de Conexión",
+              description: "No se pudieron cargar tus envíos aceptados."
+          });
+          setMyAcceptedAlerts([]);
+      });
+
+      return () => unsubscribe();
+  }, [user, toast]);
+
 
   const createDeliveryPersonProfile = useCallback(async (data: Partial<UserProfile>) => {
     if (!user) return;
@@ -223,7 +246,6 @@ export default function DeliveryPersonDashboardPage() {
     if (!alert.deliveryPersonId) return;
     await updateOrderStatus(alert.orderId, 'entregado', alert.deliveryPersonId);
     await updateShippingAlertStatus(alert.id, 'completed');
-    setMyAcceptedAlerts(prev => prev.filter(a => a.id !== alert.id));
     toast({
         title: "¡Entrega completada!",
         description: "Se ha notificado al comprador para que valore tu servicio."
