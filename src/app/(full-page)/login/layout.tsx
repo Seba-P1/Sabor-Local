@@ -1,6 +1,6 @@
 
 import type { Metadata } from "next";
-import { AuthProvider } from '@/context/auth-context';
+import { UserProvider } from '@/context/auth-context';
 import { ThemeProvider } from "@/context/theme-provider";
 
 
@@ -21,11 +21,11 @@ export default function LoginLayout({
       enableSystem
       disableTransitionOnChange
     >
-      <AuthProvider>
+      <UserProvider>
         <div className="h-screen overflow-hidden">
           {children}
         </div>
-      </AuthProvider>
+      </UserProvider>
     </ThemeProvider>
   );
 }
