@@ -118,25 +118,38 @@ export default function DeliveryPersonDashboardPage() {
     return !!(deliveryPersonProfile.name && deliveryPersonProfile.dni && deliveryPersonProfile.phone && deliveryPersonProfile.workZones && deliveryPersonProfile.workZones.length > 0);
   }, [deliveryPersonProfile]);
   
-  // Listener for available alerts in user's work zones
+  // Listener for available alerts
   useEffect(() => {
-    if (!user || !deliveryPersonProfile?.isAvailable || !deliveryPersonProfile.workZones || deliveryPersonProfile.workZones.length === 0) {
+    if (!user || !deliveryPersonProfile?.isAvailable) {
       setAvailableAlerts([]);
       return;
     }
     
+    // Simplifed query: fetch all pending alerts. Sorting will happen on the client.
     const q = query(
       collection(db, "alerts"), 
-      where("status", "==", "pending"),
-      where("zone", "in", deliveryPersonProfile.workZones)
+      where("status", "==", "pending")
     );
 
     const unsubscribe = onSnapshot(q, (querySnapshot) => {
-        const alerts: ShippingAlert[] = [];
+        const allPendingAlerts: ShippingAlert[] = [];
         querySnapshot.forEach((doc) => {
-            alerts.push({ id: doc.id, ...doc.data() } as ShippingAlert);
+            allPendingAlerts.push({ id: doc.id, ...doc.data() } as ShippingAlert);
         });
-        setAvailableAlerts(alerts);
+
+        // Client-side sorting
+        const myZones = deliveryPersonProfile.workZones || [];
+        const sortedAlerts = allPendingAlerts.sort((a, b) => {
+            const aInMyZone = a.zone && myZones.includes(a.zone) ? -1 : 1;
+            const bInMyZone = b.zone && myZones.includes(b.zone) ? -1 : 1;
+            if (aInMyZone !== bInMyZone) {
+                return aInMyZone - bInMyZone;
+            }
+            // If both are in/out of my zone, sort by creation date
+            return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+        });
+
+        setAvailableAlerts(sortedAlerts);
         setLoadingError(null);
     }, (error) => {
         console.error("Error fetching available alerts: ", error);
@@ -170,11 +183,6 @@ export default function DeliveryPersonDashboardPage() {
           setMyAcceptedAlerts(alerts);
       }, (error) => {
           console.error("Error fetching accepted alerts in real-time: ", error);
-          toast({
-              variant: "destructive",
-              title: "Error de Conexión",
-              description: "No se pudieron cargar tus envíos aceptados."
-          });
           setMyAcceptedAlerts([]);
       });
 
@@ -359,7 +367,7 @@ export default function DeliveryPersonDashboardPage() {
                                 <AlertTitle>No hay envíos disponibles por ahora</AlertTitle>
                                 <AlertDescription>
                                   {deliveryPersonProfile?.isAvailable
-                                    ? "Cuando un nuevo pedido esté disponible en tu zona, aparecerá aquí."
+                                    ? "Cuando un nuevo pedido esté disponible, aparecerá aquí."
                                     : "Activa tu disponibilidad para ver nuevos envíos."
                                   }
                                 </AlertDescription>
@@ -491,7 +499,7 @@ export default function DeliveryPersonDashboardPage() {
                                 <Bike className="h-4 w-4" />
                                 <AlertTitle>No tienes envíos activos</AlertTitle>
                                 <AlertDescription>
-                                    Cuando un vendedor te asigne un envío, aparecerá aquí.
+                                    Cuando aceptes un envío desde "Nuevos Envíos", aparecerá aquí.
                                 </AlertDescription>
                             </Alert>
                        )}
@@ -592,6 +600,7 @@ function AvailableShippingCard({ alert, onAccept }: { alert: ShippingAlert, onAc
                <div>
                  <p className="font-bold text-base text-blue-800">Nuevo envío a: {alert.deliveryAddress}</p>
                  <p className="text-sm text-muted-foreground">Vendedor: {seller?.name || 'Cargando...'}</p>
+                 {alert.zone && <Badge variant="outline" className="mt-1">{alert.zone}</Badge>}
                </div>
                <Badge variant="secondary" className="font-bold text-base">{formatPrice(alert.total)}</Badge>
            </div>
