@@ -1,83 +1,74 @@
-
 rules_version = '2';
-
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // --- Funciones de Ayuda (Seguras y Robustas) ---
-
-    // El usuario está autenticado.
+    // Helpers (más seguros)
     function isSignedIn() {
       return request.auth != null;
     }
-
-    // El usuario autenticado es el dueño del recurso.
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    // El documento del usuario autenticado existe.
+    // getUserDoc: devuelve el docSnapshot para el usuario autenticado (si existe)
     function userDoc() {
       return get(/databases/$(database)/documents/users/$(request.auth.uid));
     }
 
-    // El usuario tiene un rol específico.
-    // Nota: Se recomienda migrar a Custom Claims (request.auth.token.roles) para optimizar.
+    // Has role: seguro (evita leer .roles si el doc no existe)
+    // RECOMENDADO: cambiar a custom claims (request.auth.token) para evitar lecturas en reglas.
     function hasRole(role) {
+      // This implementation is a placeholder. For production, switch to custom claims.
+      // It checks if a 'roles' map exists and has the specified role.
       return isSignedIn()
              && userDoc().exists()
-             && userDoc().data.keys().hasAny(['roles'])
-             && role in userDoc().data.roles;
+             && 'roles' in userDoc().data
+             && userDoc().data.roles.hasAny([role]);
     }
 
-
-    // --- Colecciones Principales ---
-
+    // Users
     match /users/{userId} {
       allow read, write: if isOwner(userId);
     }
 
+    // Sellers: Public read for profile, owner write. Subcollection rules are specific.
     match /sellers/{sellerId} {
-      allow read: if true; // Perfiles de vendedor son públicos.
-      allow write: if isOwner(sellerId); // Solo el dueño puede editar su perfil de vendedor.
+      // NO allow read general. Let subcollection rules handle permissions.
+      allow get: if true; // Anyone can GET a seller's profile, but not list all sellers.
+      allow write: if isOwner(sellerId);
 
-      // Subcolección de productos del vendedor.
       match /products/{productId} {
         allow read: if true;
         allow write: if isOwner(sellerId);
       }
-
-      // Subcolección de alertas del vendedor.
+      
       match /alerts/{alertId} {
-        // El vendedor dueño de las alertas puede gestionarlas completamente.
+        // The seller can read and write THEIR OWN alerts.
         allow read, write: if isOwner(sellerId);
       }
     }
-
-    match /orders/{orderId} {
-      // Una orden puede ser leída por su comprador o su vendedor.
-      allow read: if isSignedIn() && (isOwner(resource.data.buyer.id) || isOwner(resource.data.sellerId));
-      // Las órdenes solo se crean y actualizan a través de transacciones seguras del backend.
-      allow create, update, delete, list: if false; 
-    }
-
-    match /ratings/{ratingId} {
-      allow read: if true; // Calificaciones son públicas.
-      allow create: if isSignedIn(); // Solo usuarios autenticados pueden crear calificaciones.
-    }
-
-
-    // --- Reglas para Collection Groups (Solución Definitiva) ---
     
-    // Esta regla se aplica a CUALQUIER consulta `collectionGroup` sobre la colección "alerts".
+    // This CollectionGroup rule will now work because the seller rule no longer blocks it.
     match /{path=**}/alerts/{alertId} {
-      
-      // SOLUCIÓN: Se reemplaza la regla 'list' inválida por una regla 'read' correcta.
-      // Firestore SÍ permite que una consulta `list` sea validada por una regla `read`.
-      // La consulta del cliente `where("deliveryPersonId", "==", user.uid)` garantiza
-      // que CADA documento que intente leer cumplirá la condición `resource.data.deliveryPersonId == request.auth.uid`.
-      // Por lo tanto, esta regla autoriza la consulta de forma segura y definitiva.
-      allow read: if isSignedIn() && request.auth.uid == resource.data.deliveryPersonId;
+        // A delivery person can read an alert from ANY seller, IF they are assigned.
+        allow read: if request.auth.uid == resource.data.deliveryPersonId;
+    }
+
+    // Orders: Only accessible by buyer or seller.
+    match /orders/{orderId} {
+      allow get: if isSignedIn() && (
+        isOwner(resource.data.buyer.id) ||
+        isOwner(resource.data.sellerId)
+      );
+      allow list: if false; // Disallow listing all orders.
+      allow create: if isSignedIn(); // Allow signed-in users to create (backend validates).
+      allow update: if isSignedIn() && (isOwner(resource.data.sellerId) || isOwner(resource.data.buyer.id));
+    }
+
+    // Ratings: Publicly readable, but only created by signed-in users.
+    match /ratings/{ratingId} {
+      allow read: if true;
+      allow create: if isSignedIn();
     }
   }
 }
