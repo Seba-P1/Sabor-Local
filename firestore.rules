@@ -4,57 +4,46 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Helper Functions
+    // Función de ayuda para verificar la propiedad
     function isOwner(userId) {
       return request.auth != null && request.auth.uid == userId;
     }
-    
-    // USERS: Users can only read/write their own profile.
+
+    // Perfiles de Usuario: Solo el dueño puede leer y escribir su propio perfil.
     match /users/{userId} {
-      allow read, update, delete: if isOwner(userId);
-      allow create: if request.auth != null;
+      allow read, write: if isOwner(userId);
     }
 
-    // SELLERS: Publicly readable, but only owner can write.
+    // Vendedores: Cualquiera puede leer, solo el dueño puede escribir.
     match /sellers/{sellerId} {
-      allow read: if request.auth != null;
+      allow read;
       allow create, update: if isOwner(sellerId);
-      
-      // PRODUCTS (Subcollection): Publicly readable, only owner can write.
+
+      // Productos: Cualquiera puede leer, solo el dueño puede escribir.
       match /products/{productId} {
-          allow read: if true; // Allows get and list
-          allow write: if isOwner(sellerId); // create, update, delete
+        allow read;
+        allow create, update, delete: if isOwner(sellerId);
       }
     }
-    
-    // ORDERS: Only the buyer or the seller can read/write the order.
+
+    // Pedidos: La lectura y escritura está limitada al comprador o vendedor.
     match /orders/{orderId} {
-        allow read, update: if request.auth != null && (resource.data.buyer.id == request.auth.uid || resource.data.sellerId == request.auth.uid);
-        allow create: if request.auth != null && request.resource.data.buyer.id == request.auth.uid;
+       allow read, update: if request.auth != null && (isOwner(resource.data.buyer.id) || isOwner(resource.data.sellerId));
+       // La creación se gestiona desde el backend seguro.
+       allow create: if false;
     }
-    
-    // ALERTS: Handles shipping requests.
+
+    // Alertas de envío: Lectura pública, escritura protegida.
     match /alerts/{alertId} {
-        // LIST: Any authenticated user can list alerts IFF the query is for pending alerts.
-        // This is for the delivery person dashboard.
-        allow list: if request.auth != null && 
-                       request.query.where.size() == 1 &&
-                       request.query.where[0][0] == 'status' &&
-                       request.query.where[0][1] == '==' &&
-                       request.query.where[0][2] == 'pending';
-                       
-        // READ/UPDATE: Only the seller or the assigned delivery person can read or update.
-        allow get, update: if request.auth != null && 
-                           (resource.data.sellerId == request.auth.uid || (resource.data.deliveryPersonId != null && resource.data.deliveryPersonId == request.auth.uid));
-                           
-        // CREATE: Only the seller can create an alert.
-        allow create: if request.auth != null && request.resource.data.sellerId == request.auth.uid;
+      allow read;
+      allow create: if request.auth != null && request.resource.data.sellerId == request.auth.uid;
+      allow update: if request.auth != null && (isOwner(resource.data.sellerId) || isOwner(resource.data.deliveryPersonId));
     }
-    
-    // RATINGS: Authenticated users can create. Reading is public.
+
+    // Calificaciones: Lectura pública, creación protegida.
     match /ratings/{ratingId} {
-        allow read: if true;
-        allow create: if request.auth != null;
+      allow read;
+      allow create: if request.auth != null && isOwner(request.resource.data.ratedByUserId);
     }
   }
 }
