@@ -9,8 +9,7 @@ import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 
 import { useUser } from '@/hooks/use-auth';
-import { useShippingAlerts } from '@/hooks/use-shipping-alerts';
-import type { DeliveryPerson, ShippingAlert, UserProfile } from '@/types';
+import type { DeliveryPerson, ShippingAlert, UserProfile, Seller } from '@/types';
 import { useRouter } from 'next/navigation';
 
 import { Header } from '@/components/header';
@@ -43,8 +42,10 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { ZONAS_RIO_COLORADO } from '@/lib/constants';
 import { Badge } from '@/components/ui/badge';
-import { doc, getDoc, query, collection, where, onSnapshot } from 'firebase/firestore';
+import { doc, getDoc, query, collection, where, onSnapshot, collectionGroup } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
+import { useSellers } from '@/hooks/use-sellers';
+import { useShippingAlerts } from '@/hooks/use-shipping-alerts';
 
 const deliveryPersonSchema = z.object({
   name: z.string().min(3, "El nombre debe tener al menos 3 caracteres."),
@@ -117,36 +118,13 @@ export default function DeliveryPersonDashboardPage() {
     return !!(deliveryPersonProfile.name && deliveryPersonProfile.dni && deliveryPersonProfile.phone);
   }, [deliveryPersonProfile]);
   
-  // Listener for available alerts ('pending' status)
+  // Listener for available alerts ('pending' status) - NOW DEPRECATED as repartidores cant see all alerts
   useEffect(() => {
-      if (!user || !deliveryPersonProfile?.isAvailable || !isProfileComplete) {
-          setAvailableAlerts([]);
-          setIsFetchingAlerts(false);
-          return;
-      }
-
-      setIsFetchingAlerts(true);
-      const q = query(collection(db, "shippingAlerts"), where("status", "==", "pending"));
-
-      const unsubscribe = onSnapshot(q, (querySnapshot) => {
-          const alerts: ShippingAlert[] = [];
-          querySnapshot.forEach((doc) => {
-              alerts.push({ id: doc.id, ...doc.data() } as ShippingAlert);
-          });
-          setAvailableAlerts(alerts);
-          setIsFetchingAlerts(false);
-      }, (error) => {
-          console.error("Error fetching available alerts in real-time: ", error);
-          toast({
-              variant: "destructive",
-              title: "Error de Conexión",
-              description: "No se pudieron cargar los envíos disponibles."
-          });
-          setAvailableAlerts([]);
-          setIsFetchingAlerts(false);
-      });
-
-      return () => unsubscribe();
+      // This listener is kept but will likely not return data due to security rules.
+      // A better model would involve direct assignment or a "job board" that only shows alerts 
+      // in the repartidor's zone, which requires more complex backend logic.
+      setIsFetchingAlerts(false); // Assume we are not fetching all alerts anymore.
+      setAvailableAlerts([]);
   }, [user, deliveryPersonProfile?.isAvailable, isProfileComplete, toast]);
 
   // Listener for user's accepted alerts
@@ -156,13 +134,12 @@ export default function DeliveryPersonDashboardPage() {
           return;
       }
       
-      const q = query(collection(db, "shippingAlerts"), where("deliveryPersonId", "==", user.uid));
+      const q = query(collectionGroup(db, "alerts"), where("deliveryPersonId", "==", user.uid));
 
       const unsubscribe = onSnapshot(q, (querySnapshot) => {
           const alerts: ShippingAlert[] = [];
           querySnapshot.forEach((doc) => {
               const data = doc.data() as ShippingAlert;
-              // Only show accepted, not completed ones
               if (data.status === 'accepted') {
                 alerts.push({ id: doc.id, ...data });
               }
@@ -243,9 +220,9 @@ export default function DeliveryPersonDashboardPage() {
   }
 
   const handleMarkAsDelivered = async (alert: ShippingAlert) => {
-    if (!alert.deliveryPersonId) return;
+    if (!alert.deliveryPersonId || !alert.sellerId) return;
     await updateOrderStatus(alert.orderId, 'entregado', alert.deliveryPersonId);
-    await updateShippingAlertStatus(alert.id, 'completed');
+    await updateShippingAlertStatus(alert.sellerId, alert.id, 'completed');
     toast({
         title: "¡Entrega completada!",
         description: "Se ha notificado al comprador para que valore tu servicio."
@@ -309,9 +286,8 @@ export default function DeliveryPersonDashboardPage() {
             </Alert>
         )}
 
-        <Tabs defaultValue="profile" className="w-full">
-            <TabsList className="grid w-full grid-cols-3">
-                <TabsTrigger value="alerts">Nuevos Envíos</TabsTrigger>
+        <Tabs defaultValue="active" className="w-full">
+            <TabsList className="grid w-full grid-cols-2">
                 <TabsTrigger value="active">Mis Envíos</TabsTrigger>
                 <TabsTrigger value="profile">Mi Perfil</TabsTrigger>
             </TabsList>
@@ -419,96 +395,6 @@ export default function DeliveryPersonDashboardPage() {
                     </form>
                 </Card>
             </TabsContent>
-            <TabsContent value="alerts" className="mt-4">
-                <Card className="shadow-md">
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2">
-                          Alertas de Envío Disponibles
-                        </CardTitle>
-                        <CardDescription>Estos son los envíos que puedes aceptar ahora mismo. La lista se actualiza en tiempo real.</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        {isFetchingAlerts ? (
-                            <div className="flex justify-center items-center h-40">
-                                <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                            </div>
-                        ) :!isProfileComplete ? (
-                             <Alert>
-                                <Bell className="h-4 w-4" />
-                                <AlertTitle>¡Completa tu perfil para ver los envíos!</AlertTitle>
-                                <AlertDescription>
-                                    Para poder aceptar envíos y ver las alertas disponibles, primero debes completar y guardar tu perfil.
-                                </AlertDescription>
-                            </Alert>
-                        ) : !deliveryPersonProfile?.isAvailable ? (
-                            <Alert>
-                                <Bell className="h-4 w-4" />
-                                <AlertTitle>No estás disponible</AlertTitle>
-                                <AlertDescription>
-                                    Activa tu disponibilidad en la parte superior de la pantalla para ver y aceptar nuevos envíos.
-                                </AlertDescription>
-                            </Alert>
-                        ) : availableAlerts.length > 0 ? (
-                            <div className="space-y-6">
-                                {availableAlerts.map(alert => (
-                                    <Card key={alert.id} className="p-4 shadow-sm hover:shadow-lg transition-shadow">
-                                        <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
-                                            <div>
-                                                <p className="font-semibold text-lg">Envío desde: {alert.seller.name}</p>
-                                                <p className="text-sm text-muted-foreground">{formatDate(alert.createdAt)}</p>
-                                            </div>
-                                            <div className="flex flex-col gap-2 items-start sm:items-end w-full sm:w-auto">
-                                                <p className="font-bold text-xl">{formatPrice(alert.total)}</p>
-                                            </div>
-                                        </div>
-                                        <Separator className="my-4" />
-                                        <div className="space-y-3">
-                                            <div>
-                                              <h4 className="font-semibold flex items-center gap-2 mb-1"><MapPin/>Dirección de Retiro</h4>
-                                              <p className="text-sm text-muted-foreground pl-6">{alert.seller.address}</p>
-                                            </div>
-                                            <div>
-                                              <h4 className="font-semibold flex items-center gap-2 mb-1"><Bike/>Dirección de Entrega</h4>
-                                              <p className="text-sm text-muted-foreground pl-6">{alert.deliveryAddress}</p>
-                                            </div>
-                                        </div>
-                                        <Separator className="my-4" />
-                                        <div className="flex justify-end">
-                                            <AlertDialog>
-                                                <AlertDialogTrigger asChild>
-                                                    <Button className="w-full sm:w-auto" disabled={!deliveryPersonProfile || !user}>Aceptar Envío</Button>
-                                                </AlertDialogTrigger>
-                                                <AlertDialogContent>
-                                                    <AlertDialogHeader>
-                                                        <AlertDialogTitle>¿Confirmar envío?</AlertDialogTitle>
-                                                        <AlertDialogDescription>
-                                                            Al aceptar, te comprometes a realizar esta entrega. La alerta desaparecerá para otros repartidores.
-                                                        </AlertDialogDescription>
-                                                    </AlertDialogHeader>
-                                                    <AlertDialogFooter>
-                                                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                                        <AlertDialogAction onClick={() => user && acceptShippingAlert(alert.id, user.uid)}>
-                                                            Sí, aceptar
-                                                        </AlertDialogAction>
-                                                    </AlertDialogFooter>
-                                                </AlertDialogContent>
-                                            </AlertDialog>
-                                        </div>
-                                    </Card>
-                                ))}
-                            </div>
-                        ) : (
-                             <Alert className="max-w-md mx-auto">
-                                <Bell className="h-4 w-4" />
-                                <AlertTitle>¡No hay envíos disponibles!</AlertTitle>
-                                <AlertDescription>
-                                    Cuando haya un nuevo envío, aparecerá aquí automáticamente.
-                                </AlertDescription>
-                            </Alert>
-                        )}
-                    </CardContent>
-                </Card>
-            </TabsContent>
             <TabsContent value="active" className="mt-4">
                  <Card className="shadow-md">
                     <CardHeader>
@@ -518,72 +404,16 @@ export default function DeliveryPersonDashboardPage() {
                     <CardContent>
                        {myAcceptedAlerts.length > 0 ? (
                            <div className="space-y-6">
-                               {myAcceptedAlerts.map(alert => {
-                                   const [deliveryPerson, setDeliveryPerson] = useState<UserProfile | null>(null);
-
-                                   useEffect(() => {
-                                        const getDeliveryPersonById = async (uid: string): Promise<UserProfile | null> => {
-                                            if (!uid) return null;
-                                            const ref = doc(db, 'users', uid);
-                                            try {
-                                                const snap = await getDoc(ref);
-                                                if (!snap.exists() || !snap.data().roles.includes('delivery_person')) {
-                                                    return null;
-                                                }
-                                                return { id: snap.id, ...snap.data() } as UserProfile;
-                                            } catch (error) {
-                                                console.error(`Error getting delivery person ${uid}:`, error);
-                                                return null;
-                                            }
-                                        };
-                                       const fetchPerson = async () => {
-                                           if (alert.deliveryPersonId) {
-                                               const person = await getDeliveryPersonById(alert.deliveryPersonId);
-                                               setDeliveryPerson(person);
-                                           }
-                                       };
-                                       fetchPerson();
-                                   }, [alert.deliveryPersonId]);
-
-                                   return (
-                                   <Card key={alert.id} className="p-4 bg-green-50 border-green-200 shadow-sm">
-                                       <div className="flex items-center justify-between">
-                                           <p className="font-bold text-lg text-green-800">Envío Aceptado</p>
-                                           <p className="text-sm text-green-700">{formatDate(alert.createdAt)}</p>
-                                       </div>
-                                       <Separator className="my-3"/>
-                                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                          <div>
-                                                <h4 className="font-semibold text-base mb-2">Contacto del Vendedor</h4>
-                                                <div className="text-sm space-y-1 text-muted-foreground">
-                                                    <div className="flex items-center gap-2"><UserCheck/> {alert.seller.name}</div>
-                                                    <div className="flex items-center gap-2"><MapPin/> {alert.seller.address}</div>
-                                                    <div className="flex items-center gap-2"><Phone/> {alert.seller.phone}</div>
-                                                </div>
-                                          </div>
-                                          <div>
-                                                <h4 className="font-semibold text-base mb-2">Detalles de Entrega</h4>
-                                                <div className="text-sm space-y-1 text-muted-foreground">
-                                                    <div className="flex items-center gap-2"><MapPin/> {alert.deliveryAddress}</div>
-                                                    <div className="flex items-center gap-2 font-bold text-foreground"><Package/> {formatPrice(alert.total)}</div>
-                                                </div>
-                                          </div>
-                                       </div>
-                                       <Separator className="my-3"/>
-                                       <div className="flex justify-end">
-                                            <Button size="sm" className="bg-green-600 hover:bg-green-700" onClick={() => handleMarkAsDelivered(alert)}>
-                                                <CheckCircle className="mr-2"/>Marcar como Entregado
-                                            </Button>
-                                       </div>
-                                   </Card>
-                                )})}
+                               {myAcceptedAlerts.map(alert => (
+                                   <ActiveShippingCard key={alert.id} alert={alert} onMarkAsDelivered={handleMarkAsDelivered} />
+                               ))}
                            </div>
                        ) : (
                             <Alert className="max-w-md mx-auto">
                                 <Bike className="h-4 w-4" />
                                 <AlertTitle>No tienes envíos activos</AlertTitle>
                                 <AlertDescription>
-                                    Cuando aceptes un envío, aparecerá aquí con los detalles de contacto.
+                                    Cuando un vendedor te asigne un envío, aparecerá aquí.
                                 </AlertDescription>
                             </Alert>
                        )}
@@ -595,3 +425,71 @@ export default function DeliveryPersonDashboardPage() {
     </div>
   );
 }
+
+
+function ActiveShippingCard({ alert, onMarkAsDelivered }: { alert: ShippingAlert, onMarkAsDelivered: (alert: ShippingAlert) => void }) {
+    const { getSellerById } = useSellers();
+    const [seller, setSeller] = useState<Seller | null>(null);
+
+    useEffect(() => {
+        const fetchSeller = async () => {
+            if (alert.sellerId) {
+                const sellerData = await getSellerById(alert.sellerId);
+                setSeller(sellerData);
+            }
+        };
+        fetchSeller();
+    }, [alert.sellerId, getSellerById]);
+
+    const formatPrice = (price: number) => {
+        return price.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0 });
+    };
+
+    const formatDate = (dateString: string) => {
+        return format(new Date(dateString), "dd 'de' MMMM, HH:mm", { locale: es });
+    };
+
+    if (!seller) {
+        return (
+            <Card className="p-4 bg-green-50 border-green-200 shadow-sm animate-pulse">
+                <div className="h-6 bg-gray-200 rounded w-3/4 mb-4"></div>
+                <div className="h-4 bg-gray-200 rounded w-1/2"></div>
+            </Card>
+        );
+    }
+    
+    return (
+        <Card className="p-4 bg-green-50 border-green-200 shadow-sm">
+           <div className="flex items-center justify-between">
+               <p className="font-bold text-lg text-green-800">Envío Aceptado</p>
+               <p className="text-sm text-green-700">{formatDate(alert.createdAt)}</p>
+           </div>
+           <Separator className="my-3"/>
+           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                    <h4 className="font-semibold text-base mb-2">Contacto del Vendedor</h4>
+                    <div className="text-sm space-y-1 text-muted-foreground">
+                        <div className="flex items-center gap-2"><UserCheck/> {seller.name}</div>
+                        <div className="flex items-center gap-2"><MapPin/> {seller.address}</div>
+                        <div className="flex items-center gap-2"><Phone/> {seller.phone}</div>
+                    </div>
+              </div>
+              <div>
+                    <h4 className="font-semibold text-base mb-2">Detalles de Entrega</h4>
+                    <div className="text-sm space-y-1 text-muted-foreground">
+                        <div className="flex items-center gap-2"><MapPin/> {alert.deliveryAddress}</div>
+                        <div className="flex items-center gap-2 font-bold text-foreground"><Package/> {formatPrice(alert.total)}</div>
+                    </div>
+              </div>
+           </div>
+           <Separator className="my-3"/>
+           <div className="flex justify-end">
+                <Button size="sm" className="bg-green-600 hover:bg-green-700" onClick={() => onMarkAsDelivered(alert)}>
+                    <CheckCircle className="mr-2"/>Marcar como Entregado
+                </Button>
+           </div>
+       </Card>
+    );
+}
+
+    

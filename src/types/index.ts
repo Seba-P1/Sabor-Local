@@ -1,3 +1,4 @@
+
 import type { User as FirebaseUser } from "firebase/auth";
 import type { Timestamp, DocumentReference } from "firebase/firestore";
 
@@ -163,14 +164,14 @@ export interface Order {
     isBuyerRated?: boolean;
 }
 
-export type DeliveryPerson = UserProfile; // DeliveryPerson is now part of the unified UserProfile
+export type DeliveryPerson = UserProfile;
 
 export type ShippingAlertStatus = 'pending' | 'accepted' | 'completed' | 'cancelled';
 
 export interface ShippingAlert {
     id: string;
     orderId: string;
-    seller: { id: string, name: string, address: string, phone: string };
+    sellerId: string; // Now we need this at the top level
     deliveryPersonId: string | null;
     deliveryAddress: string;
     items: OrderItem[];
@@ -197,9 +198,9 @@ export interface UserContextType {
   isLoading: boolean;
   authError: string | null;
   setAuthError: (error: string | null) => void;
-  loginWithEmail: (email: string, pass: string) => Promise<void>;
-  registerWithEmail: (email: string, pass: string) => Promise<void>;
-  loginWithGoogle: () => Promise<void>;
+  loginWithEmail: (email: string, pass: string) => Promise<FirebaseUser | null>;
+  registerWithEmail: (email: string, pass: string) => Promise<FirebaseUser | null>;
+  loginWithGoogle: () => Promise<FirebaseUser | null>;
   logout: () => Promise<void>;
   updateUserProfile: (data: Partial<UserProfile>) => Promise<void>;
   addRoleToUser: (role: UserRole) => Promise<void>;
@@ -246,8 +247,6 @@ export interface OrderContextType {
     isLoaded: boolean;
 }
 
-
-// Deprecated
 export interface DeliveryPersonContextType {
     loadDeliveryPersonProfile: (uid: string) => Promise<void>;
     createDeliveryPersonProfile: (uid: string, email: string, data: Partial<DeliveryPerson>) => Promise<void>;
@@ -259,9 +258,9 @@ export interface DeliveryPersonContextType {
 }
 
 export interface ShippingAlertContextType {
-    createShippingAlert: (data: Omit<ShippingAlert, 'id' | 'status' | 'createdAt' | 'deliveryPersonId'>) => void;
-    acceptShippingAlert: (alertId: string, deliveryPersonId: string) => void;
-    updateShippingAlertStatus: (alertId: string, status: ShippingAlertStatus) => void;
+    createShippingAlert: (sellerId: string, data: Omit<ShippingAlert, 'id' | 'status' | 'createdAt' | 'deliveryPersonId' | 'sellerId'>) => void;
+    acceptShippingAlert: (sellerId: string, alertId: string, deliveryPersonId: string) => void;
+    updateShippingAlertStatus: (sellerId: string, alertId: string, status: ShippingAlertStatus) => void;
     getAlertsBySeller: (sellerId: string) => Promise<ShippingAlert[]>;
     getAlertsByDeliveryPerson: (personId: string) => Promise<ShippingAlert[]>;
     getAvailableAlerts: () => Promise<ShippingAlert[]>;
@@ -277,3 +276,5 @@ export interface RatingContextType {
 export type SellerFormValues = Partial<Omit<Seller, 'id' | 'avatar'>> & {
     avatar?: FileList | string | null;
 };
+
+    

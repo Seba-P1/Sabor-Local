@@ -57,7 +57,7 @@ import { useShippingAlerts } from "@/hooks/use-shipping-alerts";
 import { useDeliveryPersons } from "@/hooks/use-delivery-persons";
 import { useRatings } from "@/hooks/use-ratings";
 import { useBuyers } from "@/hooks/use-buyers";
-import { Timestamp, collection, getDocs, query } from "firebase/firestore";
+import { Timestamp, collection, getDocs, query, onSnapshot, where } from "firebase/firestore";
 import { WorkingHoursManager } from "@/components/working-hours-manager";
 import { db } from "@/lib/firebase";
 
@@ -216,40 +216,40 @@ function GeneralRating({ order, roleToRate, onRated }: { order: Order, roleToRat
 }
 
 function MercadoPagoConnectCard({ seller, onConnect }: { seller: Seller | null, onConnect: () => void }) {
-    if (seller?.mp_access_token) {
-        return (
-            <Card className="border-green-500 bg-green-50 dark:bg-green-950/50 dark:border-green-700/50">
-                <CardHeader>
-                     <CardTitle className="flex items-center gap-2 text-green-700 dark:text-green-400">
-                        <CheckCircle2 />
-                        ¡Cuenta de Mercado Pago Conectada!
-                     </CardTitle>
-                     <CardDescription className="text-green-600 dark:text-green-400/80">
-                        Estás listo para recibir pagos de forma segura a través de nuestra plataforma.
-                     </CardDescription>
-                </CardHeader>
-            </Card>
-        );
-    }
-
+  if (seller?.mp_access_token) {
     return (
-        <Card className="border-primary/50 bg-primary/5 dark:bg-primary/10 dark:border-primary/40">
-            <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-primary-dark dark:text-primary-light">
-                    <LinkIcon className="text-primary"/>
-                    Conecta tu cuenta de Mercado Pago
-                </CardTitle>
-                <CardDescription className="dark:text-foreground/80">
-                    Es el último paso para poder vender tus productos. Conectar tu cuenta te permite recibir los pagos de tus ventas de forma automática y segura.
-                </CardDescription>
-            </CardHeader>
-            <CardFooter>
-                 <Button onClick={onConnect} className="w-full sm:w-auto" disabled={!seller}>
-                    Conectar con Mercado Pago
-                </Button>
-            </CardFooter>
-        </Card>
+      <Card className="border-green-500 bg-green-50 dark:bg-green-950/50 dark:border-green-700/50">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-green-700 dark:text-green-400">
+            <CheckCircle2 />
+            ¡Cuenta de Mercado Pago Conectada!
+          </CardTitle>
+          <CardDescription className="text-green-600 dark:text-green-400/80">
+            Estás listo para recibir pagos de forma segura a través de nuestra plataforma.
+          </CardDescription>
+        </CardHeader>
+      </Card>
     );
+  }
+
+  return (
+    <Card className="border-primary/50 bg-primary/5 dark:bg-primary/10 dark:border-primary/40">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 text-primary-dark dark:text-primary-light">
+          <LinkIcon className="text-primary"/>
+          Conecta tu cuenta de Mercado Pago
+        </CardTitle>
+        <CardDescription className="dark:text-foreground/80">
+          Es el último paso para poder vender tus productos. Conectar tu cuenta te permite recibir los pagos de tus ventas de forma automática y segura.
+        </CardDescription>
+      </CardHeader>
+      <CardFooter>
+        <Button onClick={onConnect} className="w-full sm:w-auto" disabled={!seller}>
+          {seller ? 'Conectar con Mercado Pago' : 'Guarda tu perfil para conectar'}
+        </Button>
+      </CardFooter>
+    </Card>
+  );
 }
 
 
@@ -299,7 +299,7 @@ export default function SellerDashboardPage() {
   const { addProduct, removeProduct, updateProduct, getProductById } = useProducts();
   const { sellerProfile, updateSeller, createSellerProfile, isLoaded: sellersLoaded } = useSellers();
   const { orders, loadUserOrders, updateOrderStatus, setBuyerAsRated, isLoaded: ordersLoaded } = useOrders();
-  const { createShippingAlert, getAlertsBySeller } = useShippingAlerts();
+  const { createShippingAlert } = useShippingAlerts();
   const { getRatingsForUser, isLoaded: ratingsLoaded } = useRatings();
   
   const [sellerProducts, setSellerProducts] = useState<Product[]>([]);
@@ -366,11 +366,16 @@ export default function SellerDashboardPage() {
 
   useEffect(() => {
     if (sellerProfile) {
-        fetchSellerProducts();
+        const q = query(collection(db, `sellers/${sellerProfile.id}/products`));
+        const unsubscribe = onSnapshot(q, (snapshot) => {
+            const prods = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
+            setSellerProducts(prods);
+        });
+        return () => unsubscribe();
     } else {
         setSellerProducts([]);
     }
-  }, [sellerProfile, fetchSellerProducts]);
+  }, [sellerProfile]);
   
   useEffect(() => {
     const fetchRatings = async () => {
@@ -430,18 +435,15 @@ export default function SellerDashboardPage() {
     }
   }, [searchParams, router, toast]);
 
-  const fetchSellerAlerts = useCallback(async () => {
-    if (user) {
-      const alerts = await getAlertsBySeller(user.uid);
-      setSellerActiveAlerts(alerts.filter(a => a.status !== 'completed' && a.status !== 'cancelled'));
-    }
-  }, [user, getAlertsBySeller]);
-
   useEffect(() => {
-      fetchSellerAlerts();
-      const interval = setInterval(fetchSellerAlerts, 30000);
-      return () => clearInterval(interval);
-  }, [fetchSellerAlerts]);
+      if (!user) return;
+      const q = query(collection(db, `sellers/${user.uid}/alerts`), where('status', 'in', ['pending', 'accepted']));
+      const unsubscribe = onSnapshot(q, (snapshot) => {
+          const alerts = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ShippingAlert));
+          setSellerActiveAlerts(alerts);
+      });
+      return () => unsubscribe();
+  }, [user]);
 
   const sellerOrders = useMemo(() => {
     if (!user) return [];
@@ -466,7 +468,7 @@ export default function SellerDashboardPage() {
     };
     const clientId = process.env.NEXT_PUBLIC_MERCADOPAGO_CLIENT_ID;
     const redirectUri = `${process.env.NEXT_PUBLIC_BASE_URL}/api/mercadopago/oauth/callback`;
-    const state = user.uid; // Use user.uid as state
+    const state = user.uid;
     const oauthUrl = `https://auth.mercadopago.com.ar/authorization?client_id=${clientId}&response_type=code&platform_id=mp&state=${state}&redirect_uri=${redirectUri}`;
     router.push(oauthUrl);
   }, [user, sellerProfile, router, toast]);
@@ -532,13 +534,12 @@ export default function SellerDashboardPage() {
         resetProductForm({isActive: true, images: [], variants: [], createdAt: Timestamp.now()});
         setEditingProduct(null);
         setIsFormOpen(false);
-        fetchSellerProducts();
 
     } catch (error) {
       console.error("Error al procesar el formulario de producto:", error);
        toast({ variant: 'destructive', title: "Error", description: "No se pudo guardar el producto." });
     }
-  }, [user, editingProduct, addProduct, updateProduct, resetProductForm, toast, fetchSellerProducts]);
+  }, [user, editingProduct, addProduct, updateProduct, resetProductForm, toast]);
 
   const onSellerSubmit: SubmitHandler<SellerFormValues> = useCallback(async (data) => {
     if (!user) return;
@@ -633,24 +634,18 @@ export default function SellerDashboardPage() {
 
   const handleCreateAlert = useCallback((order: Order) => {
     if (!sellerProfile) return;
-    createShippingAlert({
+    createShippingAlert(sellerProfile.id, {
         orderId: order.id,
-        seller: {
-            id: sellerProfile.id,
-            name: sellerProfile.name,
-            address: sellerProfile.address,
-            phone: sellerProfile.phone
-        },
+        sellerId: sellerProfile.id,
         deliveryAddress: order.deliveryAddress!,
         items: order.items,
         total: order.totalPrice
     });
-    fetchSellerAlerts();
     toast({
         title: "Alerta de envío creada",
         description: "Los repartidores disponibles han sido notificados."
     });
-  }, [sellerProfile, createShippingAlert, fetchSellerAlerts, toast]);
+  }, [sellerProfile, createShippingAlert, toast]);
 
    const handleLoadTemplate = useCallback(async (productId: string) => {
     if (!productId || !user) {
@@ -661,7 +656,7 @@ export default function SellerDashboardPage() {
     if (templateProduct) {
       resetProductForm({
         ...templateProduct,
-        stock: 0, // Reset stock to avoid carrying over old value
+        stock: 0,
         isActive: true,
       });
       toast({title: "Plantilla cargada", description: `Datos de "${templateProduct.name}" listos para usar.`})
@@ -714,6 +709,12 @@ export default function SellerDashboardPage() {
                     </CardDescription>
                 </CardHeader>
             </Card>
+        )}
+        
+        {sellerProfile && !isMpConnected && (
+           <Card className="mb-6">
+             <MercadoPagoConnectCard seller={sellerProfile} onConnect={handleMercadoPagoConnect} />
+           </Card>
         )}
 
         <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
@@ -859,7 +860,6 @@ export default function SellerDashboardPage() {
                         
                         <Separator />
 
-                        {/* Variants Section */}
                         <div className="space-y-4">
                             <div>
                                 <h3 className="text-lg font-medium">Variantes de Producto</h3>
@@ -1287,10 +1287,7 @@ export default function SellerDashboardPage() {
                 </Card>
             </TabsContent>
             <TabsContent value="products" className="mt-4 space-y-6">
-                 {sellerProfile && !isMpConnected && (
-                    <MercadoPagoConnectCard seller={sellerProfile} onConnect={handleMercadoPagoConnect} />
-                 )}
-                
+                 
                 <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
                     <Card className="flex-grow w-full sm:w-auto">
                         {isEditingShipping ? (
@@ -1375,7 +1372,7 @@ export default function SellerDashboardPage() {
                                         </AlertDialogHeader>
                                         <AlertDialogFooter>
                                         <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                        <AlertDialogAction onClick={() => removeProduct(sellerProfile!.id, product.id).then(() => fetchSellerProducts())}>
+                                        <AlertDialogAction onClick={() => removeProduct(sellerProfile!.id, product.id)}>
                                             Sí, eliminar
                                         </AlertDialogAction>
                                         </AlertDialogFooter>
@@ -1456,3 +1453,5 @@ function VariantOptions({ groupIndex, control }: { groupIndex: number, control: 
         </div>
     );
 }
+
+    

@@ -6,7 +6,7 @@ import { createContext, useState, useMemo, useCallback, useEffect, useContext } 
 import type { ShippingAlert, ShippingAlertContextType, ShippingAlertStatus } from "@/types";
 import { OrderContext } from "./order-context";
 import { db } from "@/lib/firebase";
-import { collection, addDoc, updateDoc, onSnapshot, query, doc, getDoc, where, getDocs } from "firebase/firestore";
+import { collection, addDoc, updateDoc, onSnapshot, query, doc, getDoc, where, getDocs, collectionGroup } from "firebase/firestore";
 import { useAuth } from "@/hooks/use-auth";
 
 export const ShippingAlertContext = createContext<ShippingAlertContextType | undefined>(undefined);
@@ -17,27 +17,26 @@ export const ShippingAlertProvider = ({ children }: { children: ReactNode }) => 
   const { user } = useAuth();
 
   useEffect(() => {
-    // Global listeners have been removed to prevent permission-denied errors.
-    // Alerts will now be fetched on-demand by the components that need them.
     setIsLoaded(true);
   }, [user]);
 
 
-  const createShippingAlert = useCallback(async (data: Omit<ShippingAlert, 'id' | 'status' | 'createdAt' | 'deliveryPersonId'>) => {
+  const createShippingAlert = useCallback(async (sellerId: string, data: Omit<ShippingAlert, 'id' | 'status' | 'createdAt' | 'deliveryPersonId' | 'sellerId'>) => {
     const newAlert: Omit<ShippingAlert, 'id'> = {
       ...data,
+      sellerId: sellerId,
       status: 'pending',
       createdAt: new Date().toISOString(),
       deliveryPersonId: null,
     };
-    await addDoc(collection(db, "shippingAlerts"), newAlert);
+    await addDoc(collection(db, `sellers/${sellerId}/alerts`), newAlert);
   }, []);
 
-  const acceptShippingAlert = useCallback(async (alertId: string, deliveryPersonId: string) => {
+  const acceptShippingAlert = useCallback(async (sellerId: string, alertId: string, deliveryPersonId: string) => {
     if (!orderContext) return;
     const { updateOrderStatus } = orderContext;
     
-    const alertRef = doc(db, "shippingAlerts", alertId);
+    const alertRef = doc(db, `sellers/${sellerId}/alerts`, alertId);
     const alertDoc = await getDoc(alertRef);
 
     if (alertDoc.exists()) {
@@ -51,25 +50,25 @@ export const ShippingAlertProvider = ({ children }: { children: ReactNode }) => 
     }
   }, [orderContext]);
 
-  const updateShippingAlertStatus = useCallback(async (alertId: string, status: ShippingAlertStatus) => {
-    const alertRef = doc(db, "shippingAlerts", alertId);
+  const updateShippingAlertStatus = useCallback(async (sellerId: string, alertId: string, status: ShippingAlertStatus) => {
+    const alertRef = doc(db, `sellers/${sellerId}/alerts`, alertId);
     await updateDoc(alertRef, { status });
   }, []);
   
   const getAlertsBySeller = useCallback(async (sellerId: string): Promise<ShippingAlert[]> => {
-    const q = query(collection(db, "shippingAlerts"), where("seller.id", "==", sellerId));
+    const q = query(collection(db, `sellers/${sellerId}/alerts`));
     const snapshot = await getDocs(q);
     return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ShippingAlert));
   }, []);
   
   const getAlertsByDeliveryPerson = useCallback(async (personId: string): Promise<ShippingAlert[]> => {
-    const q = query(collection(db, "shippingAlerts"), where("deliveryPersonId", "==", personId));
+    const q = query(collectionGroup(db, "alerts"), where("deliveryPersonId", "==", personId));
     const snapshot = await getDocs(q);
     return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ShippingAlert));
   }, []);
 
   const getAvailableAlerts = useCallback(async (): Promise<ShippingAlert[]> => {
-    const q = query(collection(db, "shippingAlerts"), where("status", "==", "pending"));
+    const q = query(collectionGroup(db, "alerts"), where("status", "==", "pending"));
     const snapshot = await getDocs(q);
     return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ShippingAlert));
   }, []);
@@ -91,3 +90,5 @@ export const ShippingAlertProvider = ({ children }: { children: ReactNode }) => 
     </ShippingAlertContext.Provider>
   );
 };
+
+    

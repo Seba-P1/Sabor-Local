@@ -1,0 +1,66 @@
+
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper Functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // -- Collections --
+
+    // Users can read any profile, but only write to their own.
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow write: if isOwner(userId);
+    }
+
+    // Sellers: Public read, owner write for profile and subcollections
+    match /sellers/{sellerId} {
+      allow read: if true;
+      allow write: if isOwner(sellerId);
+      
+      // Products subcollection
+      match /products/{productId} {
+        allow read: if true;
+        allow write: if isOwner(sellerId);
+      }
+      
+      // Alerts subcollection
+      match /alerts/{alertId} {
+        allow read, write: if isOwner(sellerId);
+      }
+    }
+
+    // Orders can only be read by the buyer or seller.
+    // Creation and updates are restricted.
+    match /orders/{orderId} {
+      allow get: if isSignedIn() && (isOwner(resource.data.buyer.id) || isOwner(resource.data.sellerId));
+      allow list: if false; // List queries must be highly specific and secured via backend/rules.
+      allow create: if false; // Orders should be created via a trusted backend/function.
+      allow update: if isSignedIn() && isOwner(resource.data.sellerId); // Only seller can update status (e.g., 'accepted').
+    }
+
+    // Ratings are public to read, but can only be created by signed-in users.
+    match /ratings/{ratingId} {
+      allow read: if true;
+      allow create: if isSignedIn();
+    }
+    
+    // -- Collection Group Rules --
+    
+    // This rule allows a delivery person to query the 'alerts' collection group
+    // to find alerts assigned to them.
+    match /{path=**}/alerts/{alertId} {
+       allow read: if request.auth.uid == resource.data.deliveryPersonId;
+    }
+  }
+}
+
+    
