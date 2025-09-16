@@ -1,4 +1,5 @@
 
+
 import type { User as FirebaseUser } from "firebase/auth";
 import type { Timestamp, DocumentReference } from "firebase/firestore";
 
@@ -179,7 +180,6 @@ export interface ShippingAlert {
     total: number;
     status: ShippingAlertStatus;
     createdAt: string;
-    ref?: DocumentReference;
 }
 
 export interface Rating {
@@ -260,7 +260,7 @@ addRating: (id: string, newRating: number) => void;
 }
 
 export interface ShippingAlertContextType {
-    createShippingAlert: (sellerId: string, data: Omit<ShippingAlert, 'id' | 'status' | 'createdAt' | 'deliveryPersonId' | 'sellerId' | 'zone' | 'ref'>) => void;
+    createShippingAlert: (data: Omit<ShippingAlert, 'id' | 'status' | 'createdAt' | 'deliveryPersonId' | 'ref'>) => void;
     acceptShippingAlert: (alertId: string, deliveryPersonId: string) => Promise<void>;
     updateShippingAlertStatus: (alertId: string, status: ShippingAlertStatus) => void;
     getAlertsBySeller: (sellerId: string) => Promise<ShippingAlert[]>;
@@ -278,5 +278,3 @@ export interface RatingContextType {
 export type SellerFormValues = Partial<Omit<Seller, 'id' | 'avatar'>> & {
     avatar?: FileList | string | null;
 };
-
-    

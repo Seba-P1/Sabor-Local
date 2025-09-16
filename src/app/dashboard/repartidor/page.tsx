@@ -133,7 +133,7 @@ export default function DeliveryPersonDashboardPage() {
           querySnapshot.forEach((doc) => {
               alerts.push({ id: doc.id, ...doc.data() } as ShippingAlert);
           });
-          setMyAcceptedAlerts(alerts.filter(a => a.status === 'accepted'));
+          setMyAcceptedAlerts(alerts);
       }, (error) => {
           console.error("Error fetching accepted alerts in real-time: ", error);
           setMyAcceptedAlerts([]);

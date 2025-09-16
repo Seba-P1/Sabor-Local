@@ -33,16 +33,15 @@ export const ShippingAlertProvider = ({ children }: { children: ReactNode }) => 
   }, [user]);
 
 
-  const createShippingAlert = useCallback(async (sellerId: string, data: Omit<ShippingAlert, 'id' | 'status' | 'createdAt' | 'deliveryPersonId' | 'sellerId' | 'zone' | 'ref'>) => {
+  const createShippingAlert = useCallback(async (data: Omit<ShippingAlert, 'id' | 'status' | 'createdAt' | 'deliveryPersonId' | 'ref'>) => {
     const newAlert: Omit<ShippingAlert, 'id' | 'ref'> = {
       ...data,
-      sellerId: sellerId,
       status: 'pending',
       zone: getZoneFromAddress(data.deliveryAddress),
       createdAt: new Date().toISOString(),
       deliveryPersonId: null,
     };
-    await addDoc(collection(db, `alerts`), newAlert);
+    await addDoc(collection(db, "alerts"), newAlert);
   }, []);
 
   const acceptShippingAlert = useCallback(async (alertId: string, deliveryPersonId: string) => {
@@ -70,21 +69,21 @@ export const ShippingAlertProvider = ({ children }: { children: ReactNode }) => 
   }, []);
   
   const getAlertsBySeller = useCallback(async (sellerId: string): Promise<ShippingAlert[]> => {
-    const q = query(collection(db, `alerts`), where("sellerId", "==", sellerId));
+    const q = query(collection(db, "alerts"), where("sellerId", "==", sellerId));
     const snapshot = await getDocs(q);
-    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data(), ref: doc.ref } as ShippingAlert));
+    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ShippingAlert));
   }, []);
   
   const getAlertsByDeliveryPerson = useCallback(async (personId: string): Promise<ShippingAlert[]> => {
     const q = query(collection(db, "alerts"), where("deliveryPersonId", "==", personId));
     const snapshot = await getDocs(q);
-    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data(), ref: doc.ref } as ShippingAlert));
+    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ShippingAlert));
   }, []);
 
   const getAvailableAlerts = useCallback(async (): Promise<ShippingAlert[]> => {
     const q = query(collection(db, "alerts"), where("status", "==", "pending"));
     const snapshot = await getDocs(q);
-    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data(), ref: doc.ref } as ShippingAlert));
+    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ShippingAlert));
   }, []);
 
 
@@ -104,5 +103,3 @@ export const ShippingAlertProvider = ({ children }: { children: ReactNode }) => 
     </ShippingAlertContext.Provider>
   );
 };
-
-    

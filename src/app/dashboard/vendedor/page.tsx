@@ -401,6 +401,7 @@ export default function SellerDashboardPage() {
         isActive: true,
         images: [],
         variants: [],
+        createdAt: Timestamp.now(),
     }
   });
 
@@ -437,7 +438,7 @@ export default function SellerDashboardPage() {
 
   useEffect(() => {
       if (!user) return;
-      const q = query(collection(db, `alerts`), where('sellerId', '==', user.uid), where('status', 'in', ['pending', 'accepted']));
+      const q = query(collection(db, "alerts"), where('sellerId', '==', user.uid), where('status', 'in', ['pending', 'accepted']));
       const unsubscribe = onSnapshot(q, (snapshot) => {
           const alerts = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ShippingAlert));
           setSellerActiveAlerts(alerts);
@@ -634,8 +635,9 @@ export default function SellerDashboardPage() {
 
   const handleCreateAlert = useCallback((order: Order) => {
     if (!sellerProfile) return;
-    createShippingAlert(sellerProfile.id, {
+    createShippingAlert({
         orderId: order.id,
+        sellerId: sellerProfile.id,
         deliveryAddress: order.deliveryAddress!,
         items: order.items,
         total: order.totalPrice
