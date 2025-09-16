@@ -1,60 +1,83 @@
+
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Helpers (más seguros)
+    // --- Funciones de Ayuda (Seguras y Robustas) ---
+
+    // El usuario está autenticado.
     function isSignedIn() {
       return request.auth != null;
     }
+
+    // El usuario autenticado es el dueño del recurso.
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    // Users
+    // El documento del usuario autenticado existe.
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    // El usuario tiene un rol específico.
+    // Nota: Se recomienda migrar a Custom Claims (request.auth.token.roles) para optimizar.
+    function hasRole(role) {
+      return isSignedIn()
+             && userDoc().exists()
+             && userDoc().data.keys().hasAny(['roles'])
+             && role in userDoc().data.roles;
+    }
+
+
+    // --- Colecciones Principales ---
+
     match /users/{userId} {
       allow read, write: if isOwner(userId);
     }
-    
-    // Sellers: Public read, owner write
-    match /sellers/{sellerId} {
-      allow read: if true;
-      allow write: if isOwner(sellerId);
 
+    match /sellers/{sellerId} {
+      allow read: if true; // Perfiles de vendedor son públicos.
+      allow write: if isOwner(sellerId); // Solo el dueño puede editar su perfil de vendedor.
+
+      // Subcolección de productos del vendedor.
       match /products/{productId} {
         allow read: if true;
         allow write: if isOwner(sellerId);
       }
-      
+
+      // Subcolección de alertas del vendedor.
       match /alerts/{alertId} {
+        // El vendedor dueño de las alertas puede gestionarlas completamente.
         allow read, write: if isOwner(sellerId);
       }
     }
 
-    // Orders
     match /orders/{orderId} {
-      allow get: if isSignedIn() && (
-        (resource.data.buyer is map && isOwner(resource.data.buyer.id)) ||
-        isOwner(resource.data.sellerId)
-      );
-      allow list: if false; // force backend listing or very specific client queries
-      allow create: if false; // create via trusted backend only
-      allow update: if isSignedIn() && isOwner(resource.data.sellerId);
-    }
-    
-    // Collection Group rule for alerts
-    match /{path=**}/alerts/{alertId} {
-        // A user can read an alert if they are the assigned delivery person.
-        allow read: if request.auth.uid == resource.data.deliveryPersonId;
-        // A delivery person can LIST alerts assigned to them.
-        allow list: if request.query.where.size() > 0 &&
-                     request.query.where[0][0] == 'deliveryPersonId' &&
-                     request.query.where[0][2] == request.auth.uid;
+      // Una orden puede ser leída por su comprador o su vendedor.
+      allow read: if isSignedIn() && (isOwner(resource.data.buyer.id) || isOwner(resource.data.sellerId));
+      // Las órdenes solo se crean y actualizan a través de transacciones seguras del backend.
+      allow create, update, delete, list: if false; 
     }
 
-    // Ratings
     match /ratings/{ratingId} {
-      allow read: if true;
-      allow create: if isSignedIn();
+      allow read: if true; // Calificaciones son públicas.
+      allow create: if isSignedIn(); // Solo usuarios autenticados pueden crear calificaciones.
+    }
+
+
+    // --- Reglas para Collection Groups (Solución Definitiva) ---
+    
+    // Esta regla se aplica a CUALQUIER consulta `collectionGroup` sobre la colección "alerts".
+    match /{path=**}/alerts/{alertId} {
+      
+      // SOLUCIÓN: Se reemplaza la regla 'list' inválida por una regla 'read' correcta.
+      // Firestore SÍ permite que una consulta `list` sea validada por una regla `read`.
+      // La consulta del cliente `where("deliveryPersonId", "==", user.uid)` garantiza
+      // que CADA documento que intente leer cumplirá la condición `resource.data.deliveryPersonId == request.auth.uid`.
+      // Por lo tanto, esta regla autoriza la consulta de forma segura y definitiva.
+      allow read: if isSignedIn() && request.auth.uid == resource.data.deliveryPersonId;
     }
   }
 }
