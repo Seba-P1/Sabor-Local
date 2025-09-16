@@ -10,29 +10,11 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    // getUserData: devuelve los datos del usuario autenticado (si existen)
-    function getUserData() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
-    }
-
-    // Has role: seguro (evita leer .roles si el doc no existe)
-    function hasRole(role) {
-      // Esta función sigue siendo una aproximación. Para producción, se recomiendan Custom Claims.
-      return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && role in getUserData().roles;
-    }
-
     // Users
     match /users/{userId} {
-      allow read: if isSignedIn();
-      allow write: if isOwner(userId);
+      allow read, write: if isOwner(userId);
     }
-
-    // Delivery persons: (**Faltaba en la versión anterior**)
-    match /deliveryPersons/{deliveryId} {
-      // solo el propio uid puede crear/leer/editar su perfil
-      allow create, read, update, delete: if isOwner(deliveryId);
-    }
-
+    
     // Sellers: Public read, owner write
     match /sellers/{sellerId} {
       allow read: if true;
@@ -42,6 +24,10 @@ service cloud.firestore {
         allow read: if true;
         allow write: if isOwner(sellerId);
       }
+      
+      match /alerts/{alertId} {
+        allow read, write: if isOwner(sellerId);
+      }
     }
 
     // Orders
@@ -50,38 +36,19 @@ service cloud.firestore {
         (resource.data.buyer is map && isOwner(resource.data.buyer.id)) ||
         isOwner(resource.data.sellerId)
       );
-      allow list: if false; // Forzar listado desde backend o con queries muy específicas y seguras
-      allow create: if isSignedIn(); // Permitir creación desde el cliente por ahora
-      allow update: if isSignedIn() && (isOwner(resource.data.sellerId) || isOwner(resource.data.buyer.id));
+      allow list: if false; // force backend listing or very specific client queries
+      allow create: if false; // create via trusted backend only
+      allow update: if isSignedIn() && isOwner(resource.data.sellerId);
     }
-
-    // Shipping Alerts (parche seguro y funcional)
-    match /shippingAlerts/{alertId} {
-      // get: owner (deliveryPerson) o seller (debe coincidir con campos del doc)
-      allow get: if isSignedIn() &&
-                  (request.auth.uid == resource.data.deliveryPersonId ||
-                   request.auth.uid == resource.data.seller.id);
-
-      // list: permitir solo consultas muy acotadas
-      allow list: if isSignedIn() && (
-        // Repartidores pueden listar las alertas pendientes
-        (request.query.where.size() == 1 &&
-         request.query.where[0][0] == 'status' && request.query.where[0][1] == '==' && request.query.where[0][2] == 'pending') ||
-        // Repartidores pueden listar SUS alertas aceptadas
-        (request.query.where.size() > 0 &&
-         'deliveryPersonId' in request.query.where.map(t => t[0]) &&
-         request.query.where.filter(t => t[0] == 'deliveryPersonId')[0][2] == request.auth.uid)
-      );
-
-      // create: only sellers
-      allow create: if isSignedIn(); // Simplificado por ahora, idealmente verificar rol 'seller'
-
-      // update: solo el repartidor puede aceptar, validando la transición de estado
-      allow update: if isSignedIn()
-                    && resource.data.status == 'pending'
-                    && request.resource.data.status == 'accepted'
-                    && request.resource.data.deliveryPersonId == request.auth.uid
-                    && request.resource.data.seller == resource.data.seller;
+    
+    // Collection Group rule for alerts
+    match /{path=**}/alerts/{alertId} {
+        // A user can read an alert if they are the assigned delivery person.
+        allow read: if request.auth.uid == resource.data.deliveryPersonId;
+        // A delivery person can LIST alerts assigned to them.
+        allow list: if request.query.where.size() > 0 &&
+                     request.query.where[0][0] == 'deliveryPersonId' &&
+                     request.query.where[0][2] == request.auth.uid;
     }
 
     // Ratings
