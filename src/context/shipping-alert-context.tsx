@@ -42,14 +42,14 @@ export const ShippingAlertProvider = ({ children }: { children: ReactNode }) => 
       createdAt: new Date().toISOString(),
       deliveryPersonId: null,
     };
-    await addDoc(collection(db, `alerts`), newAlert);
+    await addDoc(collection(db, `sellers/${sellerId}/alerts`), newAlert);
   }, []);
 
-  const acceptShippingAlert = useCallback(async (alertId: string, deliveryPersonId: string) => {
+  const acceptShippingAlert = useCallback(async (sellerId: string, alertId: string, deliveryPersonId: string) => {
     if (!orderContext) return;
     const { updateOrderStatus } = orderContext;
     
-    const alertRef = doc(db, 'alerts', alertId);
+    const alertRef = doc(db, `sellers/${sellerId}/alerts`, alertId);
 
     await runTransaction(db, async (transaction) => {
         const alertDoc = await transaction.get(alertRef);
@@ -67,25 +67,25 @@ export const ShippingAlertProvider = ({ children }: { children: ReactNode }) => 
 
   }, [orderContext]);
 
-  const updateShippingAlertStatus = useCallback(async (alertId: string, status: ShippingAlertStatus) => {
-    const alertRef = doc(db, `alerts`, alertId);
+  const updateShippingAlertStatus = useCallback(async (sellerId: string, alertId: string, status: ShippingAlertStatus) => {
+    const alertRef = doc(db, `sellers/${sellerId}/alerts`, alertId);
     await updateDoc(alertRef, { status });
   }, []);
   
   const getAlertsBySeller = useCallback(async (sellerId: string): Promise<ShippingAlert[]> => {
-    const q = query(collection(db, `alerts`), where("sellerId", "==", sellerId));
+    const q = query(collection(db, `sellers/${sellerId}/alerts`), where("sellerId", "==", sellerId));
     const snapshot = await getDocs(q);
     return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ShippingAlert));
   }, []);
   
   const getAlertsByDeliveryPerson = useCallback(async (personId: string): Promise<ShippingAlert[]> => {
-    const q = query(collection(db, "alerts"), where("deliveryPersonId", "==", personId));
+    const q = query(collectionGroup(db, "alerts"), where("deliveryPersonId", "==", personId));
     const snapshot = await getDocs(q);
     return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ShippingAlert));
   }, []);
 
   const getAvailableAlerts = useCallback(async (): Promise<ShippingAlert[]> => {
-    const q = query(collection(db, "alerts"), where("status", "==", "pending"));
+    const q = query(collectionGroup(db, "alerts"), where("status", "==", "pending"));
     const snapshot = await getDocs(q);
     return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ShippingAlert));
   }, []);

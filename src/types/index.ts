@@ -171,9 +171,10 @@ export type ShippingAlertStatus = 'pending' | 'accepted' | 'completed' | 'cancel
 export interface ShippingAlert {
     id: string;
     orderId: string;
-    sellerId: string; // Now we need this at the top level
+    sellerId: string;
     deliveryPersonId: string | null;
     deliveryAddress: string;
+    zone?: string; // Add zone for querying
     items: OrderItem[];
     total: number;
     status: ShippingAlertStatus;
@@ -252,7 +253,7 @@ export interface DeliveryPersonContextType {
     createDeliveryPersonProfile: (uid: string, email: string, data: Partial<DeliveryPerson>) => Promise<void>;
     updateDeliveryPersonProfile: (personId: string, data: Partial<DeliveryPerson>) => Promise<void>;
     setAvailability: (id: string, isAvailable: boolean) => void;
-    addRating: (id: string, newRating: number) => void;
+addRating: (id: string, newRating: number) => void;
     isLoaded: boolean;
     deliveryPersonProfile: DeliveryPerson | null;
 }
@@ -276,5 +277,3 @@ export interface RatingContextType {
 export type SellerFormValues = Partial<Omit<Seller, 'id' | 'avatar'>> & {
     avatar?: FileList | string | null;
 };
-
-    
