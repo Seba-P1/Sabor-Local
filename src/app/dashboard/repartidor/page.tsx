@@ -94,25 +94,29 @@ export default function DeliveryPersonDashboardPage() {
   
   useEffect(() => {
     if (!user) return;
-    setAlertsLoading(true);
+    
+    const fetchAlerts = async () => {
+        setAlertsLoading(true);
+        try {
+            const q = query(
+              collection(db, "alerts"), 
+              where("status", "==", "pending"), 
+              orderBy("createdAt", "desc")
+            );
+            const snapshot = await getDocs(q);
+            const fetchedAlerts = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ShippingAlert));
+            setAllAlerts(fetchedAlerts);
+            setAlertsError(null);
+        } catch (error: any) {
+            console.error("FirebaseError:", error);
+            setAlertsError("No se pudieron cargar las alertas de envío disponibles.");
+        } finally {
+            setAlertsLoading(false);
+        }
+    };
+    
+    fetchAlerts();
 
-    const q = query(
-      collection(db, "alerts"), 
-      where("status", "==", "pending"), 
-      orderBy("createdAt", "desc")
-    );
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-        const fetchedAlerts = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ShippingAlert));
-        setAllAlerts(fetchedAlerts);
-        setAlertsError(null);
-        setAlertsLoading(false);
-    }, (error) => {
-        console.error("FirebaseError:", error);
-        setAlertsError("No se pudieron cargar las alertas de envío disponibles.");
-        setAlertsLoading(false);
-    });
-
-    return () => unsubscribe();
   }, [user]);
 
   
@@ -599,3 +603,5 @@ function AvailableShippingCard({ alert, onAccept }: { alert: ShippingAlert, onAc
        </Card>
     );
 }
+
+    

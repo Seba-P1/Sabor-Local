@@ -39,7 +39,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { PlusCircle, UtensilsCrossed, Upload, User as UserIcon, Trash2, Edit, ShoppingBag, Contact, Truck, Store, Package, Clock, CheckCircle, XCircle, CookingPot, Phone, Settings, Link as LinkIcon, CheckCircle2, Send, Bell, UserCheck, Star, MessageSquareQuote, Copy, Timer } from "lucide-react";
+import { PlusCircle, UtensilsCrossed, Upload, User as UserIcon, Trash2, Edit, ShoppingBag, Contact, Truck, Store, Package, Clock, CheckCircle, XCircle, CookingPot, Phone, Settings, Link as LinkIcon, CheckCircle2, Send, Bell, UserCheck, Star, MessageSquareQuote, Copy, Timer, Loader2 } from "lucide-react";
 import type { Product, Seller, Order, OrderStatus, SellerType, ShippingAlert, Rating, OrderItem, DeliveryPerson, VariantGroup, VariantOption, Buyer, TimeShift, DayOfWeek } from "@/types";
 import { useProducts } from "@/hooks/use-products";
 import { useSellers } from "@/hooks/use-sellers";
@@ -303,6 +303,7 @@ export default function SellerDashboardPage() {
   const { getRatingsForUser, isLoaded: ratingsLoaded } = useRatings();
   
   const [sellerProducts, setSellerProducts] = useState<Product[]>([]);
+  const [productsLoading, setProductsLoading] = useState(true);
   const [sellerRatings, setSellerRatings] = useState<Rating[]>([]);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -358,17 +359,24 @@ export default function SellerDashboardPage() {
   
   useEffect(() => {
     if (sellerProfile?.id) {
-        const q = query(collection(db, `sellers/${sellerProfile.id}/products`));
-        const unsubscribe = onSnapshot(q, (snapshot) => {
-            const prods = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
-            setSellerProducts(prods);
-        }, (error) => {
-          console.error("Error fetching seller products:", error);
-          toast({ variant: 'destructive', title: 'Error de Carga', description: 'No se pudieron cargar tus productos.'})
-        });
-        return () => unsubscribe();
+        const fetchProducts = async () => {
+            setProductsLoading(true);
+            try {
+                const q = query(collection(db, `sellers/${sellerProfile.id}/products`));
+                const snapshot = await getDocs(q);
+                const prods = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
+                setSellerProducts(prods);
+            } catch(error) {
+                console.error("Error fetching seller products:", error);
+                toast({ variant: 'destructive', title: 'Error de Carga', description: 'No se pudieron cargar tus productos.'});
+            } finally {
+                setProductsLoading(false);
+            }
+        };
+        fetchProducts();
     } else {
         setSellerProducts([]);
+        setProductsLoading(false);
     }
   }, [sellerProfile, toast]);
   
@@ -1324,7 +1332,11 @@ export default function SellerDashboardPage() {
                     </div>
                 </div>
 
-                {sellerProducts.length > 0 ? (
+                {productsLoading ? (
+                     <div className="flex items-center justify-center p-10">
+                        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                    </div>
+                ) : sellerProducts.length > 0 ? (
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-6">
                     {sellerProducts.map((product) => (
                         <Card key={product.id} className="overflow-hidden flex flex-col">
@@ -1450,3 +1462,5 @@ function VariantOptions({ groupIndex, control }: { groupIndex: number, control: 
         </div>
     );
 }
+
+    
