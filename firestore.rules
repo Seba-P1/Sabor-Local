@@ -3,41 +3,38 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-  
+
     function isOwner(userId) {
-      return request.auth != null && request.auth.uid == userId;
+      return request.auth.uid == userId;
     }
-    
+
     match /users/{userId} {
-      allow read: if isOwner(userId);
+      allow read: if true;
       allow write: if isOwner(userId);
     }
-    
+
     match /sellers/{sellerId} {
-      allow get; // Perfil de vendedor es público
-      allow list: if request.auth != null; // Cualquiera autenticado puede listar vendedores
+      allow read: if true;
       allow write: if isOwner(sellerId);
       
       match /products/{productId} {
-        allow read; // Productos son públicos
+        allow read: if true;
         allow write: if isOwner(sellerId);
       }
-      
+
       match /alerts/{alertId} {
         allow read: if isOwner(sellerId) || request.auth.uid == resource.data.deliveryPersonId;
-        allow list: if isOwner(sellerId) || request.auth != null;
-        allow create: if isOwner(sellerId);
-        allow update: if isOwner(sellerId) || (request.auth.uid == resource.data.deliveryPersonId && resource.data.status == 'pending');
+        allow write: if isOwner(sellerId) || request.auth.uid == resource.data.deliveryPersonId;
       }
     }
 
     match /orders/{orderId} {
-        allow read, write: if request.auth != null && (isOwner(request.resource.data.buyer.id) || isOwner(request.resource.data.sellerId));
+      allow read, write: if request.auth != null && (request.resource.data.buyer.id == request.auth.uid || request.resource.data.sellerId == request.auth.uid);
     }
     
     match /ratings/{ratingId} {
-        allow read;
-        allow create: if request.auth != null;
+        allow read: if true;
+        allow create: if request.auth.uid == request.resource.data.ratedByUserId;
     }
   }
 }

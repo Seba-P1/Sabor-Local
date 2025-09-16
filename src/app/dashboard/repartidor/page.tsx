@@ -76,8 +76,6 @@ export default function DeliveryPersonDashboardPage() {
   const { toast } = useToast();
   
   const [myAcceptedAlerts, setMyAcceptedAlerts] = useState<ShippingAlert[]>([]);
-  const [availableAlerts, setAvailableAlerts] = useState<ShippingAlert[]>([]);
-  const [loadingError, setLoadingError] = useState<string | null>(null);
   const [searchZone, setSearchZone] = useState('');
 
   const {
@@ -117,66 +115,6 @@ export default function DeliveryPersonDashboardPage() {
     if (!deliveryPersonProfile) return false;
     return !!(deliveryPersonProfile.name && deliveryPersonProfile.dni && deliveryPersonProfile.phone && deliveryPersonProfile.workZones && deliveryPersonProfile.workZones.length > 0);
   }, [deliveryPersonProfile]);
-  
-  // Listener for available alerts
-  useEffect(() => {
-    if (!user || !deliveryPersonProfile?.isAvailable) {
-      setAvailableAlerts([]);
-      return;
-    }
-    
-    // 1. Get all sellers
-    const fetchAllAlerts = async () => {
-        try {
-            const sellersSnapshot = await getDocs(collection(db, "sellers"));
-            const sellerIds = sellersSnapshot.docs.map(doc => doc.id);
-
-            // 2. For each seller, query their pending alerts
-            const alertPromises = sellerIds.map(sellerId => {
-                const alertsQuery = query(
-                    collection(db, `sellers/${sellerId}/alerts`),
-                    where("status", "==", "pending")
-                );
-                return getDocs(alertsQuery);
-            });
-
-            const alertSnapshots = await Promise.all(alertPromises);
-            
-            const allPendingAlerts: ShippingAlert[] = [];
-            alertSnapshots.forEach(snapshot => {
-                snapshot.forEach(doc => {
-                     allPendingAlerts.push({ id: doc.id, ...doc.data(), ref: doc.ref } as ShippingAlert);
-                });
-            });
-
-            // 3. Sort alerts by user's work zones
-            const myZones = deliveryPersonProfile.workZones || [];
-            const sortedAlerts = allPendingAlerts.sort((a, b) => {
-                const aInMyZone = a.zone && myZones.includes(a.zone) ? -1 : 1;
-                const bInMyZone = b.zone && myZones.includes(b.zone) ? -1 : 1;
-                if (aInMyZone !== bInMyZone) {
-                    return aInMyZone - bInMyZone;
-                }
-                return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-            });
-
-            setAvailableAlerts(sortedAlerts);
-            setLoadingError(null);
-
-        } catch(error) {
-            console.error("Error fetching available alerts: ", error);
-            setLoadingError("No se pudieron cargar las alertas de envío disponibles.");
-            setAvailableAlerts([]);
-        }
-    };
-    
-    fetchAllAlerts();
-    
-    // Optional: Real-time listeners can be complex here. A periodic fetch might be better.
-    const interval = setInterval(fetchAllAlerts, 60000); // Refresh every 60 seconds
-    return () => clearInterval(interval);
-
-  }, [user, deliveryPersonProfile?.isAvailable, deliveryPersonProfile?.workZones]);
 
 
   // Listener for user's accepted alerts
@@ -188,15 +126,16 @@ export default function DeliveryPersonDashboardPage() {
       
       const q = query(
         collectionGroup(db, "alerts"), 
-        where("deliveryPersonId", "==", user.uid), 
-        where("status", "==", "accepted")
+        where("deliveryPersonId", "==", user.uid)
       );
 
       const unsubscribe = onSnapshot(q, (querySnapshot) => {
           const alerts: ShippingAlert[] = [];
           querySnapshot.forEach((doc) => {
               const data = doc.data();
-              alerts.push({ id: doc.id, ...data, ref: doc.ref } as ShippingAlert);
+              if (data.status === 'accepted') {
+                alerts.push({ id: doc.id, ...data, ref: doc.ref } as ShippingAlert);
+              }
           });
           setMyAcceptedAlerts(alerts);
       }, (error) => {
@@ -353,47 +292,11 @@ export default function DeliveryPersonDashboardPage() {
             </Alert>
         )}
 
-        <Tabs defaultValue="new" className="w-full">
-            <TabsList className="grid w-full grid-cols-3">
-                <TabsTrigger value="new">Nuevos Envíos</TabsTrigger>
+        <Tabs defaultValue="active" className="w-full">
+            <TabsList className="grid w-full grid-cols-2">
                 <TabsTrigger value="active">Mis Envíos</TabsTrigger>
                 <TabsTrigger value="profile">Mi Perfil</TabsTrigger>
             </TabsList>
-             <TabsContent value="new" className="mt-4">
-                 <Card className="shadow-md">
-                    <CardHeader>
-                        <CardTitle>Envíos Disponibles</CardTitle>
-                        <CardDescription>Estos son los pedidos pendientes en tus zonas de trabajo.</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        {loadingError && (
-                             <Alert variant="destructive">
-                                <AlertCircle className="h-4 w-4" />
-                                <AlertTitle>Error</AlertTitle>
-                                <AlertDescription>{loadingError}</AlertDescription>
-                            </Alert>
-                        )}
-                       {!loadingError && deliveryPersonProfile?.isAvailable && availableAlerts.length > 0 ? (
-                           <div className="space-y-6">
-                               {availableAlerts.map(alert => (
-                                   <AvailableShippingCard key={alert.id} alert={alert} onAccept={handleAcceptAlert} />
-                               ))}
-                           </div>
-                       ) : (
-                            <Alert className="max-w-md mx-auto">
-                                <Bell className="h-4 w-4" />
-                                <AlertTitle>No hay envíos disponibles por ahora</AlertTitle>
-                                <AlertDescription>
-                                  {deliveryPersonProfile?.isAvailable
-                                    ? "Cuando un nuevo pedido esté disponible, aparecerá aquí."
-                                    : "Activa tu disponibilidad para ver nuevos envíos."
-                                  }
-                                </AlertDescription>
-                            </Alert>
-                       )}
-                    </CardContent>
-                </Card>
-            </TabsContent>
             <TabsContent value="profile" className="mt-4">
                 <Card className="shadow-md">
                     <form onSubmit={handleSubmit(onProfileSubmit)}>
@@ -517,7 +420,7 @@ export default function DeliveryPersonDashboardPage() {
                                 <Bike className="h-4 w-4" />
                                 <AlertTitle>No tienes envíos activos</AlertTitle>
                                 <AlertDescription>
-                                    Cuando aceptes un envío desde "Nuevos Envíos", aparecerá aquí.
+                                    Cuando aceptes un envío, aparecerá aquí.
                                 </AlertDescription>
                             </Alert>
                        )}
@@ -631,5 +534,7 @@ function AvailableShippingCard({ alert, onAccept }: { alert: ShippingAlert, onAc
        </Card>
     );
 }
+
+    
 
     
