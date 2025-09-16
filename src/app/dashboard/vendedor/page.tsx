@@ -356,26 +356,21 @@ export default function SellerDashboardPage() {
     }
   }, [user, isAuthLoading, sellerProfile, sellersLoaded, router, resetSellerForm]);
   
-  const fetchSellerProducts = useCallback(async () => {
-    if (!user) return;
-    const productsQuery = query(collection(db, `sellers/${user.uid}/products`));
-    const snapshot = await getDocs(productsQuery);
-    const prods = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
-    setSellerProducts(prods);
-  }, [user]);
-
   useEffect(() => {
-    if (sellerProfile) {
+    if (sellerProfile && sellerProfile.id) {
         const q = query(collection(db, `sellers/${sellerProfile.id}/products`));
         const unsubscribe = onSnapshot(q, (snapshot) => {
             const prods = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
             setSellerProducts(prods);
+        }, (error) => {
+          console.error("Error fetching seller products:", error);
+          toast({ variant: 'destructive', title: 'Error de Carga', description: 'No se pudieron cargar tus productos.'})
         });
         return () => unsubscribe();
     } else {
         setSellerProducts([]);
     }
-  }, [sellerProfile]);
+  }, [sellerProfile, toast]);
   
   useEffect(() => {
     const fetchRatings = async () => {
@@ -599,7 +594,8 @@ export default function SellerDashboardPage() {
   };
   
   const handleEditProduct = useCallback(async (product: Product) => {
-    const fullProduct = await getProductById(user!.uid, product.id);
+    if(!user) return;
+    const fullProduct = await getProductById(user.uid, product.id);
     if(!fullProduct) return;
     setEditingProduct(fullProduct);
     resetProductForm({...fullProduct, images: fullProduct.images || [], variants: fullProduct.variants || [] });

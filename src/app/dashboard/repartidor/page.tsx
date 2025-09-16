@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
@@ -95,15 +96,19 @@ export default function DeliveryPersonDashboardPage() {
     if (!user) return;
     setAlertsLoading(true);
 
-    const q = query(collection(db, "alerts"), orderBy("createdAt", "desc"));
+    const q = query(
+      collection(db, "alerts"), 
+      where("status", "==", "pending"), 
+      orderBy("createdAt", "desc")
+    );
     const unsubscribe = onSnapshot(q, (snapshot) => {
         const fetchedAlerts = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ShippingAlert));
         setAllAlerts(fetchedAlerts);
         setAlertsError(null);
         setAlertsLoading(false);
     }, (error) => {
-        console.error("FirebaseError: ", error);
-        setAlertsError("Error: No se pudieron cargar las alertas de envío disponibles.");
+        console.error("FirebaseError:", error);
+        setAlertsError("No se pudieron cargar las alertas de envío disponibles.");
         setAlertsLoading(false);
     });
 
@@ -147,10 +152,8 @@ export default function DeliveryPersonDashboardPage() {
       return [];
     }
 
-    const pendingAlerts = allAlerts.filter(alert => alert.status === 'pending');
-    
     const myZones = deliveryPersonProfile.workZones || [];
-    const sortedAlerts = pendingAlerts.sort((a, b) => {
+    const sortedAlerts = [...allAlerts].sort((a, b) => {
       const aInMyZone = a.zone && myZones.includes(a.zone) ? 1 : 0;
       const bInMyZone = b.zone && myZones.includes(b.zone) ? 1 : 0;
       return bInMyZone - aInMyZone;
