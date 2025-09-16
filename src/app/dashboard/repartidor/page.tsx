@@ -42,7 +42,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { ZONAS_RIO_COLORADO } from '@/lib/constants';
 import { Badge } from '@/components/ui/badge';
-import { doc, getDoc, query, collection, where, onSnapshot } from 'firebase/firestore';
+import { doc, getDoc, query, collection, where, onSnapshot, collectionGroup } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useSellers } from '@/hooks/use-sellers';
 import { useShippingAlerts } from '@/hooks/use-shipping-alerts';
@@ -125,7 +125,6 @@ export default function DeliveryPersonDashboardPage() {
       return;
     }
     
-    // Simplifed query: fetch all pending alerts. Sorting will happen on the client.
     const q = query(
       collection(db, "alerts"), 
       where("status", "==", "pending")
@@ -137,7 +136,6 @@ export default function DeliveryPersonDashboardPage() {
             allPendingAlerts.push({ id: doc.id, ...doc.data() } as ShippingAlert);
         });
 
-        // Client-side sorting
         const myZones = deliveryPersonProfile.workZones || [];
         const sortedAlerts = allPendingAlerts.sort((a, b) => {
             const aInMyZone = a.zone && myZones.includes(a.zone) ? -1 : 1;
@@ -145,7 +143,6 @@ export default function DeliveryPersonDashboardPage() {
             if (aInMyZone !== bInMyZone) {
                 return aInMyZone - bInMyZone;
             }
-            // If both are in/out of my zone, sort by creation date
             return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
         });
 

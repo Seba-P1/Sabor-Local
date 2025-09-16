@@ -6,55 +6,39 @@ service cloud.firestore {
     function isOwner(userId) {
       return request.auth != null && request.auth.uid == userId;
     }
+    
+    function isAuth() {
+        return request.auth != null;
+    }
 
-    // Perfiles de usuario (compradores, repartidores)
     match /users/{userId} {
-      allow read: if true;
+      allow read: if isAuth();
       allow write: if isOwner(userId);
     }
 
-    // Perfiles de Vendedores
     match /sellers/{sellerId} {
-      allow read: if true;
+      allow read;
       allow write: if isOwner(sellerId);
 
-      // --- Subcolección de Productos ---
-      // Los productos son de lectura pública para que cualquiera pueda verlos.
-      // La escritura (crear, editar, borrar) solo la puede hacer el dueño del local.
       match /products/{productId} {
-        allow read: if true;
-        allow create, update, delete: if isOwner(sellerId);
+        allow read;
+        allow write: if isOwner(sellerId);
       }
     }
     
-    // Colección de Pedidos
     match /orders/{orderId} {
-      allow read: if isOwner(resource.data.buyer.id) || isOwner(resource.data.sellerId);
-      allow create: if isOwner(request.resource.data.buyer.id);
-      allow update: if isOwner(resource.data.sellerId) || isOwner(resource.data.buyer.id);
+        allow read, write: if isAuth();
     }
-
-    // Colección de Alertas de Envío
-    match /alerts/{alertId} {
-      // Un documento de alerta puede ser leído por el vendedor o el repartidor asignado.
-      allow get: if request.auth != null && (request.auth.uid == resource.data.sellerId || request.auth.uid == resource.data.deliveryPersonId);
-
-      // Permite a cualquier repartidor autenticado LISTAR las alertas PENDIENTES.
-      // Esta es la regla clave para la pestaña "Nuevos Envíos".
-      allow list: if request.auth != null && request.query.where[0][0] == 'status' && request.query.where[0][2] == 'pending';
-
-      // El vendedor crea la alerta.
-      allow create: if request.auth != null && request.auth.uid == request.resource.data.sellerId;
-      
-      // El repartidor acepta la alerta (update de 'pending' a 'accepted').
-      // El vendedor también podría actualizarla (ej. para cancelar).
-      allow update: if request.auth != null && (request.auth.uid == resource.data.sellerId || request.auth.uid == request.resource.data.deliveryPersonId);
-    }
-
-    // Colección de Calificaciones
+    
     match /ratings/{ratingId} {
-        allow read: if true;
-        allow create: if request.auth != null && request.auth.uid == request.resource.data.ratedByUserId;
+        allow read, write: if isAuth();
+    }
+
+    match /alerts/{alertId} {
+        allow get: if isAuth();
+        allow list: if isAuth() && request.query.where[0][0] == 'status' && request.query.where[0][2] == 'pending';
+        allow create: if isAuth();
+        allow update: if isAuth();
     }
   }
 }
