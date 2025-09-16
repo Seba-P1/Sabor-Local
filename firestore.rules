@@ -3,47 +3,47 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // Función de ayuda para verificar la propiedad
+  
     function isOwner(userId) {
-      return request.auth != null && request.auth.uid == userId;
+      return request.auth.uid == userId;
     }
 
-    // Perfiles de Usuario: Solo el dueño puede leer y escribir su propio perfil.
     match /users/{userId} {
       allow read, write: if isOwner(userId);
     }
-
-    // Vendedores: Cualquiera puede leer, solo el dueño puede escribir.
+    
     match /sellers/{sellerId} {
-      allow read;
+      allow read: if true;
       allow create, update: if isOwner(sellerId);
-
-      // Productos: Cualquiera puede leer, solo el dueño puede escribir.
+      
       match /products/{productId} {
-        allow read;
+        allow read: if true;
         allow create, update, delete: if isOwner(sellerId);
       }
+      
+      match /alerts/{alertId} {
+        allow create: if isOwner(sellerId);
+        allow read, update: if isOwner(sellerId) || request.auth.uid == resource.data.deliveryPersonId;
+      }
     }
-
-    // Pedidos: La lectura y escritura está limitada al comprador o vendedor.
+    
     match /orders/{orderId} {
-       allow read, update: if request.auth != null && (isOwner(resource.data.buyer.id) || isOwner(resource.data.sellerId));
-       // La creación se gestiona desde el backend seguro.
-       allow create: if false;
+      allow read, update: if request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId;
+      allow create: if request.auth.uid == request.resource.data.buyer.id;
     }
-
-    // Alertas de envío: Lectura pública, escritura protegida.
-    match /alerts/{alertId} {
-      allow read;
-      allow create: if request.auth != null && request.resource.data.sellerId == request.auth.uid;
-      allow update: if request.auth != null && (isOwner(resource.data.sellerId) || isOwner(resource.data.deliveryPersonId));
-    }
-
-    // Calificaciones: Lectura pública, creación protegida.
+    
     match /ratings/{ratingId} {
-      allow read;
-      allow create: if request.auth != null && isOwner(request.resource.data.ratedByUserId);
+      allow read: if true;
+      allow create: if request.auth.uid == request.resource.data.ratedByUserId;
+    }
+
+    // Rule for collection group query in repartidor/page.tsx
+    match /{path=**}/alerts/{alertId} {
+       allow list: if request.auth != null &&
+                      request.query.where.size() == 1 &&
+                      request.query.where[0][0] == 'status' &&
+                      request.query.where[0][1] == 'in' &&
+                      request.query.where[0][2] == ['pending', 'accepted'];
     }
   }
 }
