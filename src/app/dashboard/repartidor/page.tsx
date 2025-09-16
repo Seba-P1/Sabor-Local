@@ -42,7 +42,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { ZONAS_RIO_COLORADO } from '@/lib/constants';
 import { Badge } from '@/components/ui/badge';
-import { doc, getDoc, query, collection, where, onSnapshot, collectionGroup, getDocs } from 'firebase/firestore';
+import { doc, getDoc, query, collection, where, onSnapshot, collectionGroup, getDocs, orderBy } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useSellers } from '@/hooks/use-sellers';
 import { useShippingAlerts } from '@/hooks/use-shipping-alerts';
@@ -75,7 +75,9 @@ export default function DeliveryPersonDashboardPage() {
   const router = useRouter();
   const { toast } = useToast();
   
+  const [availableAlerts, setAvailableAlerts] = useState<ShippingAlert[]>([]);
   const [myAcceptedAlerts, setMyAcceptedAlerts] = useState<ShippingAlert[]>([]);
+  const [loadingError, setLoadingError] = useState<string | null>(null);
   const [searchZone, setSearchZone] = useState('');
 
   const {
@@ -124,20 +126,14 @@ export default function DeliveryPersonDashboardPage() {
           return;
       }
       
-      const q = query(
-        collectionGroup(db, "alerts"), 
-        where("deliveryPersonId", "==", user.uid)
-      );
+      const q = query(collection(db, "alerts"), where("deliveryPersonId", "==", user.uid));
 
       const unsubscribe = onSnapshot(q, (querySnapshot) => {
           const alerts: ShippingAlert[] = [];
           querySnapshot.forEach((doc) => {
-              const data = doc.data();
-              if (data.status === 'accepted') {
-                alerts.push({ id: doc.id, ...data, ref: doc.ref } as ShippingAlert);
-              }
+              alerts.push({ id: doc.id, ...doc.data() } as ShippingAlert);
           });
-          setMyAcceptedAlerts(alerts);
+          setMyAcceptedAlerts(alerts.filter(a => a.status === 'accepted'));
       }, (error) => {
           console.error("Error fetching accepted alerts in real-time: ", error);
           setMyAcceptedAlerts([]);
@@ -145,6 +141,40 @@ export default function DeliveryPersonDashboardPage() {
 
       return () => unsubscribe();
   }, [user]);
+
+  // Listener for available alerts for all delivery persons
+  useEffect(() => {
+    if (!user || !deliveryPersonProfile?.isAvailable) {
+      setAvailableAlerts([]);
+      return;
+    }
+
+    setLoadingError(null);
+    const q = query(
+      collection(db, "alerts"),
+      where("status", "==", "pending"),
+      orderBy("createdAt", "desc")
+    );
+
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const alerts = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ShippingAlert));
+      
+      const myZones = deliveryPersonProfile.workZones || [];
+      const sortedAlerts = alerts.sort((a, b) => {
+        const aInMyZone = a.zone && myZones.includes(a.zone) ? 1 : 0;
+        const bInMyZone = b.zone && myZones.includes(b.zone) ? 1 : 0;
+        return bInMyZone - aInMyZone;
+      });
+      
+      setAvailableAlerts(sortedAlerts);
+    }, (error) => {
+      console.error("Error fetching available shipping alerts:", error);
+      setLoadingError("No se pudieron cargar las alertas de envío disponibles.");
+      setAvailableAlerts([]);
+    });
+
+    return () => unsubscribe();
+  }, [user, deliveryPersonProfile?.isAvailable, deliveryPersonProfile?.workZones]);
 
 
   const createDeliveryPersonProfile = useCallback(async (data: Partial<UserProfile>) => {
@@ -208,9 +238,9 @@ export default function DeliveryPersonDashboardPage() {
   }
   
   const handleAcceptAlert = async (alert: ShippingAlert) => {
-      if(!user || !alert.ref) return;
+      if(!user || !alert.id) return;
       try {
-        await acceptShippingAlert(alert.ref, user.uid);
+        await acceptShippingAlert(alert.id, user.uid);
         toast({
             title: "¡Envío aceptado!",
             description: "El envío ahora aparece en 'Mis Envíos'. Contacta al vendedor para coordinar."
@@ -226,9 +256,9 @@ export default function DeliveryPersonDashboardPage() {
   };
 
   const handleMarkAsDelivered = async (alert: ShippingAlert) => {
-    if (!alert.deliveryPersonId || !alert.ref) return;
+    if (!alert.deliveryPersonId || !alert.id) return;
     await updateOrderStatus(alert.orderId, 'entregado', alert.deliveryPersonId);
-    await updateShippingAlertStatus(alert.ref, 'completed');
+    await updateShippingAlertStatus(alert.id, 'completed');
     toast({
         title: "¡Entrega completada!",
         description: "Se ha notificado al comprador para que valore tu servicio."
@@ -292,8 +322,9 @@ export default function DeliveryPersonDashboardPage() {
             </Alert>
         )}
 
-        <Tabs defaultValue="active" className="w-full">
-            <TabsList className="grid w-full grid-cols-2">
+        <Tabs defaultValue="available" className="w-full">
+            <TabsList className="grid w-full grid-cols-3">
+                <TabsTrigger value="available">Nuevos Envíos</TabsTrigger>
                 <TabsTrigger value="active">Mis Envíos</TabsTrigger>
                 <TabsTrigger value="profile">Mi Perfil</TabsTrigger>
             </TabsList>
@@ -427,6 +458,47 @@ export default function DeliveryPersonDashboardPage() {
                     </CardContent>
                 </Card>
             </TabsContent>
+            <TabsContent value="available" className="mt-4">
+              <Card className="shadow-md">
+                <CardHeader>
+                  <CardTitle>Envíos Disponibles</CardTitle>
+                  <CardDescription>
+                    Estos son los pedidos que necesitan un repartidor. ¡Acepta uno!
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {loadingError ? (
+                      <Alert variant="destructive">
+                        <AlertCircle className="h-4 w-4" />
+                        <AlertTitle>Error</AlertTitle>
+                        <AlertDescription>{loadingError}</AlertDescription>
+                      </Alert>
+                  ) : !deliveryPersonProfile?.isAvailable ? (
+                    <Alert>
+                      <Bell className="h-4 w-4" />
+                      <AlertTitle>No estás disponible</AlertTitle>
+                      <AlertDescription>
+                        Activa el interruptor de disponibilidad en tu perfil para ver los nuevos envíos.
+                      </AlertDescription>
+                    </Alert>
+                  ) : availableAlerts.length > 0 ? (
+                    <div className="space-y-4">
+                      {availableAlerts.map((alert) => (
+                        <AvailableShippingCard key={alert.id} alert={alert} onAccept={handleAcceptAlert} />
+                      ))}
+                    </div>
+                  ) : (
+                    <Alert className="max-w-md mx-auto">
+                      <Bell className="h-4 w-4" />
+                      <AlertTitle>No hay envíos disponibles</AlertTitle>
+                      <AlertDescription>
+                        Cuando haya un nuevo pedido para repartir, aparecerá aquí.
+                      </AlertDescription>
+                    </Alert>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
         </Tabs>
       </main>
     </div>
@@ -534,7 +606,5 @@ function AvailableShippingCard({ alert, onAccept }: { alert: ShippingAlert, onAc
        </Card>
     );
 }
-
-    
 
     
