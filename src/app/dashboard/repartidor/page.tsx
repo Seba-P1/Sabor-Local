@@ -118,14 +118,38 @@ export default function DeliveryPersonDashboardPage() {
     return !!(deliveryPersonProfile.name && deliveryPersonProfile.dni && deliveryPersonProfile.phone);
   }, [deliveryPersonProfile]);
   
-  // Listener for available alerts ('pending' status) - NOW DEPRECATED as repartidores cant see all alerts
+  // Listener for available alerts ('pending' status)
   useEffect(() => {
-      // This listener is kept but will likely not return data due to security rules.
-      // A better model would involve direct assignment or a "job board" that only shows alerts 
-      // in the repartidor's zone, which requires more complex backend logic.
-      setIsFetchingAlerts(false); // Assume we are not fetching all alerts anymore.
-      setAvailableAlerts([]);
+    if (!user || !deliveryPersonProfile?.isAvailable || !isProfileComplete) {
+        setAvailableAlerts([]);
+        setIsFetchingAlerts(false);
+        return;
+    }
+
+    setIsFetchingAlerts(true);
+    const q = query(collectionGroup(db, "alerts"), where("status", "==", "pending"));
+
+    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+        const alerts: ShippingAlert[] = [];
+        querySnapshot.forEach((doc) => {
+            alerts.push({ id: doc.id, ...doc.data() } as ShippingAlert);
+        });
+        setAvailableAlerts(alerts);
+        setIsFetchingAlerts(false);
+    }, (error) => {
+        console.error("Error fetching available alerts in real-time: ", error);
+        toast({
+            variant: "destructive",
+            title: "Error de Conexión",
+            description: "No se pudieron cargar las alertas de envío disponibles."
+        });
+        setAvailableAlerts([]);
+        setIsFetchingAlerts(false);
+    });
+
+    return () => unsubscribe();
   }, [user, deliveryPersonProfile?.isAvailable, isProfileComplete, toast]);
+
 
   // Listener for user's accepted alerts
   useEffect(() => {
@@ -134,15 +158,13 @@ export default function DeliveryPersonDashboardPage() {
           return;
       }
       
-      const q = query(collectionGroup(db, "alerts"), where("deliveryPersonId", "==", user.uid));
+      const q = query(collectionGroup(db, "alerts"), where("deliveryPersonId", "==", user.uid), where("status", "==", "accepted"));
 
       const unsubscribe = onSnapshot(q, (querySnapshot) => {
           const alerts: ShippingAlert[] = [];
           querySnapshot.forEach((doc) => {
               const data = doc.data() as ShippingAlert;
-              if (data.status === 'accepted') {
-                alerts.push({ id: doc.id, ...data });
-              }
+              alerts.push({ id: doc.id, ...data });
           });
           setMyAcceptedAlerts(alerts);
       }, (error) => {

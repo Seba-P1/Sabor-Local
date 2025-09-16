@@ -1,8 +1,9 @@
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Helpers (más seguros)
+    // Helpers
     function isSignedIn() {
       return request.auth != null;
     }
@@ -10,46 +11,24 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    // getUserDoc: devuelve el docSnapshot para el usuario autenticado (si existe)
-    function userDoc() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid));
-    }
-
-    // Has role: seguro (evita leer .roles si el doc no existe)
-    // RECOMENDADO: cambiar a custom claims (request.auth.token) para evitar lecturas en reglas.
-    function hasRole(role) {
-      return isSignedIn()
-             && userDoc().exists()
-             && 'roles' in userDoc().data
-             && role in userDoc().data.roles;
-    }
-
     // Users
     match /users/{userId} {
-      allow read: if isSignedIn();
-      allow write: if isOwner(userId);
+      allow read, write: if isOwner(userId);
     }
     
-    // Sellers: Public read, owner write
+    // Sellers
     match /sellers/{sellerId} {
       allow get: if true;
+      allow list: if false;
       allow write: if isOwner(sellerId);
 
       match /products/{productId} {
         allow read: if true;
         allow write: if isOwner(sellerId);
       }
-
+      
       match /alerts/{alertId} {
-        // Se permite leer una alerta si:
-        // 1. Eres el dueño del vendedor.
-        // O
-        // 2. Tu UID coincide con el deliveryPersonId de la alerta.
-        allow read: if isOwner(sellerId) || request.auth.uid == resource.data.deliveryPersonId;
-
-        allow create: if isOwner(sellerId);
-        // La actualización ahora solo la puede hacer el repartidor asignado, y solo para aceptar
-        allow update: if request.auth.uid == resource.data.deliveryPersonId && resource.data.status == 'accepted';
+        allow read, write: if isOwner(sellerId);
       }
     }
 
@@ -57,17 +36,38 @@ service cloud.firestore {
     match /orders/{orderId} {
       allow get: if isSignedIn() && (
         (resource.data.buyer is map && isOwner(resource.data.buyer.id)) ||
-        isOwner(resource.data.sellerId)
+        isOwner(resource.data.sellerId) ||
+        (resource.data.deliveryPersonId != null && isOwner(resource.data.deliveryPersonId))
       );
-      allow list: if false; // force backend listing or very specific client queries
-      allow create: if false; // create via trusted backend only
-      allow update: if isSignedIn() && isOwner(resource.data.sellerId);
+      allow list: if false; // Must be queried by a backend with admin privileges
+      allow create: if false; // Created via backend preference creation
+      allow update: if isSignedIn() && 
+                      (isOwner(resource.data.sellerId) || 
+                       isOwner(resource.data.buyer.id) ||
+                       (resource.data.deliveryPersonId != null && isOwner(resource.data.deliveryPersonId)));
     }
-    
+
     // Ratings
     match /ratings/{ratingId} {
       allow read: if true;
       allow create: if isSignedIn();
     }
+    
+    // DeliveryPersons
+    match /deliveryPersons/{deliveryId} {
+      allow create, read, update, delete: if isOwner(deliveryId);
+    }
+
+    // Collection Group Queries
+    match /{path=**}/alerts/{alertId} {
+       // A user can list alerts if the query is specifically for their UID as the delivery person.
+       // This rule is necessary for the collectionGroup query to work for delivery persons.
+       allow list: if request.query.where.size() > 0 &&
+                    request.query.where[0][0] == 'deliveryPersonId' &&
+                    request.query.where[0][2] == request.auth.uid;
+       allow read: if request.auth.uid == resource.data.deliveryPersonId;
+    }
   }
 }
+
+    
