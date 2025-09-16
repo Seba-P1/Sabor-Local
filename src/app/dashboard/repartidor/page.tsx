@@ -148,7 +148,7 @@ export default function DeliveryPersonDashboardPage() {
       });
 
       return () => unsubscribe();
-  }, [user, toast]);
+  }, [user]);
 
 
   const createDeliveryPersonProfile = useCallback(async (data: Partial<UserProfile>) => {
@@ -483,6 +483,8 @@ function ActiveShippingCard({ alert, onMarkAsDelivered }: { alert: ShippingAlert
        </Card>
     );
 }
+
+    
 
     
 
