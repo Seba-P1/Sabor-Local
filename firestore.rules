@@ -1,9 +1,7 @@
 rules_version = '2';
-
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Helper Functions
     function isSignedIn() {
       return request.auth != null;
     }
@@ -11,12 +9,12 @@ service cloud.firestore {
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
-
-    // Collections
-    match /users/{userId} {
-      allow read, write: if isOwner(userId);
-    }
     
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow write: if isOwner(userId);
+    }
+
     match /sellers/{sellerId} {
       allow get: if true;
       allow write: if isOwner(sellerId);
@@ -26,38 +24,26 @@ service cloud.firestore {
         allow write: if isOwner(sellerId);
       }
       
-      // Regla Única y Definitiva para Alertas
       match /alerts/{alertId} {
-        // Un usuario puede LEER una alerta si:
-        // 1. Es el dueño del vendedor (para el panel del vendedor).
-        // Ó
-        // 2. Su UID coincide con el deliveryPersonId (para el panel del repartidor).
-        // Esta regla única permite que la consulta collectionGroup del repartidor funcione.
-        allow read: if isOwner(sellerId) || (resource.data.keys().hasAny(['deliveryPersonId']) && request.auth.uid == resource.data.deliveryPersonId);
-
-        // La escritura se mantiene segura: el vendedor crea, el repartidor asignado actualiza.
         allow create: if isOwner(sellerId);
-        allow update: if (isOwner(sellerId)) || 
-                         (resource.data.status == 'pending' && 
-                          request.resource.data.status == 'accepted' && 
-                          request.resource.data.deliveryPersonId == request.auth.uid);
-        allow delete: if isOwner(sellerId);
+        allow read, update: if isOwner(sellerId) || request.auth.uid == resource.data.deliveryPersonId;
       }
     }
 
     match /orders/{orderId} {
-      allow get: if isSignedIn() && (
-        isOwner(resource.data.buyer.id) || isOwner(resource.data.sellerId)
-      );
-      allow create: if isSignedIn();
-      allow update: if isSignedIn() && (
-        isOwner(resource.data.sellerId) || isOwner(resource.data.buyer.id)
-      );
+      allow get: if isSignedIn() && (isOwner(resource.data.buyer.id) || isOwner(resource.data.sellerId));
+      allow create: if false; 
+      allow update: if isSignedIn() && (isOwner(resource.data.sellerId) || isOwner(resource.data.buyer.id));
+      allow list: if false;
     }
 
     match /ratings/{ratingId} {
       allow read: if true;
       allow create: if isSignedIn();
+    }
+    
+    match /{path=**}/alerts/{alertId} {
+        allow read: if request.auth.uid == resource.data.deliveryPersonId;
     }
   }
 }
