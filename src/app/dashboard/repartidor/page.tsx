@@ -613,5 +613,3 @@ function AvailableShippingCard({ alert, onAccept }: { alert: ShippingAlert, onAc
        </Card>
     );
 }
-
-    
