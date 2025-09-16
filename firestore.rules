@@ -1,4 +1,5 @@
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -9,10 +10,9 @@ service cloud.firestore {
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
-    
+
     match /users/{userId} {
-      allow read: if isSignedIn();
-      allow write: if isOwner(userId);
+      allow read, write: if isOwner(userId);
     }
 
     match /sellers/{sellerId} {
@@ -23,27 +23,35 @@ service cloud.firestore {
         allow read: if true;
         allow write: if isOwner(sellerId);
       }
-      
+
       match /alerts/{alertId} {
-        allow create: if isOwner(sellerId);
-        allow read, update: if isOwner(sellerId) || request.auth.uid == resource.data.deliveryPersonId;
+        // El vendedor puede crear/actualizar sus propias alertas.
+        // El repartidor puede actualizar una alerta para aceptarla.
+        allow write: if isOwner(sellerId) || 
+                      (request.auth.uid == request.resource.data.deliveryPersonId && resource.data.status == 'pending');
+        
+        // UNIFICADO: Se permite leer una alerta si eres el vendedor O el repartidor asignado.
+        // Esto resuelve el conflicto de especificidad.
+        allow read: if isOwner(sellerId) || 
+                     (resource.data.deliveryPersonId != null && request.auth.uid == resource.data.deliveryPersonId);
       }
     }
 
     match /orders/{orderId} {
-      allow get: if isSignedIn() && (isOwner(resource.data.buyer.id) || isOwner(resource.data.sellerId));
-      allow create: if false; 
-      allow update: if isSignedIn() && (isOwner(resource.data.sellerId) || isOwner(resource.data.buyer.id));
-      allow list: if false;
+      allow read, write: if isSignedIn() && 
+                             (isOwner(resource.data.sellerId) || isOwner(resource.data.buyer.id));
     }
-
+    
     match /ratings/{ratingId} {
       allow read: if true;
       allow create: if isSignedIn();
     }
-    
+
+    // Esta regla permite la consulta collectionGroup del repartidor.
+    // Ahora funcionará porque la regla específica en /sellers/{sellerId}/alerts/{alertId}
+    // ya no la bloquea gracias a la condición OR.
     match /{path=**}/alerts/{alertId} {
-        allow read: if request.auth.uid == resource.data.deliveryPersonId;
+        allow read: if request.auth.uid != null && request.auth.uid == resource.data.deliveryPersonId;
     }
   }
 }
