@@ -1,78 +1,74 @@
 rules_version = '2';
-
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Funciones de ayuda seguras
+    // Helpers (más seguros)
     function isSignedIn() {
       return request.auth != null;
     }
-
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    // Reglas para la colección 'users'
-    match /users/{userId} {
-      allow read: if isSignedIn();
-      allow create, update: if isOwner(userId);
+    // getUserDoc: devuelve el docSnapshot para el usuario autenticado (si existe)
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+    
+    function hasRole(role) {
+      return isSignedIn()
+             && userDoc().exists()
+             && userDoc().data.roles.hasAny([role]);
     }
 
-    // Reglas para la colección 'sellers' y sus subcolecciones
+    // Users
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow write: if isOwner(userId);
+    }
+    
+    // Sellers: Public read, owner write
     match /sellers/{sellerId} {
       allow get: if true;
       allow write: if isOwner(sellerId);
 
-      // Los productos son públicos para lectura
       match /products/{productId} {
         allow read: if true;
         allow write: if isOwner(sellerId);
       }
       
-      // Reglas unificadas para la subcolección 'alerts'
+      // REGLA ÚNICA Y DEFINITIVA PARA ALERTAS
       match /alerts/{alertId} {
-        // PERMISOS DE LECTURA:
         // Un usuario puede LEER una alerta si:
-        // 1. Es el dueño del vendedor (para el panel del vendedor).
+        // 1. Es el dueño del vendedor (isOwner).
         // O
-        // 2. Su UID coincide con el deliveryPersonId de la alerta (para el panel del repartidor).
-        allow get: if isOwner(sellerId) || (resource.data.deliveryPersonId != null && request.auth.uid == resource.data.deliveryPersonId);
-        
-        // PERMISOS DE LISTADO (CONSULTAS):
-        // Se permite listar si el usuario es el dueño del vendedor (para que el vendedor vea su lista de alertas).
-        allow list: if isOwner(sellerId);
+        // 2. Su UID coincide con el deliveryPersonId de la alerta.
+        // Esto autoriza tanto la consulta del vendedor como la collectionGroup del repartidor.
+        allow read: if isOwner(sellerId) || (resource.data.deliveryPersonId != null && request.auth.uid == resource.data.deliveryPersonId);
 
-        // PERMISOS DE ESCRITURA:
-        // Solo el vendedor puede CREAR la alerta.
-        allow create: if isOwner(sellerId);
-        
-        // Un repartidor puede ACTUALIZAR una alerta SOLO para aceptarla.
-        // El vendedor puede actualizarla en cualquier otro caso (ej. para cancelarla).
-        allow update: if (isOwner(sellerId)) ||
-                       (isSignedIn() && resource.data.status == 'pending' &&
-                        request.resource.data.status == 'accepted' &&
-                        request.resource.data.deliveryPersonId == request.auth.uid);
+        // Un usuario puede ESCRIBIR si:
+        // 1. Es el dueño del vendedor (para crear la alerta).
+        // O
+        // 2. Es un repartidor aceptando una alerta pendiente.
+        allow write: if isOwner(sellerId) || 
+                      (request.resource.data.deliveryPersonId == request.auth.uid && 
+                       resource.data.status == 'pending' && 
+                       request.resource.data.status == 'accepted');
       }
     }
 
-    // Regla de CollectionGroup para que los repartidores puedan listar SUS alertas aceptadas
-    // a través de diferentes vendedores.
-    match /{path=**}/alerts/{alertId} {
-        // Se permite leer (get) o listar (list) del grupo de colección "alerts" si
-        // la consulta está filtrada por el deliveryPersonId del usuario autenticado.
-        // Esto autoriza la consulta: query(collectionGroup("alerts"), where("deliveryPersonId", "==", user.uid), ...)
-        allow read: if isSignedIn() && request.auth.uid == resource.data.deliveryPersonId;
-    }
-
-    // Reglas para órdenes
+    // Orders
     match /orders/{orderId} {
-      allow get: if isSignedIn() && (isOwner(resource.data.buyer.id) || isOwner(resource.data.sellerId));
-      allow list: if false; // Prohibir listados generales de órdenes por seguridad.
-      allow create: if false; // Las órdenes se crean desde un backend seguro.
-      allow update: if isSignedIn() && (isOwner(resource.data.sellerId) || isOwner(resource.data.buyer.id));
+      allow get: if isSignedIn() && (
+        (resource.data.buyer is map && isOwner(resource.data.buyer.id)) ||
+        isOwner(resource.data.sellerId)
+      );
+      allow list: if false; 
+      allow create: if false; 
+      allow update: if isSignedIn() && isOwner(resource.data.sellerId);
     }
 
-    // Reglas para calificaciones
+    // Ratings
     match /ratings/{ratingId} {
       allow read: if true;
       allow create: if isSignedIn();
