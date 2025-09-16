@@ -3,48 +3,41 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    
+  
     function isOwner(userId) {
       return request.auth != null && request.auth.uid == userId;
     }
-
+    
     match /users/{userId} {
-      allow read, write: if isOwner(userId);
+      allow read: if isOwner(userId);
+      allow write: if isOwner(userId);
     }
-
+    
     match /sellers/{sellerId} {
-      allow read;
+      allow get; // Perfil de vendedor es público
+      allow list: if request.auth != null; // Cualquiera autenticado puede listar vendedores
       allow write: if isOwner(sellerId);
-
+      
       match /products/{productId} {
-        allow read;
+        allow read; // Productos son públicos
         allow write: if isOwner(sellerId);
       }
       
       match /alerts/{alertId} {
-        allow get: if request.auth != null && (isOwner(sellerId) || resource.data.deliveryPersonId == request.auth.uid);
-        allow create: if request.auth != null && isOwner(sellerId);
-        allow update: if request.auth != null && (isOwner(sellerId) || resource.data.deliveryPersonId == request.auth.uid);
+        allow read: if isOwner(sellerId) || request.auth.uid == resource.data.deliveryPersonId;
+        allow list: if isOwner(sellerId) || request.auth != null;
+        allow create: if isOwner(sellerId);
+        allow update: if isOwner(sellerId) || (request.auth.uid == resource.data.deliveryPersonId && resource.data.status == 'pending');
       }
-    }
-    
-    // Regla para collectionGroup 'alerts'
-    match /{path=**}/alerts/{alertId} {
-       allow list: if request.auth != null && 
-                      request.query.where.size() == 1 &&
-                      request.query.where[0][0] == 'status' &&
-                      request.query.where[0][1] == '==' &&
-                      request.query.where[0][2] == 'pending';
     }
 
     match /orders/{orderId} {
-      allow read, update: if request.auth != null && (request.auth.uid == resource.data.sellerId || request.auth.uid == resource.data.buyer.id);
-      allow create: if request.auth != null;
+        allow read, write: if request.auth != null && (isOwner(request.resource.data.buyer.id) || isOwner(request.resource.data.sellerId));
     }
-
+    
     match /ratings/{ratingId} {
         allow read;
-        allow create: if request.auth != null && request.auth.uid == request.resource.data.ratedByUserId;
+        allow create: if request.auth != null;
     }
   }
 }

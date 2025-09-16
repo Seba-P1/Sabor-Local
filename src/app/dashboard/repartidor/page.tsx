@@ -125,36 +125,57 @@ export default function DeliveryPersonDashboardPage() {
       return;
     }
     
-    const q = query(
-      collectionGroup(db, "alerts"), 
-      where("status", "==", "pending")
-    );
+    // 1. Get all sellers
+    const fetchAllAlerts = async () => {
+        try {
+            const sellersSnapshot = await getDocs(collection(db, "sellers"));
+            const sellerIds = sellersSnapshot.docs.map(doc => doc.id);
 
-    const unsubscribe = onSnapshot(q, (querySnapshot) => {
-        const allPendingAlerts: ShippingAlert[] = [];
-        querySnapshot.forEach((doc) => {
-            allPendingAlerts.push({ id: doc.id, ...doc.data(), ref: doc.ref } as ShippingAlert);
-        });
+            // 2. For each seller, query their pending alerts
+            const alertPromises = sellerIds.map(sellerId => {
+                const alertsQuery = query(
+                    collection(db, `sellers/${sellerId}/alerts`),
+                    where("status", "==", "pending")
+                );
+                return getDocs(alertsQuery);
+            });
 
-        const myZones = deliveryPersonProfile.workZones || [];
-        const sortedAlerts = allPendingAlerts.sort((a, b) => {
-            const aInMyZone = a.zone && myZones.includes(a.zone) ? -1 : 1;
-            const bInMyZone = b.zone && myZones.includes(b.zone) ? -1 : 1;
-            if (aInMyZone !== bInMyZone) {
-                return aInMyZone - bInMyZone;
-            }
-            return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-        });
+            const alertSnapshots = await Promise.all(alertPromises);
+            
+            const allPendingAlerts: ShippingAlert[] = [];
+            alertSnapshots.forEach(snapshot => {
+                snapshot.forEach(doc => {
+                     allPendingAlerts.push({ id: doc.id, ...doc.data(), ref: doc.ref } as ShippingAlert);
+                });
+            });
 
-        setAvailableAlerts(sortedAlerts);
-        setLoadingError(null);
-    }, (error) => {
-        console.error("Error fetching available alerts: ", error);
-        setLoadingError("No se pudieron cargar las alertas de envío disponibles.");
-        setAvailableAlerts([]);
-    });
+            // 3. Sort alerts by user's work zones
+            const myZones = deliveryPersonProfile.workZones || [];
+            const sortedAlerts = allPendingAlerts.sort((a, b) => {
+                const aInMyZone = a.zone && myZones.includes(a.zone) ? -1 : 1;
+                const bInMyZone = b.zone && myZones.includes(b.zone) ? -1 : 1;
+                if (aInMyZone !== bInMyZone) {
+                    return aInMyZone - bInMyZone;
+                }
+                return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+            });
 
-    return () => unsubscribe();
+            setAvailableAlerts(sortedAlerts);
+            setLoadingError(null);
+
+        } catch(error) {
+            console.error("Error fetching available alerts: ", error);
+            setLoadingError("No se pudieron cargar las alertas de envío disponibles.");
+            setAvailableAlerts([]);
+        }
+    };
+    
+    fetchAllAlerts();
+    
+    // Optional: Real-time listeners can be complex here. A periodic fetch might be better.
+    const interval = setInterval(fetchAllAlerts, 60000); // Refresh every 60 seconds
+    return () => clearInterval(interval);
+
   }, [user, deliveryPersonProfile?.isAvailable, deliveryPersonProfile?.workZones]);
 
 
