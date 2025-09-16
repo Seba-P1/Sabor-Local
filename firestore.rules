@@ -1,10 +1,11 @@
+
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    
+
     function isOwner(userId) {
-      return request.auth.uid == userId;
+      return request.auth != null && request.auth.uid == userId;
     }
 
     match /users/{userId} {
@@ -15,30 +16,29 @@ service cloud.firestore {
 
     match /sellers/{sellerId} {
       allow read: if true; 
-      allow list: if request.auth != null;
-      allow create, update: if isOwner(sellerId);
-    }
-
-    match /sellers/{sellerId}/products/{productId} {
-      allow read;
-      allow create, update, delete: if isOwner(sellerId);
+      allow create: if isOwner(sellerId);
+      allow update: if isOwner(sellerId);
+      
+      match /products/{productId} {
+        allow read: if true;
+        allow create, update, delete: if isOwner(sellerId);
+      }
     }
     
     match /orders/{orderId} {
-      allow read, update: if request.auth != null && (request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId);
-      allow create: if request.auth != null;
+        allow read, update: if request.auth != null && (request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId);
+        allow create: if request.auth != null;
     }
-    
+
     match /alerts/{alertId} {
-        allow list: if request.auth != null && request.query.where.size() == 1 && request.query.where[0][0] == 'status' && request.query.where[0][1] == '==' && request.query.where[0][2] == 'pending';
-        allow get, update: if request.auth != null && (resource.data.sellerId == request.auth.uid || resource.data.deliveryPersonId == request.auth.uid);
+        allow list: if request.auth != null;
+        allow get, update: if request.auth != null && (request.auth.uid == resource.data.sellerId || request.auth.uid == resource.data.deliveryPersonId);
         allow create: if request.auth != null && request.resource.data.sellerId == request.auth.uid;
     }
 
     match /ratings/{ratingId} {
-        allow read: if true;
-        allow create: if request.auth != null && request.resource.data.ratedByUserId == request.auth.uid;
+      allow read: if true;
+      allow create: if request.auth != null && request.resource.data.ratedByUserId == request.auth.uid;
     }
-
   }
 }

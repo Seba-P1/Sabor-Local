@@ -182,17 +182,6 @@ export interface ShippingAlert {
     createdAt: string;
 }
 
-export interface Rating {
-    id: string;
-    orderId: string;
-    ratedByUserId: string;
-    ratedUserId: string;
-    roleOfRatedUser: 'seller' | 'buyer' | 'delivery_person';
-    score: number;
-    comment: string;
-    createdAt: string;
-}
-
 export interface UserContextType {
   user: FirebaseUser | null;
   userProfile: UserProfile | null;
@@ -260,12 +249,10 @@ addRating: (id: string, newRating: number) => void;
 }
 
 export interface ShippingAlertContextType {
-    createShippingAlert: (data: Omit<ShippingAlert, 'id' | 'status' | 'createdAt' | 'deliveryPersonId' | 'ref'>) => void;
+    alerts: ShippingAlert[];
+    createShippingAlert: (data: Omit<ShippingAlert, 'id' | 'status' | 'createdAt' | 'deliveryPersonId'>) => void;
     acceptShippingAlert: (alertId: string, deliveryPersonId: string) => Promise<void>;
     updateShippingAlertStatus: (alertId: string, status: ShippingAlertStatus) => void;
-    getAlertsBySeller: (sellerId: string) => Promise<ShippingAlert[]>;
-    getAlertsByDeliveryPerson: (personId: string) => Promise<ShippingAlert[]>;
-    getAvailableAlerts: () => Promise<ShippingAlert[]>;
     isLoaded: boolean;
 }
 

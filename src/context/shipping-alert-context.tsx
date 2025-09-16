@@ -6,7 +6,7 @@ import { createContext, useState, useMemo, useCallback, useEffect, useContext } 
 import type { ShippingAlert, ShippingAlertContextType, ShippingAlertStatus } from "@/types";
 import { OrderContext } from "./order-context";
 import { db } from "@/lib/firebase";
-import { collection, addDoc, updateDoc, onSnapshot, query, doc, getDoc, where, getDocs, collectionGroup, writeBatch, runTransaction, DocumentReference } from "firebase/firestore";
+import { collection, addDoc, updateDoc, onSnapshot, query, doc, getDoc, where, getDocs, collectionGroup, writeBatch, runTransaction, DocumentReference, orderBy } from "firebase/firestore";
 import { useAuth } from "@/hooks/use-auth";
 import { ZONAS_RIO_COLORADO } from "@/lib/constants";
 
@@ -24,17 +24,37 @@ function getZoneFromAddress(address: string): string {
 
 
 export const ShippingAlertProvider = ({ children }: { children: ReactNode }) => {
+  const [alerts, setAlerts] = useState<ShippingAlert[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
-  const orderContext = useContext(OrderContext);
   const { user } = useAuth();
 
   useEffect(() => {
-    setIsLoaded(true);
+    if (!user) {
+        setAlerts([]);
+        setIsLoaded(true);
+        return;
+    }
+
+    // This listener fetches ALL alerts and is the single source of truth.
+    // Components will then filter this list as needed.
+    const q = query(collection(db, "alerts"), orderBy("createdAt", "desc"));
+
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+        const allAlerts = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ShippingAlert));
+        setAlerts(allAlerts);
+        setIsLoaded(true);
+    }, (error) => {
+        console.error("Error listening to shipping alerts:", error);
+        setAlerts([]);
+        setIsLoaded(true);
+    });
+
+    return () => unsubscribe();
   }, [user]);
 
 
-  const createShippingAlert = useCallback(async (data: Omit<ShippingAlert, 'id' | 'status' | 'createdAt' | 'deliveryPersonId' | 'ref'>) => {
-    const newAlert: Omit<ShippingAlert, 'id' | 'ref'> = {
+  const createShippingAlert = useCallback(async (data: Omit<ShippingAlert, 'id' | 'status' | 'createdAt' | 'deliveryPersonId'>) => {
+    const newAlert: Omit<ShippingAlert, 'id'> = {
       ...data,
       status: 'pending',
       zone: getZoneFromAddress(data.deliveryAddress),
@@ -46,7 +66,6 @@ export const ShippingAlertProvider = ({ children }: { children: ReactNode }) => 
 
   const acceptShippingAlert = useCallback(async (alertId: string, deliveryPersonId: string) => {
     const alertRef = doc(db, "alerts", alertId);
-    if (!orderContext) return;
     
     await runTransaction(db, async (transaction) => {
         const alertDoc = await transaction.get(alertRef);
@@ -61,41 +80,20 @@ export const ShippingAlertProvider = ({ children }: { children: ReactNode }) => 
         transaction.update(alertRef, { status: 'accepted', deliveryPersonId: deliveryPersonId });
     });
 
-  }, [orderContext]);
+  }, []);
 
   const updateShippingAlertStatus = useCallback(async (alertId: string, status: ShippingAlertStatus) => {
     const alertRef = doc(db, "alerts", alertId);
     await updateDoc(alertRef, { status });
   }, []);
-  
-  const getAlertsBySeller = useCallback(async (sellerId: string): Promise<ShippingAlert[]> => {
-    const q = query(collection(db, "alerts"), where("sellerId", "==", sellerId));
-    const snapshot = await getDocs(q);
-    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ShippingAlert));
-  }, []);
-  
-  const getAlertsByDeliveryPerson = useCallback(async (personId: string): Promise<ShippingAlert[]> => {
-    const q = query(collection(db, "alerts"), where("deliveryPersonId", "==", personId));
-    const snapshot = await getDocs(q);
-    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ShippingAlert));
-  }, []);
-
-  const getAvailableAlerts = useCallback(async (): Promise<ShippingAlert[]> => {
-    const q = query(collection(db, "alerts"), where("status", "==", "pending"));
-    const snapshot = await getDocs(q);
-    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ShippingAlert));
-  }, []);
-
 
   const value = useMemo(() => ({
+    alerts,
     createShippingAlert,
     acceptShippingAlert,
     updateShippingAlertStatus,
-    getAlertsBySeller,
-    getAlertsByDeliveryPerson,
-    getAvailableAlerts,
     isLoaded,
-  }), [createShippingAlert, acceptShippingAlert, updateShippingAlertStatus, getAlertsBySeller, getAlertsByDeliveryPerson, getAvailableAlerts, isLoaded]);
+  }), [alerts, createShippingAlert, acceptShippingAlert, updateShippingAlertStatus, isLoaded]);
 
   return (
     <ShippingAlertContext.Provider value={value}>

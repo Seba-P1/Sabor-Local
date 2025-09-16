@@ -68,16 +68,15 @@ type DeliveryPersonFormValues = z.infer<typeof deliveryPersonSchema>;
 export default function DeliveryPersonDashboardPage() {
   const { user, userProfile: deliveryPersonProfile, isLoaded: deliveryPersonLoaded, updateUserProfile, addRoleToUser } = useUser();
   const { 
+    alerts,
     acceptShippingAlert, 
-    updateShippingAlertStatus, 
+    updateShippingAlertStatus,
+    isLoaded: alertsLoaded 
   } = useShippingAlerts();
   const { updateOrderStatus } = useOrders();
   const router = useRouter();
   const { toast } = useToast();
   
-  const [availableAlerts, setAvailableAlerts] = useState<ShippingAlert[]>([]);
-  const [myAcceptedAlerts, setMyAcceptedAlerts] = useState<ShippingAlert[]>([]);
-  const [loadingError, setLoadingError] = useState<string | null>(null);
   const [searchZone, setSearchZone] = useState('');
 
   const {
@@ -118,63 +117,27 @@ export default function DeliveryPersonDashboardPage() {
     return !!(deliveryPersonProfile.name && deliveryPersonProfile.dni && deliveryPersonProfile.phone && deliveryPersonProfile.workZones && deliveryPersonProfile.workZones.length > 0);
   }, [deliveryPersonProfile]);
 
+  const myAcceptedAlerts = useMemo(() => {
+    if (!user) return [];
+    return alerts.filter(alert => alert.deliveryPersonId === user.uid);
+  }, [alerts, user]);
 
-  // Listener for user's accepted alerts
-  useEffect(() => {
-      if (!user) {
-          setMyAcceptedAlerts([]);
-          return;
-      }
-      
-      const q = query(collection(db, "alerts"), where("deliveryPersonId", "==", user.uid));
-
-      const unsubscribe = onSnapshot(q, (querySnapshot) => {
-          const alerts: ShippingAlert[] = [];
-          querySnapshot.forEach((doc) => {
-              alerts.push({ id: doc.id, ...doc.data() } as ShippingAlert);
-          });
-          setMyAcceptedAlerts(alerts);
-      }, (error) => {
-          console.error("Error fetching accepted alerts in real-time: ", error);
-          setMyAcceptedAlerts([]);
-      });
-
-      return () => unsubscribe();
-  }, [user]);
-
-  // Listener for available alerts for all delivery persons
-  useEffect(() => {
+  const availableAlerts = useMemo(() => {
     if (!user || !deliveryPersonProfile?.isAvailable) {
-      setAvailableAlerts([]);
-      return;
+      return [];
     }
 
-    setLoadingError(null);
-    const q = query(
-      collection(db, "alerts"),
-      where("status", "==", "pending"),
-      orderBy("createdAt", "desc")
-    );
-
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      const alerts = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ShippingAlert));
-      
-      const myZones = deliveryPersonProfile.workZones || [];
-      const sortedAlerts = alerts.sort((a, b) => {
-        const aInMyZone = a.zone && myZones.includes(a.zone) ? 1 : 0;
-        const bInMyZone = b.zone && myZones.includes(b.zone) ? 1 : 0;
-        return bInMyZone - aInMyZone;
-      });
-      
-      setAvailableAlerts(sortedAlerts);
-    }, (error) => {
-      console.error("Error fetching available shipping alerts:", error);
-      setLoadingError("No se pudieron cargar las alertas de envío disponibles.");
-      setAvailableAlerts([]);
+    const pendingAlerts = alerts.filter(alert => alert.status === 'pending');
+    
+    const myZones = deliveryPersonProfile.workZones || [];
+    const sortedAlerts = pendingAlerts.sort((a, b) => {
+      const aInMyZone = a.zone && myZones.includes(a.zone) ? 1 : 0;
+      const bInMyZone = b.zone && myZones.includes(b.zone) ? 1 : 0;
+      return bInMyZone - aInMyZone;
     });
-
-    return () => unsubscribe();
-  }, [user, deliveryPersonProfile?.isAvailable, deliveryPersonProfile?.workZones]);
+      
+    return sortedAlerts;
+  }, [alerts, user, deliveryPersonProfile?.isAvailable, deliveryPersonProfile?.workZones]);
 
 
   const createDeliveryPersonProfile = useCallback(async (data: Partial<UserProfile>) => {
@@ -191,7 +154,7 @@ export default function DeliveryPersonDashboardPage() {
   }, [updateUserProfile, user]);
 
 
-  if (!deliveryPersonLoaded) {
+  if (!deliveryPersonLoaded || !alertsLoaded) {
     return <AuthLoader />;
   }
 
@@ -467,13 +430,7 @@ export default function DeliveryPersonDashboardPage() {
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
-                  {loadingError ? (
-                      <Alert variant="destructive">
-                        <AlertCircle className="h-4 w-4" />
-                        <AlertTitle>Error</AlertTitle>
-                        <AlertDescription>{loadingError}</AlertDescription>
-                      </Alert>
-                  ) : !deliveryPersonProfile?.isAvailable ? (
+                  {!deliveryPersonProfile?.isAvailable ? (
                     <Alert>
                       <Bell className="h-4 w-4" />
                       <AlertTitle>No estás disponible</AlertTitle>
@@ -606,5 +563,3 @@ function AvailableShippingCard({ alert, onAccept }: { alert: ShippingAlert, onAc
        </Card>
     );
 }
-
-    
