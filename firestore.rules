@@ -1,8 +1,9 @@
-
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // Funciones de ayuda seguras
     function isSignedIn() {
       return request.auth != null;
     }
@@ -11,39 +12,70 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
+    // Reglas para la colección 'users'
     match /users/{userId} {
-      allow read, write: if isOwner(userId);
+      allow read: if isSignedIn();
+      allow create, update: if isOwner(userId);
     }
 
+    // Reglas para la colección 'sellers' y sus subcolecciones
     match /sellers/{sellerId} {
-      allow get: if true; 
+      allow get: if true;
       allow write: if isOwner(sellerId);
 
+      // Los productos son públicos para lectura
       match /products/{productId} {
         allow read: if true;
         allow write: if isOwner(sellerId);
       }
       
+      // Reglas unificadas para la subcolección 'alerts'
       match /alerts/{alertId} {
-        allow read, write: if isOwner(sellerId);
+        // PERMISOS DE LECTURA:
+        // Un usuario puede LEER una alerta si:
+        // 1. Es el dueño del vendedor (para el panel del vendedor).
+        // O
+        // 2. Su UID coincide con el deliveryPersonId de la alerta (para el panel del repartidor).
+        allow get: if isOwner(sellerId) || (resource.data.deliveryPersonId != null && request.auth.uid == resource.data.deliveryPersonId);
+        
+        // PERMISOS DE LISTADO (CONSULTAS):
+        // Se permite listar si el usuario es el dueño del vendedor (para que el vendedor vea su lista de alertas).
+        allow list: if isOwner(sellerId);
+
+        // PERMISOS DE ESCRITURA:
+        // Solo el vendedor puede CREAR la alerta.
+        allow create: if isOwner(sellerId);
+        
+        // Un repartidor puede ACTUALIZAR una alerta SOLO para aceptarla.
+        // El vendedor puede actualizarla en cualquier otro caso (ej. para cancelarla).
+        allow update: if (isOwner(sellerId)) ||
+                       (isSignedIn() && resource.data.status == 'pending' &&
+                        request.resource.data.status == 'accepted' &&
+                        request.resource.data.deliveryPersonId == request.auth.uid);
       }
     }
 
+    // Regla de CollectionGroup para que los repartidores puedan listar SUS alertas aceptadas
+    // a través de diferentes vendedores.
     match /{path=**}/alerts/{alertId} {
-      allow read: if request.auth != null && request.auth.uid == resource.data.deliveryPersonId;
+        // Se permite leer (get) o listar (list) del grupo de colección "alerts" si
+        // la consulta está filtrada por el deliveryPersonId del usuario autenticado.
+        // Esto autoriza la consulta: query(collectionGroup("alerts"), where("deliveryPersonId", "==", user.uid), ...)
+        allow read: if isSignedIn() && request.auth.uid == resource.data.deliveryPersonId;
     }
 
+    // Reglas para órdenes
     match /orders/{orderId} {
-      allow read: if isSignedIn() && (isOwner(resource.data.sellerId) || isOwner(resource.data.buyer.id));
-      allow create: if isSignedIn();
+      allow get: if isSignedIn() && (isOwner(resource.data.buyer.id) || isOwner(resource.data.sellerId));
+      allow list: if false; // Prohibir listados generales de órdenes por seguridad.
+      allow create: if false; // Las órdenes se crean desde un backend seguro.
       allow update: if isSignedIn() && (isOwner(resource.data.sellerId) || isOwner(resource.data.buyer.id));
     }
 
+    // Reglas para calificaciones
     match /ratings/{ratingId} {
       allow read: if true;
       allow create: if isSignedIn();
     }
   }
 }
-
-    
