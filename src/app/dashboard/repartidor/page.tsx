@@ -42,7 +42,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { ZONAS_RIO_COLORADO } from '@/lib/constants';
 import { Badge } from '@/components/ui/badge';
-import { doc, getDoc, query, collection, where, onSnapshot, collectionGroup } from 'firebase/firestore';
+import { doc, getDoc, query, collection, where, onSnapshot } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useSellers } from '@/hooks/use-sellers';
 import { useShippingAlerts } from '@/hooks/use-shipping-alerts';
@@ -125,7 +125,7 @@ export default function DeliveryPersonDashboardPage() {
       }
       
       const q = query(
-        collectionGroup(db, "alerts"), 
+        collection(db, "alerts"), 
         where("deliveryPersonId", "==", user.uid), 
         where("status", "==", "accepted")
       );
@@ -148,7 +148,7 @@ export default function DeliveryPersonDashboardPage() {
       });
 
       return () => unsubscribe();
-  }, [user]);
+  }, [user, toast]);
 
 
   const createDeliveryPersonProfile = useCallback(async (data: Partial<UserProfile>) => {
@@ -214,7 +214,7 @@ export default function DeliveryPersonDashboardPage() {
   const handleMarkAsDelivered = async (alert: ShippingAlert) => {
     if (!alert.deliveryPersonId || !alert.sellerId) return;
     await updateOrderStatus(alert.orderId, 'entregado', alert.deliveryPersonId);
-    await updateShippingAlertStatus(alert.sellerId, alert.id, 'completed');
+    await updateShippingAlertStatus(alert.id, 'completed');
     toast({
         title: "¡Entrega completada!",
         description: "Se ha notificado al comprador para que valore tu servicio."
@@ -483,9 +483,3 @@ function ActiveShippingCard({ alert, onMarkAsDelivered }: { alert: ShippingAlert
        </Card>
     );
 }
-
-    
-
-    
-
-    

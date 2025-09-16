@@ -1,77 +1,43 @@
+
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Helpers (más seguros)
-    function isSignedIn() {
-      return request.auth != null;
-    }
     function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
+      return request.auth.uid == userId;
     }
 
-    // getUserDoc: devuelve el docSnapshot para el usuario autenticado (si existe)
-    function userDoc() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid));
-    }
-    
-    function hasRole(role) {
-      return isSignedIn()
-             && userDoc().exists()
-             && userDoc().data.roles.hasAny([role]);
-    }
-
-    // Users
     match /users/{userId} {
-      allow read: if isSignedIn();
+      allow read: if true;
       allow write: if isOwner(userId);
     }
-    
-    // Sellers: Public read, owner write
+
     match /sellers/{sellerId} {
       allow get: if true;
-      allow write: if isOwner(sellerId);
-
+      allow create, update: if isOwner(sellerId);
+      
       match /products/{productId} {
         allow read: if true;
         allow write: if isOwner(sellerId);
       }
-      
-      // REGLA ÚNICA Y DEFINITIVA PARA ALERTAS
-      match /alerts/{alertId} {
-        // Un usuario puede LEER una alerta si:
-        // 1. Es el dueño del vendedor (isOwner).
-        // O
-        // 2. Su UID coincide con el deliveryPersonId de la alerta.
-        // Esto autoriza tanto la consulta del vendedor como la collectionGroup del repartidor.
-        allow read: if isOwner(sellerId) || (resource.data.deliveryPersonId != null && request.auth.uid == resource.data.deliveryPersonId);
-
-        // Un usuario puede ESCRIBIR si:
-        // 1. Es el dueño del vendedor (para crear la alerta).
-        // O
-        // 2. Es un repartidor aceptando una alerta pendiente.
-        allow write: if isOwner(sellerId) || 
-                      (request.resource.data.deliveryPersonId == request.auth.uid && 
-                       resource.data.status == 'pending' && 
-                       request.resource.data.status == 'accepted');
-      }
+    }
+    
+    match /alerts/{alertId} {
+      allow read: if request.auth.uid == resource.data.sellerId || request.auth.uid == resource.data.deliveryPersonId;
+      allow create: if request.auth.uid == request.resource.data.sellerId;
+      allow update: if (request.auth.uid == resource.data.sellerId) || 
+                       (request.auth.uid == request.resource.data.deliveryPersonId && resource.data.status == 'pending');
     }
 
-    // Orders
     match /orders/{orderId} {
-      allow get: if isSignedIn() && (
-        (resource.data.buyer is map && isOwner(resource.data.buyer.id)) ||
-        isOwner(resource.data.sellerId)
-      );
-      allow list: if false; 
-      allow create: if false; 
-      allow update: if isSignedIn() && isOwner(resource.data.sellerId);
+      allow read, update: if request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId;
+      allow create: if request.auth.uid == request.resource.data.buyer.id;
     }
 
-    // Ratings
     match /ratings/{ratingId} {
       allow read: if true;
-      allow create: if isSignedIn();
+      allow create: if request.auth.uid == request.resource.data.ratedByUserId;
     }
   }
 }
