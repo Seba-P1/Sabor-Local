@@ -27,29 +27,11 @@ export const ShippingAlertProvider = ({ children }: { children: ReactNode }) => 
   const [alerts, setAlerts] = useState<ShippingAlert[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
   const { user } = useAuth();
-
+  
   useEffect(() => {
-    if (!user) {
-        setAlerts([]);
-        setIsLoaded(true);
-        return;
-    }
-
-    // This listener fetches ALL alerts and is the single source of truth.
-    // Components will then filter this list as needed.
-    const q = query(collection(db, "alerts"), orderBy("createdAt", "desc"));
-
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-        const allAlerts = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ShippingAlert));
-        setAlerts(allAlerts);
-        setIsLoaded(true);
-    }, (error) => {
-        console.error("Error listening to shipping alerts:", error);
-        setAlerts([]);
-        setIsLoaded(true);
-    });
-
-    return () => unsubscribe();
+    // This context no longer pre-fetches all alerts to avoid security rule conflicts.
+    // Data is now fetched directly by the components that need it (e.g., repartidor/page).
+    setIsLoaded(true);
   }, [user]);
 
 
@@ -88,12 +70,12 @@ export const ShippingAlertProvider = ({ children }: { children: ReactNode }) => 
   }, []);
 
   const value = useMemo(() => ({
-    alerts,
+    alerts: [], // This context no longer holds the central list of alerts
     createShippingAlert,
     acceptShippingAlert,
     updateShippingAlertStatus,
     isLoaded,
-  }), [alerts, createShippingAlert, acceptShippingAlert, updateShippingAlertStatus, isLoaded]);
+  }), [createShippingAlert, acceptShippingAlert, updateShippingAlertStatus, isLoaded]);
 
   return (
     <ShippingAlertContext.Provider value={value}>

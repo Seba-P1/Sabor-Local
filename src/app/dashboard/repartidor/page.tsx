@@ -68,15 +68,16 @@ type DeliveryPersonFormValues = z.infer<typeof deliveryPersonSchema>;
 export default function DeliveryPersonDashboardPage() {
   const { user, userProfile: deliveryPersonProfile, isLoaded: deliveryPersonLoaded, updateUserProfile, addRoleToUser } = useUser();
   const { 
-    alerts,
     acceptShippingAlert, 
     updateShippingAlertStatus,
-    isLoaded: alertsLoaded 
   } = useShippingAlerts();
   const { updateOrderStatus } = useOrders();
   const router = useRouter();
   const { toast } = useToast();
   
+  const [allAlerts, setAllAlerts] = useState<ShippingAlert[]>([]);
+  const [alertsLoading, setAlertsLoading] = useState(true);
+  const [alertsError, setAlertsError] = useState<string | null>(null);
   const [searchZone, setSearchZone] = useState('');
 
   const {
@@ -90,6 +91,25 @@ export default function DeliveryPersonDashboardPage() {
     mode: 'onChange',
   });
   
+  useEffect(() => {
+    if (!user) return;
+    setAlertsLoading(true);
+
+    const q = query(collection(db, "alerts"), orderBy("createdAt", "desc"));
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+        const fetchedAlerts = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ShippingAlert));
+        setAllAlerts(fetchedAlerts);
+        setAlertsError(null);
+        setAlertsLoading(false);
+    }, (error) => {
+        console.error("FirebaseError: ", error);
+        setAlertsError("Error: No se pudieron cargar las alertas de envío disponibles.");
+        setAlertsLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, [user]);
+
   
   useEffect(() => {
     if (deliveryPersonProfile) {
@@ -119,15 +139,15 @@ export default function DeliveryPersonDashboardPage() {
 
   const myAcceptedAlerts = useMemo(() => {
     if (!user) return [];
-    return alerts.filter(alert => alert.deliveryPersonId === user.uid);
-  }, [alerts, user]);
+    return allAlerts.filter(alert => alert.deliveryPersonId === user.uid && alert.status === 'accepted');
+  }, [allAlerts, user]);
 
   const availableAlerts = useMemo(() => {
     if (!user || !deliveryPersonProfile?.isAvailable) {
       return [];
     }
 
-    const pendingAlerts = alerts.filter(alert => alert.status === 'pending');
+    const pendingAlerts = allAlerts.filter(alert => alert.status === 'pending');
     
     const myZones = deliveryPersonProfile.workZones || [];
     const sortedAlerts = pendingAlerts.sort((a, b) => {
@@ -137,7 +157,7 @@ export default function DeliveryPersonDashboardPage() {
     });
       
     return sortedAlerts;
-  }, [alerts, user, deliveryPersonProfile?.isAvailable, deliveryPersonProfile?.workZones]);
+  }, [allAlerts, user, deliveryPersonProfile?.isAvailable, deliveryPersonProfile?.workZones]);
 
 
   const createDeliveryPersonProfile = useCallback(async (data: Partial<UserProfile>) => {
@@ -154,7 +174,7 @@ export default function DeliveryPersonDashboardPage() {
   }, [updateUserProfile, user]);
 
 
-  if (!deliveryPersonLoaded || !alertsLoaded) {
+  if (!deliveryPersonLoaded) {
     return <AuthLoader />;
   }
 
@@ -438,7 +458,20 @@ export default function DeliveryPersonDashboardPage() {
                         Activa el interruptor de disponibilidad en tu perfil para ver los nuevos envíos.
                       </AlertDescription>
                     </Alert>
-                  ) : availableAlerts.length > 0 ? (
+                  ) : alertsLoading ? (
+                    <div className="flex items-center justify-center p-10">
+                        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                    </div>
+                  ) : alertsError ? (
+                    <Alert variant="destructive">
+                      <AlertCircle className="h-4 w-4" />
+                      <AlertTitle>Error</AlertTitle>
+                      <AlertDescription>
+                        {alertsError}
+                      </AlertDescription>
+                    </Alert>
+                  )
+                  : availableAlerts.length > 0 ? (
                     <div className="space-y-4">
                       {availableAlerts.map((alert) => (
                         <AvailableShippingCard key={alert.id} alert={alert} onAccept={handleAcceptAlert} />
