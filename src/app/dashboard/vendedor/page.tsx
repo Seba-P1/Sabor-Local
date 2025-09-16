@@ -357,7 +357,7 @@ export default function SellerDashboardPage() {
   }, [user, isAuthLoading, sellerProfile, sellersLoaded, router, resetSellerForm]);
   
   useEffect(() => {
-    if (sellerProfile && sellerProfile.id) {
+    if (sellerProfile?.id) {
         const q = query(collection(db, `sellers/${sellerProfile.id}/products`));
         const unsubscribe = onSnapshot(q, (snapshot) => {
             const prods = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
