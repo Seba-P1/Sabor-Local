@@ -1,49 +1,83 @@
-
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
   
+    // --- Funciones Helper ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
     function isOwner(userId) {
-      return request.auth.uid == userId;
+      return isSignedIn() && request.auth.uid == userId;
     }
+    
+    // --- Colecciones Principales ---
 
+    // USERS: Cada usuario solo puede leer y escribir su propio perfil.
     match /users/{userId} {
-      allow read, write: if isOwner(userId);
+      allow read, update, delete: if isOwner(userId);
+      allow create: if isSignedIn();
     }
     
+    // SELLERS: Perfiles públicos, pero solo el dueño puede editar.
     match /sellers/{sellerId} {
-      allow read: if true;
+      // Cualquiera puede leer el perfil de un vendedor (página pública).
+      allow get: if true; 
+      // Cualquiera autenticado puede listar vendedores (para búsquedas, etc).
+      allow list: if isSignedIn();
+      
+      // Solo el dueño (vendedor) puede crear o actualizar su perfil.
       allow create, update: if isOwner(sellerId);
-      
-      match /products/{productId} {
-        allow read: if true;
-        allow create, update, delete: if isOwner(sellerId);
-      }
-      
-      match /alerts/{alertId} {
-        allow create: if isOwner(sellerId);
-        allow read, update: if isOwner(sellerId) || request.auth.uid == resource.data.deliveryPersonId;
-      }
     }
     
+    // ORDERS: Estrictamente privados entre el comprador y el vendedor.
     match /orders/{orderId} {
-      allow read, update: if request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId;
-      allow create: if request.auth.uid == request.resource.data.buyer.id;
+      allow read, update: if isSignedIn() && (isOwner(resource.data.buyer.id) || isOwner(resource.data.sellerId));
+      allow create: if isSignedIn() && isOwner(request.resource.data.buyer.id);
     }
     
+    // RATINGS: Cualquiera puede leer, solo usuarios autenticados pueden crear.
     match /ratings/{ratingId} {
       allow read: if true;
-      allow create: if request.auth.uid == request.resource.data.ratedByUserId;
+      allow create: if isSignedIn();
     }
-
-    // Rule for collection group query in repartidor/page.tsx
+    
+    // --- Sub-colecciones y Reglas de collectionGroup ---
+    
+    // PRODUCTS: Anidados en sellers. Públicos para leer y listar.
+    match /sellers/{sellerId}/products/{productId} {
+      // Cualquiera puede leer la lista de productos de un vendedor.
+      allow list, get: if true;
+      
+      // Solo el vendedor puede crear, actualizar o borrar sus productos.
+      allow create, update, delete: if isOwner(sellerId);
+    }
+    
+    // ALERTS: Regla para collectionGroup. Clave para el repartidor.
     match /{path=**}/alerts/{alertId} {
-       allow list: if request.auth != null &&
+      // Un repartidor PUEDE listar (list) alertas de CUALQUIER vendedor,
+      // SI Y SOLO SI está consultando las que tiene asignadas.
+      allow list: if isSignedIn() && 
+                    (
+                      // Consulta para repartidor: "Mis envíos"
+                      request.query.where.size() == 1 &&
+                      request.query.where[0][0] == 'deliveryPersonId' &&
+                      request.query.where[0][1] == '==' &&
+                      request.query.where[0][2] == request.auth.uid
+                    ) || (
+                      // Consulta para repartidor: "Nuevos envíos"
                       request.query.where.size() == 1 &&
                       request.query.where[0][0] == 'status' &&
-                      request.query.where[0][1] == 'in' &&
-                      request.query.where[0][2] == ['pending', 'accepted'];
+                      request.query.where[0][1] == '==' &&
+                      request.query.where[0][2] == 'pending'
+                    );
+
+      // Un usuario solo puede leer (get) una alerta específica si es el vendedor o el repartidor asignado.
+      allow get, update: if isSignedIn() && (isOwner(resource.data.sellerId) || isOwner(resource.data.deliveryPersonId));
+      
+      // Solo el vendedor puede crear una alerta.
+      allow create: if isSignedIn() && isOwner(request.resource.data.sellerId);
     }
   }
 }
