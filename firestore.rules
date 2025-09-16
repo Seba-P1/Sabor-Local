@@ -1,3 +1,4 @@
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -15,23 +16,26 @@ service cloud.firestore {
     }
 
     match /sellers/{sellerId} {
-      allow get: if true;
+      allow get: if true; 
       allow write: if isOwner(sellerId);
 
       match /products/{productId} {
         allow read: if true;
         allow write: if isOwner(sellerId);
       }
-
+      
       match /alerts/{alertId} {
         allow read, write: if isOwner(sellerId);
       }
     }
 
+    match /{path=**}/alerts/{alertId} {
+      allow read: if request.auth != null && request.auth.uid == resource.data.deliveryPersonId;
+    }
+
     match /orders/{orderId} {
-      allow get: if isSignedIn() && (isOwner(resource.data.buyer.id) || isOwner(resource.data.sellerId));
-      allow list: if false;
-      allow create: if false;
+      allow read: if isSignedIn() && (isOwner(resource.data.sellerId) || isOwner(resource.data.buyer.id));
+      allow create: if isSignedIn();
       allow update: if isSignedIn() && (isOwner(resource.data.sellerId) || isOwner(resource.data.buyer.id));
     }
 
@@ -39,33 +43,7 @@ service cloud.firestore {
       allow read: if true;
       allow create: if isSignedIn();
     }
-    
-    // Regla de CollectionGroup para que los repartidores lean SUS alertas aceptadas.
-    // Esta regla permite una consulta collectionGroup en "alerts" SI Y SOLO SI
-    // la consulta filtra por 'deliveryPersonId' usando el UID del usuario autenticado.
-    match /{path=**}/alerts/{alertId} {
-        allow get: if request.auth != null && request.auth.uid == resource.data.deliveryPersonId;
-
-        allow list: if request.auth != null && (
-            // Caso 1: Filtro único por deliveryPersonId
-            (request.query.where.size() == 1 &&
-            request.query.where[0][0] == 'deliveryPersonId' &&
-            request.query.where[0][1] == '==' &&
-            request.query.where[0][2] == request.auth.uid)
-            ||
-            // Caso 2: Filtro compuesto por deliveryPersonId y status (en cualquier orden)
-            (request.query.where.size() == 2 &&
-            (
-                // Opción A: deliveryPersonId primero
-                (request.query.where[0][0] == 'deliveryPersonId' && request.query.where[0][1] == '==' && request.query.where[0][2] == request.auth.uid &&
-                request.query.where[1][0] == 'status' && request.query.where[1][1] == '==' && request.query.where[1][2] == 'accepted')
-                ||
-                // Opción B: status primero
-                (request.query.where[0][0] == 'status' && request.query.where[0][1] == '==' && request.query.where[0][2] == 'accepted' &&
-                request.query.where[1][0] == 'deliveryPersonId' && request.query.where[1][1] == '==' && request.query.where[1][2] == request.auth.uid)
-            )
-            )
-        );
-    }
   }
 }
+
+    
