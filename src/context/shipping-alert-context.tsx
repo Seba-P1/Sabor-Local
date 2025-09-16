@@ -6,10 +6,22 @@ import { createContext, useState, useMemo, useCallback, useEffect, useContext } 
 import type { ShippingAlert, ShippingAlertContextType, ShippingAlertStatus } from "@/types";
 import { OrderContext } from "./order-context";
 import { db } from "@/lib/firebase";
-import { collection, addDoc, updateDoc, onSnapshot, query, doc, getDoc, where, getDocs, collectionGroup, writeBatch } from "firebase/firestore";
+import { collection, addDoc, updateDoc, onSnapshot, query, doc, getDoc, where, getDocs, collectionGroup, writeBatch, runTransaction } from "firebase/firestore";
 import { useAuth } from "@/hooks/use-auth";
+import { ZONAS_RIO_COLORADO } from "@/lib/constants";
 
 export const ShippingAlertContext = createContext<ShippingAlertContextType | undefined>(undefined);
+
+function getZoneFromAddress(address: string): string {
+    const lowerCaseAddress = address.toLowerCase();
+    for (const zone of ZONAS_RIO_COLORADO) {
+        if (lowerCaseAddress.includes(zone.toLowerCase())) {
+            return zone;
+        }
+    }
+    return "Centro"; // Default zone
+}
+
 
 export const ShippingAlertProvider = ({ children }: { children: ReactNode }) => {
   const [isLoaded, setIsLoaded] = useState(false);
@@ -21,11 +33,12 @@ export const ShippingAlertProvider = ({ children }: { children: ReactNode }) => 
   }, [user]);
 
 
-  const createShippingAlert = useCallback(async (sellerId: string, data: Omit<ShippingAlert, 'id' | 'status' | 'createdAt' | 'deliveryPersonId' | 'sellerId'>) => {
+  const createShippingAlert = useCallback(async (sellerId: string, data: Omit<ShippingAlert, 'id' | 'status' | 'createdAt' | 'deliveryPersonId' | 'sellerId' | 'zone'>) => {
     const newAlert: Omit<ShippingAlert, 'id'> = {
       ...data,
       sellerId: sellerId,
       status: 'pending',
+      zone: getZoneFromAddress(data.deliveryAddress),
       createdAt: new Date().toISOString(),
       deliveryPersonId: null,
     };
@@ -36,18 +49,22 @@ export const ShippingAlertProvider = ({ children }: { children: ReactNode }) => 
     if (!orderContext) return;
     const { updateOrderStatus } = orderContext;
     
-    const alertRef = doc(db, `alerts`, alertId);
-    const alertDoc = await getDoc(alertRef);
+    const alertRef = doc(db, 'alerts', alertId);
 
-    if (alertDoc.exists()) {
-        const alertData = alertDoc.data() as ShippingAlert;
-        if(alertData.status !== 'pending') {
-            console.warn("Attempted to accept an alert that is not pending.");
-            return;
+    await runTransaction(db, async (transaction) => {
+        const alertDoc = await transaction.get(alertRef);
+        if (!alertDoc.exists()) {
+            throw new Error("La alerta de envío ya no existe.");
         }
+        const alertData = alertDoc.data() as ShippingAlert;
+        if (alertData.status !== 'pending') {
+            throw new Error("Este envío ya fue tomado por otro repartidor.");
+        }
+        
         await updateOrderStatus(alertData.orderId, 'aceptado', deliveryPersonId);
-        await updateDoc(alertRef, { status: 'accepted', deliveryPersonId });
-    }
+        transaction.update(alertRef, { status: 'accepted', deliveryPersonId: deliveryPersonId });
+    });
+
   }, [orderContext]);
 
   const updateShippingAlertStatus = useCallback(async (alertId: string, status: ShippingAlertStatus) => {

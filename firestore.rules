@@ -5,39 +5,73 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     function isOwner(userId) {
-      return request.auth.uid == userId;
+      return request.auth != null && request.auth.uid == userId;
     }
 
+    // Perfil de Usuario (contiene roles, datos de contacto, etc.)
     match /users/{userId} {
-      allow read: if true;
-      allow write: if isOwner(userId);
+      allow read: if true; // Perfiles son públicos para ver reputación, etc.
+      allow write: if isOwner(userId); // Solo el propio usuario puede modificar su perfil.
     }
-
+    
     match /sellers/{sellerId} {
-      allow get: if true;
-      allow create, update: if isOwner(sellerId);
+      allow get: if true; // Cualquiera puede obtener el perfil de un vendedor
+      allow list: if true; // Cualquiera puede listar todos los vendedores.
+      allow write: if isOwner(sellerId);
       
+      // Productos son públicos para lectura
       match /products/{productId} {
         allow read: if true;
         allow write: if isOwner(sellerId);
       }
     }
     
-    match /alerts/{alertId} {
-      allow read: if request.auth.uid == resource.data.sellerId || request.auth.uid == resource.data.deliveryPersonId;
-      allow create: if request.auth.uid == request.resource.data.sellerId;
-      allow update: if (request.auth.uid == resource.data.sellerId) || 
-                       (request.auth.uid == request.resource.data.deliveryPersonId && resource.data.status == 'pending');
-    }
-
+    // Pedidos
     match /orders/{orderId} {
-      allow read, update: if request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId;
-      allow create: if request.auth.uid == request.resource.data.buyer.id;
+        // El comprador, el vendedor o un admin pueden leer.
+        allow read: if request.auth != null && (request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId);
+        // El comprador puede crear, vendedor y repartidor pueden actualizar.
+        allow create: if request.auth != null && request.auth.uid == request.resource.data.buyer.id;
+        allow update: if request.auth != null && (request.auth.uid == resource.data.sellerId || request.auth.uid == resource.data.deliveryPersonId);
+    }
+    
+    // Calificaciones
+    match /ratings/{ratingId} {
+        allow read: if true; // Las calificaciones son públicas
+        allow create: if request.auth != null && request.auth.uid == request.resource.data.ratedByUserId;
     }
 
-    match /ratings/{ratingId} {
-      allow read: if true;
-      allow create: if request.auth.uid == request.resource.data.ratedByUserId;
+    // Alertas de Envío (Colección Raíz)
+    match /alerts/{alertId} {
+      // LEER: Vendedor, repartidor aceptado, o cualquiera si está pendiente
+      allow read: if request.auth != null && (
+        request.auth.uid == resource.data.sellerId ||
+        (resource.data.deliveryPersonId != null && request.auth.uid == resource.data.deliveryPersonId)
+      );
+
+      // LISTAR (Consultas):
+      // 1. Vendedor viendo sus propias alertas
+      // 2. Repartidor viendo alertas aceptadas
+      // 3. Repartidor viendo alertas pendientes en su zona
+      allow list: if request.auth != null && (
+        (request.query.where[0] == 'sellerId' && request.query.where[2] == request.auth.uid) ||
+        (request.query.where[0] == 'deliveryPersonId' && request.query.where[2] == request.auth.uid) ||
+        (request.query.where[0] == 'status' && request.query.where[2] == 'pending' &&
+         request.query.where[1] == 'zone' && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.workZones.hasAny(request.query.where[2]))
+      );
+
+      // CREAR: Solo el vendedor
+      allow create: if request.auth != null && request.auth.uid == request.resource.data.sellerId;
+      
+      // ACTUALIZAR: 
+      // 1. El vendedor puede (ej. para cancelar)
+      // 2. Un repartidor puede aceptar una alerta pendiente
+      // 3. El repartidor asignado puede completar
+      allow update: if request.auth != null && (
+        isOwner(resource.data.sellerId) ||
+        (resource.data.status == 'pending' && request.resource.data.status == 'accepted' && request.resource.data.deliveryPersonId == request.auth.uid) ||
+        (resource.data.status == 'accepted' && request.resource.data.status == 'completed' && request.auth.uid == resource.data.deliveryPersonId)
+      );
     }
   }
 }

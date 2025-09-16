@@ -23,7 +23,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { Phone, MapPin, Package, Bell, Bike, User, CheckCircle, Clock, Star, Loader2, UserCheck, ShieldAlert, PlusCircle, Search } from 'lucide-react';
+import { Phone, MapPin, Package, Bell, Bike, User, CheckCircle, Clock, Star, Loader2, UserCheck, ShieldAlert, PlusCircle, Search, AlertCircle, Send } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
@@ -52,7 +52,7 @@ const deliveryPersonSchema = z.object({
   phone: z.string().regex(/^[0-9-+\s()]*$/, "Número de teléfono inválido.").min(8),
   dni: z.string().regex(/^\d{7,8}$/, "El DNI debe tener 7 u 8 dígitos sin puntos."),
   avatar: z.string().url("URL de avatar inválida").optional().or(z.literal('')),
-  workZones: z.array(z.string()).optional(),
+  workZones: z.array(z.string()).min(1, "Debes seleccionar al menos una zona de trabajo."),
   isAvailable: z.boolean().optional(),
   deliveryReputation: z
     .object({
@@ -76,6 +76,8 @@ export default function DeliveryPersonDashboardPage() {
   const { toast } = useToast();
   
   const [myAcceptedAlerts, setMyAcceptedAlerts] = useState<ShippingAlert[]>([]);
+  const [availableAlerts, setAvailableAlerts] = useState<ShippingAlert[]>([]);
+  const [loadingError, setLoadingError] = useState<string | null>(null);
   const [searchZone, setSearchZone] = useState('');
 
   const {
@@ -113,9 +115,38 @@ export default function DeliveryPersonDashboardPage() {
 
   const isProfileComplete = useMemo(() => {
     if (!deliveryPersonProfile) return false;
-    return !!(deliveryPersonProfile.name && deliveryPersonProfile.dni && deliveryPersonProfile.phone);
+    return !!(deliveryPersonProfile.name && deliveryPersonProfile.dni && deliveryPersonProfile.phone && deliveryPersonProfile.workZones && deliveryPersonProfile.workZones.length > 0);
   }, [deliveryPersonProfile]);
   
+  // Listener for available alerts in user's work zones
+  useEffect(() => {
+    if (!user || !deliveryPersonProfile?.isAvailable || !deliveryPersonProfile.workZones || deliveryPersonProfile.workZones.length === 0) {
+      setAvailableAlerts([]);
+      return;
+    }
+    
+    const q = query(
+      collection(db, "alerts"), 
+      where("status", "==", "pending"),
+      where("zone", "in", deliveryPersonProfile.workZones)
+    );
+
+    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+        const alerts: ShippingAlert[] = [];
+        querySnapshot.forEach((doc) => {
+            alerts.push({ id: doc.id, ...doc.data() } as ShippingAlert);
+        });
+        setAvailableAlerts(alerts);
+        setLoadingError(null);
+    }, (error) => {
+        console.error("Error fetching available alerts: ", error);
+        setLoadingError("No se pudieron cargar las alertas de envío disponibles.");
+        setAvailableAlerts([]);
+    });
+
+    return () => unsubscribe();
+  }, [user, deliveryPersonProfile?.isAvailable, deliveryPersonProfile?.workZones]);
+
 
   // Listener for user's accepted alerts
   useEffect(() => {
@@ -148,7 +179,7 @@ export default function DeliveryPersonDashboardPage() {
       });
 
       return () => unsubscribe();
-  }, [user, toast]);
+  }, [user]);
 
 
   const createDeliveryPersonProfile = useCallback(async (data: Partial<UserProfile>) => {
@@ -200,7 +231,7 @@ export default function DeliveryPersonDashboardPage() {
             toast({
                 variant: 'destructive',
                 title: "Perfil Incompleto",
-                description: "Debes completar tu nombre, DNI y teléfono para poder aceptar envíos.",
+                description: "Debes completar tu nombre, DNI, teléfono y zonas de trabajo para poder aceptar envíos.",
             });
             return;
         }
@@ -210,6 +241,24 @@ export default function DeliveryPersonDashboardPage() {
             description: isAvailable ? "Empezarás a ver nuevas alertas de envío." : "No recibirás nuevas alertas.",
         });
   }
+  
+  const handleAcceptAlert = async (alert: ShippingAlert) => {
+      if(!user) return;
+      try {
+        await acceptShippingAlert(alert.id, user.uid);
+        toast({
+            title: "¡Envío aceptado!",
+            description: "El envío ahora aparece en 'Mis Envíos'. Contacta al vendedor para coordinar."
+        });
+      } catch (error: any) {
+          console.error("Error accepting alert:", error);
+          toast({
+              variant: "destructive",
+              title: "Error al aceptar",
+              description: error.message || "No se pudo aceptar el envío. Puede que otro repartidor ya lo haya tomado."
+          });
+      }
+  };
 
   const handleMarkAsDelivered = async (alert: ShippingAlert) => {
     if (!alert.deliveryPersonId || !alert.sellerId) return;
@@ -273,16 +322,52 @@ export default function DeliveryPersonDashboardPage() {
                 <ShieldAlert className="h-4 w-4" />
                 <AlertTitle>¡Completa tu Perfil!</AlertTitle>
                 <AlertDescription>
-                    Para poder recibir alertas de envíos, debes completar tu nombre, DNI y teléfono de contacto en la pestaña "Mi Perfil" y guardar los cambios.
+                    Para poder recibir alertas de envíos, debes completar tu nombre, DNI, teléfono, y zonas de trabajo en la pestaña "Mi Perfil" y guardar los cambios.
                 </AlertDescription>
             </Alert>
         )}
 
-        <Tabs defaultValue="active" className="w-full">
-            <TabsList className="grid w-full grid-cols-2">
+        <Tabs defaultValue="new" className="w-full">
+            <TabsList className="grid w-full grid-cols-3">
+                <TabsTrigger value="new">Nuevos Envíos</TabsTrigger>
                 <TabsTrigger value="active">Mis Envíos</TabsTrigger>
                 <TabsTrigger value="profile">Mi Perfil</TabsTrigger>
             </TabsList>
+             <TabsContent value="new" className="mt-4">
+                 <Card className="shadow-md">
+                    <CardHeader>
+                        <CardTitle>Envíos Disponibles</CardTitle>
+                        <CardDescription>Estos son los pedidos pendientes en tus zonas de trabajo.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        {loadingError && (
+                             <Alert variant="destructive">
+                                <AlertCircle className="h-4 w-4" />
+                                <AlertTitle>Error</AlertTitle>
+                                <AlertDescription>{loadingError}</AlertDescription>
+                            </Alert>
+                        )}
+                       {!loadingError && deliveryPersonProfile?.isAvailable && availableAlerts.length > 0 ? (
+                           <div className="space-y-6">
+                               {availableAlerts.map(alert => (
+                                   <AvailableShippingCard key={alert.id} alert={alert} onAccept={handleAcceptAlert} />
+                               ))}
+                           </div>
+                       ) : (
+                            <Alert className="max-w-md mx-auto">
+                                <Bell className="h-4 w-4" />
+                                <AlertTitle>No hay envíos disponibles por ahora</AlertTitle>
+                                <AlertDescription>
+                                  {deliveryPersonProfile?.isAvailable
+                                    ? "Cuando un nuevo pedido esté disponible en tu zona, aparecerá aquí."
+                                    : "Activa tu disponibilidad para ver nuevos envíos."
+                                  }
+                                </AlertDescription>
+                            </Alert>
+                       )}
+                    </CardContent>
+                </Card>
+            </TabsContent>
             <TabsContent value="profile" className="mt-4">
                 <Card className="shadow-md">
                     <form onSubmit={handleSubmit(onProfileSubmit)}>
@@ -313,7 +398,8 @@ export default function DeliveryPersonDashboardPage() {
                             </div>
                             <Separator />
                              <div className="space-y-2">
-                                <Label>Zonas de trabajo (Opcional)</Label>
+                                <Label>Zonas de trabajo</Label>
+                                <p className="text-xs text-muted-foreground">Selecciona las zonas donde puedes realizar entregas.</p>
                                 <Controller
                                     name="workZones"
                                     control={control}
@@ -483,3 +569,40 @@ function ActiveShippingCard({ alert, onMarkAsDelivered }: { alert: ShippingAlert
        </Card>
     );
 }
+
+function AvailableShippingCard({ alert, onAccept }: { alert: ShippingAlert, onAccept: (alert: ShippingAlert) => void }) {
+    const { getSellerById } = useSellers();
+    const [seller, setSeller] = useState<Seller | null>(null);
+
+    useEffect(() => {
+        const fetchSeller = async () => {
+            if (alert.sellerId) {
+                const sellerData = await getSellerById(alert.sellerId);
+                setSeller(sellerData);
+            }
+        };
+        fetchSeller();
+    }, [alert.sellerId, getSellerById]);
+
+    const formatPrice = (price: number) => price.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0 });
+    
+    return (
+        <Card className="p-4 shadow-sm border-blue-200 bg-blue-50/50">
+           <div className="flex flex-col sm:flex-row items-start justify-between gap-2">
+               <div>
+                 <p className="font-bold text-base text-blue-800">Nuevo envío a: {alert.deliveryAddress}</p>
+                 <p className="text-sm text-muted-foreground">Vendedor: {seller?.name || 'Cargando...'}</p>
+               </div>
+               <Badge variant="secondary" className="font-bold text-base">{formatPrice(alert.total)}</Badge>
+           </div>
+           <Separator className="my-3"/>
+           <div className="flex justify-end">
+                <Button size="sm" className="bg-blue-600 hover:bg-blue-700" onClick={() => onAccept(alert)}>
+                    <Send className="mr-2"/>Aceptar Envío
+                </Button>
+           </div>
+       </Card>
+    );
+}
+
+    
