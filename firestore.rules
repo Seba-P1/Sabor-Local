@@ -4,54 +4,57 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // Helper Functions
     function isOwner(userId) {
-      return request.auth.uid == userId;
-    }
-
-    // Users can only read and write their own profile
-    match /users/{userId} {
-      allow read, write: if isOwner(userId);
+      return request.auth != null && request.auth.uid == userId;
     }
     
-    // Sellers profiles are public, but can only be changed by the owner.
-    match /sellers/{sellerId} {
-      allow read: if true;
-      allow create, update, delete: if isOwner(sellerId);
+    // USERS: Users can only read/write their own profile.
+    match /users/{userId} {
+      allow read, update, delete: if isOwner(userId);
+      allow create: if request.auth != null;
+    }
 
-      // Products can be read by anyone, but only modified by the owner.
+    // SELLERS: Publicly readable, but only owner can write.
+    match /sellers/{sellerId} {
+      allow read: if request.auth != null;
+      allow create, update: if isOwner(sellerId);
+      
+      // PRODUCTS (Subcollection): Publicly readable, only owner can write.
       match /products/{productId} {
-        allow read: if true;
-        allow create, update, delete: if isOwner(sellerId);
+          allow read: if true; // Allows get and list
+          allow write: if isOwner(sellerId); // create, update, delete
       }
     }
     
+    // ORDERS: Only the buyer or the seller can read/write the order.
     match /orders/{orderId} {
-    	allow read, update: if isOwner(resource.data.buyer.id) || isOwner(resource.data.sellerId);
-      allow create: if request.auth.uid == request.resource.data.buyer.id;
+        allow read, update: if request.auth != null && (resource.data.buyer.id == request.auth.uid || resource.data.sellerId == request.auth.uid);
+        allow create: if request.auth != null && request.resource.data.buyer.id == request.auth.uid;
     }
     
-    match /ratings/{ratingId} {
-    	allow read: if true;
-      allow create: if request.auth.uid == request.resource.data.ratedByUserId;
-    }
-
+    // ALERTS: Handles shipping requests.
     match /alerts/{alertId} {
-      // Any authenticated user can see the list of PENDING alerts. This is for delivery people.
-      allow list: if request.auth != null && request.query.where.size() == 1 &&
+        // LIST: Any authenticated user can list alerts IFF the query is for pending alerts.
+        // This is for the delivery person dashboard.
+        allow list: if request.auth != null && 
+                       request.query.where.size() == 1 &&
                        request.query.where[0][0] == 'status' &&
                        request.query.where[0][1] == '==' &&
                        request.query.where[0][2] == 'pending';
                        
-      // An alert can be read by its seller or the assigned delivery person.
-      allow get: if request.auth != null && 
-                    (resource.data.sellerId == request.auth.uid || resource.data.deliveryPersonId == request.auth.uid);
-                    
-      // Only the seller can create an alert for their own order.
-      allow create: if request.auth != null && request.resource.data.sellerId == request.auth.uid;
-
-      // An update can be performed by the seller or the assigned delivery person.
-      allow update: if request.auth != null && 
-                      (resource.data.sellerId == request.auth.uid || resource.data.deliveryPersonId == request.auth.uid);
+        // READ/UPDATE: Only the seller or the assigned delivery person can read or update.
+        allow get, update: if request.auth != null && 
+                           (resource.data.sellerId == request.auth.uid || (resource.data.deliveryPersonId != null && resource.data.deliveryPersonId == request.auth.uid));
+                           
+        // CREATE: Only the seller can create an alert.
+        allow create: if request.auth != null && request.resource.data.sellerId == request.auth.uid;
+    }
+    
+    // RATINGS: Authenticated users can create. Reading is public.
+    match /ratings/{ratingId} {
+        allow read: if true;
+        allow create: if request.auth != null;
     }
   }
 }
