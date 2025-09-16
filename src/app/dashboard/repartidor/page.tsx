@@ -42,7 +42,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { ZONAS_RIO_COLORADO } from '@/lib/constants';
 import { Badge } from '@/components/ui/badge';
-import { doc, getDoc, query, collection, where, onSnapshot, collectionGroup } from 'firebase/firestore';
+import { doc, getDoc, query, collection, where, onSnapshot, collectionGroup, getDocs } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useSellers } from '@/hooks/use-sellers';
 import { useShippingAlerts } from '@/hooks/use-shipping-alerts';
@@ -126,14 +126,14 @@ export default function DeliveryPersonDashboardPage() {
     }
     
     const q = query(
-      collection(db, "alerts"), 
+      collectionGroup(db, "alerts"), 
       where("status", "==", "pending")
     );
 
     const unsubscribe = onSnapshot(q, (querySnapshot) => {
         const allPendingAlerts: ShippingAlert[] = [];
         querySnapshot.forEach((doc) => {
-            allPendingAlerts.push({ id: doc.id, ...doc.data() } as ShippingAlert);
+            allPendingAlerts.push({ id: doc.id, ...doc.data(), ref: doc.ref } as ShippingAlert);
         });
 
         const myZones = deliveryPersonProfile.workZones || [];
@@ -166,7 +166,7 @@ export default function DeliveryPersonDashboardPage() {
       }
       
       const q = query(
-        collection(db, "alerts"), 
+        collectionGroup(db, "alerts"), 
         where("deliveryPersonId", "==", user.uid), 
         where("status", "==", "accepted")
       );
@@ -174,8 +174,8 @@ export default function DeliveryPersonDashboardPage() {
       const unsubscribe = onSnapshot(q, (querySnapshot) => {
           const alerts: ShippingAlert[] = [];
           querySnapshot.forEach((doc) => {
-              const data = doc.data() as ShippingAlert;
-              alerts.push({ id: doc.id, ...data });
+              const data = doc.data();
+              alerts.push({ id: doc.id, ...data, ref: doc.ref } as ShippingAlert);
           });
           setMyAcceptedAlerts(alerts);
       }, (error) => {
@@ -248,9 +248,9 @@ export default function DeliveryPersonDashboardPage() {
   }
   
   const handleAcceptAlert = async (alert: ShippingAlert) => {
-      if(!user) return;
+      if(!user || !alert.ref) return;
       try {
-        await acceptShippingAlert(alert.id, user.uid);
+        await acceptShippingAlert(alert.ref, user.uid);
         toast({
             title: "¡Envío aceptado!",
             description: "El envío ahora aparece en 'Mis Envíos'. Contacta al vendedor para coordinar."
@@ -266,9 +266,9 @@ export default function DeliveryPersonDashboardPage() {
   };
 
   const handleMarkAsDelivered = async (alert: ShippingAlert) => {
-    if (!alert.deliveryPersonId || !alert.sellerId) return;
+    if (!alert.deliveryPersonId || !alert.ref) return;
     await updateOrderStatus(alert.orderId, 'entregado', alert.deliveryPersonId);
-    await updateShippingAlertStatus(alert.id, 'completed');
+    await updateShippingAlertStatus(alert.ref, 'completed');
     toast({
         title: "¡Entrega completada!",
         description: "Se ha notificado al comprador para que valore tu servicio."
@@ -610,3 +610,5 @@ function AvailableShippingCard({ alert, onAccept }: { alert: ShippingAlert, onAc
        </Card>
     );
 }
+
+    

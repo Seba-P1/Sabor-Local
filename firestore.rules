@@ -1,19 +1,15 @@
+
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-
+    
     function isOwner(userId) {
       return request.auth != null && request.auth.uid == userId;
     }
-    
-    function isAuth() {
-        return request.auth != null;
-    }
 
     match /users/{userId} {
-      allow read: if isAuth();
-      allow write: if isOwner(userId);
+      allow read, write: if isOwner(userId);
     }
 
     match /sellers/{sellerId} {
@@ -24,21 +20,33 @@ service cloud.firestore {
         allow read;
         allow write: if isOwner(sellerId);
       }
+      
+      match /alerts/{alertId} {
+        allow get: if request.auth != null && (isOwner(sellerId) || resource.data.deliveryPersonId == request.auth.uid);
+        allow create: if request.auth != null && isOwner(sellerId);
+        allow update: if request.auth != null && (isOwner(sellerId) || resource.data.deliveryPersonId == request.auth.uid);
+      }
     }
     
-    match /orders/{orderId} {
-        allow read, write: if isAuth();
-    }
-    
-    match /ratings/{ratingId} {
-        allow read, write: if isAuth();
+    // Regla para collectionGroup 'alerts'
+    match /{path=**}/alerts/{alertId} {
+       allow list: if request.auth != null && 
+                      request.query.where.size() == 1 &&
+                      request.query.where[0][0] == 'status' &&
+                      request.query.where[0][1] == '==' &&
+                      request.query.where[0][2] == 'pending';
     }
 
-    match /alerts/{alertId} {
-        allow get: if isAuth();
-        allow list: if isAuth() && request.query.where[0][0] == 'status' && request.query.where[0][2] == 'pending';
-        allow create: if isAuth();
-        allow update: if isAuth();
+    match /orders/{orderId} {
+      allow read, update: if request.auth != null && (request.auth.uid == resource.data.sellerId || request.auth.uid == resource.data.buyer.id);
+      allow create: if request.auth != null;
+    }
+
+    match /ratings/{ratingId} {
+        allow read;
+        allow create: if request.auth != null && request.auth.uid == request.resource.data.ratedByUserId;
     }
   }
 }
+
+    

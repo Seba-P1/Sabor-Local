@@ -6,7 +6,7 @@ import { createContext, useState, useMemo, useCallback, useEffect, useContext } 
 import type { ShippingAlert, ShippingAlertContextType, ShippingAlertStatus } from "@/types";
 import { OrderContext } from "./order-context";
 import { db } from "@/lib/firebase";
-import { collection, addDoc, updateDoc, onSnapshot, query, doc, getDoc, where, getDocs, collectionGroup, writeBatch, runTransaction } from "firebase/firestore";
+import { collection, addDoc, updateDoc, onSnapshot, query, doc, getDoc, where, getDocs, collectionGroup, writeBatch, runTransaction, DocumentReference } from "firebase/firestore";
 import { useAuth } from "@/hooks/use-auth";
 import { ZONAS_RIO_COLORADO } from "@/lib/constants";
 
@@ -34,7 +34,7 @@ export const ShippingAlertProvider = ({ children }: { children: ReactNode }) => 
 
 
   const createShippingAlert = useCallback(async (sellerId: string, data: Omit<ShippingAlert, 'id' | 'status' | 'createdAt' | 'deliveryPersonId' | 'sellerId' | 'zone'>) => {
-    const newAlert: Omit<ShippingAlert, 'id'> = {
+    const newAlert: Omit<ShippingAlert, 'id' | 'ref'> = {
       ...data,
       sellerId: sellerId,
       status: 'pending',
@@ -45,12 +45,10 @@ export const ShippingAlertProvider = ({ children }: { children: ReactNode }) => 
     await addDoc(collection(db, `sellers/${sellerId}/alerts`), newAlert);
   }, []);
 
-  const acceptShippingAlert = useCallback(async (sellerId: string, alertId: string, deliveryPersonId: string) => {
+  const acceptShippingAlert = useCallback(async (alertRef: DocumentReference, deliveryPersonId: string) => {
     if (!orderContext) return;
     const { updateOrderStatus } = orderContext;
     
-    const alertRef = doc(db, `sellers/${sellerId}/alerts`, alertId);
-
     await runTransaction(db, async (transaction) => {
         const alertDoc = await transaction.get(alertRef);
         if (!alertDoc.exists()) {
@@ -61,33 +59,33 @@ export const ShippingAlertProvider = ({ children }: { children: ReactNode }) => 
             throw new Error("Este envío ya fue tomado por otro repartidor.");
         }
         
-        await updateOrderStatus(alertData.orderId, 'aceptado', deliveryPersonId);
         transaction.update(alertRef, { status: 'accepted', deliveryPersonId: deliveryPersonId });
+        // The order status update is now handled by the seller, not the delivery person.
+        // The delivery person accepting is a separate step.
     });
 
   }, [orderContext]);
 
-  const updateShippingAlertStatus = useCallback(async (sellerId: string, alertId: string, status: ShippingAlertStatus) => {
-    const alertRef = doc(db, `sellers/${sellerId}/alerts`, alertId);
+  const updateShippingAlertStatus = useCallback(async (alertRef: DocumentReference, status: ShippingAlertStatus) => {
     await updateDoc(alertRef, { status });
   }, []);
   
   const getAlertsBySeller = useCallback(async (sellerId: string): Promise<ShippingAlert[]> => {
     const q = query(collection(db, `sellers/${sellerId}/alerts`), where("sellerId", "==", sellerId));
     const snapshot = await getDocs(q);
-    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ShippingAlert));
+    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data(), ref: doc.ref } as ShippingAlert));
   }, []);
   
   const getAlertsByDeliveryPerson = useCallback(async (personId: string): Promise<ShippingAlert[]> => {
     const q = query(collectionGroup(db, "alerts"), where("deliveryPersonId", "==", personId));
     const snapshot = await getDocs(q);
-    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ShippingAlert));
+    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data(), ref: doc.ref } as ShippingAlert));
   }, []);
 
   const getAvailableAlerts = useCallback(async (): Promise<ShippingAlert[]> => {
     const q = query(collectionGroup(db, "alerts"), where("status", "==", "pending"));
     const snapshot = await getDocs(q);
-    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ShippingAlert));
+    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data(), ref: doc.ref } as ShippingAlert));
   }, []);
 
 
@@ -107,3 +105,5 @@ export const ShippingAlertProvider = ({ children }: { children: ReactNode }) => 
     </ShippingAlertContext.Provider>
   );
 };
+
+    

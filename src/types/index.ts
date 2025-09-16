@@ -1,4 +1,5 @@
 
+
 import type { User as FirebaseUser } from "firebase/auth";
 import type { Timestamp, DocumentReference } from "firebase/firestore";
 
@@ -179,6 +180,7 @@ export interface ShippingAlert {
     total: number;
     status: ShippingAlertStatus;
     createdAt: string;
+    ref?: DocumentReference;
 }
 
 export interface Rating {
@@ -259,9 +261,9 @@ addRating: (id: string, newRating: number) => void;
 }
 
 export interface ShippingAlertContextType {
-    createShippingAlert: (sellerId: string, data: Omit<ShippingAlert, 'id' | 'status' | 'createdAt' | 'deliveryPersonId' | 'sellerId'>) => void;
-    acceptShippingAlert: (sellerId: string, alertId: string, deliveryPersonId: string) => void;
-    updateShippingAlertStatus: (sellerId: string, alertId: string, status: ShippingAlertStatus) => void;
+    createShippingAlert: (sellerId: string, data: Omit<ShippingAlert, 'id' | 'status' | 'createdAt' | 'deliveryPersonId' | 'sellerId' | 'zone' | 'ref'>) => void;
+    acceptShippingAlert: (alertRef: DocumentReference, deliveryPersonId: string) => Promise<void>;
+    updateShippingAlertStatus: (alertRef: DocumentReference, status: ShippingAlertStatus) => void;
     getAlertsBySeller: (sellerId: string) => Promise<ShippingAlert[]>;
     getAlertsByDeliveryPerson: (personId: string) => Promise<ShippingAlert[]>;
     getAvailableAlerts: () => Promise<ShippingAlert[]>;
@@ -277,3 +279,5 @@ export interface RatingContextType {
 export type SellerFormValues = Partial<Omit<Seller, 'id' | 'avatar'>> & {
     avatar?: FileList | string | null;
 };
+
+    
