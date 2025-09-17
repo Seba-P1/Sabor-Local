@@ -2,16 +2,19 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { createContext, useState, useMemo, useCallback, useEffect, useContext } from "react";
+import { createContext, useState, useMemo, useCallback, useEffect } from "react";
 import type { ShippingAlert, ShippingAlertContextType, ShippingAlertStatus } from "@/types";
 import { db } from "@/lib/firebase";
-import { collection, addDoc, updateDoc, onSnapshot, query, doc, getDoc, where, getDocs, collectionGroup, writeBatch, runTransaction, DocumentReference, orderBy } from "firebase/firestore";
-import { useAuth } from "@/hooks/use-auth";
-import { ZONAS_RIO_COLORADO } from "@/lib/constants";
+import { collection, addDoc, updateDoc, onSnapshot, query, doc, runTransaction } from "firebase/firestore";
 
 export const ShippingAlertContext = createContext<ShippingAlertContextType | undefined>(undefined);
 
 function getZoneFromAddress(address: string): string {
+    const ZONAS_RIO_COLORADO = [
+        "Centro", "Villa Mitre", "Buena Parada", "Barrio Burnichon",
+        "Barrio Del Rosario", "Barrio Antena", "Colonia Juliá y Echarren",
+        "Colonia Reig", "Barrio Unión", "La Adela", "30 de Octubre", "Zona Terminal"
+    ];
     const lowerCaseAddress = address.toLowerCase();
     for (const zone of ZONAS_RIO_COLORADO) {
         if (lowerCaseAddress.includes(zone.toLowerCase())) {
@@ -24,11 +27,8 @@ function getZoneFromAddress(address: string): string {
 
 export const ShippingAlertProvider = ({ children }: { children: ReactNode }) => {
   const [isLoaded, setIsLoaded] = useState(false);
-  const { user } = useAuth();
   
   useEffect(() => {
-    // This context no longer pre-fetches data.
-    // It only provides functions.
     setIsLoaded(true);
   }, []);
 
@@ -80,5 +80,3 @@ export const ShippingAlertProvider = ({ children }: { children: ReactNode }) => 
     </ShippingAlertContext.Provider>
   );
 };
-
-    

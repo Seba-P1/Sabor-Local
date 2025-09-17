@@ -4,6 +4,7 @@ import { useContext } from "react";
 import { UserContext } from "@/context/auth-context";
 import type { UserContextType } from "@/types";
 
+// Main hook to be used across the application
 export const useUser = (): UserContextType => {
   const context = useContext(UserContext);
 

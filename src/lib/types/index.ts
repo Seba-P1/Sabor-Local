@@ -148,9 +148,16 @@ export interface OrderItemForApi {
 export type OrderStatus = 'pendiente' | 'aceptado' | 'entregado' | 'cancelado';
 export type PaymentStatus = 'pending' | 'approved' | 'rejected';
 
+export interface Buyer {
+    id: string;
+    name: string;
+    email: string;
+    phone?: string;
+}
+
 export interface Order {
     id: string;
-    buyer: { id: string; name: string; email: string; phone: string };
+    buyer: Buyer;
     sellerId: string;
     items: OrderItem[];
     totalPrice: number;
@@ -250,22 +257,14 @@ export interface OrderContextType {
 }
 
 export interface DeliveryPersonContextType {
-    loadDeliveryPersonProfile: (uid: string) => Promise<void>;
-    createDeliveryPersonProfile: (uid: string, email: string, data: Partial<DeliveryPerson>) => Promise<void>;
-    updateDeliveryPersonProfile: (personId: string, data: Partial<DeliveryPerson>) => Promise<void>;
-    setAvailability: (id: string, isAvailable: boolean) => void;
-addRating: (id: string, newRating: number) => void;
-    isLoaded: boolean;
     deliveryPersonProfile: DeliveryPerson | null;
+    isLoaded: boolean;
 }
 
 export interface ShippingAlertContextType {
-    createShippingAlert: (sellerId: string, data: Omit<ShippingAlert, 'id' | 'status' | 'createdAt' | 'deliveryPersonId' | 'sellerId'>) => void;
+    createShippingAlert: (data: Omit<ShippingAlert, 'id' | 'status' | 'createdAt' | 'deliveryPersonId'>) => void;
     acceptShippingAlert: (alertId: string, deliveryPersonId: string) => Promise<void>;
     updateShippingAlertStatus: (alertId: string, status: ShippingAlertStatus) => void;
-    getAlertsBySeller: (sellerId: string) => Promise<ShippingAlert[]>;
-    getAlertsByDeliveryPerson: (personId: string) => Promise<ShippingAlert[]>;
-    getAvailableAlerts: () => Promise<ShippingAlert[]>;
     isLoaded: boolean;
 }
 

@@ -1,57 +1,67 @@
-
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
   
-    // USERS: Users can only read and write their own profile.
+    // USERS: Los usuarios solo pueden leer y escribir su propio perfil
     match /users/{userId} {
       allow read, update: if request.auth != null && request.auth.uid == userId;
       allow create: if request.auth != null;
     }
 
-    // SELLERS: Profiles are public, but only the owner can edit.
+    // SELLERS: Los perfiles son públicos, pero solo el propietario puede editar
     match /sellers/{sellerId} {
       allow read: if true;
       allow create, update: if request.auth != null && request.auth.uid == sellerId;
 
-      // SELLER PRODUCTS: Products are public, but only owner can edit.
+      // PRODUCTOS DEL VENDEDOR: Los productos son públicos, solo el propietario puede editar
       match /products/{productId} {
         allow read, list: if true;
         allow create, update, delete: if request.auth != null && request.auth.uid == sellerId;
       }
     }
 
-    // ORDERS: Only the buyer or the seller involved can read/write the order.
+    // ORDERS: Solo el comprador o vendedor involucrado puede leer/escribir el pedido
     match /orders/{orderId} {
-        allow read, update: if request.auth != null && (request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId);
-        allow create: if request.auth != null && request.resource.data.buyer.id == request.auth.uid;
+      allow read, update: if request.auth != null && 
+        (request.auth.uid == resource.data.buyer.id || 
+         request.auth.uid == resource.data.sellerId);
+      allow create: if request.auth != null && 
+        request.resource.data.buyer.id == request.auth.uid;
     }
     
-    // ALERTS: Handles shipping requests.
+    // ALERTS: Maneja las solicitudes de envío. La colección está en la raíz.
     match /alerts/{alertId} {
-      // Repartidores can LIST alerts that are PENDING.
-      allow list: if request.auth != null && request.query.where.size() == 1 &&
-                       request.query.where[0][0] == 'status' &&
-                       request.query.where[0][1] == '==' &&
-                       request.query.where[0][2] == 'pending';
-                       
-      // Vendedores/Repartidores can read alerts they are involved in.
-      allow read: if request.auth != null && (request.auth.uid == resource.data.sellerId || request.auth.uid == resource.data.deliveryPersonId);
+      // VENDEDORES pueden crear alertas para sus propios pedidos.
+      allow create: if request.auth != null && 
+        request.resource.data.sellerId == request.auth.uid;
       
-      // Vendedor can create an alert.
-      allow create: if request.auth != null && request.resource.data.sellerId == request.auth.uid;
-
-      // Vendedor or assigned repartidor can update the alert.
-      allow update: if request.auth != null && (request.auth.uid == resource.data.sellerId || request.auth.uid == resource.data.deliveryPersonId);
+      // REPARTIDORES y VENDEDORES pueden listar alertas.
+      allow list: if request.auth != null;
+      
+      // VENDEDORES y REPARTIDORES pueden leer alertas específicas donde están involucrados.
+      allow get: if request.auth != null && 
+        (request.auth.uid == resource.data.sellerId || 
+         request.auth.uid == resource.data.deliveryPersonId);
+      
+      // La actualización es la operación más compleja.
+      allow update: if request.auth != null && (
+        // Caso 1: El vendedor actualiza su propia alerta (ej: cancelarla).
+        request.auth.uid == resource.data.sellerId ||
+        // Caso 2: El repartidor asignado actualiza la alerta (ej: marcar como completada).
+        request.auth.uid == resource.data.deliveryPersonId ||
+        // Caso 3: Un repartidor ACEPTA una alerta que está 'pending'.
+        (resource.data.status == 'pending' && 
+         request.resource.data.deliveryPersonId == request.auth.uid &&
+         request.resource.data.status == 'accepted')
+      );
     }
     
-    // RATINGS: Any authenticated user can create a rating. All can read.
+    // RATINGS: Cualquier usuario autenticado puede crear una calificación. Todos pueden leer.
     match /ratings/{ratingId} {
-        allow read: if true;
-        allow create: if request.auth != null && request.resource.data.ratedByUserId == request.auth.uid;
+      allow read: if true;
+      allow create: if request.auth != null && 
+        request.resource.data.ratedByUserId == request.auth.uid;
     }
   }
 }
-
-    

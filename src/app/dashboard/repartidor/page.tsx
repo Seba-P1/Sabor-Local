@@ -8,7 +8,7 @@ import * as z from 'zod';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 
-import { useUser } from '@/hooks/use-user';
+import { useUser } from '@/hooks/use-auth';
 import type { DeliveryPerson, ShippingAlert, UserProfile, Seller } from '@/types';
 import { useRouter } from 'next/navigation';
 
@@ -92,14 +92,17 @@ export default function DeliveryPersonDashboardPage() {
   });
   
   useEffect(() => {
+    if (!deliveryPersonLoaded) return;
     if (!user) {
         setAlertsLoading(false);
+        router.push('/login?redirect=/dashboard/repartidor');
         return;
     };
     
     setAlertsLoading(true);
     const q = query(
         collection(db, "alerts"), 
+        where("status", "==", "pending"),
         orderBy("createdAt", "desc")
     );
 
@@ -115,7 +118,7 @@ export default function DeliveryPersonDashboardPage() {
     });
 
     return () => unsubscribe();
-  }, [user]);
+  }, [user, deliveryPersonLoaded, router]);
 
   
   useEffect(() => {
@@ -183,7 +186,7 @@ export default function DeliveryPersonDashboardPage() {
   }, [updateUserProfile, user]);
 
 
-  if (!deliveryPersonLoaded) {
+  if (!deliveryPersonLoaded || !deliveryPersonProfile) {
     return <AuthLoader />;
   }
 
