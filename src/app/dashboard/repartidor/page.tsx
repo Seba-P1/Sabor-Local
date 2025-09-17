@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
@@ -9,7 +8,7 @@ import * as z from 'zod';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 
-import { useUser } from '@/hooks/use-auth';
+import { useUser } from '@/hooks/use-user';
 import type { DeliveryPerson, ShippingAlert, UserProfile, Seller } from '@/types';
 import { useRouter } from 'next/navigation';
 
@@ -93,30 +92,29 @@ export default function DeliveryPersonDashboardPage() {
   });
   
   useEffect(() => {
-    if (!user) return;
-    
-    const fetchAlerts = async () => {
-        setAlertsLoading(true);
-        try {
-            const q = query(
-              collection(db, "alerts"), 
-              where("status", "==", "pending"), 
-              orderBy("createdAt", "desc")
-            );
-            const snapshot = await getDocs(q);
-            const fetchedAlerts = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ShippingAlert));
-            setAllAlerts(fetchedAlerts);
-            setAlertsError(null);
-        } catch (error: any) {
-            console.error("FirebaseError:", error);
-            setAlertsError("No se pudieron cargar las alertas de envío disponibles.");
-        } finally {
-            setAlertsLoading(false);
-        }
+    if (!user) {
+        setAlertsLoading(false);
+        return;
     };
     
-    fetchAlerts();
+    setAlertsLoading(true);
+    const q = query(
+        collection(db, "alerts"), 
+        orderBy("createdAt", "desc")
+    );
 
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+        const fetchedAlerts = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ShippingAlert));
+        setAllAlerts(fetchedAlerts);
+        setAlertsError(null);
+        setAlertsLoading(false);
+    }, (error) => {
+        console.error("FirebaseError:", error);
+        setAlertsError("No se pudieron cargar las alertas de envío disponibles.");
+        setAlertsLoading(false);
+    });
+
+    return () => unsubscribe();
   }, [user]);
 
   
@@ -128,6 +126,7 @@ export default function DeliveryPersonDashboardPage() {
         dni: deliveryPersonProfile.dni || '',
         avatar: deliveryPersonProfile.avatar || '',
         workZones: deliveryPersonProfile.workZones || [],
+        isAvailable: deliveryPersonProfile.isAvailable || false,
       });
     } else if (user) {
         const defaultProfileData = {
@@ -136,6 +135,7 @@ export default function DeliveryPersonDashboardPage() {
             avatar: user.photoURL || '',
             dni: '',
             workZones: [],
+            isAvailable: false,
         };
       reset(defaultProfileData);
     }
@@ -157,14 +157,16 @@ export default function DeliveryPersonDashboardPage() {
     }
 
     const myZones = deliveryPersonProfile.workZones || [];
-    const sortedAlerts = [...allAlerts].sort((a, b) => {
+    const pendingAlerts = allAlerts.filter(alert => alert.status === 'pending');
+
+    const sortedAlerts = [...pendingAlerts].sort((a, b) => {
       const aInMyZone = a.zone && myZones.includes(a.zone) ? 1 : 0;
       const bInMyZone = b.zone && myZones.includes(b.zone) ? 1 : 0;
       return bInMyZone - aInMyZone;
     });
       
     return sortedAlerts;
-  }, [allAlerts, user, deliveryPersonProfile?.isAvailable, deliveryPersonProfile?.workZones]);
+  }, [allAlerts, user, deliveryPersonProfile]);
 
 
   const createDeliveryPersonProfile = useCallback(async (data: Partial<UserProfile>) => {
@@ -267,7 +269,7 @@ export default function DeliveryPersonDashboardPage() {
   const displayAvatar = deliveryPersonProfile?.avatar || user?.photoURL || '';
 
   return (
-    <div className="bg-muted/20">
+    <div className="bg-muted/20 min-h-screen">
       <Header />
       <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         <Card className="mb-6 p-4 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-md">
@@ -294,7 +296,7 @@ export default function DeliveryPersonDashboardPage() {
                   </Label>
                   <Switch
                       id="availability-switch"
-                      checked={deliveryPersonProfile.isAvailable}
+                      checked={deliveryPersonProfile.isAvailable || false}
                       onCheckedChange={handleAvailabilityChange}
                       disabled={!isProfileComplete || isSubmitting}
                   />
@@ -457,7 +459,7 @@ export default function DeliveryPersonDashboardPage() {
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
-                  {!deliveryPersonProfile?.isAvailable ? (
+                  {deliveryPersonProfile && !deliveryPersonProfile.isAvailable ? (
                     <Alert>
                       <Bell className="h-4 w-4" />
                       <AlertTitle>No estás disponible</AlertTitle>

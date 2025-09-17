@@ -1,50 +1,55 @@
+
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
   
-    // Users can only read and write their own profile
+    // USERS: Users can only read and write their own profile.
     match /users/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      allow read, update: if request.auth != null && request.auth.uid == userId;
+      allow create: if request.auth != null;
     }
 
-    // Sellers public profiles can be read by anyone.
-    // Only the authenticated owner can create or update their profile.
+    // SELLERS: Profiles are public, but only the owner can edit.
     match /sellers/{sellerId} {
-      allow read;
+      allow read: if true;
       allow create, update: if request.auth != null && request.auth.uid == sellerId;
-      
-      // Products can be read by anyone.
-      // Only the seller can write to their own products.
+
+      // SELLER PRODUCTS: Products are public, but only owner can edit.
       match /products/{productId} {
-        allow read, list: if request.auth != null;
-        allow write: if request.auth != null && request.auth.uid == sellerId;
+        allow read, list: if true;
+        allow create, update, delete: if request.auth != null && request.auth.uid == sellerId;
       }
     }
-    
-    // Orders are private between the buyer and the seller.
+
+    // ORDERS: Only the buyer or the seller involved can read/write the order.
     match /orders/{orderId} {
-       allow read, update: if request.auth != null && (resource.data.buyer.id == request.auth.uid || resource.data.sellerId == request.auth.uid);
-       // Allow creation by any authenticated user, validation is done in backend.
-       allow create: if request.auth != null;
+        allow read, update: if request.auth != null && (request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId);
+        allow create: if request.auth != null && request.resource.data.buyer.id == request.auth.uid;
     }
     
-    // Alerts can be created by the seller.
-    // They can be read by seller or the assigned delivery person.
-    // They can be updated by seller or delivery person.
-    // Crucially, they can be LISTED by any authenticated user only if querying for 'pending' status.
+    // ALERTS: Handles shipping requests.
     match /alerts/{alertId} {
-      allow list: if request.auth != null && request.query.where.size() == 1 && request.query.where[0][0] == 'status' && request.query.where[0][1] == '==' && request.query.where[0][2] == 'pending';
-      allow read: if request.auth != null && (resource.data.sellerId == request.auth.uid || resource.data.deliveryPersonId == request.auth.uid);
+      // Repartidores can LIST alerts that are PENDING.
+      allow list: if request.auth != null && request.query.where.size() == 1 &&
+                       request.query.where[0][0] == 'status' &&
+                       request.query.where[0][1] == '==' &&
+                       request.query.where[0][2] == 'pending';
+                       
+      // Vendedores/Repartidores can read alerts they are involved in.
+      allow read: if request.auth != null && (request.auth.uid == resource.data.sellerId || request.auth.uid == resource.data.deliveryPersonId);
+      
+      // Vendedor can create an alert.
       allow create: if request.auth != null && request.resource.data.sellerId == request.auth.uid;
-      allow update: if request.auth != null && (request.resource.data.sellerId == request.auth.uid || resource.data.deliveryPersonId == request.auth.uid);
+
+      // Vendedor or assigned repartidor can update the alert.
+      allow update: if request.auth != null && (request.auth.uid == resource.data.sellerId || request.auth.uid == resource.data.deliveryPersonId);
     }
     
-    // Ratings can be created by any authenticated user.
-    // Ratings can be read by anyone.
+    // RATINGS: Any authenticated user can create a rating. All can read.
     match /ratings/{ratingId} {
-      allow read: if true;
-      allow create: if request.auth != null;
+        allow read: if true;
+        allow create: if request.auth != null && request.resource.data.ratedByUserId == request.auth.uid;
     }
   }
 }
