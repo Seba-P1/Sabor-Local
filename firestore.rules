@@ -1,27 +1,28 @@
+
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-  
-    // USERS
+    
+    // USERS: Can read/write their own profile.
     match /users/{userId} {
       allow read, update: if request.auth != null && request.auth.uid == userId;
       allow create: if request.auth != null;
     }
 
-    // SELLERS
+    // SELLERS: Publicly readable, only writable by the owner.
     match /sellers/{sellerId} {
       allow read: if true;
       allow create, update: if request.auth != null && request.auth.uid == sellerId;
 
-      // PRODUCTS - públicos para leer, solo el vendedor puede modificar
+      // PRODUCTS: Publicly readable/listable, only writable by the owner.
       match /products/{productId} {
         allow read, list: if true;
         allow create, update, delete: if request.auth != null && request.auth.uid == sellerId;
       }
     }
 
-    // ORDERS
+    // ORDERS: Private between buyer and seller.
     match /orders/{orderId} {
       allow read, update: if request.auth != null && 
         (request.auth.uid == resource.data.buyer.id || 
@@ -30,31 +31,39 @@ service cloud.firestore {
         request.resource.data.buyer.id == request.auth.uid;
     }
     
-    // ALERTS - ESTA ES LA CLAVE
+    // ALERTS: Handles shipping requests.
     match /alerts/{alertId} {
-      // CUALQUIER usuario autenticado puede listar alertas
-      // Esto permite que los repartidores vean todas las alertas disponibles
-      allow list: if request.auth != null;
-      
-      // CUALQUIER usuario autenticado puede leer una alerta específica
-      allow read: if request.auth != null;
-      
-      // Solo vendedores pueden crear alertas
+      // Sellers can create alerts.
       allow create: if request.auth != null && 
         request.resource.data.sellerId == request.auth.uid;
       
-      // Vendedores pueden actualizar sus alertas
-      // Repartidores pueden aceptar alertas (cambiar deliveryPersonId)
+      // Crucial Rule: Allow listing of pending alerts OR alerts assigned to the current user.
+      allow list: if request.auth != null && 
+        (
+          (request.query.where.size() > 0 && request.query.where[0][0] == 'status' && request.query.where[0][2] == 'pending') ||
+          (request.query.where.size() > 0 && request.query.where[0][0] == 'deliveryPersonId' && request.query.where[0][2] == request.auth.uid)
+        );
+
+      // Sellers and assigned delivery persons can read a specific alert.
+      allow read: if request.auth != null && 
+        (request.auth.uid == resource.data.sellerId || 
+         (resource.data.deliveryPersonId != null && request.auth.uid == resource.data.deliveryPersonId));
+      
+      // Defines who can update an alert and when.
       allow update: if request.auth != null && (
-        // El vendedor puede actualizar su alerta
-        request.auth.uid == resource.data.sellerId ||
-        // O un repartidor puede aceptar una alerta pendiente
+        // Case 1: A delivery person is accepting a pending alert.
         (resource.data.status == 'pending' && 
-         request.resource.data.deliveryPersonId == request.auth.uid)
+         request.resource.data.status == 'accepted' &&
+         request.resource.data.deliveryPersonId == request.auth.uid) ||
+        // Case 2: The assigned delivery person is updating the status (e.g., to completed/cancelled).
+        (resource.data.deliveryPersonId == request.auth.uid &&
+         request.resource.data.status != 'pending') ||
+        // Case 3: The seller is updating their own alert.
+        (request.auth.uid == resource.data.sellerId)
       );
     }
     
-    // RATINGS
+    // RATINGS: Authenticated users can create ratings. All can read.
     match /ratings/{ratingId} {
       allow read: if true;
       allow create: if request.auth != null && 
@@ -62,3 +71,5 @@ service cloud.firestore {
     }
   }
 }
+
+    
