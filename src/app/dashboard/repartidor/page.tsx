@@ -197,7 +197,7 @@ export default function DeliveryDashboardPage() {
     }
 
     const filteredPendingAlerts = pendingAlerts.filter(alert =>
-        selectedZones.length === 0 || selectedZones.includes(alert.zone || 'Centro')
+        userProfile?.isAvailable && (userProfile?.workZones?.length === 0 || userProfile?.workZones?.includes(alert.zone || 'Centro'))
     );
 
     return (
@@ -228,7 +228,10 @@ export default function DeliveryDashboardPage() {
                                         <Bell className="h-4 w-4" />
                                         <AlertTitle>No hay envíos disponibles</AlertTitle>
                                         <AlertDescription>
-                                            Cuando un vendedor solicite una entrega en tus zonas, aparecerá aquí.
+                                            {userProfile?.isAvailable
+                                                ? 'Cuando un vendedor solicite una entrega en tus zonas, aparecerá aquí.'
+                                                : 'Activa tu disponibilidad en la pestaña "Ajustes" para ver nuevos envíos.'
+                                            }
                                         </AlertDescription>
                                     </Alert>
                                 )}
@@ -276,7 +279,9 @@ export default function DeliveryDashboardPage() {
                                 </div>
                                 <div>
                                     <Label className="text-base">Mis Zonas de Trabajo</Label>
-                                    <p className="text-sm text-muted-foreground mb-4">Selecciona las zonas donde quieres recibir alertas de envíos.</p>
+                                    <p className="text-muted-foreground mb-4 text-sm">
+                                        Selecciona las zonas donde quieres recibir alertas de envíos. Si no seleccionas ninguna, recibirás de todas las zonas.
+                                    </p>
                                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
                                         {ZONAS_RIO_COLORADO.map(zone => (
                                             <Button
@@ -300,5 +305,3 @@ export default function DeliveryDashboardPage() {
         </>
     );
 }
-
-    

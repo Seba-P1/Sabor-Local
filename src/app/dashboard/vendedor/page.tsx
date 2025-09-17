@@ -254,17 +254,20 @@ function MercadoPagoConnectCard({ seller, onConnect }: { seller: Seller | null, 
 
 function ActiveShippingAlertCard({ alert }: { alert: ShippingAlert }) {
   const [deliveryPerson, setDeliveryPerson] = useState<DeliveryPerson | null>(null);
-  const { getDeliveryPersonById } = useDeliveryPersons();
-
+  
   useEffect(() => {
     const fetchPerson = async () => {
       if (alert.deliveryPersonId) {
-        const person = await getDeliveryPersonById(alert.deliveryPersonId);
-        setDeliveryPerson(person);
+        // As useDeliveryPersons is deprecated, we fetch directly from users collection
+        const personRef = doc(db, 'users', alert.deliveryPersonId);
+        const personSnap = await getDoc(personRef);
+        if(personSnap.exists()) {
+            setDeliveryPerson(personSnap.data() as DeliveryPerson);
+        }
       }
     };
     fetchPerson();
-  }, [alert.deliveryPersonId, getDeliveryPersonById]);
+  }, [alert.deliveryPersonId]);
   
   const formatPrice = (price: number) => {
     return price.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0 });
@@ -1461,5 +1464,3 @@ function VariantOptions({ groupIndex, control }: { groupIndex: number, control: 
         </div>
     );
 }
-
-    

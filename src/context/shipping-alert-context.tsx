@@ -32,7 +32,7 @@ export const ShippingAlertProvider = ({ children }: { children: ReactNode }) => 
     setIsLoaded(true);
   }, []);
 
-  const createShippingAlert = useCallback(async (data: Omit<ShippingAlert, 'id' | 'status' | 'createdAt' | 'deliveryPersonId'>) => {
+  const createShippingAlert = useCallback(async (data: Omit<ShippingAlert, 'id' | 'status' | 'createdAt' | 'deliveryPersonId' | 'zone' >) => {
     const alertsCollection = collection(db, `alerts`);
     const newAlert: Omit<ShippingAlert, 'id'> = {
       ...data,
