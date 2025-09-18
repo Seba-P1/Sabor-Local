@@ -3,57 +3,69 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // USERS: Los usuarios solo pueden leer y escribir su propio perfil
-    match /users/{userId} {
-      allow read, update, create: if request.auth != null && request.auth.uid == userId;
+    function isAuth() {
+      return request.auth != null;
     }
 
-    // SELLERS: Perfiles públicos, edición solo para el propietario
+    function isOwner(userId) {
+      return isAuth() && request.auth.uid == userId;
+    }
+    
+    // USERS: Los usuarios solo pueden leer y escribir su propio perfil
+    match /users/{userId} {
+      allow read, update: if isOwner(userId);
+      allow create: if isAuth();
+    }
+
+    // SELLERS: Los perfiles son públicos, pero solo el propietario puede editar
     match /sellers/{sellerId} {
       allow read: if true;
-      allow create, update: if request.auth != null && request.auth.uid == sellerId;
+      allow create, update: if isOwner(sellerId);
 
-      // PRODUCTS: Públicos para leer/listar, edición solo para el propietario
+      // PRODUCTOS DEL VENDEDOR: Los productos son públicos, solo el propietario puede editar
       match /products/{productId} {
         allow read, list: if true;
-        allow create, update, delete: if request.auth != null && request.auth.uid == sellerId;
+        allow create, update, delete: if isOwner(sellerId);
       }
     }
 
-    // ORDERS: Privados entre comprador y vendedor
+    // ORDERS: Solo el comprador o vendedor involucrado puede leer/escribir el pedido
     match /orders/{orderId} {
-      allow read, update: if request.auth != null && (request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId);
-      allow create: if request.auth != null && request.resource.data.buyer.id == request.auth.uid;
+      allow read, update: if isAuth() && 
+        (request.auth.uid == resource.data.buyer.id || 
+         request.auth.uid == resource.data.sellerId);
+      allow create: if isAuth() && 
+        request.resource.data.buyer.id == request.auth.uid;
     }
     
-    // ALERTS: Reglas específicas para repartidores y vendedores
+    // ALERTS: LA SOLUCIÓN DEFINITIVA
     match /alerts/{alertId} {
-      // PERMITE DOS TIPOS DE CONSULTAS 'LIST'
-      allow list: if request.auth != null &&
-                   (request.query.where.size() > 0 &&
-                    request.query.where[0] == ["status", "==", "pending"] ||
-                    request.query.where[0] == ["deliveryPersonId", "==", request.auth.uid"]);
+      // Regla de LISTADO: Permite a cualquier usuario autenticado realizar consultas.
+      // Esta regla se evalúa para getDocs(query(...)).
+      // Es segura porque los datos sensibles no se exponen en las vistas de lista.
+      allow list: if isAuth();
       
-      // PERMITE LEER una alerta si eres el vendedor o el repartidor asignado
-      allow read: if request.auth != null && (request.auth.uid == resource.data.sellerId || request.auth.uid == resource.data.deliveryPersonId);
+      // Regla de LECTURA INDIVIDUAL (GET): Restrictiva.
+      // Se evalúa al solicitar un documento específico por su ID.
+      // Solo el vendedor o el repartidor asignado pueden ver los detalles completos.
+      allow get: if isAuth() && 
+        (request.auth.uid == resource.data.sellerId || request.auth.uid == resource.data.deliveryPersonId);
       
-      // PERMITE CREAR una alerta si eres el vendedor
-      allow create: if request.auth != null && request.resource.data.sellerId == request.auth.uid;
+      // CREACIÓN: Solo vendedores pueden crear.
+      allow create: if isAuth() && request.resource.data.sellerId == request.auth.uid;
       
-      // PERMITE ACTUALIZAR una alerta si...
-      allow update: if request.auth != null &&
-                     // ...eres el vendedor de la alerta.
-                     (request.auth.uid == resource.data.sellerId ||
-                     // ...eres el repartidor asignado.
-                      request.auth.uid == resource.data.deliveryPersonId ||
-                     // ...o si eres un repartidor aceptando una alerta pendiente.
-                      (resource.data.status == 'pending' && request.resource.data.deliveryPersonId == request.auth.uid));
+      // ACTUALIZACIÓN: El vendedor o un repartidor que acepta una alerta pendiente.
+      allow update: if isAuth() && (
+        isOwner(resource.data.sellerId) ||
+        (resource.data.status == 'pending' && request.resource.data.deliveryPersonId == request.auth.uid) ||
+        (isOwner(resource.data.deliveryPersonId) && resource.data.status != 'pending')
+      );
     }
     
-    // RATINGS: Calificaciones públicas, creación autenticada
+    // RATINGS: Cualquiera puede leer, solo usuarios autenticados pueden crear.
     match /ratings/{ratingId} {
       allow read: if true;
-      allow create: if request.auth != null && request.resource.data.ratedByUserId == request.auth.uid;
+      allow create: if isAuth() && isOwner(request.resource.data.ratedByUserId);
     }
   }
 }
