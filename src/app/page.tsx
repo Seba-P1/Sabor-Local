@@ -30,49 +30,53 @@ function HomePageContent() {
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
   useEffect(() => {
-    const fetchProducts = async () => {
+    const fetchProductsAndSellers = async () => {
       console.log("[HomePage] Starting data fetch...");
       try {
         setLoading(true);
+
+        // 1. Fetch active products using the collectionGroup query
         const productsQuery = query(
           collectionGroup(db, "products"),
           where("isActive", "==", true),
           orderBy("createdAt", "desc"),
           limit(50)
         );
+        const productSnapshots = await getDocs(productsQuery);
+        console.log(`[HomePage] Products snapshot received, size: ${productSnapshots.size}`);
 
-        const querySnapshot = await getDocs(productsQuery);
-        console.log(`[HomePage] Snapshot received, size: ${querySnapshot.size}`);
-
-        if (querySnapshot.empty) {
-          setProducts([]);
-          setSellers([]);
-          setLoading(false);
-          return;
+        if (productSnapshots.empty) {
+            setProducts([]);
+            setSellers([]);
+            setLoading(false);
+            return;
         }
-
-        const productDataMap = new Map<string, any>();
-        const sellerIdMap = new Map<string, string>();
-
-        querySnapshot.forEach((doc) => {
-          const sellerId = doc.ref.parent.parent?.id;
-          if (sellerId) {
-            productDataMap.set(doc.id, { id: doc.id, ...doc.data() });
-            sellerIdMap.set(doc.id, sellerId);
-          } else {
-            console.warn(`[HomePage] Product ${doc.id} is missing a valid seller reference.`);
-          }
+        
+        // 2. Extract unique seller IDs from the products
+        const sellerIdMap = new Map<string, any[]>();
+        productSnapshots.forEach(doc => {
+            const productData = { id: doc.id, ...doc.data() };
+            const sellerId = doc.ref.parent.parent?.id;
+            if (sellerId) {
+                if (!sellerIdMap.has(sellerId)) {
+                    sellerIdMap.set(sellerId, []);
+                }
+                sellerIdMap.get(sellerId)!.push(productData);
+            }
         });
+        
+        const uniqueSellerIds = [...sellerIdMap.keys()];
 
-        const uniqueSellerIds = [...new Set(sellerIdMap.values())];
         if (uniqueSellerIds.length === 0) {
-          setProducts([]);
-          setSellers([]);
-          setLoading(false);
-          return;
+            setProducts([]);
+            setSellers([]);
+            setLoading(false);
+            return;
         }
 
+        // 3. Fetch all required seller profiles in a single efficient query
         const sellersMap = new Map<string, Seller>();
+        // Firestore 'in' query is limited to 30 items per query
         const sellerChunks: string[][] = [];
         for (let i = 0; i < uniqueSellerIds.length; i += 30) {
             sellerChunks.push(uniqueSellerIds.slice(i, i + 30));
@@ -86,15 +90,18 @@ function HomePageContent() {
             });
         }
         
+        // 4. Enrich products with seller data
         const enrichedProducts: Product[] = [];
-        productDataMap.forEach((productData, productId) => {
-            const sellerId = sellerIdMap.get(productId);
-            const seller = sellerId ? sellersMap.get(sellerId) : undefined;
+        sellerIdMap.forEach((productList, sellerId) => {
+            const seller = sellersMap.get(sellerId);
             if (seller) {
-                enrichedProducts.push({ ...productData, seller } as Product);
+                productList.forEach(productData => {
+                    enrichedProducts.push({ ...productData, seller } as Product);
+                });
             }
         });
         
+        // Sort products by creation date again after enrichment
         enrichedProducts.sort((a, b) => {
             const dateA = a.createdAt instanceof Timestamp ? a.createdAt.toMillis() : 0;
             const dateB = b.createdAt instanceof Timestamp ? b.createdAt.toMillis() : 0;
@@ -109,6 +116,7 @@ function HomePageContent() {
         setProducts(enrichedProducts);
         setSellers(activeSellersWithProducts);
         setError(null);
+
       } catch (err: any) {
         console.error("[HomePage] Firestore query failed", err);
         setError(err);
@@ -117,7 +125,7 @@ function HomePageContent() {
       }
     };
 
-    fetchProducts();
+    fetchProductsAndSellers();
   }, []);
 
   const filteredProducts = useMemo(() => {
