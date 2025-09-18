@@ -28,30 +28,35 @@ service cloud.firestore {
       allow create: if request.auth != null;
     }
     
-    // ALERTS - THE REAL FIX
+    // ALERTS
     match /alerts/{alertId} {
-      // Allow any authenticated user to list alerts.
-      // The client-side queries will filter what they see (pending vs accepted).
+      // PERMISO DE LISTADO:
+      // Permite a cualquier usuario autenticado realizar consultas de listado.
+      // La seguridad se delega a las reglas de lectura individual (get) y a
+      // los filtros de las propias consultas del cliente.
       allow list: if request.auth != null;
 
-      // Restrict reading a specific alert document to only the involved parties.
-      // This prevents a user from fetching details of an alert they are not part of.
+      // PERMISO DE LECTURA INDIVIDUAL (GET):
+      // Es más restrictivo. Solo permite leer el contenido completo de una alerta
+      // si el usuario es el vendedor o el repartidor asignado.
       allow get: if request.auth != null && (
         request.auth.uid == resource.data.sellerId ||
         request.auth.uid == resource.data.deliveryPersonId
       );
       
-      // CREATION: Only the seller can create an alert for their order
+      // CREACIÓN:
+      // Solo el vendedor puede crear una alerta para su pedido.
       allow create: if request.auth != null && 
         request.resource.data.sellerId == request.auth.uid;
       
-      // UPDATE: The assigned delivery person can accept it, or the seller can modify it.
+      // ACTUALIZACIÓN:
+      // El vendedor puede actualizarla.
+      // Un repartidor puede asignarse a una alerta pendiente.
+      // El repartidor asignado puede actualizarla.
       allow update: if request.auth != null && (
         request.auth.uid == resource.data.sellerId ||
-        // Allow a delivery person to assign themselves to a PENDING alert
-        (resource.data.status == 'pending' && request.resource.data.deliveryPersonId == request.auth.uid) ||
-        // Allow the already-assigned delivery person to update it (e.g., mark as completed)
-        (resource.data.deliveryPersonId != null && request.auth.uid == resource.data.deliveryPersonId)
+        request.auth.uid == resource.data.deliveryPersonId ||
+        (resource.data.status == 'pending' && request.resource.data.deliveryPersonId == request.auth.uid)
       );
     }
     
