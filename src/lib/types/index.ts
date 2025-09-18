@@ -22,6 +22,7 @@ export interface UserProfile {
     // Delivery Person Specific Fields
     dni?: string;
     avatar?: string;
+    address?: string;
     isAvailable?: boolean;
     workZones?: string[];
     deliveryReputation?: Reputation;
@@ -257,8 +258,13 @@ export interface OrderContextType {
 }
 
 export interface DeliveryPersonContextType {
-    deliveryPersonProfile: DeliveryPerson | null;
+    loadDeliveryPersonProfile: (uid: string) => Promise<void>;
+    createDeliveryPersonProfile: (uid: string, email: string, data: Partial<DeliveryPerson>) => Promise<void>;
+    updateDeliveryPersonProfile: (personId: string, data: Partial<DeliveryPerson>) => Promise<void>;
+    setAvailability: (id: string, isAvailable: boolean) => void;
+addRating: (id: string, newRating: number) => void;
     isLoaded: boolean;
+    deliveryPersonProfile: DeliveryPerson | null;
 }
 
 export interface ShippingAlertContextType {

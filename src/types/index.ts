@@ -22,6 +22,7 @@ export interface UserProfile {
     // Delivery Person Specific Fields
     dni?: string;
     avatar?: string;
+    address?: string;
     isAvailable?: boolean;
     workZones?: string[];
     deliveryReputation?: Reputation;
@@ -148,9 +149,16 @@ export interface OrderItemForApi {
 export type OrderStatus = 'pendiente' | 'aceptado' | 'entregado' | 'cancelado';
 export type PaymentStatus = 'pending' | 'approved' | 'rejected';
 
+export interface Buyer {
+    id: string;
+    name: string;
+    email: string;
+    phone?: string;
+}
+
 export interface Order {
     id: string;
-    buyer: { id: string; name: string; email: string; phone: string };
+    buyer: Buyer;
     sellerId: string;
     items: OrderItem[];
     totalPrice: number;
@@ -179,6 +187,17 @@ export interface ShippingAlert {
     items: OrderItem[];
     total: number;
     status: ShippingAlertStatus;
+    createdAt: string;
+}
+
+export interface Rating {
+    id: string;
+    orderId: string;
+    ratedByUserId: string;
+    ratedUserId: string;
+    roleOfRatedUser: 'seller' | 'buyer' | 'delivery_person';
+    score: number;
+    comment: string;
     createdAt: string;
 }
 
@@ -249,7 +268,6 @@ addRating: (id: string, newRating: number) => void;
 }
 
 export interface ShippingAlertContextType {
-    alerts: ShippingAlert[];
     createShippingAlert: (data: Omit<ShippingAlert, 'id' | 'status' | 'createdAt' | 'deliveryPersonId'>) => void;
     acceptShippingAlert: (alertId: string, deliveryPersonId: string) => Promise<void>;
     updateShippingAlertStatus: (alertId: string, status: ShippingAlertStatus) => void;

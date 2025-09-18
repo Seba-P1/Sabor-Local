@@ -2,7 +2,10 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { collection, query, where, onSnapshot, getDocs, doc, updateDoc, orderBy } from 'firebase/firestore';
+import { useForm, type SubmitHandler } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import * as z from 'zod';
+import { collection, query, where, onSnapshot, orderBy } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useAuthState } from '@/hooks/useAuthState';
 import { Header } from '@/components/header';
@@ -21,7 +24,7 @@ import { formatDistanceToNow } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import { ZONAS_RIO_COLORADO } from '@/lib/constants';
 import { AuthLoader } from '@/components/auth-loader';
-import type { ShippingAlert } from '@/types';
+import type { ShippingAlert, UserProfile } from '@/types';
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -29,8 +32,19 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+} from "@/components/ui/dropdown-menu";
 import { cn } from '@/lib/utils';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import { Input } from '@/components/ui/input';
+
+const profileSchema = z.object({
+  name: z.string().min(3, "El nombre es requerido."),
+  dni: z.string().regex(/^\d{7,8}$/, "DNI inválido. Debe tener 7 u 8 dígitos.").optional().or(z.literal('')),
+  address: z.string().min(5, "La dirección es requerida.").optional().or(z.literal('')),
+  phone: z.string().min(8, "El teléfono es requerido.").optional().or(z.literal('')),
+});
+
+type ProfileFormValues = z.infer<typeof profileSchema>;
 
 
 function AlertCard({ alert, onAccept }: { alert: ShippingAlert, onAccept: (alertId: string) => void }) {
@@ -39,7 +53,6 @@ function AlertCard({ alert, onAccept }: { alert: ShippingAlert, onAccept: (alert
     const handleAccept = async () => {
         setIsAccepting(true);
         await onAccept(alert.id);
-        // No es necesario setIsAccepting(false) porque el componente desaparecerá de la lista
     }
 
     const formatPrice = (price: number) => {
@@ -122,52 +135,58 @@ export default function DeliveryDashboardPage() {
   const { acceptShippingAlert, updateShippingAlertStatus } = useShippingAlerts();
   const { toast } = useToast();
 
+   const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors, isSubmitting }
+  } = useForm<ProfileFormValues>({
+    resolver: zodResolver(profileSchema)
+  });
+
    useEffect(() => {
-    if (userProfile?.workZones) {
-      setSelectedZones(userProfile.workZones);
+    if (userProfile) {
+      setSelectedZones(userProfile.workZones || []);
+      reset({
+        name: userProfile.name || '',
+        dni: userProfile.dni || '',
+        address: userProfile.address || '',
+        phone: userProfile.phone || ''
+      });
     }
-  }, [userProfile]);
+  }, [userProfile, reset]);
 
   useEffect(() => {
-    if (authLoading) {
-      console.log('⏳ Waiting for auth...');
-      return;
-    }
-
+    if (authLoading) return;
     if (!isAuthenticated || !user) {
-      console.log('❌ User not authenticated, redirecting to login');
       router.push('/login?redirect=/dashboard/repartidor');
       return;
     }
 
-    console.log('✅ User authenticated, setting up listeners...');
     setLoadingAlerts(true);
     setError(null);
 
-    // Listener for pending alerts
     const qPending = query(collection(db, "alerts"), where("status", "==", "pending"), orderBy("createdAt", "desc"));
     const unsubscribePending = onSnapshot(qPending, (snapshot) => {
         const alerts = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ShippingAlert));
         setPendingAlerts(alerts);
         setLoadingAlerts(false);
     }, (err) => {
-        console.error("💥 Error fetching pending alerts:", err);
+        console.error("Error fetching pending alerts:", err);
         setError("No se pudieron cargar las alertas de envío disponibles.");
         setLoadingAlerts(false);
     });
 
-    // Listener for alerts accepted by the current delivery person
     const qAccepted = query(collection(db, "alerts"), where("deliveryPersonId", "==", user.uid), orderBy("createdAt", "desc"));
     const unsubscribeAccepted = onSnapshot(qAccepted, (snapshot) => {
         const alerts = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ShippingAlert));
         setAcceptedAlerts(alerts.filter(a => a.status === 'accepted'));
     }, (err) => {
-        console.error("💥 Error fetching accepted alerts:", err);
+        console.error("Error fetching accepted alerts:", err);
         setError("No se pudieron cargar tus envíos aceptados.");
     });
 
     return () => {
-      console.log('🧹 Cleaning up listeners...');
       unsubscribePending();
       unsubscribeAccepted();
     };
@@ -185,13 +204,19 @@ export default function DeliveryDashboardPage() {
       : [...selectedZones, zone];
     setSelectedZones(newZones);
   };
-
-  const handleSaveSettings = () => {
-    if (userProfile) {
-        updateUserProfile({ workZones: selectedZones });
-        toast({ title: "Ajustes guardados", description: "Tus zonas de trabajo han sido actualizadas." });
-    }
+  
+  const onProfileSubmit: SubmitHandler<ProfileFormValues> = async (data) => {
+    const profileDataToSave: Partial<UserProfile> = {
+        name: data.name,
+        dni: data.dni,
+        address: data.address,
+        phone: data.phone,
+        workZones: selectedZones,
+    };
+    await updateUserProfile(profileDataToSave);
+    toast({ title: "Perfil actualizado", description: "Tu información se ha guardado correctamente." });
   };
+
 
   const handleAcceptAlert = async (alertId: string) => {
     if (!user) return;
@@ -228,6 +253,31 @@ export default function DeliveryDashboardPage() {
                 <p className="text-sm">{error}</p>
              </div>
         )}
+        
+        <Card className="mb-6 sm:mb-8 p-4 sm:p-6 shadow-lg">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div className="flex items-center gap-4">
+                    <Avatar className="h-16 w-16">
+                        <AvatarImage src={userProfile?.avatar || undefined} alt={userProfile?.name} />
+                        <AvatarFallback><UserIcon /></AvatarFallback>
+                    </Avatar>
+                    <div>
+                        <p className="text-xl font-bold">{userProfile?.name}</p>
+                        <p className="text-sm text-muted-foreground">{userProfile?.email}</p>
+                    </div>
+                </div>
+                <div className="flex items-center gap-4 p-3 rounded-lg border bg-background">
+                    <Label htmlFor="availability-switch" className="font-medium text-base">Disponibilidad</Label>
+                    <Switch
+                        id="availability-switch"
+                        checked={userProfile?.isAvailable ?? false}
+                        onCheckedChange={handleAvailabilityToggle}
+                        disabled={!userProfile}
+                    />
+                </div>
+            </div>
+        </Card>
+
 
         <Tabs defaultValue="available" className="w-full">
             <TabsList className="grid w-full grid-cols-3">
@@ -253,7 +303,7 @@ export default function DeliveryDashboardPage() {
                                 <p className="mt-2 text-sm">
                                      {userProfile?.isAvailable
                                         ? 'Cuando un vendedor solicite una entrega en tus zonas, aparecerá aquí.'
-                                        : 'Activa tu disponibilidad en la pestaña "Mi Perfil" para ver nuevos envíos.'
+                                        : 'Activa tu disponibilidad para ver nuevos envíos.'
                                     }
                                 </p>
                             </div>
@@ -282,23 +332,35 @@ export default function DeliveryDashboardPage() {
             </TabsContent>
             <TabsContent value="settings" className="mt-4">
                 <Card>
+                    <form onSubmit={handleSubmit(onProfileSubmit)}>
                     <CardHeader>
                         <CardTitle>Mi Perfil de Repartidor</CardTitle>
-                        <CardDescription>Configura tu disponibilidad y las zonas donde quieres trabajar.</CardDescription>
+                        <CardDescription>Completa tu información y configura las zonas donde quieres trabajar.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-6">
-                        <div className="flex items-center justify-between rounded-lg border p-4">
-                            <div>
-                                <Label htmlFor="availability-switch" className="text-base">Disponibilidad</Label>
-                                <p className="text-sm text-muted-foreground">Actívalo para recibir notificaciones de nuevos envíos.</p>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                           <div className="space-y-2">
+                                <Label htmlFor="name">Nombre y Apellido</Label>
+                                <Input id="name" {...register("name")} />
+                                {errors.name && <p className="text-sm text-destructive">{errors.name.message}</p>}
                             </div>
-                            <Switch
-                                id="availability-switch"
-                                checked={userProfile?.isAvailable ?? false}
-                                onCheckedChange={handleAvailabilityToggle}
-                                disabled={!userProfile}
-                            />
+                            <div className="space-y-2">
+                                <Label htmlFor="dni">DNI</Label>
+                                <Input id="dni" {...register("dni")} placeholder="Ej: 30123456" />
+                                {errors.dni && <p className="text-sm text-destructive">{errors.dni.message}</p>}
+                            </div>
                         </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="address">Dirección</Label>
+                            <Input id="address" {...register("address")} />
+                            {errors.address && <p className="text-sm text-destructive">{errors.address.message}</p>}
+                        </div>
+                         <div className="space-y-2">
+                            <Label htmlFor="phone">Teléfono de Contacto</Label>
+                            <Input id="phone" {...register("phone")} />
+                            {errors.phone && <p className="text-sm text-destructive">{errors.phone.message}</p>}
+                        </div>
+
                         <div className="space-y-3">
                             <Label className="text-base">Mis Zonas de Trabajo</Label>
                             <p className="text-muted-foreground text-sm">
@@ -325,7 +387,7 @@ export default function DeliveryDashboardPage() {
                                             key={zone}
                                             checked={selectedZones.includes(zone)}
                                             onCheckedChange={() => handleZoneToggle(zone)}
-                                            onSelect={(e) => e.preventDefault()} // Prevent closing on select
+                                            onSelect={(e) => e.preventDefault()}
                                         >
                                             {zone}
                                         </DropdownMenuCheckboxItem>
@@ -335,8 +397,12 @@ export default function DeliveryDashboardPage() {
                         </div>
                     </CardContent>
                     <CardFooter>
-                        <Button onClick={handleSaveSettings} disabled={!userProfile} className="w-full sm:w-auto">Guardar Cambios</Button>
+                        <Button type="submit" disabled={isSubmitting || !userProfile} className="w-full sm:w-auto">
+                            {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}
+                            Guardar Cambios
+                        </Button>
                     </CardFooter>
+                    </form>
                 </Card>
             </TabsContent>
         </Tabs>
