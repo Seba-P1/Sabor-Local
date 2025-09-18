@@ -15,13 +15,22 @@ import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { useShippingAlerts } from '@/hooks/use-shipping-alerts';
-import { Bell, Bike, Check, Package, XCircle, Loader2, User as UserIcon, Star, Frown } from 'lucide-react';
+import { Bell, Bike, Check, Package, XCircle, Loader2, User as UserIcon, Star, Frown, ChevronDown } from 'lucide-react';
 import { es } from 'date-fns/locale';
 import { formatDistanceToNow } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import { ZONAS_RIO_COLORADO } from '@/lib/constants';
 import { AuthLoader } from '@/components/auth-loader';
 import type { ShippingAlert } from '@/types';
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { cn } from '@/lib/utils';
 
 
 function AlertCard({ alert, onAccept }: { alert: ShippingAlert, onAccept: (alertId: string) => void }) {
@@ -165,10 +174,8 @@ export default function DeliveryDashboardPage() {
   }, [isAuthenticated, authLoading, user, router]);
 
   const handleAvailabilityToggle = (isAvailable: boolean) => {
-    if (user) {
-        // We need to update the deliveryPersons collection, not the users collection
-        const deliveryPersonRef = doc(db, 'deliveryPersons', user.uid);
-        updateDoc(deliveryPersonRef, { isAvailable });
+    if (userProfile) {
+       updateUserProfile({ isAvailable });
     }
   };
 
@@ -180,9 +187,8 @@ export default function DeliveryDashboardPage() {
   };
 
   const handleSaveSettings = () => {
-    if (user) {
-        const deliveryPersonRef = doc(db, 'deliveryPersons', user.uid);
-        updateDoc(deliveryPersonRef, { workZones: selectedZones });
+    if (userProfile) {
+        updateUserProfile({ workZones: selectedZones });
         toast({ title: "Ajustes guardados", description: "Tus zonas de trabajo han sido actualizadas." });
     }
   };
@@ -227,7 +233,7 @@ export default function DeliveryDashboardPage() {
             <TabsList className="grid w-full grid-cols-3">
                 <TabsTrigger value="available">Nuevos Envíos</TabsTrigger>
                 <TabsTrigger value="current">Mis Envíos</TabsTrigger>
-                <TabsTrigger value="settings">Ajustes</TabsTrigger>
+                <TabsTrigger value="settings">Mi Perfil</TabsTrigger>
             </TabsList>
             <TabsContent value="available" className="mt-4">
                  <Card>
@@ -247,7 +253,7 @@ export default function DeliveryDashboardPage() {
                                 <p className="mt-2 text-sm">
                                      {userProfile?.isAvailable
                                         ? 'Cuando un vendedor solicite una entrega en tus zonas, aparecerá aquí.'
-                                        : 'Activa tu disponibilidad en la pestaña "Ajustes" para ver nuevos envíos.'
+                                        : 'Activa tu disponibilidad en la pestaña "Mi Perfil" para ver nuevos envíos.'
                                     }
                                 </p>
                             </div>
@@ -277,7 +283,7 @@ export default function DeliveryDashboardPage() {
             <TabsContent value="settings" className="mt-4">
                 <Card>
                     <CardHeader>
-                        <CardTitle>Ajustes de Repartidor</CardTitle>
+                        <CardTitle>Mi Perfil de Repartidor</CardTitle>
                         <CardDescription>Configura tu disponibilidad y las zonas donde quieres trabajar.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-6">
@@ -293,27 +299,43 @@ export default function DeliveryDashboardPage() {
                                 disabled={!userProfile}
                             />
                         </div>
-                        <div>
+                        <div className="space-y-3">
                             <Label className="text-base">Mis Zonas de Trabajo</Label>
-                            <p className="text-muted-foreground mb-4 text-sm">
+                            <p className="text-muted-foreground text-sm">
                                 Selecciona las zonas donde quieres recibir alertas de envíos. Si no seleccionas ninguna, recibirás de todas las zonas.
                             </p>
-                            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
-                                {ZONAS_RIO_COLORADO.map(zone => (
-                                    <Button
-                                        key={zone}
-                                        variant={selectedZones.includes(zone) ? "default" : "outline"}
-                                        onClick={() => handleZoneToggle(zone)}
-                                        disabled={!userProfile}
-                                    >
-                                        {zone}
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button variant="outline" className="w-full justify-between">
+                                        <span>
+                                            {selectedZones.length === 0
+                                                ? "Todas las zonas"
+                                                : selectedZones.length === 1
+                                                ? selectedZones[0]
+                                                : `${selectedZones.length} zonas seleccionadas`}
+                                        </span>
+                                        <ChevronDown className="h-4 w-4" />
                                     </Button>
-                                ))}
-                            </div>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent className="w-full sm:w-[--radix-dropdown-menu-trigger-width]">
+                                    <DropdownMenuLabel>Seleccionar Zonas</DropdownMenuLabel>
+                                    <DropdownMenuSeparator />
+                                    {ZONAS_RIO_COLORADO.map(zone => (
+                                        <DropdownMenuCheckboxItem
+                                            key={zone}
+                                            checked={selectedZones.includes(zone)}
+                                            onCheckedChange={() => handleZoneToggle(zone)}
+                                            onSelect={(e) => e.preventDefault()} // Prevent closing on select
+                                        >
+                                            {zone}
+                                        </DropdownMenuCheckboxItem>
+                                    ))}
+                                </DropdownMenuContent>
+                            </DropdownMenu>
                         </div>
                     </CardContent>
                     <CardFooter>
-                        <Button onClick={handleSaveSettings} disabled={!userProfile}>Guardar Ajustes</Button>
+                        <Button onClick={handleSaveSettings} disabled={!userProfile} className="w-full sm:w-auto">Guardar Cambios</Button>
                     </CardFooter>
                 </Card>
             </TabsContent>
