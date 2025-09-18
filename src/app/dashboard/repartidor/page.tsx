@@ -194,7 +194,13 @@ export default function DeliveryDashboardPage() {
 
   const handleAvailabilityToggle = (isAvailable: boolean) => {
     if (userProfile) {
-       updateUserProfile({ isAvailable });
+      updateUserProfile({ isAvailable });
+      toast({
+        title: isAvailable ? "Estás disponible" : "Ya no estás disponible",
+        description: isAvailable
+          ? "Ahora recibirás notificaciones de nuevos envíos."
+          : "No recibirás alertas hasta que vuelvas a activarte.",
+      });
     }
   };
 
