@@ -7,10 +7,11 @@ import {cookies} from 'next/headers';
 export async function POST(req: NextRequest) {
   const an = app;
   const {idToken} = await req.json();
+  const cookieStore = cookies();
 
   if (!idToken) {
     // Clear the cookie
-    cookies().delete('session');
+    cookieStore.delete('session');
     return NextResponse.json({success: true});
   }
 
@@ -20,7 +21,7 @@ export async function POST(req: NextRequest) {
     const sessionCookie = await auth().createSessionCookie(idToken, {
       expiresIn,
     });
-    cookies().set('session', sessionCookie, {
+    cookieStore.set('session', sessionCookie, {
       maxAge: expiresIn,
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
