@@ -212,7 +212,7 @@ function HomePageContent() {
                 <AlertTitle>Error al Cargar Datos</AlertTitle>
                 <AlertDescription>
                     <p>No se pudo conectar con la base de datos. Por favor, intenta de nuevo más tarde.</p>
-                    <p className="mt-2 text-xs">Causa: {error.message} ({error.code})</p>
+                    <pre className="mt-2 text-xs bg-black/20 p-2 rounded-md whitespace-pre-wrap">Causa: {error.message} ({error.code})</pre>
                 </AlertDescription>
             </Alert>
         ) : (
@@ -344,5 +344,3 @@ export default function Home() {
       <HomePageContent />
   );
 }
-
-    

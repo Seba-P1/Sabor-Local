@@ -13,8 +13,8 @@ import {
   signOut,
 } from "firebase/auth";
 import { auth, db } from "@/lib/firebase";
-import type { UserContextType, UserProfile } from "@/types";
-import { doc, getDoc, setDoc, onSnapshot, serverTimestamp, arrayUnion, updateDoc } from "firebase/firestore";
+import type { UserContextType, UserProfile, PublicUserProfile } from "@/types";
+import { doc, getDoc, setDoc, onSnapshot, serverTimestamp, arrayUnion, updateDoc, writeBatch } from "firebase/firestore";
 
 export const UserContext = createContext<UserContextType | undefined>(undefined);
 
@@ -25,6 +25,29 @@ async function updateSession(idToken: string | null) {
     body: JSON.stringify({ idToken }),
   });
 }
+
+// Función para sincronizar perfiles públicos y privados
+const syncProfiles = async (uid: string, data: Partial<UserProfile>) => {
+    const batch = writeBatch(db);
+    
+    // 1. Referencia al perfil privado en 'users'
+    const privateProfileRef = doc(db, 'users', uid);
+    batch.set(privateProfileRef, data, { merge: true });
+
+    // 2. Referencia al perfil público en 'publicUsers'
+    const publicProfileRef = doc(db, 'publicUsers', uid);
+    const publicData: Partial<PublicUserProfile> = {
+        name: data.name,
+        avatar: data.avatar,
+        roles: data.roles,
+        buyerReputation: data.buyerReputation,
+        deliveryReputation: data.deliveryReputation,
+    };
+    batch.set(publicProfileRef, publicData, { merge: true });
+
+    await batch.commit();
+}
+
 
 export const UserProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<FirebaseUser | null>(null);
@@ -86,15 +109,16 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
         if (docSnap.exists()) {
             setUserProfile({ id: docSnap.id, ...docSnap.data() } as UserProfile);
         } else {
-            // If profile doesn't exist, create it.
+            // Si el perfil privado no existe, lo creamos junto al público
             const newProfileData: Omit<UserProfile, 'id'> = {
                 name: user.displayName || user.email?.split('@')[0] || 'Nuevo Usuario',
                 email: user.email!,
                 phone: user.phoneNumber || '',
                 roles: ['buyer'],
+                avatar: user.photoURL || '',
                 createdAt: serverTimestamp(),
             };
-            setDoc(userRef, newProfileData).then(() => {
+            syncProfiles(user.uid, newProfileData).then(() => {
                  setUserProfile({ ...newProfileData, id: user.uid } as UserProfile);
             });
         }
@@ -113,19 +137,27 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
 
   const updateUserProfile = useCallback(async (dataToUpdate: Partial<UserProfile>) => {
     if (!user) return;
-    const profileRef = doc(db, 'users', user.uid);
-    await setDoc(profileRef, { ...dataToUpdate, updatedAt: serverTimestamp() }, { merge: true });
-    // Optimistic update
+    
+    // Usamos la función de sincronización para actualizar ambos perfiles
+    const fullData = {
+        ...userProfile,
+        ...dataToUpdate,
+        updatedAt: serverTimestamp()
+    };
+    await syncProfiles(user.uid, fullData as Partial<UserProfile>);
+    
+    // Actualización optimista del estado local
     setUserProfile(currentProfile => currentProfile ? { ...currentProfile, ...dataToUpdate } : null);
-  }, [user]);
+  }, [user, userProfile]);
 
   const addRoleToUser = useCallback(async (role: 'seller' | 'delivery_person') => {
-      if (!user) return;
-      const profileRef = doc(db, 'users', user.uid);
-      await updateDoc(profileRef, {
-          roles: arrayUnion(role)
-      });
-  }, [user]);
+      if (!user || !userProfile) return;
+      if (userProfile.roles.includes(role)) return;
+
+      const updatedRoles = [...userProfile.roles, role];
+      await updateUserProfile({ roles: updatedRoles });
+      
+  }, [user, userProfile, updateUserProfile]);
 
   const loginWithEmail = useCallback(async (email: string, password: string) => {
     setIsLoading(true);

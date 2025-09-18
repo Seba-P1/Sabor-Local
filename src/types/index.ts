@@ -10,6 +10,7 @@ export interface Reputation {
     count: number;
 }
 
+// Representa los datos privados de un usuario en la colección 'users'
 export interface UserProfile {
     id: string;
     name: string;
@@ -32,6 +33,17 @@ export interface UserProfile {
 
     // Seller Specific fields are in the 'sellers' collection
     sellerId?: string; 
+}
+
+// Representa los datos públicos de un usuario en la colección 'publicUsers'
+export interface PublicUserProfile {
+    id: string;
+    name: string;
+    avatar?: string;
+    roles: UserRole[];
+    sellerReputation?: Reputation;
+    buyerReputation?: Reputation;
+    deliveryReputation?: Reputation;
 }
 
 

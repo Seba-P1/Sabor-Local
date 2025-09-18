@@ -1,140 +1,66 @@
+
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    /////////////////////////////////////////////////////////////////////////
-    // COLECCIÓN: users
-    // Perfil base de cada usuario autenticado.
-    // ✔ Lectura pública (para que cualquiera pueda ver un perfil).
-    // ✔ Creación/edición restringida al propio usuario.
-    /////////////////////////////////////////////////////////////////////////
+    // Reglas para Perfiles de Usuario (Privados)
+    // Solo el dueño puede leer o escribir sus datos personales.
     match /users/{userId} {
-      // ✅ Un usuario autenticado puede CREAR su propio perfil base.
-      allow create: if request.auth != null && request.auth.uid == userId;
-
-      // 🌍 Cualquiera (logueado o no) puede LEER perfiles de usuarios.
-      allow read: if true;
-
-      // ✅ Solo el dueño puede ACTUALIZAR su perfil.
-      allow update: if request.auth != null && request.auth.uid == userId;
-
-      // ✅ Solo el dueño puede ELIMINAR su perfil.
-      allow delete: if request.auth != null && request.auth.uid == userId;
+      allow read, write: if request.auth != null && request.auth.uid == userId;
     }
 
-    /////////////////////////////////////////////////////////////////////////
-    // COLECCIÓN: sellers
-    // Perfil de vendedor asociado a un usuario autenticado.
-    // ✔ Lectura pública para mostrar locales/productos en la página principal.
-    // ✔ Cualquier usuario autenticado puede crear su perfil de vendedor
-    //   (incluso si ya tiene otros roles).
-    /////////////////////////////////////////////////////////////////////////
-    match /sellers/{sellerId} {
-      // ✅ Un usuario autenticado puede CREAR su perfil de vendedor.
-      allow create: if request.auth != null && request.auth.uid == sellerId;
-
-      // 🌍 Lectura pública de vendedores.
+    // Reglas para Perfiles Públicos de Usuario
+    // Cualquiera puede leerlos, pero solo el dueño puede escribirlos.
+    match /publicUsers/{userId} {
       allow read: if true;
+      allow write: if request.auth != null && request.auth.uid == userId;
+    }
 
-      // ✅ Solo el vendedor propietario puede ACTUALIZAR o ELIMINAR su perfil.
-      allow update, delete: if request.auth != null && request.auth.uid == sellerId;
+    // Reglas para Vendedores y sus Productos
+    match /sellers/{sellerId} {
+      // Perfil de vendedor es de lectura pública
+      allow read: if true;
+      // Solo el dueño puede crear, actualizar o borrar su perfil de vendedor
+      allow write: if request.auth != null && request.auth.uid == sellerId;
 
-      ///////////////////////////////////////////////////////////////////////
-      // SUBCOLECCIÓN: products
-      // Productos de cada vendedor.
-      ///////////////////////////////////////////////////////////////////////
+      // Subcolección de productos
       match /products/{productId} {
-        // ✅ Solo el vendedor propietario puede CREAR productos.
-        allow create: if request.auth != null && request.auth.uid == sellerId;
-
-        // 🌍 Cualquier persona puede LEER productos (página principal pública).
+        // Productos son de lectura pública
         allow read: if true;
-
-        // ✅ Solo el vendedor propietario puede ACTUALIZAR o ELIMINAR sus productos.
-        allow update, delete: if request.auth != null && request.auth.uid == sellerId;
+        // Solo el dueño puede escribir en sus productos
+        allow write: if request.auth != null && request.auth.uid == sellerId;
       }
     }
 
-    /////////////////////////////////////////////////////////////////////////
-    // COLECCIÓN: deliveryPersons
-    // Perfil de repartidor asociado a un usuario autenticado.
-    // ✔ Lectura pública (cualquier usuario puede ver info básica de repartidores).
-    // ✔ Cualquier usuario autenticado puede crear su perfil de repartidor
-    //   (aunque ya tenga otros roles).
-    /////////////////////////////////////////////////////////////////////////
-    match /deliveryPersons/{deliveryPersonId} {
-      // ✅ Un usuario autenticado puede CREAR su perfil de repartidor.
-      allow create: if request.auth != null && request.auth.uid == deliveryPersonId;
-
-      // 🌍 Lectura pública de perfiles de repartidores.
-      allow read: if true;
-
-      // ✅ Solo el repartidor propietario puede ACTUALIZAR o ELIMINAR su perfil.
-      allow update, delete: if request.auth != null && request.auth.uid == deliveryPersonId;
-    }
-
-    /////////////////////////////////////////////////////////////////////////
-    // COLECCIÓN: orders
-    // Pedidos creados por compradores y gestionados por vendedores.
-    // ✔ Creación restringida a usuarios autenticados.
-    // ✔ Lectura solo para comprador y vendedor.
-    /////////////////////////////////////////////////////////////////////////
+    // Reglas para Pedidos
     match /orders/{orderId} {
-      // ✅ Un usuario autenticado puede CREAR un pedido.
+      // Solo un usuario autenticado puede crear un pedido
       allow create: if request.auth != null;
-
-      // 🔒 Solo comprador y vendedor asociados pueden LEER un pedido.
-      allow read: if request.auth != null &&
-                  (request.auth.uid == resource.data.buyer.id ||
-                   request.auth.uid == resource.data.sellerId);
-
-      // ✅ Actualización permitida:
-      //    - Comprador: marcar "entregado".
-      //    - Vendedor: aceptar/cancelar.
-      allow update: if request.auth != null &&
-                    (
-                      (request.auth.uid == resource.data.buyer.id &&
-                       request.resource.data.status == 'entregado') ||
-                      (request.auth.uid == resource.data.sellerId)
-                    );
+      // El pedido solo puede ser leído por el comprador o el vendedor
+      allow read: if request.auth != null && (request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId);
+      // Lógica de actualización granular para estados
+      allow update: if request.auth != null && 
+                      ( (request.auth.uid == resource.data.buyer.id && request.resource.data.status == 'entregado') ||
+                        (request.auth.uid == resource.data.sellerId) );
     }
 
-    /////////////////////////////////////////////////////////////////////////
-    // COLECCIÓN: ratings
-    // Calificaciones hacia vendedores o productos.
-    // ✔ Lectura pública.
-    // ✔ Creación restringida al usuario autenticado que califica.
-    /////////////////////////////////////////////////////////////////////////
+    // Reglas para Calificaciones
     match /ratings/{ratingId} {
-      // ✅ Un usuario autenticado puede CREAR calificaciones.
-      allow create: if request.auth != null &&
-                    request.resource.data.ratedByUserId == request.auth.uid;
-
-      // 🌍 Lectura pública de calificaciones.
+      // Calificaciones son de lectura pública
       allow read: if true;
+      // Solo el usuario que califica puede crearla
+      allow create: if request.auth != null && request.auth.uid == request.resource.data.ratedByUserId;
     }
 
-    /////////////////////////////////////////////////////////////////////////
-    // GRUPO DE COLECCIONES: alerts
-    // Alertas de pedidos visibles para repartidores.
-    // ✔ Todos los repartidores pueden LEER todas las alertas.
-    // ✔ La prioridad por zona se controla en el FRONT (queries con filtros).
-    /////////////////////////////////////////////////////////////////////////
+    // Reglas para Alertas de Repartidores (Grupo de Colección)
     match /{path=**}/alerts/{alertId} {
-      // ✅ Cualquier repartidor autenticado puede LISTAR alertas.
-      allow list: if request.auth != null;
-
-      // ✅ Cualquier repartidor autenticado puede LEER cualquier alerta.
-      allow get: if request.auth != null;
-
-      // ✅ Solo un vendedor puede CREAR una alerta.
-      allow create: if request.auth != null &&
-                    request.resource.data.sellerId == request.auth.uid;
-
-      // ✅ Solo el repartidor que la acepta puede ACTUALIZAR la alerta.
-      allow update: if request.auth != null &&
-                    request.resource.data.deliveryPersonId == request.auth.uid;
+        // Cualquier usuario autenticado puede leer/listar las alertas
+        allow read: if request.auth != null;
+        // Solo el vendedor puede crear la alerta
+        allow create: if request.auth != null && request.auth.uid == request.resource.data.sellerId;
+        // Solo el repartidor que acepta puede actualizarla
+        allow update: if request.auth != null && request.auth.uid == request.resource.data.deliveryPersonId;
     }
   }
 }
