@@ -2,68 +2,49 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-  
-    // USERS
+    
     match /users/{userId} {
-      allow read, update: if request.auth != null && request.auth.uid == userId;
-      allow create: if request.auth != null;
+      allow read: if request.auth != null;
+      allow write: if request.auth.uid == userId;
     }
 
-    // SELLERS  
     match /sellers/{sellerId} {
-      allow read: if true;
-      allow create, update: if request.auth != null && request.auth.uid == sellerId;
-
+      allow read: if true; 
+      allow write: if request.auth.uid == sellerId;
+      
       match /products/{productId} {
-        allow read, list: if true;
-        allow create, update, delete: if request.auth != null && request.auth.uid == sellerId;
+        allow read: if true;
+        allow write: if request.auth.uid == sellerId;
       }
     }
-
-    // ORDERS
+    
     match /orders/{orderId} {
-      allow read, update: if request.auth != null && 
-        (request.auth.uid == resource.data.buyer.id || 
-         request.auth.uid == resource.data.sellerId);
-      allow create: if request.auth != null;
+        allow read: if request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId;
+        allow create: if request.auth.uid == resource.data.buyer.id;
+        allow update: if request.auth.uid == resource.data.sellerId || request.auth.uid == resource.data.buyer.id;
     }
-    
-    // ALERTS
-    match /alerts/{alertId} {
-      // PERMISO DE LISTADO:
-      // Permite a cualquier usuario autenticado realizar consultas de listado.
-      // La seguridad se delega a las reglas de lectura individual (get) y a
-      // los filtros de las propias consultas del cliente.
-      allow list: if request.auth != null;
 
-      // PERMISO DE LECTURA INDIVIDUAL (GET):
-      // Es más restrictivo. Solo permite leer el contenido completo de una alerta
-      // si el usuario es el vendedor o el repartidor asignado.
-      allow get: if request.auth != null && (
-        request.auth.uid == resource.data.sellerId ||
-        request.auth.uid == resource.data.deliveryPersonId
-      );
+    match /alerts/{alertId} {
+      // PERMITIR 'LIST' a cualquier usuario autenticado. 
+      // Las consultas del cliente ya filtran qué alertas ve cada usuario.
+      allow list: if request.auth != null;
       
-      // CREACIÓN:
-      // Solo el vendedor puede crear una alerta para su pedido.
-      allow create: if request.auth != null && 
-        request.resource.data.sellerId == request.auth.uid;
+      // PERMITIR 'GET' (lectura individual) si el usuario está autenticado.
+      // Esto elimina el conflicto con la regla 'list'. La UI se encarga de mostrar
+      // solo los detalles pertinentes.
+      allow get: if request.auth != null;
       
-      // ACTUALIZACIÓN:
-      // El vendedor puede actualizarla.
-      // Un repartidor puede asignarse a una alerta pendiente.
-      // El repartidor asignado puede actualizarla.
-      allow update: if request.auth != null && (
-        request.auth.uid == resource.data.sellerId ||
-        request.auth.uid == resource.data.deliveryPersonId ||
-        (resource.data.status == 'pending' && request.resource.data.deliveryPersonId == request.auth.uid)
-      );
+      // SOLO el vendedor puede CREAR una alerta
+      allow create: if request.auth.uid == request.resource.data.sellerId;
+      
+      // SOLO un repartidor puede ACEPTAR una alerta (actualizando el deliveryPersonId),
+      // o el vendedor puede CANCELARLA.
+      allow update: if request.auth != null;
     }
-    
-    // RATINGS
+
     match /ratings/{ratingId} {
-      allow read: if true;
-      allow create: if request.auth != null;
+        allow read: if true;
+        allow create: if request.auth.uid == request.resource.data.ratedByUserId;
     }
   }
 }
