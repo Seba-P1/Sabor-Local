@@ -1,9 +1,10 @@
+
 {
   "firestore": {
     "database": "(default)",
     "location": "nam5",
     "rules": "firestore.rules",
-    "indexes": "firestore.indexes.json"
+    "indexes": "firestore.(default).indexes.json"
   },
   "emulators": {
     "firestore": {
