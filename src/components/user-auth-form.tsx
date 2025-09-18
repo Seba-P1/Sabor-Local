@@ -5,7 +5,7 @@ import * as React from "react";
 import { useForm, type SubmitHandler } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { useAuth } from "@/hooks/use-auth";
+import { useUser } from "@/hooks/use-user";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
@@ -31,7 +31,7 @@ export function UserAuthForm() {
     authError,
     setAuthError,
     isLoading
-  } = useAuth();
+  } = useUser();
   const router = useRouter();
   const searchParams = useSearchParams();
   
@@ -151,3 +151,5 @@ export function UserAuthForm() {
     </div>
   );
 }
+
+    

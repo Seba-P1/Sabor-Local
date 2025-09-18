@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { PREDEFINED_CATEGORIES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
-import { useAuth } from "@/hooks/use-auth";
+import { useUser } from "@/hooks/use-user";
 import { PantallaDeOportunidad } from "@/components/pantalla-de-oportunidad";
 import { AuthLoader } from "@/components/auth-loader";
 
@@ -318,9 +318,9 @@ function HomePageContent() {
 }
 
 export default function Home() {
-  const { user, loading } = useAuth();
+  const { user, isLoading } = useUser();
   
-  if (loading) {
+  if (isLoading) {
     return <AuthLoader />;
   }
 
@@ -332,3 +332,5 @@ export default function Home() {
       <HomePageContent />
   );
 }
+
+    

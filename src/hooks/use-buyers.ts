@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useUser } from "@/hooks/use-auth";
+import { useUser } from "@/hooks/use-user";
 
 // This hook is now deprecated. Use `useUser` instead.
 export const useBuyers = () => {
@@ -25,3 +25,4 @@ export const useBuyers = () => {
   };
 };
 
+    

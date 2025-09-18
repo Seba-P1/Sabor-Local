@@ -6,14 +6,14 @@ import { createContext, useState, useMemo, useCallback, useEffect } from "react"
 import type { Order, OrderContextType, OrderStatus, PaymentStatus, OrderItem } from "@/types";
 import { db } from "@/lib/firebase";
 import { collection, addDoc, doc, updateDoc, getDoc, getDocs, query, orderBy, where, onSnapshot, setDoc } from "firebase/firestore";
-import { useAuth } from "@/hooks/use-auth";
+import { useUser } from "@/hooks/use-user";
 
 export const OrderContext = createContext<OrderContextType | undefined>(undefined);
 
 export const OrderProvider = ({ children }: { children: ReactNode }) => {
   const [orders, setOrders] = useState<Order[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
-  const { user } = useAuth();
+  const { user } = useUser();
 
   const loadUserOrders = useCallback(async (uid: string) => {
     if (!uid) {
@@ -108,3 +108,5 @@ export const OrderProvider = ({ children }: { children: ReactNode }) => {
     </OrderContext.Provider>
   );
 };
+
+    

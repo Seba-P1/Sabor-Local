@@ -5,7 +5,7 @@ import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { useForm, type SubmitHandler, Controller, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { useAuth } from "@/hooks/use-auth";
+import { useUser } from "@/hooks/use-user";
 import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import { format } from "date-fns";
@@ -56,7 +56,7 @@ import { useShippingAlerts } from "@/hooks/use-shipping-alerts";
 import { useDeliveryPersons } from "@/hooks/use-delivery-persons";
 import { useRatings } from "@/hooks/use-ratings";
 import { useBuyers } from "@/hooks/use-buyers";
-import { Timestamp, collection, getDocs, query, onSnapshot, where } from "firebase/firestore";
+import { Timestamp, collection, getDocs, query, onSnapshot, where, doc, getDoc } from "firebase/firestore";
 import { WorkingHoursManager } from "@/components/working-hours-manager";
 import { db } from "@/lib/firebase";
 
@@ -134,7 +134,7 @@ const SELLER_TYPES: {value: SellerType, label: string}[] = [
 
 function GeneralRating({ order, roleToRate, onRated }: { order: Order, roleToRate: 'seller' | 'buyer', onRated: () => void }) {
     const { addRating } = useRatings();
-    const { user } = useAuth();
+    const { user } = useUser();
     const { getSellerById } = useSellers();
     const { getBuyerById } = useBuyers();
     const [hoverRating, setHoverRating] = useState(0);
@@ -295,7 +295,7 @@ function ActiveShippingAlertCard({ alert }: { alert: ShippingAlert }) {
 }
 
 export default function SellerDashboardPage() {
-  const { user, loading: isAuthLoading } = useAuth();
+  const { user, isLoading: isAuthLoading } = useUser();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { addProduct, removeProduct, updateProduct, getProductById } = useProducts();
@@ -383,13 +383,13 @@ export default function SellerDashboardPage() {
   }, [sellerProfile, toast]);
   
   useEffect(() => {
-    const fetchRatings = async () => {
-      if (user && ratingsLoaded && sellerProfile) {
+    if (user && ratingsLoaded && sellerProfile) {
+      const fetchRatings = async () => {
         const ratings = await getRatingsForUser(user.uid);
         setSellerRatings(ratings);
-      }
-    };
-    fetchRatings();
+      };
+      fetchRatings();
+    }
   }, [user, ratingsLoaded, getRatingsForUser, sellerProfile]);
 
 
@@ -1464,3 +1464,5 @@ function VariantOptions({ groupIndex, control }: { groupIndex: number, control: 
         </div>
     );
 }
+
+    

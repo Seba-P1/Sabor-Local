@@ -7,7 +7,7 @@ import { createContext, useState, useEffect, useMemo, useContext, useCallback, u
 import type { Product, CartItem, CartContextType, SelectedVariant } from "@/types";
 import { useProducts } from "@/hooks/use-products";
 import { useToast } from "@/hooks/use-toast";
-import { useAuth } from "@/hooks/use-auth";
+import { useUser } from "@/hooks/use-user";
 import { getCartItemIdentifier } from "@/lib/utils";
 
 const CART_STORAGE_KEY = 'saborlocalrc-cart';
@@ -18,7 +18,7 @@ export const CartContext = createContext<CartContextType | undefined>(undefined)
 export const CartProvider = ({ children }: { children: ReactNode }) => {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const { getProductById } = useProducts();
-  const { user } = useAuth();
+  const { user } = useUser();
   const { toast } = useToast();
   const previousCartCount = useRef(0);
 
@@ -195,3 +195,5 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     </CartContext.Provider>
   );
 };
+
+    

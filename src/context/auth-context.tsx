@@ -3,7 +3,7 @@
 
 import type { ReactNode } from "react";
 import { createContext, useEffect, useState, useMemo, useCallback } from "react";
-import type { User as FirebaseUser, UserCredential } from "firebase/auth";
+import type { User as FirebaseUser } from "firebase/auth";
 import { 
   onAuthStateChanged, 
   signInWithEmailAndPassword,
@@ -13,7 +13,7 @@ import {
   signOut,
 } from "firebase/auth";
 import { auth, db } from "@/lib/firebase";
-import type { UserContextType, UserProfile } from "@/types";
+import type { UserContextType, UserProfile, Seller } from "@/types";
 import { doc, getDoc, setDoc, onSnapshot, serverTimestamp, arrayUnion, updateDoc } from "firebase/firestore";
 
 export const UserContext = createContext<UserContextType | undefined>(undefined);
@@ -81,8 +81,9 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     if (user) {
       const profileRef = doc(db, 'users', user.uid);
       unsubscribeProfile = onSnapshot(profileRef, async (docSnap) => {
+        let baseProfile: UserProfile;
         if (docSnap.exists()) {
-          setUserProfile({ id: docSnap.id, ...docSnap.data() } as UserProfile);
+          baseProfile = { id: docSnap.id, ...docSnap.data() } as UserProfile;
         } else {
           // Create a default buyer profile for new users
           const newProfile: UserProfile = {
@@ -94,10 +95,43 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
             createdAt: serverTimestamp()
           };
           await setDoc(profileRef, newProfile);
-          setUserProfile(newProfile);
+          baseProfile = newProfile;
         }
+
+        // --- UNIFIED PROFILE LOGIC ---
+        // Now, check for seller or delivery person data in their respective collections
+        // and merge it into the main userProfile state.
+        
+        let finalProfile = { ...baseProfile };
+
+        if (baseProfile.roles.includes('seller')) {
+            const sellerRef = doc(db, 'sellers', user.uid);
+            const sellerSnap = await getDoc(sellerRef);
+            if (sellerSnap.exists()) {
+                const sellerData = sellerSnap.data() as Omit<Seller, 'id'>;
+                 // Merge seller-specific fields into the user profile
+                 // We avoid overwriting base fields like name, email, phone
+                 finalProfile = { ...finalProfile, ...sellerData, sellerId: sellerSnap.id };
+            }
+        }
+        
+        if (baseProfile.roles.includes('delivery_person')) {
+            const deliveryRef = doc(db, 'deliveryPersons', user.uid);
+            const deliverySnap = await getDoc(deliveryRef);
+            if (deliverySnap.exists()) {
+                // Merge delivery-person-specific fields
+                finalProfile = { ...finalProfile, ...deliverySnap.data() };
+            }
+        }
+        
+        setUserProfile(finalProfile);
         setIsLoading(false);
         setIsLoaded(true);
+
+      }, (error) => {
+          console.error("Error fetching user profile:", error);
+          setIsLoading(false);
+          setIsLoaded(true);
       });
     } else {
       setUserProfile(null);
@@ -112,6 +146,9 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
 
   const updateUserProfile = useCallback(async (dataToUpdate: Partial<UserProfile>) => {
     if (!user) return;
+    // This function now only updates the base `/users` document.
+    // Specific profile updates (like seller bio or delivery availability) should
+    // be handled in their respective contexts/hooks to write to the correct collection.
     const profileRef = doc(db, 'users', user.uid);
     await setDoc(profileRef, { ...dataToUpdate, updatedAt: serverTimestamp() }, { merge: true });
   }, [user]);
@@ -122,6 +159,32 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
       await updateDoc(profileRef, {
           roles: arrayUnion(role)
       });
+
+      // Also create the initial document in the corresponding collection if it doesn't exist
+      if (role === 'seller') {
+          const sellerRef = doc(db, 'sellers', user.uid);
+          const sellerDoc = await getDoc(sellerRef);
+          if (!sellerDoc.exists()) {
+              await setDoc(sellerRef, {
+                  name: user.displayName || 'Nuevo Vendedor',
+                  avatar: user.photoURL || '',
+                  reputation: { average: 0, count: 0 },
+              });
+          }
+      } else if (role === 'delivery_person') {
+           const deliveryRef = doc(db, 'deliveryPersons', user.uid);
+           const deliveryDoc = await getDoc(deliveryRef);
+           if (!deliveryDoc.exists()) {
+               await setDoc(deliveryRef, {
+                   name: user.displayName || 'Nuevo Repartidor',
+                   email: user.email,
+                   isAvailable: false,
+                   workZones: [],
+                   rating: { average: 0, count: 0 }
+               })
+           }
+      }
+
   }, [user]);
 
   const loginWithEmail = useCallback(async (email: string, password: string) => {
@@ -201,3 +264,5 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     </UserContext.Provider>
   );
 };
+
+    

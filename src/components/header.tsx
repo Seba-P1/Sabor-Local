@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { LogOut, Search, ShoppingCart, User as UserIcon, Store, ClipboardList, Bike, HelpCircle, Moon, Sun, X } from "lucide-react";
 import { signOut } from "firebase/auth";
 import { auth } from "@/lib/firebase";
-import { useAuth } from "@/hooks/use-auth";
+import { useUser } from "@/hooks/use-user";
 import { useCart } from "@/hooks/use-cart";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,7 +33,7 @@ interface HeaderProps {
 }
 
 export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
-  const { user, loading } = useAuth();
+  const { user, isLoading } = useUser();
   const { cartCount, clearCart } = useCart();
   const router = useRouter();
   const { theme, setTheme } = useTheme();
@@ -158,7 +158,7 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
             </Button>
           </CartSheet>
 
-          {loading ? (
+          {isLoading ? (
              <Skeleton className="h-9 w-9 rounded-full" />
           ) : user ? (
             <DropdownMenu>
@@ -218,5 +218,7 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
     </header>
   );
 }
+
+    
 
     

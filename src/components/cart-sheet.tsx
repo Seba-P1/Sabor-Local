@@ -4,7 +4,7 @@
 
 import Image from "next/image";
 import { useCart } from "@/hooks/use-cart";
-import { useAuth } from "@/hooks/use-auth";
+import { useUser } from "@/hooks/use-user";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -39,7 +39,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
   const { cartItems, totalPrice: subtotal } = useCart();
   const { getSellerById } = useSellers();
   const { getBuyerById } = useBuyers();
-  const { user } = useAuth();
+  const { user } = useUser();
   const { toast } = useToast();
   const { getProductById } = useProducts();
   const router = useRouter();
@@ -325,3 +325,5 @@ export function CartSheet({ children }: { children: ReactNode }) {
     </Sheet>
   );
 }
+
+    

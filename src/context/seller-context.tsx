@@ -6,14 +6,14 @@ import { createContext, useState, useMemo, useCallback, useEffect } from "react"
 import type { Seller, SellerContextType } from "@/types";
 import { db } from "@/lib/firebase";
 import { collection, doc, getDoc, updateDoc, setDoc, onSnapshot } from "firebase/firestore";
-import { useAuth } from "@/hooks/use-auth";
+import { useUser } from "@/hooks/use-user";
 
 export const SellerContext = createContext<SellerContextType | undefined>(undefined);
 
 export const SellerProvider = ({ children }: { children: ReactNode }) => {
   const [sellerProfile, setSellerProfile] = useState<Seller | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
-  const { user, loading: authLoading } = useAuth();
+  const { user, isLoading: authLoading } = useUser();
   
   useEffect(() => {
       let unsubscribe: () => void = () => {};
@@ -95,3 +95,5 @@ export const SellerProvider = ({ children }: { children: ReactNode }) => {
     </SellerContext.Provider>
   );
 };
+
+    

@@ -19,13 +19,13 @@ import {
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import type { Product, Seller, ProductContextType } from "@/types";
-import { useAuth } from "@/hooks/use-auth";
+import { useUser } from "@/hooks/use-user";
 import { useSellers } from "@/hooks/use-sellers";
 
 export const ProductContext = createContext<ProductContextType | undefined>(undefined);
 
 export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user } = useAuth();
+  const { user } = useUser();
   const [products, setProducts] = useState<Product[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
   const { getSellerById } = useSellers();
@@ -97,3 +97,5 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
     </ProductContext.Provider>
   );
 };
+
+    

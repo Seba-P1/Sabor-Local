@@ -1,3 +1,4 @@
+
 "use client";
 
 import type { ReactNode } from "react";
@@ -7,7 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import { OrderContext } from "./order-context";
 import { db } from "@/lib/firebase";
 import { collection, addDoc, onSnapshot, query, where, getDocs, orderBy, doc, updateDoc, runTransaction } from "firebase/firestore";
-import { useAuth, useUser } from "@/hooks/use-auth";
+import { useUser } from "@/hooks/use-user";
 import { useSellers } from "@/hooks/use-sellers";
 
 export const RatingContext = createContext<RatingContextType | undefined>(undefined);
@@ -95,3 +96,5 @@ export const RatingProvider = ({ children }: { children: ReactNode }) => {
     </RatingContext.Provider>
   );
 };
+
+    
