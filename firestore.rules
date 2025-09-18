@@ -3,113 +3,42 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    /////////////////////////////////////////////////////////////////////////
-    // COLECCIÓN: users
     // Perfil base de cada usuario autenticado.
-    /////////////////////////////////////////////////////////////////////////
     match /users/{userId} {
-      // ✅ Un usuario autenticado puede CREAR su propio perfil base (solo 1 vez).
-      allow create: if request.auth != null && request.auth.uid == userId;
-
-      // ✅ Un usuario solo puede LEER su propio perfil.
-      allow read: if request.auth != null && request.auth.uid == userId;
-
-      // ✅ Un usuario solo puede ACTUALIZAR su propio perfil.
-      allow update: if request.auth != null && request.auth.uid == userId;
+      allow read, write: if request.auth != null && request.auth.uid == userId;
     }
 
-    /////////////////////////////////////////////////////////////////////////
-    // COLECCIÓN: sellers
-    // Perfil de vendedor asociado a un usuario autenticado.
-    /////////////////////////////////////////////////////////////////////////
+    // Perfil público y productos de un vendedor
     match /sellers/{sellerId} {
-      // ✅ Un usuario autenticado puede CREAR su perfil de vendedor
-      //    siempre que coincida su uid con el sellerId.
-      allow create: if request.auth != null && request.auth.uid == sellerId;
-
-      // ✅ Cualquier persona puede LEER el perfil público de un vendedor.
       allow read: if true;
+      allow write: if request.auth != null && request.auth.uid == sellerId;
 
-      // ✅ Solo el vendedor propietario puede ACTUALIZAR su perfil.
-      allow update: if request.auth != null && request.auth.uid == sellerId;
+      match /products/{productId} {
+        allow read: if true;
+        allow write: if request.auth != null && request.auth.uid == sellerId;
+      }
+    }
 
-      // ✅ Solo el vendedor propietario puede ELIMINAR su perfil de vendedor.
-      allow delete: if request.auth != null && request.auth.uid == sellerId;
+    // Pedidos entre compradores y vendedores
+    match /orders/{orderId} {
+      allow create: if request.auth != null;
+      allow read, update: if request.auth != null && (request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId);
     }
     
-    ///////////////////////////////////////////////////////////////////////
-    // GRUPO DE COLECCIONES: products
-    // Productos creados por cada vendedor.
-    ///////////////////////////////////////////////////////////////////////
-    match /{path=**}/products/{productId} {
-      // ✅ Cualquier persona puede LEER productos de vendedores.
-      allow read: if true;
+    // Alertas de envío para repartidores
+    match /alerts/{alertId} {
+      // Regla de lectura permisiva, la UI filtra qué mostrar.
+      allow read: if request.auth != null;
 
-      // ✅ Solo el vendedor propietario puede CREAR, ACTUALIZAR o ELIMINAR sus productos.
-      // Se valida que el `sellerId` en la ruta del documento coincida con el uid del usuario.
-      allow write: if request.auth != null && request.auth.uid == path.split('/')[1];
+      // Solo el vendedor puede crear, solo el repartidor puede actualizar.
+      allow create: if request.auth != null && request.resource.data.sellerId == request.auth.uid;
+      allow update: if request.auth != null && request.resource.data.deliveryPersonId == request.auth.uid;
     }
 
-
-    /////////////////////////////////////////////////////////////////////////
-    // COLECCIÓN: orders
-    // Pedidos creados por compradores, gestionados por vendedores.
-    /////////////////////////////////////////////////////////////////////////
-    match /orders/{orderId} {
-      // ✅ Cualquier usuario autenticado puede CREAR un pedido.
-      allow create: if request.auth != null;
-
-      // ✅ Un pedido solo puede ser LEÍDO por:
-      //    - El comprador que lo creó.
-      //    - El vendedor que lo recibe.
-      allow read: if request.auth != null &&
-                  (request.auth.uid == resource.data.buyer.id ||
-                   request.auth.uid == resource.data.sellerId);
-
-      // ✅ Actualización de estado permitida solo si:
-      //    - El comprador marca como "entregado".
-      //    - El vendedor acepta/cancela el pedido.
-      allow update: if request.auth != null &&
-                    (
-                      (request.auth.uid == resource.data.buyer.id &&
-                       request.resource.data.status == 'entregado') ||
-                      (request.auth.uid == resource.data.sellerId)
-                    );
-    }
-
-    /////////////////////////////////////////////////////////////////////////
-    // COLECCIÓN: ratings
-    // Calificaciones de compradores hacia vendedores o productos.
-    /////////////////////////////////////////////////////////////////////////
+    // Calificaciones
     match /ratings/{ratingId} {
-      // ✅ Solo un usuario autenticado puede CREAR una calificación
-      //    y debe coincidir con su uid en el campo "ratedByUserId".
-      allow create: if request.auth != null &&
-                    request.resource.data.ratedByUserId == request.auth.uid;
-
-      // ✅ Cualquier persona puede LEER calificaciones.
       allow read: if true;
-    }
-
-    /////////////////////////////////////////////////////////////////////////
-    // GRUPO DE COLECCIONES: alerts
-    // Alertas usadas para notificar pedidos a repartidores.
-    /////////////////////////////////////////////////////////////////////////
-    match /{path=**}/alerts/{alertId} {
-      // ✅ Cualquier usuario autenticado puede LISTAR alertas disponibles.
-      allow list: if request.auth != null;
-
-      // ✅ Solo el vendedor o el repartidor asignado pueden LEER una alerta específica.
-      allow get: if request.auth != null;
-
-
-      // ✅ Solo el vendedor puede CREAR una alerta.
-      allow create: if request.auth != null &&
-                    request.resource.data.sellerId == request.auth.uid;
-
-      // ✅ Solo el repartidor autenticado puede ACTUALIZAR la alerta al aceptarla.
-      allow update: if request.auth != null &&
-                    request.resource.data.deliveryPersonId == request.auth.uid;
+      allow create: if request.auth != null && request.resource.data.ratedByUserId == request.auth.uid;
     }
   }
 }
