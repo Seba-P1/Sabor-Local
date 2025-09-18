@@ -39,7 +39,7 @@ import {
 } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PlusCircle, UtensilsCrossed, Upload, User as UserIcon, Trash2, Edit, ShoppingBag, Contact, Truck, Store, Package, Clock, CheckCircle, XCircle, CookingPot, Phone, Settings, Link as LinkIcon, CheckCircle2, Send, Bell, UserCheck, Star, MessageSquareQuote, Copy, Timer, Loader2 } from "lucide-react";
-import type { Product, Seller, Order, OrderStatus, SellerType, ShippingAlert, Rating, OrderItem, DeliveryPerson, VariantGroup, VariantOption, Buyer, TimeShift, DayOfWeek } from "@/types";
+import type { Product, Seller, Order, OrderStatus, SellerType, ShippingAlert, Rating, OrderItem, UserProfile, VariantGroup, VariantOption, Buyer, TimeShift, DayOfWeek } from "@/types";
 import { useProducts } from "@/hooks/use-products";
 import { useSellers } from "@/hooks/use-sellers";
 import { useOrders } from "@/hooks/use-orders";
@@ -53,9 +53,7 @@ import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { PREDEFINED_CATEGORIES } from "@/lib/constants";
 import { useShippingAlerts } from "@/hooks/use-shipping-alerts";
-import { useDeliveryPersons } from "@/hooks/use-delivery-persons";
 import { useRatings } from "@/hooks/use-ratings";
-import { useBuyers } from "@/hooks/use-buyers";
 import { Timestamp, collection, getDocs, query, onSnapshot, where, doc, getDoc } from "firebase/firestore";
 import { WorkingHoursManager } from "@/components/working-hours-manager";
 import { db } from "@/lib/firebase";
@@ -134,26 +132,29 @@ const SELLER_TYPES: {value: SellerType, label: string}[] = [
 
 function GeneralRating({ order, roleToRate, onRated }: { order: Order, roleToRate: 'seller' | 'buyer', onRated: () => void }) {
     const { addRating } = useRatings();
-    const { user } = useUser();
+    const { user, userProfile } = useUser();
     const { getSellerById } = useSellers();
-    const { getBuyerById } = useBuyers();
     const [hoverRating, setHoverRating] = useState(0);
     const [currentRating, setCurrentRating] = useState(0);
     const [comment, setComment] = useState('');
-    const [ratedUser, setRatedUser] = useState<Seller | Buyer | null>(null);
+    const [ratedUser, setRatedUser] = useState<Seller | UserProfile | null>(null);
 
     useEffect(() => {
         const fetchRatedUser = async () => {
-            let userToRate = null;
+            let userToRate: Seller | UserProfile | null = null;
             if (roleToRate === 'seller') {
                 userToRate = await getSellerById(order.sellerId);
             } else {
-                userToRate = await getBuyerById(order.buyer.id);
+                 const buyerProfileRef = doc(db, 'users', order.buyer.id);
+                 const docSnap = await getDoc(buyerProfileRef);
+                 if(docSnap.exists()){
+                     userToRate = docSnap.data() as UserProfile;
+                 }
             }
             setRatedUser(userToRate);
         };
         fetchRatedUser();
-    }, [order, getSellerById, getBuyerById, roleToRate]);
+    }, [order, getSellerById, roleToRate]);
     
     const ratedRole = roleToRate === 'seller' ? 'vendedor' : 'comprador';
 
@@ -253,16 +254,15 @@ function MercadoPagoConnectCard({ seller, onConnect }: { seller: Seller | null, 
 
 
 function ActiveShippingAlertCard({ alert }: { alert: ShippingAlert }) {
-  const [deliveryPerson, setDeliveryPerson] = useState<DeliveryPerson | null>(null);
+  const [deliveryPerson, setDeliveryPerson] = useState<UserProfile | null>(null);
   
   useEffect(() => {
     const fetchPerson = async () => {
       if (alert.deliveryPersonId) {
-        // As useDeliveryPersons is deprecated, we fetch directly from users collection
         const personRef = doc(db, 'users', alert.deliveryPersonId);
         const personSnap = await getDoc(personRef);
         if(personSnap.exists()) {
-            setDeliveryPerson(personSnap.data() as DeliveryPerson);
+            setDeliveryPerson(personSnap.data() as UserProfile);
         }
       }
     };
@@ -1464,5 +1464,3 @@ function VariantOptions({ groupIndex, control }: { groupIndex: number, control: 
         </div>
     );
 }
-
-    

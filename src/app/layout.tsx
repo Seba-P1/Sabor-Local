@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { UserProvider } from '@/context/auth-context';
 import { ThemeProvider } from "@/context/theme-provider";
 import { SellerProvider } from '@/context/seller-context';
-import { DeliveryPersonProvider } from '@/context/delivery-person-context';
 import { ProductProvider } from '@/context/product-context';
 import { OrderProvider } from '@/context/order-context';
 import { ShippingAlertProvider } from '@/context/shipping-alert-context';
@@ -44,20 +43,18 @@ export default async function RootLayout({
             <UserProvider>
                 <SellerProvider>
                   <ProductProvider>
-                      <DeliveryPersonProvider>
-                        <OrderProvider>
-                          <ShippingAlertProvider>
-                            <RatingProvider>
-                                <CartProvider>
-                                  <div className="flex-grow flex flex-col">
-                                    {children}
-                                  </div>
-                                  <Toaster />
-                                </CartProvider>
-                            </RatingProvider>
-                          </ShippingAlertProvider>
-                        </OrderProvider>
-                      </DeliveryPersonProvider>
+                      <OrderProvider>
+                        <ShippingAlertProvider>
+                          <RatingProvider>
+                              <CartProvider>
+                                <div className="flex-grow flex flex-col">
+                                  {children}
+                                </div>
+                                <Toaster />
+                              </CartProvider>
+                          </RatingProvider>
+                        </ShippingAlertProvider>
+                      </OrderProvider>
                   </ProductProvider>
                 </SellerProvider>
             </UserProvider>

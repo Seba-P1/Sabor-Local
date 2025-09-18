@@ -25,12 +25,13 @@ import { RadioGroup, RadioGroupItem } from "./ui/radio-group";
 import { Label } from "./ui/label";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 import { useSellers } from "@/hooks/use-sellers";
-import type { Seller, OrderItem, Product, CartItem, OrderItemForApi } from "@/types";
-import { useBuyers } from "@/hooks/use-buyers";
+import type { Seller, OrderItem, Product, CartItem, OrderItemForApi, UserProfile } from "@/types";
 import { useProducts } from "@/hooks/use-products";
 import { useRouter } from "next/navigation";
 import { CartItemDisplay } from "./cart-item-display";
 import { getCartItemIdentifier } from "@/lib/utils";
+import { doc, getDoc } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 
 
 type CartView = 'cart' | 'shipping' | 'payment';
@@ -38,7 +39,6 @@ type CartView = 'cart' | 'shipping' | 'payment';
 export function CartSheet({ children }: { children: ReactNode }) {
   const { cartItems, totalPrice: subtotal } = useCart();
   const { getSellerById } = useSellers();
-  const { getBuyerById } = useBuyers();
   const { user } = useUser();
   const { toast } = useToast();
   const { getProductById } = useProducts();
@@ -110,7 +110,9 @@ export function CartSheet({ children }: { children: ReactNode }) {
     setIsProcessing(true);
     
     try {
-      const buyerInfo = await getBuyerById(user.uid);
+      const buyerProfileRef = doc(db, 'users', user.uid);
+      const docSnap = await getDoc(buyerProfileRef);
+      const buyerInfo = docSnap.exists() ? docSnap.data() as UserProfile : null;
       
       const orderItemsForApi: OrderItemForApi[] = cartItems.map(item => ({
         id: item.productId,
@@ -172,7 +174,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
     } finally {
         setIsProcessing(false);
     }
-  }, [user, cartItems, sellerInfo, shippingOption, deliveryAddress, finalTotalPrice, getBuyerById, router, toast]);
+  }, [user, cartItems, sellerInfo, shippingOption, deliveryAddress, finalTotalPrice, router, toast]);
   
   const formatPrice = (price: number) => {
     return price.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0 });

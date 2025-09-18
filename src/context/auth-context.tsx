@@ -13,7 +13,7 @@ import {
   signOut,
 } from "firebase/auth";
 import { auth, db } from "@/lib/firebase";
-import type { UserContextType, UserProfile, Seller, DeliveryPerson } from "@/types";
+import type { UserContextType, UserProfile } from "@/types";
 import { doc, getDoc, setDoc, onSnapshot, serverTimestamp, arrayUnion, updateDoc } from "firebase/firestore";
 
 export const UserContext = createContext<UserContextType | undefined>(undefined);
@@ -61,7 +61,6 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
 
     const authUnsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       setIsLoading(true);
-      // Clean up previous profile listener if it exists
       if (profileUnsubscribe) {
         profileUnsubscribe();
       }
@@ -73,40 +72,35 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
 
         const profileRef = doc(db, 'users', firebaseUser.uid);
         profileUnsubscribe = onSnapshot(profileRef, async (docSnap) => {
-          let baseProfile: UserProfile;
-
           if (docSnap.exists()) {
-            baseProfile = { id: docSnap.id, ...docSnap.data() } as UserProfile;
+            setUserProfile({ id: docSnap.id, ...docSnap.data() } as UserProfile);
           } else {
             console.log(`Creating default profile for new user: ${firebaseUser.uid}`);
-            const newProfile: Omit<UserProfile, 'id'> = {
+            const newProfileData: Omit<UserProfile, 'id'> = {
               name: firebaseUser.displayName || 'Nuevo Usuario',
               email: firebaseUser.email!,
               phone: firebaseUser.phoneNumber || '',
               roles: ['buyer'],
               createdAt: serverTimestamp(),
             };
-            await setDoc(profileRef, newProfile);
-            baseProfile = { ...newProfile, id: firebaseUser.uid } as UserProfile;
+            await setDoc(profileRef, newProfileData);
+            setUserProfile({ ...newProfileData, id: firebaseUser.uid } as UserProfile);
           }
-          
-          setUserProfile(baseProfile);
-          setIsLoaded(true);
           setIsLoading(false);
-
+          setIsLoaded(true);
         }, (error) => {
           console.error("Error fetching user profile:", error);
           setUserProfile(null);
-          setIsLoaded(true);
           setIsLoading(false);
+          setIsLoaded(true);
         });
 
       } else {
         setUser(null);
         setUserProfile(null);
         await updateSession(null);
-        setIsLoaded(true);
         setIsLoading(false);
+        setIsLoaded(true);
       }
     });
 
@@ -130,32 +124,6 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
       await updateDoc(profileRef, {
           roles: arrayUnion(role)
       });
-
-      // Also create the initial document in the corresponding collection if it doesn't exist
-      if (role === 'seller') {
-          const sellerRef = doc(db, 'sellers', user.uid);
-          const sellerDoc = await getDoc(sellerRef);
-          if (!sellerDoc.exists()) {
-              await setDoc(sellerRef, {
-                  name: user.displayName || 'Nuevo Vendedor',
-                  avatar: user.photoURL || '',
-                  reputation: { average: 0, count: 0 },
-              });
-          }
-      } else if (role === 'delivery_person') {
-           const deliveryRef = doc(db, 'deliveryPersons', user.uid);
-           const deliveryDoc = await getDoc(deliveryRef);
-           if (!deliveryDoc.exists()) {
-               await setDoc(deliveryRef, {
-                   name: user.displayName || 'Nuevo Repartidor',
-                   email: user.email,
-                   isAvailable: false,
-                   workZones: [],
-                   rating: { average: 0, count: 0 }
-               })
-           }
-      }
-
   }, [user]);
 
   const loginWithEmail = useCallback(async (email: string, password: string) => {
