@@ -325,11 +325,16 @@ export default function Home() {
     return <AuthLoader />;
   }
 
+  // If there's no user, show the marketing/opportunity page.
+  // The HomePageContent which requires auth checks is now inside its own component.
   if (!user) {
     return <PantallaDeOportunidad />;
   }
   
+  // If the user is logged in, show the main app content.
   return (
       <HomePageContent />
   );
 }
+
+    
