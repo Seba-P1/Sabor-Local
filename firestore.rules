@@ -32,44 +32,34 @@ service cloud.firestore {
     
     // ALERTS: Maneja las solicitudes de envío
     match /alerts/{alertId} {
-      // PERMISO DE LISTADO: Esta es la regla clave.
-      // Permite a un usuario autenticado listar documentos de la colección 'alerts'
-      // SI Y SOLO SI la consulta cumple UNA de estas dos condiciones:
-      allow list: if request.auth != null && (
-        // Condición 1: La consulta filtra por 'status' igual a 'pending'.
-        // Esto permite a los repartidores ver la lista de "Nuevos Envíos".
-        (request.query.get('status') == 'pending') ||
-        
-        // Condición 2: La consulta filtra por 'deliveryPersonId' igual al UID del usuario.
-        // Esto permite a un repartidor ver "Mis Envíos".
-        (request.query.get('deliveryPersonId') == request.auth.uid)
-      );
-      
-      // PERMISO DE LECTURA INDIVIDUAL (GET)
-      // Permite leer un documento de alerta específico si el usuario es el vendedor
-      // o el repartidor ya asignado a esa alerta.
+      // GET (Lectura individual): Solo el vendedor o repartidor asignado pueden leer un documento específico.
       allow get: if request.auth != null && 
         (request.auth.uid == resource.data.sellerId || 
          request.auth.uid == resource.data.deliveryPersonId);
       
-      // CREACIÓN: Solo los vendedores pueden crear alertas para sus propios pedidos.
+      // LIST (Consultas): Permite explícitamente las dos consultas que usa el cliente.
+      allow list: if request.auth != null &&
+        (
+          // Query #1: Delivery people can list available alerts.
+          (request.query.where.get('status', 'not-in-where') == 'pending') ||
+          // Query #2: Delivery people can list their own accepted alerts.
+          (request.query.where.get('deliveryPersonId', 'not-in-where') == request.auth.uid)
+        );
+      
+      // CREATE: Vendedores pueden crear alertas para sus pedidos.
       allow create: if request.auth != null && 
         request.resource.data.sellerId == request.auth.uid;
       
-      // ACTUALIZACIÓN:
+      // UPDATE: El vendedor puede actualizar, o un repartidor puede aceptar una alerta pendiente.
       allow update: if request.auth != null && (
-        // El vendedor propietario de la alerta puede actualizarla.
         request.auth.uid == resource.data.sellerId ||
-        // El repartidor asignado puede actualizarla (para marcarla como completada/cancelada).
         request.auth.uid == resource.data.deliveryPersonId ||
-        // Un repartidor puede "aceptar" una alerta que está pendiente,
-        // asignándose a sí mismo en el campo 'deliveryPersonId'.
         (resource.data.status == 'pending' && 
          request.resource.data.deliveryPersonId == request.auth.uid)
       );
     }
     
-    // RATINGS: Cualquier usuario autenticado puede crear una calificación. Todos pueden leer.
+    // RATINGS: Cualquier usuario autenticado puede crear una calificación. Todos pueden leer
     match /ratings/{ratingId} {
       allow read: if true;
       allow create: if request.auth != null && 
