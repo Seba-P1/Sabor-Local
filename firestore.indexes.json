@@ -2,7 +2,7 @@
   "indexes": [
     {
       "collectionGroup": "products",
-      "queryScope": "COLLECTION",
+      "queryScope": "COLLECTION_GROUP",
       "fields": [
         { "fieldPath": "isActive", "order": "ASCENDING" },
         { "fieldPath": "createdAt", "order": "DESCENDING" }
@@ -10,7 +10,7 @@
     },
     {
       "collectionGroup": "alerts",
-      "queryScope": "COLLECTION",
+      "queryScope": "COLLECTION_GROUP",
       "fields": [
         { "fieldPath": "status", "order": "ASCENDING" },
         { "fieldPath": "createdAt", "order": "DESCENDING" }
@@ -18,7 +18,7 @@
     },
     {
       "collectionGroup": "alerts",
-      "queryScope": "COLLECTION",
+      "queryScope": "COLLECTION_GROUP",
       "fields": [
         { "fieldPath": "deliveryPersonId", "order": "ASCENDING" },
         { "fieldPath": "createdAt", "order": "DESCENDING" }
