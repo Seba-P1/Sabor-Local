@@ -52,20 +52,14 @@ function HomePageContent() {
             return;
         }
         
+        const productDocsData = productSnapshots.docs.map(doc => ({
+            ...doc.data(),
+            id: doc.id,
+            sellerId: doc.ref.parent.parent?.id,
+        }));
+
         // 2. Extract unique seller IDs from the products
-        const sellerIdMap = new Map<string, any[]>();
-        productSnapshots.forEach(doc => {
-            const productData = { id: doc.id, ...doc.data() };
-            const sellerId = doc.ref.parent.parent?.id;
-            if (sellerId) {
-                if (!sellerIdMap.has(sellerId)) {
-                    sellerIdMap.set(sellerId, []);
-                }
-                sellerIdMap.get(sellerId)!.push(productData);
-            }
-        });
-        
-        const uniqueSellerIds = [...sellerIdMap.keys()];
+        const uniqueSellerIds = [...new Set(productDocsData.map(p => p.sellerId).filter(Boolean))];
 
         if (uniqueSellerIds.length === 0) {
             setProducts([]);
@@ -92,14 +86,17 @@ function HomePageContent() {
         
         // 4. Enrich products with seller data
         const enrichedProducts: Product[] = [];
-        sellerIdMap.forEach((productList, sellerId) => {
-            const seller = sellersMap.get(sellerId);
-            if (seller) {
-                productList.forEach(productData => {
-                    enrichedProducts.push({ ...productData, seller } as Product);
-                });
+        for (const productData of productDocsData) {
+            if (productData.sellerId) {
+                const seller = sellersMap.get(productData.sellerId);
+                if (seller) {
+                    enrichedProducts.push({
+                        ...productData,
+                        seller: seller
+                    } as Product);
+                }
             }
-        });
+        }
         
         // Sort products by creation date again after enrichment
         enrichedProducts.sort((a, b) => {
@@ -315,7 +312,7 @@ function HomePageContent() {
             ) : (
               <div className="flex flex-col gap-6">
                 {filteredProducts.map((product) => (
-                  <ProductCard key={product.id} product={product as Product} />
+                  <ProductCard key={`${product.id}-${product.seller.id}`} product={product} />
                 ))}
               </div>
             )}

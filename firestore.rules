@@ -1,66 +1,93 @@
-
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Reglas para Perfiles de Usuario (Privados)
-    // Solo el dueño puede leer o escribir sus datos personales.
+    // ==========================
+    //  USUARIOS PRIVADOS
+    // ==========================
+    // Contiene datos sensibles del usuario (ej. email, dirección).
+    // Solo el dueño puede leer y escribir.
     match /users/{userId} {
       allow read, write: if request.auth != null && request.auth.uid == userId;
     }
 
-    // Reglas para Perfiles Públicos de Usuario
-    // Cualquiera puede leerlos, pero solo el dueño puede escribirlos.
+    // ==========================
+    //  USUARIOS PÚBLICOS
+    // ==========================
+    // Contiene solo datos visibles públicamente (ej. displayName, photoURL, roles).
+    // Cualquiera puede leer, pero solo el dueño puede escribir.
     match /publicUsers/{userId} {
       allow read: if true;
       allow write: if request.auth != null && request.auth.uid == userId;
     }
 
-    // Reglas para Vendedores y sus Productos
+    // ==========================
+    //  VENDEDORES Y PRODUCTOS
+    // ==========================
     match /sellers/{sellerId} {
-      // Perfil de vendedor es de lectura pública
+      // Perfil del vendedor es público
       allow read: if true;
-      // Solo el dueño puede crear, actualizar o borrar su perfil de vendedor
+      // Solo el dueño puede crear/editar su perfil
       allow write: if request.auth != null && request.auth.uid == sellerId;
 
       // Subcolección de productos
       match /products/{productId} {
-        // Productos son de lectura pública
+        // Los productos son visibles públicamente
         allow read: if true;
-        // Solo el dueño puede escribir en sus productos
+        // Solo el dueño puede crear/editar sus productos
         allow write: if request.auth != null && request.auth.uid == sellerId;
       }
     }
 
-    // Reglas para Pedidos
+    // ==========================
+    //  PEDIDOS
+    // ==========================
     match /orders/{orderId} {
-      // Solo un usuario autenticado puede crear un pedido
+      // Cualquier usuario autenticado puede crear un pedido
       allow create: if request.auth != null;
-      // El pedido solo puede ser leído por el comprador o el vendedor
-      allow read: if request.auth != null && (request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId);
-      // Lógica de actualización granular para estados
-      allow update: if request.auth != null && 
-                      ( (request.auth.uid == resource.data.buyer.id && request.resource.data.status == 'entregado') ||
-                        (request.auth.uid == resource.data.sellerId) );
+
+      // Solo el comprador o el vendedor pueden leer un pedido
+      allow read: if request.auth != null &&
+        (request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId);
+
+      // El comprador solo puede marcar su pedido como "entregado"
+      allow update: if request.auth != null &&
+        request.auth.uid == resource.data.buyer.id &&
+        resource.data.status != 'entregado' &&             // Antes no estaba entregado
+        request.resource.data.status == 'entregado' &&     // Ahora sí está entregado
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
+
+      // El vendedor puede actualizar su propio pedido (ej. cambiar a "enviado", "aceptado", etc.)
+      allow update: if request.auth != null &&
+        request.auth.uid == resource.data.sellerId;
     }
 
-    // Reglas para Calificaciones
+    // ==========================
+    //  CALIFICACIONES
+    // ==========================
     match /ratings/{ratingId} {
-      // Calificaciones son de lectura pública
+      // Son visibles públicamente
       allow read: if true;
-      // Solo el usuario que califica puede crearla
-      allow create: if request.auth != null && request.auth.uid == request.resource.data.ratedByUserId;
+      // Solo el usuario autenticado que califica puede crear una
+      allow create: if request.auth != null &&
+        request.auth.uid == request.resource.data.ratedByUserId;
     }
 
-    // Reglas para Alertas de Repartidores (Grupo de Colección)
+    // ==========================
+    //  ALERTAS DE REPARTIDORES
+    // ==========================
     match /{path=**}/alerts/{alertId} {
-        // Cualquier usuario autenticado puede leer/listar las alertas
-        allow read: if request.auth != null;
-        // Solo el vendedor puede crear la alerta
-        allow create: if request.auth != null && request.auth.uid == request.resource.data.sellerId;
-        // Solo el repartidor que acepta puede actualizarla
-        allow update: if request.auth != null && request.auth.uid == request.resource.data.deliveryPersonId;
+      // Cualquier usuario autenticado puede ver las alertas
+      allow read: if request.auth != null;
+
+      // Solo el vendedor dueño puede crear una alerta
+      allow create: if request.auth != null &&
+        request.auth.uid == request.resource.data.sellerId;
+
+      // Solo el repartidor asignado en el documento original puede actualizarla
+      allow update: if request.auth != null &&
+        request.auth.uid == resource.data.deliveryPersonId;
     }
   }
 }
