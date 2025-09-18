@@ -75,47 +75,39 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user) {
+        setIsLoading(false);
+        setIsLoaded(true);
+        return;
+    };
 
-    const unsubscribers: (() => void)[] = [];
-
-    const fetchUserProfile = async () => {
-        try {
-            const userRef = doc(db, 'users', user.uid);
-            const userSnap = await getDoc(userRef);
-
-            let baseProfile: UserProfile;
-
-            if (userSnap.exists()) {
-                baseProfile = { id: userSnap.id, ...userSnap.data() } as UserProfile;
-            } else {
-                const newProfileData: Omit<UserProfile, 'id'> = {
-                    name: user.displayName || 'Nuevo Usuario',
-                    email: user.email!,
-                    phone: user.phoneNumber || '',
-                    roles: ['buyer'],
-                    createdAt: serverTimestamp(),
-                };
-                await setDoc(userRef, newProfileData);
-                baseProfile = { ...newProfileData, id: user.uid } as UserProfile;
-            }
-            
-            setUserProfile(baseProfile);
-
-        } catch (error) {
-            console.error("Error fetching user profile:", error);
-            setUserProfile(null);
-        } finally {
-            setIsLoading(false);
-            setIsLoaded(true);
+    const userRef = doc(db, 'users', user.uid);
+    const unsubscribe = onSnapshot(userRef, (docSnap) => {
+        if (docSnap.exists()) {
+            setUserProfile({ id: docSnap.id, ...docSnap.data() } as UserProfile);
+        } else {
+            // If profile doesn't exist, create it.
+            const newProfileData: Omit<UserProfile, 'id'> = {
+                name: user.displayName || user.email?.split('@')[0] || 'Nuevo Usuario',
+                email: user.email!,
+                phone: user.phoneNumber || '',
+                roles: ['buyer'],
+                createdAt: serverTimestamp(),
+            };
+            setDoc(userRef, newProfileData).then(() => {
+                 setUserProfile({ ...newProfileData, id: user.uid } as UserProfile);
+            });
         }
-    };
-    
-    fetchUserProfile();
+        setIsLoading(false);
+        setIsLoaded(true);
+    }, (error) => {
+        console.error("Error listening to user profile:", error);
+        setUserProfile(null);
+        setIsLoading(false);
+        setIsLoaded(true);
+    });
 
-    return () => {
-      unsubscribers.forEach(unsub => unsub());
-    };
+    return () => unsubscribe();
   }, [user]);
 
 
@@ -123,6 +115,8 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     if (!user) return;
     const profileRef = doc(db, 'users', user.uid);
     await setDoc(profileRef, { ...dataToUpdate, updatedAt: serverTimestamp() }, { merge: true });
+    // Optimistic update
+    setUserProfile(currentProfile => currentProfile ? { ...currentProfile, ...dataToUpdate } : null);
   }, [user]);
 
   const addRoleToUser = useCallback(async (role: 'seller' | 'delivery_person') => {
