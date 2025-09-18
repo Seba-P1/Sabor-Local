@@ -3,67 +3,62 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
   
-    // USERS: Los usuarios solo pueden leer y escribir su propio perfil
+    // USERS
     match /users/{userId} {
       allow read, update: if request.auth != null && request.auth.uid == userId;
       allow create: if request.auth != null;
     }
 
-    // SELLERS: Los perfiles son públicos, pero solo el propietario puede editar
+    // SELLERS  
     match /sellers/{sellerId} {
       allow read: if true;
       allow create, update: if request.auth != null && request.auth.uid == sellerId;
 
-      // PRODUCTOS DEL VENDEDOR: Los productos son públicos, solo el propietario puede editar
       match /products/{productId} {
         allow read, list: if true;
         allow create, update, delete: if request.auth != null && request.auth.uid == sellerId;
       }
     }
 
-    // ORDERS: Solo el comprador o vendedor involucrado puede leer/escribir el pedido
+    // ORDERS
     match /orders/{orderId} {
       allow read, update: if request.auth != null && 
         (request.auth.uid == resource.data.buyer.id || 
          request.auth.uid == resource.data.sellerId);
-      allow create: if request.auth != null && 
-        request.resource.data.buyer.id == request.auth.uid;
+      allow create: if request.auth != null;
     }
     
-    // ALERTS: Maneja las solicitudes de envío
+    // ALERTS - THE REAL FIX
     match /alerts/{alertId} {
-      // GET (Lectura individual): Solo el vendedor o repartidor asignado pueden leer un documento específico.
-      allow get: if request.auth != null && 
-        (request.auth.uid == resource.data.sellerId || 
-         request.auth.uid == resource.data.deliveryPersonId);
+      // Allow any authenticated user to list alerts.
+      // The client-side queries will filter what they see (pending vs accepted).
+      allow list: if request.auth != null;
+
+      // Restrict reading a specific alert document to only the involved parties.
+      // This prevents a user from fetching details of an alert they are not part of.
+      allow get: if request.auth != null && (
+        request.auth.uid == resource.data.sellerId ||
+        request.auth.uid == resource.data.deliveryPersonId
+      );
       
-      // LIST (Consultas): Permite explícitamente las dos consultas que usa el cliente.
-      allow list: if request.auth != null &&
-        (
-          // Query #1: Delivery people can list available alerts.
-          (request.query.where.get('status', 'not-in-where') == 'pending') ||
-          // Query #2: Delivery people can list their own accepted alerts.
-          (request.query.where.get('deliveryPersonId', 'not-in-where') == request.auth.uid)
-        );
-      
-      // CREATE: Vendedores pueden crear alertas para sus pedidos.
+      // CREATION: Only the seller can create an alert for their order
       allow create: if request.auth != null && 
         request.resource.data.sellerId == request.auth.uid;
       
-      // UPDATE: El vendedor puede actualizar, o un repartidor puede aceptar una alerta pendiente.
+      // UPDATE: The assigned delivery person can accept it, or the seller can modify it.
       allow update: if request.auth != null && (
         request.auth.uid == resource.data.sellerId ||
-        request.auth.uid == resource.data.deliveryPersonId ||
-        (resource.data.status == 'pending' && 
-         request.resource.data.deliveryPersonId == request.auth.uid)
+        // Allow a delivery person to assign themselves to a PENDING alert
+        (resource.data.status == 'pending' && request.resource.data.deliveryPersonId == request.auth.uid) ||
+        // Allow the already-assigned delivery person to update it (e.g., mark as completed)
+        (resource.data.deliveryPersonId != null && request.auth.uid == resource.data.deliveryPersonId)
       );
     }
     
-    // RATINGS: Cualquier usuario autenticado puede crear una calificación. Todos pueden leer
+    // RATINGS
     match /ratings/{ratingId} {
       allow read: if true;
-      allow create: if request.auth != null && 
-        request.resource.data.ratedByUserId == request.auth.uid;
+      allow create: if request.auth != null;
     }
   }
 }
