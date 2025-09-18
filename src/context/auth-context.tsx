@@ -13,7 +13,7 @@ import {
   signOut,
 } from "firebase/auth";
 import { auth, db } from "@/lib/firebase";
-import type { UserContextType, UserProfile, Seller } from "@/types";
+import type { UserContextType, UserProfile, Seller, DeliveryPerson } from "@/types";
 import { doc, getDoc, setDoc, onSnapshot, serverTimestamp, arrayUnion, updateDoc } from "firebase/firestore";
 
 export const UserContext = createContext<UserContextType | undefined>(undefined);
@@ -57,98 +57,69 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
   };
 
   useEffect(() => {
-    const unsubscribeAuth = onAuthStateChanged(auth, async (firebaseUser) => {
+    let profileUnsubscribe: (() => void) | undefined;
+
+    const authUnsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       setIsLoading(true);
+      // Clean up previous profile listener if it exists
+      if (profileUnsubscribe) {
+        profileUnsubscribe();
+      }
+
       if (firebaseUser) {
         setUser(firebaseUser);
         const idToken = await firebaseUser.getIdToken();
         await updateSession(idToken);
+
+        const profileRef = doc(db, 'users', firebaseUser.uid);
+        profileUnsubscribe = onSnapshot(profileRef, async (docSnap) => {
+          let baseProfile: UserProfile;
+
+          if (docSnap.exists()) {
+            baseProfile = { id: docSnap.id, ...docSnap.data() } as UserProfile;
+          } else {
+            console.log(`Creating default profile for new user: ${firebaseUser.uid}`);
+            const newProfile: Omit<UserProfile, 'id'> = {
+              name: firebaseUser.displayName || 'Nuevo Usuario',
+              email: firebaseUser.email!,
+              phone: firebaseUser.phoneNumber || '',
+              roles: ['buyer'],
+              createdAt: serverTimestamp(),
+            };
+            await setDoc(profileRef, newProfile);
+            baseProfile = { ...newProfile, id: firebaseUser.uid } as UserProfile;
+          }
+          
+          setUserProfile(baseProfile);
+          setIsLoaded(true);
+          setIsLoading(false);
+
+        }, (error) => {
+          console.error("Error fetching user profile:", error);
+          setUserProfile(null);
+          setIsLoaded(true);
+          setIsLoading(false);
+        });
+
       } else {
         setUser(null);
         setUserProfile(null);
         await updateSession(null);
-        setIsLoading(false);
         setIsLoaded(true);
+        setIsLoading(false);
       }
     });
-    
-    return () => unsubscribeAuth();
-  }, []);
-
-  useEffect(() => {
-    let unsubscribeProfile: (() => void) | undefined;
-
-    if (user) {
-      const profileRef = doc(db, 'users', user.uid);
-      unsubscribeProfile = onSnapshot(profileRef, async (docSnap) => {
-        let baseProfile: UserProfile;
-        if (docSnap.exists()) {
-          baseProfile = { id: docSnap.id, ...docSnap.data() } as UserProfile;
-        } else {
-          // Create a default buyer profile for new users
-          const newProfile: UserProfile = {
-            id: user.uid,
-            name: user.displayName || 'Nuevo Usuario',
-            email: user.email!,
-            phone: user.phoneNumber || '',
-            roles: ['buyer'],
-            createdAt: serverTimestamp()
-          };
-          await setDoc(profileRef, newProfile);
-          baseProfile = newProfile;
-        }
-
-        // --- UNIFIED PROFILE LOGIC ---
-        // Now, check for seller or delivery person data in their respective collections
-        // and merge it into the main userProfile state.
-        
-        let finalProfile = { ...baseProfile };
-
-        if (baseProfile.roles.includes('seller')) {
-            const sellerRef = doc(db, 'sellers', user.uid);
-            const sellerSnap = await getDoc(sellerRef);
-            if (sellerSnap.exists()) {
-                const sellerData = sellerSnap.data() as Omit<Seller, 'id'>;
-                 // Merge seller-specific fields into the user profile
-                 // We avoid overwriting base fields like name, email, phone
-                 finalProfile = { ...finalProfile, ...sellerData, sellerId: sellerSnap.id };
-            }
-        }
-        
-        if (baseProfile.roles.includes('delivery_person')) {
-            const deliveryRef = doc(db, 'deliveryPersons', user.uid);
-            const deliverySnap = await getDoc(deliveryRef);
-            if (deliverySnap.exists()) {
-                // Merge delivery-person-specific fields
-                finalProfile = { ...finalProfile, ...deliverySnap.data() };
-            }
-        }
-        
-        setUserProfile(finalProfile);
-        setIsLoading(false);
-        setIsLoaded(true);
-
-      }, (error) => {
-          console.error("Error fetching user profile:", error);
-          setIsLoading(false);
-          setIsLoaded(true);
-      });
-    } else {
-      setUserProfile(null);
-    }
 
     return () => {
-      if (unsubscribeProfile) {
-        unsubscribeProfile();
+      authUnsubscribe();
+      if (profileUnsubscribe) {
+        profileUnsubscribe();
       }
     };
-  }, [user]);
+  }, []);
 
   const updateUserProfile = useCallback(async (dataToUpdate: Partial<UserProfile>) => {
     if (!user) return;
-    // This function now only updates the base `/users` document.
-    // Specific profile updates (like seller bio or delivery availability) should
-    // be handled in their respective contexts/hooks to write to the correct collection.
     const profileRef = doc(db, 'users', user.uid);
     await setDoc(profileRef, { ...dataToUpdate, updatedAt: serverTimestamp() }, { merge: true });
   }, [user]);
@@ -195,9 +166,8 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
       return userCredential.user;
     } catch (error) {
       handleAuthError(error);
+      setIsLoading(false);
       return null;
-    } finally {
-        // isLoading will be set to false by the onAuthStateChanged listener
     }
   }, []);
 
@@ -209,6 +179,7 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
         return userCredential.user;
     } catch (error) {
         handleAuthError(error);
+        setIsLoading(false);
         return null;
     }
   }, []);
@@ -223,6 +194,7 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
         return userCredential.user;
     } catch(error) {
         handleAuthError(error);
+        setIsLoading(false);
         return null;
     }
   }, []);
@@ -264,5 +236,3 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     </UserContext.Provider>
   );
 };
-
-    
