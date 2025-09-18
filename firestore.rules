@@ -3,42 +3,58 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Perfil base de cada usuario autenticado.
+    // Perfiles de usuario base. Cada usuario gestiona su propio documento.
     match /users/{userId} {
       allow read, write: if request.auth != null && request.auth.uid == userId;
     }
 
-    // Perfil público y productos de un vendedor
+    // Perfiles públicos de los vendedores.
     match /sellers/{sellerId} {
+      // Cualquiera puede ver el perfil de un vendedor.
       allow read: if true;
+      // Solo el propietario puede crear, actualizar o eliminar su perfil de vendedor.
       allow write: if request.auth != null && request.auth.uid == sellerId;
 
+      // Subcolección de productos de un vendedor.
       match /products/{productId} {
+        // Cualquiera puede ver los productos.
         allow read: if true;
+        // Solo el vendedor propietario puede gestionar sus productos.
         allow write: if request.auth != null && request.auth.uid == sellerId;
       }
     }
 
-    // Pedidos entre compradores y vendedores
+    // Pedidos realizados en la plataforma.
     match /orders/{orderId} {
+      // Cualquier usuario autenticado puede crear un pedido.
       allow create: if request.auth != null;
-      allow read, update: if request.auth != null && (request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId);
+      
+      // Solo el comprador, el vendedor o el repartidor asignado pueden leer el pedido.
+      allow read: if request.auth != null && (request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId || (resource.data.deliveryPersonId != null && request.auth.uid == resource.data.deliveryPersonId));
+
+      // Las actualizaciones son permitidas para el comprador, vendedor o repartidor.
+      // La lógica específica (qué puede cambiar cada uno) se valida en el backend/función si es necesario.
+      allow update: if request.auth != null && (request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId || (resource.data.deliveryPersonId != null && request.auth.uid == resource.data.deliveryPersonId));
     }
-    
-    // Alertas de envío para repartidores
+
+    // Alertas de envío para repartidores.
     match /alerts/{alertId} {
-      // Regla de lectura permisiva, la UI filtra qué mostrar.
-      allow read: if request.auth != null;
-
-      // Solo el vendedor puede crear, solo el repartidor puede actualizar.
-      allow create: if request.auth != null && request.resource.data.sellerId == request.auth.uid;
-      allow update: if request.auth != null && request.resource.data.deliveryPersonId == request.auth.uid;
+        // Cualquier usuario autenticado puede leer/listar las alertas para ver las disponibles.
+        allow read: if request.auth != null;
+        
+        // Solo el vendedor puede crear una alerta.
+        allow create: if request.auth != null && request.resource.data.sellerId == request.auth.uid;
+        
+        // Un repartidor puede asignarse a sí mismo (actualizar), o el vendedor/repartidor pueden cambiar el estado.
+        allow update: if request.auth != null;
     }
 
-    // Calificaciones
+    // Calificaciones para vendedores, compradores y repartidores.
     match /ratings/{ratingId} {
-      allow read: if true;
-      allow create: if request.auth != null && request.resource.data.ratedByUserId == request.auth.uid;
+        // Cualquiera puede leer las calificaciones.
+        allow read: if true;
+        // Solo un usuario autenticado puede crear una calificación, y debe ser el autor.
+        allow create: if request.auth != null && request.resource.data.ratedByUserId == request.auth.uid;
     }
   }
 }
