@@ -37,6 +37,7 @@ function HomePageContent() {
         const productsQuery = query(
           collectionGroup(db, "products"),
           where("isActive", "==", true),
+          orderBy("createdAt", "desc"),
           limit(50)
         );
 
@@ -318,9 +319,9 @@ function HomePageContent() {
 }
 
 export default function Home() {
-  const { user, isLoading } = useUser();
+  const { user, isLoaded } = useUser();
   
-  if (isLoading) {
+  if (!isLoaded) {
     return <AuthLoader />;
   }
 
@@ -332,5 +333,3 @@ export default function Home() {
       <HomePageContent />
   );
 }
-
-    

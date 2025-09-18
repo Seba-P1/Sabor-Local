@@ -57,44 +57,12 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
   };
 
   useEffect(() => {
-    let profileUnsubscribe: (() => void) | undefined;
-
     const authUnsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       setIsLoading(true);
-      if (profileUnsubscribe) {
-        profileUnsubscribe();
-      }
-
       if (firebaseUser) {
         setUser(firebaseUser);
         const idToken = await firebaseUser.getIdToken();
         await updateSession(idToken);
-
-        const profileRef = doc(db, 'users', firebaseUser.uid);
-        profileUnsubscribe = onSnapshot(profileRef, async (docSnap) => {
-          if (docSnap.exists()) {
-            setUserProfile({ id: docSnap.id, ...docSnap.data() } as UserProfile);
-          } else {
-            console.log(`Creating default profile for new user: ${firebaseUser.uid}`);
-            const newProfileData: Omit<UserProfile, 'id'> = {
-              name: firebaseUser.displayName || 'Nuevo Usuario',
-              email: firebaseUser.email!,
-              phone: firebaseUser.phoneNumber || '',
-              roles: ['buyer'],
-              createdAt: serverTimestamp(),
-            };
-            await setDoc(profileRef, newProfileData);
-            setUserProfile({ ...newProfileData, id: firebaseUser.uid } as UserProfile);
-          }
-          setIsLoading(false);
-          setIsLoaded(true);
-        }, (error) => {
-          console.error("Error fetching user profile:", error);
-          setUserProfile(null);
-          setIsLoading(false);
-          setIsLoaded(true);
-        });
-
       } else {
         setUser(null);
         setUserProfile(null);
@@ -103,14 +71,53 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
         setIsLoaded(true);
       }
     });
+    return () => authUnsubscribe();
+  }, []);
+
+  useEffect(() => {
+    if (!user) return;
+
+    const unsubscribers: (() => void)[] = [];
+
+    const fetchUserProfile = async () => {
+        try {
+            const userRef = doc(db, 'users', user.uid);
+            const userSnap = await getDoc(userRef);
+
+            let baseProfile: UserProfile;
+
+            if (userSnap.exists()) {
+                baseProfile = { id: userSnap.id, ...userSnap.data() } as UserProfile;
+            } else {
+                const newProfileData: Omit<UserProfile, 'id'> = {
+                    name: user.displayName || 'Nuevo Usuario',
+                    email: user.email!,
+                    phone: user.phoneNumber || '',
+                    roles: ['buyer'],
+                    createdAt: serverTimestamp(),
+                };
+                await setDoc(userRef, newProfileData);
+                baseProfile = { ...newProfileData, id: user.uid } as UserProfile;
+            }
+            
+            setUserProfile(baseProfile);
+
+        } catch (error) {
+            console.error("Error fetching user profile:", error);
+            setUserProfile(null);
+        } finally {
+            setIsLoading(false);
+            setIsLoaded(true);
+        }
+    };
+    
+    fetchUserProfile();
 
     return () => {
-      authUnsubscribe();
-      if (profileUnsubscribe) {
-        profileUnsubscribe();
-      }
+      unsubscribers.forEach(unsub => unsub());
     };
-  }, []);
+  }, [user]);
+
 
   const updateUserProfile = useCallback(async (dataToUpdate: Partial<UserProfile>) => {
     if (!user) return;
