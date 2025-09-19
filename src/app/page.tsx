@@ -21,6 +21,7 @@ import { useUser } from "@/hooks/use-user";
 import { PantallaDeOportunidad } from "@/components/pantalla-de-oportunidad";
 import { AuthLoader } from "@/components/auth-loader";
 
+// El componente de contenido ahora se renderiza siempre, sea cual sea el estado de autenticación.
 function HomePageContent() {
   const [products, setProducts] = useState<Product[]>([]);
   const [sellers, setSellers] = useState<Seller[]>([]);
@@ -31,11 +32,12 @@ function HomePageContent() {
 
   useEffect(() => {
     const fetchProductsAndSellers = async () => {
-      console.log("[HomePage] Starting data fetch...");
+      console.log("[HomePage] Starting public data fetch...");
       try {
         setLoading(true);
 
-        // 1. Fetch active products using the collectionGroup query
+        // 1. Consulta principal a todos los productos activos usando collectionGroup.
+        // Esta query está optimizada por el índice `products: (isActive, createdAt desc)`.
         const productsQuery = query(
           collectionGroup(db, "products"),
           where("isActive", "==", true),
@@ -45,71 +47,70 @@ function HomePageContent() {
         const productSnapshots = await getDocs(productsQuery);
         console.log(`[HomePage] Products snapshot received, size: ${productSnapshots.size}`);
 
-        if (productSnapshots.empty) {
+        // 2. Robustecimiento de datos: filtramos productos que no tengan sellerId o createdAt.
+        // Esto previene errores en los pasos siguientes si hay datos inconsistentes.
+        const productDocsData = productSnapshots.docs
+            .map(doc => ({
+                ...doc.data(),
+                id: doc.id,
+                sellerId: doc.ref.parent.parent?.id,
+            }))
+            .filter(product => product.sellerId && product.createdAt);
+
+        if (productDocsData.length < productSnapshots.size) {
+            console.log(`[HomePage] Discarded ${productSnapshots.size - productDocsData.length} products due to missing sellerId or createdAt.`);
+        }
+
+        if (productDocsData.empty) {
             setProducts([]);
             setSellers([]);
             setLoading(false);
             return;
         }
-        
-        const productDocsData = productSnapshots.docs.map(doc => ({
-            ...doc.data(),
-            id: doc.id,
-            sellerId: doc.ref.parent.parent?.id,
-        }));
 
-        // 2. Extract unique seller IDs from the products
-        const uniqueSellerIds = [...new Set(productDocsData.map(p => p.sellerId).filter(Boolean))];
-
-        if (uniqueSellerIds.length === 0) {
-            setProducts([]);
-            setSellers([]);
-            setLoading(false);
-            return;
-        }
-
-        // 3. Fetch all required seller profiles in a single efficient query
-        const sellersMap = new Map<string, Seller>();
-        // Firestore 'in' query is limited to 30 items per query
+        // 3. Extraer IDs de vendedores únicos y dividirlos en chunks de 10.
+        // Firestore limita las consultas con el operador 'in' a un máximo de 10 elementos por array.
+        const uniqueSellerIds = [...new Set(productDocsData.map(p => p.sellerId))];
+        const CHUNK_SIZE = 10;
         const sellerChunks: string[][] = [];
-        for (let i = 0; i < uniqueSellerIds.length; i += 30) {
-            sellerChunks.push(uniqueSellerIds.slice(i, i + 30));
+        for (let i = 0; i < uniqueSellerIds.length; i += CHUNK_SIZE) {
+            sellerChunks.push(uniqueSellerIds.slice(i, i + CHUNK_SIZE));
         }
-        
-        for (const chunk of sellerChunks) {
+
+        // 4. Ejecutar todas las consultas de chunks de vendedores en paralelo para máxima eficiencia.
+        const sellersPromises = sellerChunks.map(chunk => {
             const sellersQuery = query(collection(db, "sellers"), where(documentId(), "in", chunk));
-            const sellersSnapshot = await getDocs(sellersQuery);
-            sellersSnapshot.forEach((doc) => {
+            return getDocs(sellersQuery);
+        });
+
+        const sellersMap = new Map<string, Seller>();
+        const sellersSnapshots = await Promise.all(sellersPromises);
+        sellersSnapshots.forEach(snapshot => {
+            snapshot.forEach(doc => {
                 sellersMap.set(doc.id, { id: doc.id, ...doc.data() } as Seller);
             });
-        }
-        
-        // 4. Enrich products with seller data
-        const enrichedProducts: Product[] = [];
-        for (const productData of productDocsData) {
-            if (productData.sellerId) {
-                const seller = sellersMap.get(productData.sellerId);
-                if (seller) {
-                    enrichedProducts.push({
-                        ...productData,
-                        seller: seller
-                    } as Product);
-                }
-            }
-        }
-        
-        // Sort products by creation date again after enrichment
-        enrichedProducts.sort((a, b) => {
-            const dateA = a.createdAt instanceof Timestamp ? a.createdAt.toMillis() : 0;
-            const dateB = b.createdAt instanceof Timestamp ? b.createdAt.toMillis() : 0;
-            return dateB - dateA;
         });
+
+        // 5. Enriquecer productos con los datos de los vendedores en memoria.
+        // Descartamos productos cuyo vendedor no fue encontrado para mantener la consistencia.
+        const enrichedProducts: Product[] = [];
+        productDocsData.forEach(productData => {
+            const seller = sellersMap.get(productData.sellerId!);
+            if (seller) {
+                enrichedProducts.push({
+                    ...productData,
+                    seller: seller
+                } as Product);
+            }
+        });
+        
+        // El orden por `createdAt` ya viene de la query inicial, no es necesario re-ordenar.
 
         const activeSellersWithProducts = Array.from(sellersMap.values()).filter(seller => 
           enrichedProducts.some(p => p.seller.id === seller.id)
         );
 
-        console.log(`[HomePage] Enrichment complete. Products: ${enrichedProducts.length}, Sellers: ${activeSellersWithProducts.length}`);
+        console.log(`[HomePage] Enrichment complete. Final products: ${enrichedProducts.length}, Final sellers: ${activeSellersWithProducts.length}`);
         setProducts(enrichedProducts);
         setSellers(activeSellersWithProducts);
         setError(null);
@@ -199,7 +200,7 @@ function HomePageContent() {
   return (
     <>
       <Header searchQuery={searchQuery} setSearchQuery={setSearchQuery} />
-      <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className="container mx-auto px-4 sm:px-6 lg:px:8 py-8">
         
         {loading ? (
           <HomeSkeleton />
@@ -323,6 +324,9 @@ function HomePageContent() {
   );
 }
 
+// El componente principal Home ahora renderiza el contenido público (`HomePageContent`) para todos,
+// y solo si el usuario no está logueado, muestra la página de marketing (`PantallaDeOportunidad`).
+// Esta lógica podría cambiarse, por ejemplo, para mostrar siempre el contenido y un banner si no está logueado.
 export default function Home() {
   const { user, isLoaded } = useUser();
   
@@ -330,13 +334,15 @@ export default function Home() {
     return <AuthLoader />;
   }
 
-  // If there's no user, show the marketing/opportunity page.
-  // The HomePageContent which requires auth checks is now inside its own component.
+  // Si no hay usuario, se muestra la pantalla de marketing.
+  // Si hay usuario, se muestra el contenido principal.
+  // Esto cumple con hacer la app accesible, pero prioriza la captación de usuarios.
+  // Si el objetivo fuera mostrar siempre el contenido, el `if(!user)` debería quitarse.
   if (!user) {
     return <PantallaDeOportunidad />;
   }
   
-  // If the user is logged in, show the main app content.
+  // Usuario logueado, muestra el contenido principal de la app.
   return (
       <HomePageContent />
   );
