@@ -1,10 +1,7 @@
 
 "use client";
 
-import React, { useEffect, useState, useMemo, useCallback } from "react";
-import { getFirestore, collectionGroup, query, where, orderBy, limit, getDocs, collection, documentId, Timestamp } from "firebase/firestore";
-import { db } from "@/lib/firebase";
-import { ProductCard } from "@/components/product-card";
+import React from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertCircle, ChefHat, Tag } from "lucide-react";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
@@ -12,122 +9,25 @@ import { Header } from "@/components/header";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
-import type { Product, Seller } from "@/types";
 import { Button } from "@/components/ui/button";
-import { PREDEFINED_CATEGORIES } from "@/lib/constants";
-import { cn } from "@/lib/utils";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 import { useUser } from "@/hooks/use-user";
 import { PantallaDeOportunidad } from "@/components/pantalla-de-oportunidad";
 import { AuthLoader } from "@/components/auth-loader";
+import { PREDEFINED_CATEGORIES } from "@/lib/constants";
+import { ProductCard } from "@/components/product-card";
+import { usePublicFeed } from "@/hooks/use-public-feed";
+import { useMemo, useState } from "react";
 
-// El componente de contenido ahora se renderiza siempre, sea cual sea el estado de autenticación.
 function HomePageContent() {
-  const [products, setProducts] = useState<Product[]>([]);
-  const [sellers, setSellers] = useState<Seller[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<any>(null);
+  const { data: feedData, isLoading, error } = usePublicFeed();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
-  useEffect(() => {
-    const fetchProductsAndSellers = async () => {
-      console.log("[HomePage] Starting public data fetch...");
-      try {
-        setLoading(true);
+  const { filteredProducts, filteredSellers } = useMemo(() => {
+    if (!feedData) return { filteredProducts: [], filteredSellers: [] };
 
-        // 1. Consulta principal a todos los productos activos usando collectionGroup.
-        // Esta query está optimizada por el índice `products: (isActive, createdAt desc)`.
-        const productsQuery = query(
-          collectionGroup(db, "products"),
-          where("isActive", "==", true),
-          orderBy("createdAt", "desc"),
-          limit(50)
-        );
-        const productSnapshots = await getDocs(productsQuery);
-        console.log(`[HomePage] Products snapshot received, size: ${productSnapshots.size}`);
-
-        // 2. Robustecimiento de datos: filtramos productos que no tengan sellerId o createdAt.
-        // Esto previene errores en los pasos siguientes si hay datos inconsistentes.
-        const productDocsData = productSnapshots.docs
-            .map(doc => ({
-                ...doc.data(),
-                id: doc.id,
-                sellerId: doc.ref.parent.parent?.id,
-            }))
-            .filter(product => product.sellerId && product.createdAt);
-
-        if (productDocsData.length < productSnapshots.size) {
-            console.log(`[HomePage] Discarded ${productSnapshots.size - productDocsData.length} products due to missing sellerId or createdAt.`);
-        }
-
-        if (productDocsData.empty) {
-            setProducts([]);
-            setSellers([]);
-            setLoading(false);
-            return;
-        }
-
-        // 3. Extraer IDs de vendedores únicos y dividirlos en chunks de 10.
-        // Firestore limita las consultas con el operador 'in' a un máximo de 10 elementos por array.
-        const uniqueSellerIds = [...new Set(productDocsData.map(p => p.sellerId))];
-        const CHUNK_SIZE = 10;
-        const sellerChunks: string[][] = [];
-        for (let i = 0; i < uniqueSellerIds.length; i += CHUNK_SIZE) {
-            sellerChunks.push(uniqueSellerIds.slice(i, i + CHUNK_SIZE));
-        }
-
-        // 4. Ejecutar todas las consultas de chunks de vendedores en paralelo para máxima eficiencia.
-        const sellersPromises = sellerChunks.map(chunk => {
-            const sellersQuery = query(collection(db, "sellers"), where(documentId(), "in", chunk));
-            return getDocs(sellersQuery);
-        });
-
-        const sellersMap = new Map<string, Seller>();
-        const sellersSnapshots = await Promise.all(sellersPromises);
-        sellersSnapshots.forEach(snapshot => {
-            snapshot.forEach(doc => {
-                sellersMap.set(doc.id, { id: doc.id, ...doc.data() } as Seller);
-            });
-        });
-
-        // 5. Enriquecer productos con los datos de los vendedores en memoria.
-        // Descartamos productos cuyo vendedor no fue encontrado para mantener la consistencia.
-        const enrichedProducts: Product[] = [];
-        productDocsData.forEach(productData => {
-            const seller = sellersMap.get(productData.sellerId!);
-            if (seller) {
-                enrichedProducts.push({
-                    ...productData,
-                    seller: seller
-                } as Product);
-            }
-        });
-        
-        // El orden por `createdAt` ya viene de la query inicial, no es necesario re-ordenar.
-
-        const activeSellersWithProducts = Array.from(sellersMap.values()).filter(seller => 
-          enrichedProducts.some(p => p.seller.id === seller.id)
-        );
-
-        console.log(`[HomePage] Enrichment complete. Final products: ${enrichedProducts.length}, Final sellers: ${activeSellersWithProducts.length}`);
-        setProducts(enrichedProducts);
-        setSellers(activeSellersWithProducts);
-        setError(null);
-
-      } catch (err: any) {
-        console.error("[HomePage] Firestore query failed", err);
-        setError(err);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchProductsAndSellers();
-  }, []);
-
-  const filteredProducts = useMemo(() => {
-    let tempProducts = products;
+    let tempProducts = feedData.products;
 
     if (selectedCategory) {
         tempProducts = tempProducts.filter(product => product.category === selectedCategory);
@@ -142,19 +42,12 @@ function HomePageContent() {
           product.seller.name.toLowerCase().includes(lowercasedQuery)
         );
     }
+
+    const sellerIdsInFilteredProducts = new Set(tempProducts.map(p => p.seller.id));
+    const tempSellers = feedData.sellers.filter(s => sellerIdsInFilteredProducts.has(s.id));
       
-    return tempProducts;
-  }, [products, searchQuery, selectedCategory]);
-
-
-  const filteredSellers = useMemo(() => {
-    if (!searchQuery) return sellers;
-    const lowercasedQuery = searchQuery.toLowerCase();
-    return sellers.filter(seller =>
-      seller.name.toLowerCase().includes(lowercasedQuery) ||
-      (seller.sellerType && seller.sellerType.toLowerCase().includes(lowercasedQuery))
-    );
-  }, [sellers, searchQuery]);
+    return { filteredProducts: tempProducts, filteredSellers: tempSellers };
+  }, [feedData, searchQuery, selectedCategory]);
 
   const HomeSkeleton = () => (
     <div className="space-y-12">
@@ -202,7 +95,7 @@ function HomePageContent() {
       <Header searchQuery={searchQuery} setSearchQuery={setSearchQuery} />
       <main className="container mx-auto px-4 sm:px-6 lg:px:8 py-8">
         
-        {loading ? (
+        {isLoading ? (
           <HomeSkeleton />
         ) : error ? (
             <Alert variant="destructive" className="mb-8">
@@ -210,7 +103,7 @@ function HomePageContent() {
                 <AlertTitle>Error al Cargar Datos</AlertTitle>
                 <AlertDescription>
                     <p>No se pudo conectar con la base de datos. Por favor, intenta de nuevo más tarde.</p>
-                    <pre className="mt-2 text-xs bg-black/20 p-2 rounded-md whitespace-pre-wrap">Causa: {error.message} ({error.code})</pre>
+                    <pre className="mt-2 text-xs bg-black/20 p-2 rounded-md whitespace-pre-wrap">Causa: {error.message}</pre>
                 </AlertDescription>
             </Alert>
         ) : (
@@ -218,10 +111,7 @@ function HomePageContent() {
             {filteredSellers.length > 0 && !selectedCategory && (
                 <section className="mb-16">
                     <Carousel
-                      opts={{
-                        align: "start",
-                        loop: false,
-                      }}
+                      opts={{ align: "start", loop: false }}
                       className="w-full"
                     >
                       <div className="flex justify-between items-center mb-4">
@@ -258,10 +148,7 @@ function HomePageContent() {
 
             <section className="mb-16">
               <Carousel
-                opts={{
-                  align: "start",
-                  loop: false,
-                }}
+                opts={{ align: "start", loop: false }}
                 className="w-full"
               >
                 <div className="flex justify-between items-center mb-4">
@@ -324,9 +211,6 @@ function HomePageContent() {
   );
 }
 
-// El componente principal Home ahora renderiza el contenido público (`HomePageContent`) para todos,
-// y solo si el usuario no está logueado, muestra la página de marketing (`PantallaDeOportunidad`).
-// Esta lógica podría cambiarse, por ejemplo, para mostrar siempre el contenido y un banner si no está logueado.
 export default function Home() {
   const { user, isLoaded } = useUser();
   
@@ -334,16 +218,13 @@ export default function Home() {
     return <AuthLoader />;
   }
 
-  // Si no hay usuario, se muestra la pantalla de marketing.
-  // Si hay usuario, se muestra el contenido principal.
-  // Esto cumple con hacer la app accesible, pero prioriza la captación de usuarios.
-  // Si el objetivo fuera mostrar siempre el contenido, el `if(!user)` debería quitarse.
+  // La pantalla de oportunidad se muestra si el usuario no está logueado.
+  // El contenido principal se carga en HomePageContent independientemente,
+  // pero esta lógica decide qué se muestra al final.
   if (!user) {
     return <PantallaDeOportunidad />;
   }
   
   // Usuario logueado, muestra el contenido principal de la app.
-  return (
-      <HomePageContent />
-  );
+  return <HomePageContent />;
 }
