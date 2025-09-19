@@ -7,17 +7,16 @@ import type { SellerContextType, Seller } from "@/types";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 
-
 export const useSellers = (): SellerContextType => {
   const context = useContext(SellerContext);
   if (context === undefined) {
     throw new Error("useSellers must be used within a SellerProvider");
   }
 
+  // This function is now a simple, direct query to Firestore,
+  // with no hidden dependencies on other contexts.
   const getSellerById = useCallback(async (id: string): Promise<Seller | null> => {
     if (!id) return null;
-    // This function MUST NOT rely on the current user's sellerProfile.
-    // It's a general utility to get any seller's data from anywhere in the app.
     try {
         const docRef = doc(db, "sellers", id);
         const docSnap = await getDoc(docRef);
@@ -32,10 +31,8 @@ export const useSellers = (): SellerContextType => {
     }
   }, []);
 
-
   return {
     ...context,
     getSellerById,
   };
 };
-

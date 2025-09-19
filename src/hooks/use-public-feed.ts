@@ -6,7 +6,7 @@ import { db } from '@/lib/firebase';
 import { collection, collectionGroup, query, where, orderBy, limit, getDocs, documentId, Timestamp } from 'firebase/firestore';
 import type { Product, Seller } from '@/types';
 
-// Definimos un nuevo tipo para el producto "enriquecido" que incluye los datos del vendedor.
+// El producto "enriquecido" incluye los datos del vendedor.
 export type EnrichedProduct = Product & { seller: Seller };
 
 // El estado que expondrá nuestro hook.
@@ -21,7 +21,6 @@ export function usePublicFeed() {
   const [error, setError] = useState<Error | null>(null);
 
   useEffect(() => {
-    // Usamos una función async autoejecutable dentro del useEffect.
     const fetchPublicFeed = async () => {
       setIsLoading(true);
       setError(null);
@@ -29,7 +28,7 @@ export function usePublicFeed() {
 
       try {
         // 1. Consulta principal a todos los productos activos usando collectionGroup.
-        // Esta query está optimizada por el índice `products: (isActive, createdAt desc)`.
+        // Esta consulta está optimizada por el índice `products: (isActive, createdAt desc)`.
         const productsQuery = query(
           collectionGroup(db, "products"),
           where("isActive", "==", true),
@@ -48,13 +47,14 @@ export function usePublicFeed() {
             sellerId: doc.ref.parent.parent?.id,
           }))
           .filter(product => {
-            // Un producto es válido si tiene un sellerId y un createdAt (para ordenar).
-            return product.sellerId && product.createdAt;
+            const hasSellerId = !!product.sellerId;
+            const hasCreatedAt = !!product.createdAt;
+            return hasSellerId && hasCreatedAt;
           }) as (Omit<Product, 'seller'> & { sellerId: string })[];
 
         const discardedCount = productSnapshots.size - validProductDocs.length;
         if (discardedCount > 0) {
-            console.log(`[usePublicFeed] Descartados ${discardedCount} productos por no tener sellerId o createdAt.`);
+            console.warn(`[usePublicFeed] Descartados ${discardedCount} productos por no tener sellerId o createdAt.`);
         }
 
         if (validProductDocs.length === 0) {
@@ -63,7 +63,7 @@ export function usePublicFeed() {
             return;
         }
 
-        // 3. Extraer IDs de vendedores únicos y dividirlos en chunks de 10.
+        // 3. Extraer IDs de vendedores únicos y dividirlos en chunks.
         // Firestore limita las consultas con el operador 'in' a un máximo de 10 elementos.
         const uniqueSellerIds = [...new Set(validProductDocs.map(p => p.sellerId))];
         const CHUNK_SIZE = 10;
@@ -87,6 +87,8 @@ export function usePublicFeed() {
                 result.value.forEach(doc => {
                     sellersMap.set(doc.id, { id: doc.id, ...doc.data() } as Seller);
                 });
+            } else {
+                console.error("[usePublicFeed] Falló un chunk de consulta de vendedores:", result.reason);
             }
         });
 

@@ -10,25 +10,17 @@ import {
   updateDoc,
   deleteDoc,
   collection,
-  collectionGroup,
-  query,
-  where,
-  getDocs,
   Timestamp,
-  onSnapshot,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import type { Product, Seller, ProductContextType } from "@/types";
 import { useUser } from "@/hooks/use-user";
-import { useSellers } from "@/hooks/use-sellers";
 
 export const ProductContext = createContext<ProductContextType | undefined>(undefined);
 
 export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user } = useUser();
-  const [products, setProducts] = useState<Product[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
-  const { getSellerById } = useSellers();
   
   useEffect(() => {
     setIsLoaded(true);
@@ -65,31 +57,50 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, [user]);
   
   const getProductById = useCallback(async (sellerId: string, productId: string): Promise<Product | null> => {
-    const productRef = doc(db, `sellers/${sellerId}/products`, productId);
-    const productDoc = await getDoc(productRef);
-    
-    if (!productDoc.exists()) {
-        console.warn(`getProductById: Product with ID ${productId} not found in seller ${sellerId} subcollection.`);
+    // This function is now "public-safe". It performs direct reads without
+    // relying on other contexts that might be user-specific.
+    if (!sellerId || !productId) {
+        console.error("getProductById: sellerId and productId must be provided.");
         return null;
     }
-    
-    const seller = await getSellerById(sellerId);
-    if (!seller) {
-        console.warn(`getProductById: Seller with ID ${sellerId} not found for product ${productId}.`);
-        return null;
-    }
+    try {
+        const productRef = doc(db, `sellers/${sellerId}/products`, productId);
+        const sellerRef = doc(db, "sellers", sellerId);
 
-    return { id: productDoc.id, ...productDoc.data(), seller: seller } as Product;
-  }, [getSellerById]);
+        // Fetch both documents in parallel for efficiency
+        const [productDoc, sellerDoc] = await Promise.all([
+            getDoc(productRef),
+            getDoc(sellerRef)
+        ]);
+        
+        if (!productDoc.exists()) {
+            console.warn(`getProductById: Product with ID ${productId} not found in seller ${sellerId} subcollection.`);
+            return null;
+        }
+        
+        if (!sellerDoc.exists()) {
+            console.warn(`getProductById: Seller with ID ${sellerId} not found for product ${productId}.`);
+            // We can still return the product but the seller part will be incomplete.
+            // For consistency, we'll return null as a valid product needs a valid seller.
+            return null;
+        }
+
+        const sellerData = { id: sellerDoc.id, ...sellerDoc.data() } as Seller;
+        return { id: productDoc.id, ...productDoc.data(), seller: sellerData } as Product;
+
+    } catch (error) {
+        console.error(`Error in getProductById for product ${productId}:`, error);
+        return null;
+    }
+  }, []);
 
   const value = useMemo(() => ({
-    products,
     addProduct,
     updateProduct,
     removeProduct,
     getProductById,
     isLoaded
-  }), [products, addProduct, updateProduct, removeProduct, getProductById, isLoaded]);
+  }), [addProduct, updateProduct, removeProduct, getProductById, isLoaded]);
 
   return (
     <ProductContext.Provider value={value}>
@@ -97,5 +108,3 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
     </ProductContext.Provider>
   );
 };
-
-    

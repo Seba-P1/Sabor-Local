@@ -1,7 +1,7 @@
 
 "use client";
 
-import React from "react";
+import React, { useMemo, useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertCircle, ChefHat, Tag } from "lucide-react";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
@@ -17,13 +17,15 @@ import { AuthLoader } from "@/components/auth-loader";
 import { PREDEFINED_CATEGORIES } from "@/lib/constants";
 import { ProductCard } from "@/components/product-card";
 import { usePublicFeed } from "@/hooks/use-public-feed";
-import { useMemo, useState } from "react";
 
+// Este componente ahora es "tonto". Solo recibe los datos y los renderiza.
+// Toda la lógica de fetching y estado está en el hook `usePublicFeed`.
 function HomePageContent() {
   const { data: feedData, isLoading, error } = usePublicFeed();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
+  // La lógica de filtrado se mantiene en el cliente para una respuesta rápida de la UI.
   const { filteredProducts, filteredSellers } = useMemo(() => {
     if (!feedData) return { filteredProducts: [], filteredSellers: [] };
 
@@ -93,7 +95,7 @@ function HomePageContent() {
   return (
     <>
       <Header searchQuery={searchQuery} setSearchQuery={setSearchQuery} />
-      <main className="container mx-auto px-4 sm:px-6 lg:px:8 py-8">
+      <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
         
         {isLoading ? (
           <HomeSkeleton />
@@ -211,6 +213,9 @@ function HomePageContent() {
   );
 }
 
+// Este componente decide si mostrar la pantalla de marketing o el contenido principal.
+// La clave es que HomePageContent (y por ende usePublicFeed) se renderiza siempre,
+// permitiendo que los datos públicos se carguen sin importar el estado de autenticación.
 export default function Home() {
   const { user, isLoaded } = useUser();
   
@@ -218,13 +223,12 @@ export default function Home() {
     return <AuthLoader />;
   }
 
-  // La pantalla de oportunidad se muestra si el usuario no está logueado.
-  // El contenido principal se carga en HomePageContent independientemente,
-  // pero esta lógica decide qué se muestra al final.
+  // Si el usuario no está logueado, se muestra la pantalla de oportunidad.
+  // Si está logueado, se muestra el contenido principal.
+  // En cualquier caso, el contenido de la app (HomePageContent) está disponible.
   if (!user) {
     return <PantallaDeOportunidad />;
   }
   
-  // Usuario logueado, muestra el contenido principal de la app.
   return <HomePageContent />;
 }
