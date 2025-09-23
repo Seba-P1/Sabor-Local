@@ -1,5 +1,3 @@
-
-
 import type { User as FirebaseUser } from "firebase/auth";
 import type { Timestamp, DocumentReference } from "firebase/firestore";
 
@@ -42,6 +40,7 @@ export interface UserProfile {
     name: string;
     email: string;
     phone: string;
+    avatar: string;
     roles: UserRole[];
     createdAt: any; // serverTimestamp on create
     updatedAt?: any; // serverTimestamp on update

@@ -34,6 +34,7 @@ const syncPublicProfile = async (uid: string, data: Partial<UserProfile>) => {
         id: uid,
         name: data.name,
         roles: data.roles,
+        avatar: data.avatar,
         buyerReputation: data.buyerReputation,
         deliveryProfile: data.deliveryProfile ? { reputation: data.deliveryProfile.reputation } : undefined,
     };
@@ -118,6 +119,7 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
                 name: user.displayName || user.email?.split('@')[0] || 'Nuevo Usuario',
                 email: user.email!,
                 phone: user.phoneNumber || '',
+                avatar: user.photoURL || '',
                 roles: ['buyer'],
                 createdAt: serverTimestamp(),
             };
