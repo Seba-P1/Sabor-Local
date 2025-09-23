@@ -1,29 +1,38 @@
+
 /**
  * @fileoverview Script para migrar datos de la colección /sellers a /users.
  * 
  * Uso:
- * 1. Simulación (no escribe en la BD): `node scripts/migrate-sellers-to-users.js` o `node scripts/migrate-sellers-to-users.js --dry-run`
- * 2. Migración real (escribe en la BD): `node scripts/migrate-sellers-to-users.js --migrate`
+ * 1. Simulación (no escribe en la BD): `node scripts/migrate-sellers-to-users.js` o `node scripts/migrate-sellers-to-users.js --dryrun`
+ * 2. Migración real (escribe en la BD): `node scripts/migrate-sellers-to-users.js --apply`
  * 
  * **Requisitos:**
- * - Instalar `firebase-admin`: `npm install firebase-admin`
  * - Configurar credenciales de servicio de Firebase. Exportar la variable de entorno:
  *   `export GOOGLE_APPLICATION_CREDENTIALS="/path/to/your/service-account-file.json"`
+ * 
+ * Salida esperada de ejemplo (dry-run):
+ * --- INICIANDO MODO SIMULACIÓN (DRY RUN) ---
+ * Se encontraron 1 vendedores para migrar.
+ * 
+ * Procesando vendedor con ID: SELLER_ID_1
+ * [DRY RUN] Se actualizaría /users/SELLER_ID_1 con el rol "seller" y sellerProfile.
+ * [DRY RUN] Se crearía/actualizaría /publicUsers/SELLER_ID_1.
+ * [DRY RUN] Se moverían 15 productos a /users/SELLER_ID_1/products.
+ * ---
  */
 
 const admin = require('firebase-admin');
-const { getFirestore } = require('firebase-admin/firestore');
+const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 
-// --- Inicialización de Firebase Admin ---
 try {
   admin.initializeApp();
 } catch (e) {
-  // Firebase Admin ya inicializado, ignorar error.
+  // Ya inicializado
 }
 const db = getFirestore();
-// -----------------------------------------
 
-const isDryRun = !process.argv.includes('--migrate');
+const isApplyMode = process.argv.includes('--apply');
+const isDryRun = !isApplyMode;
 
 async function migrateSellers() {
   console.log(isDryRun ? '--- INICIANDO MODO SIMULACIÓN (DRY RUN) ---' : '--- INICIANDO MIGRACIÓN REAL ---');
@@ -48,57 +57,62 @@ async function migrateSellers() {
     const userRef = db.collection('users').doc(sellerId);
     const publicUserRef = db.collection('publicUsers').doc(sellerId);
     const productsRef = sellerDoc.ref.collection('products');
-    const productsSnapshot = await productsRef.get();
-
+    
     try {
       if (isDryRun) {
-        console.log(`[DRY RUN] Se actualizaría /users/${sellerId} con el rol "seller" y sellerProfile.`);
-        console.log(`[DRY RUN] Se crearía/actualizaría /publicUsers/${sellerId}.`);
+        const userDoc = await userRef.get();
+        if (!userDoc.exists) {
+            console.log(`[DRY RUN] ADVERTENCIA: No existe un documento en /users/${sellerId}. Se crearía uno nuevo.`);
+        }
+        console.log(`[DRY RUN] Se actualizaría /users/${sellerId} con el rol "seller" y el objeto sellerProfile.`);
+        console.log(`[DRY RUN] Se crearía/actualizaría /publicUsers/${sellerId} con los datos públicos del vendedor.`);
+        
+        const productsSnapshot = await productsRef.get();
         if (!productsSnapshot.empty) {
-            console.log(`[DRY RUN] Se moverían ${productsSnapshot.size} productos a /users/${sellerId}/products.`);
+            console.log(`[DRY RUN] Se moverían ${productsSnapshot.size} productos a la subcolección /users/${sellerId}/products.`);
         }
       } else {
+        // --- MIGRACIÓN REAL ---
         await db.runTransaction(async (transaction) => {
           const userDoc = await transaction.get(userRef);
+          const productsSnapshot = await productsRef.get();
           
           // 1. Actualizar el documento principal del usuario
           const currentUserData = userDoc.exists ? userDoc.data() : {};
-          const currentRoles = currentUserData.roles || [];
-          const newRoles = [...new Set([...currentRoles, 'seller'])];
           
           const sellerProfile = {
-              storeName: sellerData.name, // Mapeo de campos
-              bio: sellerData.bio,
-              address: sellerData.address,
-              avatar: sellerData.avatar,
+              storeName: sellerData.name || '',
+              bio: sellerData.bio || '',
+              address: sellerData.address || '',
+              avatar: sellerData.avatar || '',
               shippingPrice: sellerData.shippingPrice || 0,
               reputation: sellerData.reputation || { average: 0, count: 0 },
               manualStatus: sellerData.manualStatus || 'closed',
               temporaryCloseUntil: sellerData.temporaryCloseUntil || null,
               workingDays: sellerData.workingDays || [],
               shifts: sellerData.shifts || [],
-              mp_access_token: sellerData.mp_access_token,
-              mp_refresh_token: sellerData.mp_refresh_token,
-              mp_user_id: sellerData.mp_user_id,
-              mp_expires_in: sellerData.mp_expires_in,
-              mp_connected_at: sellerData.mp_connected_at,
+              mp_access_token: sellerData.mp_access_token || null,
+              mp_refresh_token: sellerData.mp_refresh_token || null,
+              mp_user_id: sellerData.mp_user_id || null,
+              mp_expires_in: sellerData.mp_expires_in || null,
+              mp_connected_at: sellerData.mp_connected_at || null,
           };
 
           transaction.set(userRef, { 
-              roles: newRoles,
+              roles: FieldValue.arrayUnion('seller'),
               sellerProfile: sellerProfile,
           }, { merge: true });
 
           // 2. Actualizar/Crear el perfil público
           const publicProfileData = {
               id: sellerId,
-              name: currentUserData.name || sellerData.name,
-              roles: newRoles,
-              avatar: sellerData.avatar,
+              name: currentUserData.name || sellerData.name || '',
+              roles: FieldValue.arrayUnion('seller'),
+              avatar: sellerData.avatar || currentUserData.avatar || '',
               sellerProfile: {
-                  storeName: sellerData.name,
-                  bio: sellerData.bio,
-                  avatar: sellerData.avatar,
+                  storeName: sellerData.name || '',
+                  bio: sellerData.bio || '',
+                  avatar: sellerData.avatar || '',
                   reputation: sellerData.reputation || { average: 0, count: 0 },
               }
           };
@@ -126,7 +140,7 @@ async function migrateSellers() {
   console.log(`Éxitos: ${successCount}`);
   console.log(`Fallos: ${sellersSnapshot.size - successCount}`);
   if (isDryRun) {
-    console.log('\nPara ejecutar la migración real, usa el flag --migrate');
+    console.log('\nPara ejecutar la migración real, usa el flag --apply');
   } else {
     console.log('\n**IMPORTANTE:** Ahora debes verificar los datos en Firestore y, si todo es correcto, puedes eliminar la colección /sellers manualmente.');
   }

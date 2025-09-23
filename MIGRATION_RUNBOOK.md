@@ -1,3 +1,4 @@
+
 # Runbook de Migración y Diagnóstico de Firestore
 
 Esta guía te llevará paso a paso a través del proceso de diagnóstico y migración de datos para unificar la información de tus vendedores en la colección `/users`. Sigue cada paso con cuidado. **No procedas a la migración real sin un backup y sin haber revisado los resultados del `dry-run`**.
