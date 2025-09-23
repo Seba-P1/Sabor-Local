@@ -4,15 +4,15 @@
 import { useState, useEffect } from 'react';
 import { db } from '@/lib/firebase';
 import { collection, collectionGroup, query, where, orderBy, limit, getDocs, documentId, Timestamp } from 'firebase/firestore';
-import type { Product, Seller } from '@/types';
+import type { Product, PublicUserProfile } from '@/types';
 
-// El producto "enriquecido" incluye los datos del vendedor.
-export type EnrichedProduct = Product & { seller: Seller };
+// El producto "enriquecido" ahora incluye el perfil público del usuario/vendedor.
+export type EnrichedProduct = Omit<Product, 'seller'> & { seller: PublicUserProfile };
 
 // El estado que expondrá nuestro hook.
 interface PublicFeedState {
   products: EnrichedProduct[];
-  sellers: Seller[];
+  sellers: PublicUserProfile[];
 }
 
 export function usePublicFeed() {
@@ -28,6 +28,7 @@ export function usePublicFeed() {
 
       try {
         // 1. Consulta principal a todos los productos activos usando collectionGroup.
+        // La ruta de la subcolección de productos ahora es /users/{uid}/products.
         // Esta consulta está optimizada por el índice `products: (isActive, createdAt desc)`.
         const productsQuery = query(
           collectionGroup(db, "products"),
@@ -39,23 +40,23 @@ export function usePublicFeed() {
         console.log(`[usePublicFeed] Snapshot de productos recibido, tamaño: ${productSnapshots.size}`);
 
         // 2. Robustecimiento de datos: filtramos productos que no tengan sellerId o createdAt.
-        // Esto previene errores en los pasos siguientes si hay datos inconsistentes.
         const validProductDocs = productSnapshots.docs
           .map(doc => ({
             id: doc.id,
             ...doc.data(),
-            sellerId: doc.ref.parent.parent?.id,
+            // El ID del vendedor ahora es el ID del documento padre en la colección 'users'.
+            sellerId: doc.ref.parent.parent?.id, 
           }))
           .filter(product => {
             const hasSellerId = !!product.sellerId;
-            const hasCreatedAt = !!product.createdAt;
+            const hasCreatedAt = !!product.createdAt && product.createdAt instanceof Timestamp;
+            if (!hasSellerId) console.warn(`[usePublicFeed] Producto descartado por falta de sellerId: ${product.id}`);
+            if (!hasCreatedAt) console.warn(`[usePublicFeed] Producto descartado por falta de createdAt: ${product.id}`);
             return hasSellerId && hasCreatedAt;
-          }) as (Omit<Product, 'seller'> & { sellerId: string })[];
+          }) as (Omit<Product, 'seller'|'createdAt'> & { sellerId: string, createdAt: Timestamp })[];
+        
+        console.log(`[usePublicFeed] Productos válidos tras filtro inicial: ${validProductDocs.length}`);
 
-        const discardedCount = productSnapshots.size - validProductDocs.length;
-        if (discardedCount > 0) {
-            console.warn(`[usePublicFeed] Descartados ${discardedCount} productos por no tener sellerId o createdAt.`);
-        }
 
         if (validProductDocs.length === 0) {
             setData({ products: [], sellers: [] });
@@ -63,7 +64,7 @@ export function usePublicFeed() {
             return;
         }
 
-        // 3. Extraer IDs de vendedores únicos y dividirlos en chunks.
+        // 3. Extraer IDs de vendedores únicos y dividirlos en chunks de 10.
         // Firestore limita las consultas con el operador 'in' a un máximo de 10 elementos.
         const uniqueSellerIds = [...new Set(validProductDocs.map(p => p.sellerId))];
         const CHUNK_SIZE = 10;
@@ -72,27 +73,28 @@ export function usePublicFeed() {
             sellerIdChunks.push(uniqueSellerIds.slice(i, i + CHUNK_SIZE));
         }
 
-        // 4. Ejecutar todas las consultas de chunks de vendedores en paralelo para máxima eficiencia.
+        // 4. Ejecutar todas las consultas de chunks de perfiles públicos en paralelo.
         // Usamos Promise.allSettled para que un chunk fallido no detenga toda la operación.
         const sellerPromises = sellerIdChunks.map(chunk => {
-            const sellersQuery = query(collection(db, "sellers"), where(documentId(), "in", chunk));
+            // La consulta ahora se dirige a 'publicUsers' en lugar de 'sellers'.
+            const sellersQuery = query(collection(db, "publicUsers"), where(documentId(), "in", chunk));
             return getDocs(sellersQuery);
         });
 
         const sellerResults = await Promise.allSettled(sellerPromises);
         
-        const sellersMap = new Map<string, Seller>();
+        const sellersMap = new Map<string, PublicUserProfile>();
         sellerResults.forEach(result => {
             if (result.status === 'fulfilled') {
                 result.value.forEach(doc => {
-                    sellersMap.set(doc.id, { id: doc.id, ...doc.data() } as Seller);
+                    sellersMap.set(doc.id, { id: doc.id, ...doc.data() } as PublicUserProfile);
                 });
             } else {
-                console.error("[usePublicFeed] Falló un chunk de consulta de vendedores:", result.reason);
+                console.error("[usePublicFeed] Falló un chunk de consulta de perfiles públicos:", result.reason);
             }
         });
 
-        // 5. Enriquecer productos con los datos de los vendedores en memoria.
+        // 5. Enriquecer productos con los datos de los perfiles públicos en memoria.
         // Descartamos productos cuyo vendedor no fue encontrado para mantener la consistencia.
         const enrichedProducts: EnrichedProduct[] = validProductDocs
           .map(productData => {
@@ -100,11 +102,12 @@ export function usePublicFeed() {
             if (seller) {
               return { ...productData, seller } as EnrichedProduct;
             }
+            console.warn(`[usePublicFeed] Producto descartado porque no se encontró el perfil público del vendedor: ${productData.sellerId}`);
             return null;
           })
           .filter((p): p is EnrichedProduct => p !== null);
 
-        const activeSellers = Array.from(sellersMap.values());
+        const activeSellers = Array.from(sellersMap.values()).filter(s => s.roles.includes('seller'));
         
         console.log(`[usePublicFeed] Carga completa. Productos enriquecidos: ${enrichedProducts.length}, Vendedores activos: ${activeSellers.length}`);
         setData({ products: enrichedProducts, sellers: activeSellers });

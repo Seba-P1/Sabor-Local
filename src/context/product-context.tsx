@@ -1,9 +1,8 @@
 
 "use client";
 
-import React, { createContext, useContext, useState, useMemo, useCallback, useEffect } from "react";
+import React, { createContext, useContext, useState, useMemo, useCallback } from "react";
 import {
-  getFirestore,
   doc,
   getDoc,
   addDoc,
@@ -13,83 +12,77 @@ import {
   Timestamp,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import type { Product, Seller, ProductContextType } from "@/types";
+import type { Product, PublicUserProfile, ProductContextType } from "@/types";
 import { useUser } from "@/hooks/use-user";
 
 export const ProductContext = createContext<ProductContextType | undefined>(undefined);
 
 export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user } = useUser();
-  const [isLoaded, setIsLoaded] = useState(false);
   
-  useEffect(() => {
-    setIsLoaded(true);
-  }, []);
-
   const addProduct = useCallback(async (sellerId: string, productData: Omit<Product, 'id' | 'seller' | 'createdAt'>) => {
-    if (!user) {
-      console.error("User not authenticated to add product");
-      return;
+    if (!user || user.uid !== sellerId) {
+      throw new Error("User not authenticated or not authorized to add product for this seller.");
     }
-    const sellerProductCollection = collection(db, `sellers/${sellerId}/products`);
+    // La subcolección de productos ahora vive dentro del documento del usuario.
+    const sellerProductCollection = collection(db, `users/${sellerId}/products`);
     await addDoc(sellerProductCollection, {
       ...productData,
       createdAt: Timestamp.now(),
     });
   }, [user]);
 
-  const updateProduct = useCallback(async (sellerId: string, productId: string, productData: Partial<Product>) => {
-    if (!user) {
-      console.error("User not authenticated to update product");
-      return;
+  const updateProduct = useCallback(async (sellerId: string, productId: string, productData: Partial<Omit<Product, 'id' | 'seller'>>) => {
+    if (!user || user.uid !== sellerId) {
+      throw new Error("User not authenticated or not authorized to update product for this seller.");
     }
-    const productRef = doc(db, `sellers/${sellerId}/products`, productId);
+    const productRef = doc(db, `users/${sellerId}/products`, productId);
     await updateDoc(productRef, productData);
   }, [user]);
 
   const removeProduct = useCallback(async (sellerId: string, productId: string) => {
-    if (!user) {
-      console.error("User not authenticated to remove product");
-      return;
+    if (!user || user.uid !== sellerId) {
+      throw new Error("User not authenticated or not authorized to remove product for this seller.");
     }
-    const productRef = doc(db, `sellers/${sellerId}/products`, productId);
+    const productRef = doc(db, `users/${sellerId}/products`, productId);
     await deleteDoc(productRef);
   }, [user]);
   
   const getProductById = useCallback(async (sellerId: string, productId: string): Promise<Product | null> => {
-    // This function is now "public-safe". It performs direct reads without
-    // relying on other contexts that might be user-specific.
+    // Esta función es ahora "público-segura". Realiza lecturas directas
+    // sin depender de otros contextos que podrían estar ligados al usuario.
     if (!sellerId || !productId) {
-        console.error("getProductById: sellerId and productId must be provided.");
+        console.error("getProductById: sellerId y productId deben ser proporcionados.");
         return null;
     }
     try {
-        const productRef = doc(db, `sellers/${sellerId}/products`, productId);
-        const sellerRef = doc(db, "sellers", sellerId);
+        // La ruta del producto ahora es /users/{sellerId}/products/{productId}
+        const productRef = doc(db, `users/${sellerId}/products`, productId);
+        // El perfil público del vendedor se lee desde /publicUsers/{sellerId}
+        const sellerRef = doc(db, "publicUsers", sellerId);
 
-        // Fetch both documents in parallel for efficiency
+        // Se obtienen ambos documentos en paralelo para mayor eficiencia.
         const [productDoc, sellerDoc] = await Promise.all([
             getDoc(productRef),
             getDoc(sellerRef)
         ]);
         
         if (!productDoc.exists()) {
-            console.warn(`getProductById: Product with ID ${productId} not found in seller ${sellerId} subcollection.`);
+            console.warn(`getProductById: Producto con ID ${productId} no encontrado en la subcolección de users/${sellerId}.`);
             return null;
         }
         
         if (!sellerDoc.exists()) {
-            console.warn(`getProductById: Seller with ID ${sellerId} not found for product ${productId}.`);
-            // We can still return the product but the seller part will be incomplete.
-            // For consistency, we'll return null as a valid product needs a valid seller.
+            console.warn(`getProductById: Perfil público del vendedor con ID ${sellerId} no encontrado.`);
             return null;
         }
 
-        const sellerData = { id: sellerDoc.id, ...sellerDoc.data() } as Seller;
+        const sellerData = { id: sellerDoc.id, ...sellerDoc.data() } as PublicUserProfile;
+        // Se enriquece el producto con el perfil público del vendedor y se devuelve.
         return { id: productDoc.id, ...productDoc.data(), seller: sellerData } as Product;
 
     } catch (error) {
-        console.error(`Error in getProductById for product ${productId}:`, error);
+        console.error(`Error en getProductById para el producto ${productId}:`, error);
         return null;
     }
   }, []);
@@ -99,8 +92,8 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
     updateProduct,
     removeProduct,
     getProductById,
-    isLoaded
-  }), [addProduct, updateProduct, removeProduct, getProductById, isLoaded]);
+    isLoaded: true // Este contexto ya no carga datos, siempre está listo.
+  }), [addProduct, updateProduct, removeProduct, getProductById]);
 
   return (
     <ProductContext.Provider value={value}>

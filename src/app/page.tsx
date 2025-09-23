@@ -17,9 +17,10 @@ import { AuthLoader } from "@/components/auth-loader";
 import { PREDEFINED_CATEGORIES } from "@/lib/constants";
 import { ProductCard } from "@/components/product-card";
 import { usePublicFeed } from "@/hooks/use-public-feed";
+import type { PublicUserProfile } from "@/types";
 
-// Este componente ahora es "tonto". Solo recibe los datos y los renderiza.
-// Toda la lógica de fetching y estado está en el hook `usePublicFeed`.
+// Componente "tonto" que solo recibe y renderiza los datos.
+// La lógica de carga y estado está encapsulada en el hook `usePublicFeed`.
 function HomePageContent() {
   const { data: feedData, isLoading, error } = usePublicFeed();
   const [searchQuery, setSearchQuery] = useState("");
@@ -41,7 +42,7 @@ function HomePageContent() {
           product.name.toLowerCase().includes(lowercasedQuery) ||
           product.description.toLowerCase().includes(lowercasedQuery) ||
           product.category.toLowerCase().includes(lowercasedQuery) ||
-          product.seller.name.toLowerCase().includes(lowercasedQuery)
+          (product.seller as PublicUserProfile)?.sellerProfile?.storeName.toLowerCase().includes(lowercasedQuery)
         );
     }
 
@@ -136,8 +137,8 @@ function HomePageContent() {
                                        <AvatarFallback className="rounded-md text-xl">{seller.name.charAt(0)}</AvatarFallback>
                                    </Avatar>
                                    <div className="flex-grow min-w-0">
-                                       <p className="font-semibold text-base leading-tight truncate">{seller.name}</p>
-                                       <p className="text-xs text-muted-foreground capitalize">{seller.sellerType}</p>
+                                       <p className="font-semibold text-base leading-tight truncate">{seller.sellerProfile?.storeName || seller.name}</p>
+                                       <p className="text-xs text-muted-foreground capitalize">Vendedor</p>
                                    </div>
                                 </Link>
                            </Card>
@@ -213,9 +214,9 @@ function HomePageContent() {
   );
 }
 
-// Este componente decide si mostrar la pantalla de marketing o el contenido principal.
-// La clave es que HomePageContent (y por ende usePublicFeed) se renderiza siempre,
-// permitiendo que los datos públicos se carguen sin importar el estado de autenticación.
+// Componente principal que decide si mostrar la pantalla de marketing o el contenido.
+// Ahora, el contenido principal (HomePageContent) se renderiza siempre, haciendo la
+// página verdaderamente pública para visitantes no autenticados.
 export default function Home() {
   const { user, isLoaded } = useUser();
   
@@ -223,9 +224,9 @@ export default function Home() {
     return <AuthLoader />;
   }
 
-  // Si el usuario no está logueado, se muestra la pantalla de oportunidad.
-  // Si está logueado, se muestra el contenido principal.
-  // En cualquier caso, el contenido de la app (HomePageContent) está disponible.
+  // Si el usuario no está logueado, se muestra la pantalla de oportunidad (marketing).
+  // Si está logueado, se muestra el contenido principal de la aplicación.
+  // En cualquier caso, el contenido de la app (HomePageContent) está disponible y cargando datos.
   if (!user) {
     return <PantallaDeOportunidad />;
   }
