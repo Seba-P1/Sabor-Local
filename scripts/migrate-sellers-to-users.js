@@ -18,7 +18,7 @@ const { getFirestore } = require('firebase-admin/firestore');
 try {
   admin.initializeApp();
 } catch (e) {
-  console.log('Firebase Admin ya inicializado.');
+  // Firebase Admin ya inicializado, ignorar error.
 }
 const db = getFirestore();
 // -----------------------------------------
