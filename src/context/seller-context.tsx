@@ -1,93 +1,71 @@
 
+
 "use client";
 
 import type { ReactNode } from "react";
 import { createContext, useState, useMemo, useCallback, useEffect } from "react";
-import type { Seller, SellerContextType } from "@/types";
+import type { Seller, SellerContextType, UserProfile, PublicUserProfile } from "@/types";
 import { db } from "@/lib/firebase";
 import { collection, doc, getDoc, updateDoc, setDoc, onSnapshot } from "firebase/firestore";
 import { useUser } from "@/hooks/use-user";
 
 export const SellerContext = createContext<SellerContextType | undefined>(undefined);
 
+// ESTE CONTEXTO HA SIDO DEPRECADO Y SU LÓGICA CENTRALIZADA EN `auth-context.tsx`
+// Se mantiene por retrocompatibilidad temporal, pero será eliminado.
+
 export const SellerProvider = ({ children }: { children: ReactNode }) => {
-  const [sellerProfile, setSellerProfile] = useState<Seller | null>(null);
-  const [isLoaded, setIsLoaded] = useState(false);
-  const { user, isLoading: authLoading } = useUser();
+  const [isLoaded, setIsLoaded] = useState(true);
+  const { userProfile, updateUserProfile, addRoleToUser } = useUser();
   
-  useEffect(() => {
-      let unsubscribe: () => void = () => {};
-      if (user && !authLoading) {
-          setIsLoaded(false);
-          const docRef = doc(db, "sellers", user.uid);
-          unsubscribe = onSnapshot(docRef, (docSnap) => {
-              if (docSnap.exists()) {
-                  setSellerProfile({ id: docSnap.id, ...docSnap.data() } as Seller);
-              } else {
-                  setSellerProfile(null);
-              }
-              setIsLoaded(true);
-          }, (error) => {
-              console.error("Error listening to seller profile:", error);
-              setSellerProfile(null);
-              setIsLoaded(true);
-          });
-      } else if (!authLoading) {
-          setSellerProfile(null);
-          setIsLoaded(true);
-      }
-      return () => unsubscribe();
-  }, [user, authLoading]);
-  
-  const getSellerById = useCallback(async (id: string): Promise<Seller | null> => {
+  const getSellerById = useCallback(async (id: string): Promise<PublicUserProfile | null> => {
     if (!id) return null;
     try {
-        const docRef = doc(db, "sellers", id);
+        const docRef = doc(db, "publicUsers", id); // Leer desde el perfil público
         const docSnap = await getDoc(docRef);
-        if (docSnap.exists()) {
-          return { id: docSnap.id, ...docSnap.data() } as Seller;
+        if (docSnap.exists() && docSnap.data().roles.includes('seller')) {
+          return { id: docSnap.id, ...docSnap.data() } as PublicUserProfile;
         }
         return null;
     } catch(error) {
-        console.error(`Error fetching seller ${id}:`, error);
+        console.error(`Error fetching public seller profile ${id}:`, error);
         return null;
     }
   }, []);
 
-  const createSellerProfile = useCallback(async (sellerId: string, initialData: Omit<Seller, 'id'>) => {
-    const sellerDocRef = doc(db, "sellers", sellerId);
-    await setDoc(sellerDocRef, initialData);
-    // The onSnapshot listener will automatically update the state
-  }, []);
+  const createSellerProfile = useCallback(async (sellerId: string, initialData: any) => {
+    console.warn("DEPRECATED: createSellerProfile. Use addRoleToUser('seller', ...) instead.");
+    await addRoleToUser('seller', initialData);
+  }, [addRoleToUser]);
 
-  const updateSeller = useCallback(async (sellerId: string, updatedData: Partial<Omit<Seller, 'id'>>) => {
-    const sellerDocRef = doc(db, "sellers", sellerId);
-    await updateDoc(sellerDocRef, updatedData);
-     // The onSnapshot listener will automatically update the state
-  }, []);
+  const updateSeller = useCallback(async (sellerId: string, updatedData: any) => {
+     console.warn("DEPRECATED: updateSeller. Use updateUserProfile({ sellerProfile: ... }) instead.");
+     await updateUserProfile({ sellerProfile: updatedData });
+  }, [updateUserProfile]);
 
   const addSellerRating = useCallback(async (sellerId: string, newRating: number) => {
-    const sellerDocRef = doc(db, "sellers", sellerId);
-    const sellerSnap = await getDoc(sellerDocRef);
+    const sellerRef = doc(db, "users", sellerId); // Escribir en el perfil privado
+    const sellerSnap = await getDoc(sellerRef);
     if (sellerSnap.exists()) {
-        const seller = sellerSnap.data() as Seller;
-        const currentReputation = seller.reputation || { average: 0, count: 0 };
+        const user = sellerSnap.data() as UserProfile;
+        const currentReputation = user.sellerProfile?.reputation || { average: 0, count: 0 };
         const newCount = currentReputation.count + 1;
         const newAverage = ((currentReputation.average * currentReputation.count) + newRating) / newCount;
-        await updateDoc(sellerDocRef, {
-            reputation: { average: newAverage, count: newCount }
+        
+        await updateDoc(sellerRef, {
+            "sellerProfile.reputation": { average: newAverage, count: newCount }
         });
     }
   }, []);
 
   const value = useMemo(() => ({
-    sellerProfile,
+    sellerProfile: userProfile, // Devuelve el perfil de usuario completo
     getSellerById,
     createSellerProfile,
     updateSeller,
     addSellerRating,
     isLoaded
-  }), [sellerProfile, getSellerById, createSellerProfile, updateSeller, addSellerRating, isLoaded]);
+  }), [userProfile, getSellerById, createSellerProfile, updateSeller, addSellerRating, isLoaded]);
 
   return (
     <SellerContext.Provider value={value}>
@@ -95,5 +73,3 @@ export const SellerProvider = ({ children }: { children: ReactNode }) => {
     </SellerContext.Provider>
   );
 };
-
-    

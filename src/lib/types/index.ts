@@ -10,6 +10,33 @@ export interface Reputation {
     count: number;
 }
 
+export interface SellerProfileData {
+    storeName: string;
+    bio: string;
+    address: string;
+    avatar: string;
+    shippingPrice?: number;
+    reputation?: Reputation;
+    mp_access_token?: string;
+    mp_refresh_token?: string;
+    mp_user_id?: number;
+    mp_expires_in?: number;
+    mp_connected_at?: string;
+    manualStatus?: 'open' | 'closed';
+    temporaryCloseUntil?: Timestamp | null;
+    workingDays?: DayOfWeek[];
+    shifts?: TimeShift[];
+}
+
+export interface DeliveryProfileData {
+    isAvailable?: boolean;
+    workZones?: string[];
+    reputation?: Reputation;
+    dni?: string;
+}
+
+
+// Representa los datos privados de un usuario en la colección 'users'
 export interface UserProfile {
     id: string;
     name: string;
@@ -18,20 +45,29 @@ export interface UserProfile {
     roles: UserRole[];
     createdAt: any; // serverTimestamp on create
     updatedAt?: any; // serverTimestamp on update
-
-    // Delivery Person Specific Fields
-    dni?: string;
-    avatar?: string;
-    address?: string;
-    isAvailable?: boolean;
-    workZones?: string[];
-    deliveryReputation?: Reputation;
-
-    // Buyer Specific Fields
+    
+    // Perfiles anidados
+    sellerProfile?: SellerProfileData;
+    deliveryProfile?: DeliveryProfileData;
     buyerReputation?: Reputation;
+}
 
-    // Seller Specific fields are in the 'sellers' collection
-    sellerId?: string; 
+// Representa los datos públicos de un usuario en la colección 'publicUsers'
+export interface PublicUserProfile {
+    id: string;
+    name: string;
+    avatar?: string;
+    roles: UserRole[];
+    sellerProfile?: {
+        storeName: string;
+        bio: string;
+        reputation?: Reputation;
+        avatar: string;
+    };
+    deliveryProfile?: {
+        reputation?: Reputation;
+    };
+    buyerReputation?: Reputation;
 }
 
 
@@ -47,33 +83,8 @@ export interface TimeShift {
   closing: string; // "HH:mm" format
 }
 
-
-export interface Seller {
-  id: string;
-  name: string;
-  sellerType: SellerType;
-  avatar: string;
-  address: string;
-  phone: string;
-  bio: string;
-  shippingPrice?: number;
-  reputation?: Reputation;
-  mp_access_token?: string;
-  mp_refresh_token?: string;
-  mp_user_id?: number;
-  mp_expires_in?: number;
-  mp_connected_at?: string;
-  
-  // Advanced schedule fields
-  manualStatus?: 'open' | 'closed';
-  temporaryCloseUntil?: Timestamp | null;
-  workingDays?: DayOfWeek[];
-  shifts?: TimeShift[];
-
-  // Deprecated fields
-  openingTime?: string; 
-  closingTime?: string;
-}
+// Este tipo ya no es una colección principal. Se anida en UserProfile.
+export type Seller = SellerProfileData & { id: string };
 
 export interface VariantOption {
     id: string; // e.g., 'carne_suave'
@@ -100,7 +111,7 @@ export interface Product {
   stock: number; // General stock, variants can override
   isActive: boolean;
   dataAiHint?: string;
-  seller: Seller;
+  seller: PublicUserProfile; // ahora es un perfil público
   variants: VariantGroup[];
   createdAt: Timestamp;
   ref?: DocumentReference;
@@ -213,7 +224,7 @@ export interface UserContextType {
   loginWithGoogle: () => Promise<FirebaseUser | null>;
   logout: () => Promise<void>;
   updateUserProfile: (data: Partial<UserProfile>) => Promise<void>;
-  addRoleToUser: (role: UserRole) => Promise<void>;
+  addRoleToUser: (role: UserRole, profileData?: Partial<SellerProfileData> | Partial<DeliveryProfileData>) => Promise<void>;
 }
 
 export interface CartContextType {
@@ -227,7 +238,6 @@ export interface CartContextType {
 }
 
 export interface ProductContextType {
-  products: Product[];
   addProduct: (sellerId: string, productData: Omit<Product, 'id' | 'seller'>) => Promise<void>;
   updateProduct: (sellerId: string, productId: string, productData: Partial<Product>) => Promise<void>;
   removeProduct: (sellerId: string, productId: string) => Promise<void>;
@@ -235,9 +245,10 @@ export interface ProductContextType {
   isLoaded: boolean;
 }
 
+// Deprecado, la funcionalidad se movió a UserContext
 export interface SellerContextType {
-  sellerProfile: Seller | null,
-  getSellerById: (id: string) => Promise<Seller | null>;
+  sellerProfile: UserProfile | null,
+  getSellerById: (id: string) => Promise<PublicUserProfile | null>;
   createSellerProfile: (sellerId: string, initialData: Omit<Seller, 'id'>) => Promise<void>;
   updateSeller: (sellerId: string, sellerData: Partial<Omit<Seller, 'id'>>) => Promise<void>;
   addSellerRating: (sellerId: string, newRating: number) => Promise<void>;

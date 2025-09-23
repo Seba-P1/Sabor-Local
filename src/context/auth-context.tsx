@@ -13,7 +13,7 @@ import {
   signOut,
 } from "firebase/auth";
 import { auth, db } from "@/lib/firebase";
-import type { UserContextType, UserProfile, PublicUserProfile } from "@/types";
+import type { UserContextType, UserProfile, PublicUserProfile, SellerProfileData, DeliveryProfileData } from "@/types";
 import { doc, getDoc, setDoc, onSnapshot, serverTimestamp, arrayUnion, updateDoc, writeBatch } from "firebase/firestore";
 
 export const UserContext = createContext<UserContextType | undefined>(undefined);
@@ -27,25 +27,29 @@ async function updateSession(idToken: string | null) {
 }
 
 // Función para sincronizar perfiles públicos y privados
-const syncProfiles = async (uid: string, data: Partial<UserProfile>) => {
-    const batch = writeBatch(db);
-    
-    // 1. Referencia al perfil privado en 'users'
-    const privateProfileRef = doc(db, 'users', uid);
-    batch.set(privateProfileRef, data, { merge: true });
-
-    // 2. Referencia al perfil público en 'publicUsers'
+const syncPublicProfile = async (uid: string, data: Partial<UserProfile>) => {
     const publicProfileRef = doc(db, 'publicUsers', uid);
+    
     const publicData: Partial<PublicUserProfile> = {
+        id: uid,
         name: data.name,
-        avatar: data.avatar,
         roles: data.roles,
         buyerReputation: data.buyerReputation,
-        deliveryReputation: data.deliveryReputation,
+        deliveryProfile: data.deliveryProfile ? { reputation: data.deliveryProfile.reputation } : undefined,
     };
-    batch.set(publicProfileRef, publicData, { merge: true });
+    
+    if (data.sellerProfile) {
+        publicData.sellerProfile = {
+            storeName: data.sellerProfile.storeName,
+            bio: data.sellerProfile.bio,
+            reputation: data.sellerProfile.reputation,
+            avatar: data.sellerProfile.avatar,
+        };
+        publicData.avatar = data.sellerProfile.avatar;
+    }
 
-    await batch.commit();
+
+    await setDoc(publicProfileRef, publicData, { merge: true });
 }
 
 
@@ -105,22 +109,21 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     };
 
     const userRef = doc(db, 'users', user.uid);
-    const unsubscribe = onSnapshot(userRef, (docSnap) => {
+    const unsubscribe = onSnapshot(userRef, async (docSnap) => {
         if (docSnap.exists()) {
             setUserProfile({ id: docSnap.id, ...docSnap.data() } as UserProfile);
         } else {
-            // Si el perfil privado no existe, lo creamos junto al público
+            // Si el perfil privado no existe, lo creamos
             const newProfileData: Omit<UserProfile, 'id'> = {
                 name: user.displayName || user.email?.split('@')[0] || 'Nuevo Usuario',
                 email: user.email!,
                 phone: user.phoneNumber || '',
                 roles: ['buyer'],
-                avatar: user.photoURL || '',
                 createdAt: serverTimestamp(),
             };
-            syncProfiles(user.uid, newProfileData).then(() => {
-                 setUserProfile({ ...newProfileData, id: user.uid } as UserProfile);
-            });
+            await setDoc(userRef, newProfileData);
+            await syncPublicProfile(user.uid, newProfileData); // Sincroniza el perfil público
+            setUserProfile({ ...newProfileData, id: user.uid } as UserProfile);
         }
         setIsLoading(false);
         setIsLoaded(true);
@@ -138,24 +141,38 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
   const updateUserProfile = useCallback(async (dataToUpdate: Partial<UserProfile>) => {
     if (!user) return;
     
-    // Usamos la función de sincronización para actualizar ambos perfiles
-    const fullData = {
-        ...userProfile,
-        ...dataToUpdate,
-        updatedAt: serverTimestamp()
-    };
-    await syncProfiles(user.uid, fullData as Partial<UserProfile>);
+    const userRef = doc(db, 'users', user.uid);
+    const updatedData = { ...dataToUpdate, updatedAt: serverTimestamp() };
+    await updateDoc(userRef, updatedData);
+    
+    // Obtener el perfil completo para la sincronización
+    const fullProfile = { ...userProfile, ...updatedData } as UserProfile;
+    await syncPublicProfile(user.uid, fullProfile);
     
     // Actualización optimista del estado local
     setUserProfile(currentProfile => currentProfile ? { ...currentProfile, ...dataToUpdate } : null);
   }, [user, userProfile]);
 
-  const addRoleToUser = useCallback(async (role: 'seller' | 'delivery_person') => {
+  const addRoleToUser = useCallback(async (role: 'seller' | 'delivery_person', profileData: Partial<SellerProfileData> | Partial<DeliveryProfileData> = {}) => {
       if (!user || !userProfile) return;
       if (userProfile.roles.includes(role)) return;
 
       const updatedRoles = [...userProfile.roles, role];
-      await updateUserProfile({ roles: updatedRoles });
+      let dataToUpdate: Partial<UserProfile> = { roles: updatedRoles };
+
+      if (role === 'seller') {
+          dataToUpdate.sellerProfile = {
+              ...(userProfile.sellerProfile || {}),
+              ...(profileData as Partial<SellerProfileData>)
+          };
+      } else if (role === 'delivery_person') {
+          dataToUpdate.deliveryProfile = {
+              ...(userProfile.deliveryProfile || {}),
+              ...(profileData as Partial<DeliveryProfileData>)
+          }
+      }
+
+      await updateUserProfile(dataToUpdate);
       
   }, [user, userProfile, updateUserProfile]);
 
