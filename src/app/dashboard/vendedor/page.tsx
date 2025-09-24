@@ -54,7 +54,7 @@ import { Badge } from "@/components/ui/badge";
 import { PREDEFINED_CATEGORIES } from "@/lib/constants";
 import { useShippingAlerts } from "@/hooks/use-shipping-alerts";
 import { useRatings } from "@/hooks/use-ratings";
-import { Timestamp, collection, getDocs, query, onSnapshot, where, doc, getDoc } from "firebase/firestore";
+import { Timestamp, collection, getDocs, query, onSnapshot, where, doc, getDoc, serverTimestamp } from "firebase/firestore";
 import { WorkingHoursManager } from "@/components/working-hours-manager";
 import { db } from "@/lib/firebase";
 
@@ -90,7 +90,6 @@ const productSchema = z.object({
   isActive: z.boolean().default(true),
   images: z.array(imageSchema).min(1, "Se requiere al menos una imagen."),
   variants: z.array(variantGroupSchema).optional(),
-  createdAt: z.instanceof(Timestamp).default(Timestamp.now()),
 });
 
 const sellerSchema = z.object({
@@ -215,8 +214,8 @@ function GeneralRating({ order, roleToRate, onRated }: { order: Order, roleToRat
     )
 }
 
-function MercadoPagoConnectCard({ seller, onConnect }: { seller: Seller | null, onConnect: () => void }) {
-  if (seller?.mp_access_token) {
+function MercadoPagoConnectCard({ seller, onConnect }: { seller: UserProfile | null, onConnect: () => void }) {
+  if (seller?.sellerProfile?.mp_access_token) {
     return (
       <Card className="border-green-500 bg-green-50 dark:bg-green-950/50 dark:border-green-700/50">
         <CardHeader>
@@ -244,8 +243,8 @@ function MercadoPagoConnectCard({ seller, onConnect }: { seller: Seller | null, 
         </CardDescription>
       </CardHeader>
       <CardFooter>
-        <Button onClick={onConnect} className="w-full sm:w-auto" disabled={!seller}>
-          {seller ? 'Conectar con Mercado Pago' : 'Guarda tu perfil para conectar'}
+        <Button onClick={onConnect} className="w-full sm:w-auto" disabled={!seller?.sellerProfile}>
+          {seller?.sellerProfile ? 'Conectar con Mercado Pago' : 'Guarda tu perfil para conectar'}
         </Button>
       </CardFooter>
     </Card>
@@ -295,11 +294,10 @@ function ActiveShippingAlertCard({ alert }: { alert: ShippingAlert }) {
 }
 
 export default function SellerDashboardPage() {
-  const { user, isLoading: isAuthLoading } = useUser();
+  const { user, userProfile, updateUserProfile, addRoleToUser, isLoading: isAuthLoading } = useUser();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { addProduct, removeProduct, updateProduct, getProductById } = useProducts();
-  const { sellerProfile, updateSeller, createSellerProfile, isLoaded: sellersLoaded } = useSellers();
   const { orders, loadUserOrders, updateOrderStatus, setBuyerAsRated, isLoaded: ordersLoaded } = useOrders();
   const { createShippingAlert } = useShippingAlerts();
   const { getRatingsForUser, isLoaded: ratingsLoaded } = useRatings();
@@ -335,19 +333,27 @@ export default function SellerDashboardPage() {
   }, [user, isAuthLoading, loadUserOrders]);
 
   useEffect(() => {
-    if (isAuthLoading || !sellersLoaded) return;
+    if (isAuthLoading) return;
     if (!user) {
         router.push('/login');
         return;
     }
     
-    if (sellerProfile) {
-        resetSellerForm(sellerProfile);
-        setAvatarPreview(sellerProfile.avatar);
+    if (userProfile?.sellerProfile) {
+        const sellerData = userProfile.sellerProfile;
+        resetSellerForm({
+            name: sellerData.storeName,
+            bio: sellerData.bio,
+            address: sellerData.address,
+            phone: userProfile.phone,
+            shippingPrice: sellerData.shippingPrice,
+            // sellerType: // This needs to be stored to be reset
+        });
+        setAvatarPreview(sellerData.avatar);
     } else {
         const defaultProfile: SellerFormValues = {
             name: user.displayName || '',
-            sellerType: 'cocinero',
+            // sellerType: 'cocinero',
             avatar: user.photoURL || '',
             address: '',
             phone: user.phoneNumber || '',
@@ -357,14 +363,14 @@ export default function SellerDashboardPage() {
         resetSellerForm(defaultProfile);
         setAvatarPreview(defaultProfile.avatar as string);
     }
-  }, [user, isAuthLoading, sellerProfile, sellersLoaded, router, resetSellerForm]);
+  }, [user, isAuthLoading, userProfile, router, resetSellerForm]);
   
   useEffect(() => {
-    if (sellerProfile?.id) {
+    if (userProfile?.id) {
         const fetchProducts = async () => {
             setProductsLoading(true);
             try {
-                const q = query(collection(db, `sellers/${sellerProfile.id}/products`));
+                const q = query(collection(db, `users/${userProfile.id}/products`));
                 const snapshot = await getDocs(q);
                 const prods = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
                 setSellerProducts(prods);
@@ -380,17 +386,17 @@ export default function SellerDashboardPage() {
         setSellerProducts([]);
         setProductsLoading(false);
     }
-  }, [sellerProfile, toast]);
+  }, [userProfile, toast]);
   
   useEffect(() => {
-    if (user && ratingsLoaded && sellerProfile) {
+    if (user && ratingsLoaded && userProfile?.sellerProfile) {
       const fetchRatings = async () => {
         const ratings = await getRatingsForUser(user.uid);
         setSellerRatings(ratings);
       };
       fetchRatings();
     }
-  }, [user, ratingsLoaded, getRatingsForUser, sellerProfile]);
+  }, [user, ratingsLoaded, getRatingsForUser, userProfile]);
 
 
   const {
@@ -406,7 +412,6 @@ export default function SellerDashboardPage() {
         isActive: true,
         images: [],
         variants: [],
-        createdAt: Timestamp.now(),
     }
   });
 
@@ -468,7 +473,7 @@ export default function SellerDashboardPage() {
   }, [sellerOrders]);
 
   const handleMercadoPagoConnect = useCallback(() => {
-    if (!user || !sellerProfile) {
+    if (!user || !userProfile?.sellerProfile) {
         toast({ variant: 'destructive', title: 'Perfil no encontrado', description: 'Guarda tu perfil de vendedor antes de conectar Mercado Pago.'});
         return;
     };
@@ -477,7 +482,7 @@ export default function SellerDashboardPage() {
     const state = user.uid;
     const oauthUrl = `https://auth.mercadopago.com.ar/authorization?client_id=${clientId}&response_type=code&platform_id=mp&state=${state}&redirect_uri=${redirectUri}`;
     router.push(oauthUrl);
-  }, [user, sellerProfile, router, toast]);
+  }, [user, userProfile, router, toast]);
 
   const readFileAsDataURL = (file: File): Promise<string> => {
     return new Promise((resolve, reject) => {
@@ -512,7 +517,7 @@ export default function SellerDashboardPage() {
             return;
         }
         
-        const productData: Omit<Product, 'id' | 'seller' | 'createdAt'> = {
+        const productData = {
             name: data.name,
             description: data.description,
             basePrice: data.basePrice,
@@ -524,20 +529,15 @@ export default function SellerDashboardPage() {
             variants: data.variants || [],
         };
         
-        const finalProductData = {
-          ...productData,
-          createdAt: editingProduct ? editingProduct.createdAt : Timestamp.now(),
-        };
-
         if (editingProduct) {
-            await updateProduct(user.uid, editingProduct.id, finalProductData);
+            await updateProduct(user.uid, editingProduct.id, productData);
              toast({ title: "¡Producto actualizado!", description: `${productData.name} se ha modificado correctamente.` });
         } else {
-            await addProduct(user.uid, finalProductData as any);
+            await addProduct(user.uid, { ...productData, sellerId: user.uid });
              toast({ title: "¡Producto agregado!", description: `${productData.name} ya está a la venta.` });
         }
       
-        resetProductForm({isActive: true, images: [], variants: [], createdAt: Timestamp.now()});
+        resetProductForm({isActive: true, images: [], variants: []});
         setEditingProduct(null);
         setIsFormOpen(false);
 
@@ -550,54 +550,54 @@ export default function SellerDashboardPage() {
   const onSellerSubmit: SubmitHandler<SellerFormValues> = useCallback(async (data) => {
     if (!user) return;
 
-    let avatarDataUrl = sellerProfile?.avatar || user.photoURL || '';
+    let avatarDataUrl = userProfile?.sellerProfile?.avatar || user.photoURL || '';
     if (data.avatar && typeof data.avatar !== 'string' && data.avatar[0]) {
         const avatarFile = data.avatar[0] as File;
         avatarDataUrl = await readFileAsDataURL(avatarFile);
     }
     
-    const sellerDataToSave: Partial<Seller> = { 
-        name: data.name,
-        sellerType: data.sellerType,
+    const sellerDataToSave = { 
+        storeName: data.name,
+        // sellerType: data.sellerType, // This needs to be stored
         bio: data.bio || '',
-        phone: data.phone || '',
         address: data.address || '',
         shippingPrice: data.shippingPrice || 0,
         avatar: avatarDataUrl
     };
 
     try {
-        if (sellerProfile) {
-            await updateSeller(user.uid, sellerDataToSave);
+        if (userProfile?.sellerProfile) {
+            await updateUserProfile({ sellerProfile: sellerDataToSave, phone: data.phone });
             toast({ title: "Perfil actualizado", description: "Tu información de vendedor se ha guardado." });
         } else {
-            await createSellerProfile(user.uid, {
+            await addRoleToUser('seller', {
                 ...sellerDataToSave,
                 reputation: { average: 0, count: 0 },
-            } as Omit<Seller, 'id'>);
+            });
+            await updateUserProfile({ phone: data.phone });
             toast({ title: "¡Perfil Creado!", description: "Tu perfil de vendedor ha sido creado exitosamente." });
         }
     } catch (error) {
         console.error("Error saving seller profile:", error);
         toast({ variant: 'destructive', title: "Error al guardar", description: "No se pudo guardar el perfil." });
     }
-  }, [user, sellerProfile, updateSeller, createSellerProfile, toast]);
+  }, [user, userProfile, updateUserProfile, addRoleToUser, toast]);
 
   const handleScheduleSave = useCallback(async (data: Partial<Seller>) => {
-    if (sellerProfile) {
-      await updateSeller(sellerProfile.id, data);
+    if (userProfile?.sellerProfile) {
+      await updateUserProfile({ sellerProfile: data });
       toast({ title: "Horarios actualizados", description: "Tu nuevo horario de atención ha sido guardado." });
     }
-  }, [sellerProfile, updateSeller, toast]);
+  }, [userProfile, updateUserProfile, toast]);
 
   const onShippingSubmit: SubmitHandler<{shippingPrice?: number}> = useCallback(async (data) => {
-     if (sellerProfile) {
-        await updateSeller(sellerProfile.id, { shippingPrice: data.shippingPrice || 0 });
+     if (userProfile?.sellerProfile) {
+        await updateUserProfile({ sellerProfile: { shippingPrice: data.shippingPrice || 0 }});
         setSellerValue("shippingPrice", data.shippingPrice);
         setIsEditingShipping(false);
         toast({ title: "Configuración guardada", description: "El costo de envío ha sido actualizado." });
     }
-  }, [sellerProfile, updateSeller, setSellerValue, toast]);
+  }, [userProfile, updateUserProfile, setSellerValue, toast]);
   
   const formatPrice = (price: number) => {
     return price.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0 });
@@ -622,7 +622,6 @@ export default function SellerDashboardPage() {
         basePrice: 0, 
         stock: 0, 
         variants: [],
-        createdAt: Timestamp.now(),
     });
     setIsFormOpen(true);
   }, [resetProductForm]);
@@ -631,7 +630,7 @@ export default function SellerDashboardPage() {
     setIsFormOpen(false);
     setTimeout(() => {
       setEditingProduct(null);
-      resetProductForm({isActive: true, images: [], variants: [], createdAt: Timestamp.now()});
+      resetProductForm({isActive: true, images: [], variants: []});
     }, 300);
   }, [resetProductForm]);
   
@@ -640,10 +639,10 @@ export default function SellerDashboardPage() {
   };
 
   const handleCreateAlert = useCallback((order: Order) => {
-    if (!sellerProfile) return;
+    if (!userProfile?.id) return;
     createShippingAlert({
         orderId: order.id,
-        sellerId: sellerProfile.id,
+        sellerId: userProfile.id,
         deliveryAddress: order.deliveryAddress!,
         items: order.items,
         total: order.totalPrice
@@ -652,11 +651,11 @@ export default function SellerDashboardPage() {
         title: "Alerta de envío creada",
         description: "Los repartidores disponibles han sido notificados."
     });
-  }, [sellerProfile, createShippingAlert, toast]);
+  }, [userProfile, createShippingAlert, toast]);
 
    const handleLoadTemplate = useCallback(async (productId: string) => {
     if (!productId || !user) {
-      resetProductForm({isActive: true, images: [], name: '', description: '', basePrice: 0, stock: 0, variants: [], createdAt: Timestamp.now()});
+      resetProductForm({isActive: true, images: [], name: '', description: '', basePrice: 0, stock: 0, variants: []});
       return;
     };
     const templateProduct = await getProductById(user.uid, productId);
@@ -670,18 +669,17 @@ export default function SellerDashboardPage() {
     }
   }, [user, getProductById, resetProductForm, toast]);
 
-  if (isAuthLoading || !sellersLoaded || !ordersLoaded) {
+  if (isAuthLoading || !ordersLoaded) {
     return <AuthLoader />;
   }
   
-  const displaySeller = sellerProfile || {
-      id: user!.uid,
-      name: user!.displayName || "Nuevo Vendedor",
-      avatar: user!.photoURL || '',
+  const displaySeller = userProfile?.sellerProfile || {
+      storeName: user?.displayName || "Nuevo Vendedor",
+      avatar: user?.photoURL || '',
       reputation: { average: 0, count: 0 },
   };
   
-  const isMpConnected = !!sellerProfile?.mp_access_token;
+  const isMpConnected = !!userProfile?.sellerProfile?.mp_access_token;
 
   return (
     <div className="flex flex-col min-h-screen bg-muted/20">
@@ -690,13 +688,13 @@ export default function SellerDashboardPage() {
         <Card className="mb-6 sm:mb-8 p-4 sm:p-6 flex items-center justify-between">
             <div className="flex items-center gap-4">
                 <Avatar className="h-12 w-12 sm:h-16 sm:w-16">
-                    <AvatarImage src={avatarPreview || displaySeller.avatar} alt={displaySeller.name} className="object-cover" />
+                    <AvatarImage src={avatarPreview || displaySeller.avatar} alt={displaySeller.storeName} className="object-cover" />
                     <AvatarFallback><UserIcon /></AvatarFallback>
                 </Avatar>
                 <div>
-                    <h1 className="text-xl sm:text-2xl font-bold font-headline">{displaySeller.name}</h1>
-                    {sellerProfile && (
-                        <Link href={`/vendedor/${sellerProfile.id}`} className="text-sm text-primary hover:underline">
+                    <h1 className="text-xl sm:text-2xl font-bold font-headline">{displaySeller.storeName}</h1>
+                    {userProfile?.sellerProfile && (
+                        <Link href={`/vendedor/${userProfile.id}`} className="text-sm text-primary hover:underline">
                             Ver perfil público
                         </Link>
                     )}
@@ -704,7 +702,7 @@ export default function SellerDashboardPage() {
             </div>
         </Card>
 
-        {!sellerProfile && (
+        {!userProfile?.sellerProfile && (
             <Card className="mb-6 bg-yellow-50 border-yellow-400 dark:bg-yellow-950/60 dark:border-yellow-700/50">
                 <CardHeader>
                     <CardTitle className="flex items-center gap-3 dark:text-yellow-200">
@@ -718,9 +716,9 @@ export default function SellerDashboardPage() {
             </Card>
         )}
         
-        {sellerProfile && !isMpConnected && (
+        {userProfile?.sellerProfile && !isMpConnected && (
            <Card className="mb-6">
-             <MercadoPagoConnectCard seller={sellerProfile} onConnect={handleMercadoPagoConnect} />
+             <MercadoPagoConnectCard seller={userProfile} onConnect={handleMercadoPagoConnect} />
            </Card>
         )}
 
@@ -1015,7 +1013,7 @@ export default function SellerDashboardPage() {
                                                             reader.readAsDataURL(file);
                                                         } else {
                                                            field.onChange(null);
-                                                           setAvatarPreview(sellerProfile?.avatar || null);
+                                                           setAvatarPreview(userProfile?.sellerProfile?.avatar || null);
                                                         }
                                                     }}
                                                     accept="image/png, image/jpeg, image/webp"
@@ -1080,9 +1078,9 @@ export default function SellerDashboardPage() {
                     </CardFooter>
                 </Card>
 
-                 {sellerProfile && (
+                 {userProfile?.sellerProfile && (
                      <div className="mt-6">
-                        <MercadoPagoConnectCard seller={sellerProfile} onConnect={handleMercadoPagoConnect} />
+                        <MercadoPagoConnectCard seller={userProfile} onConnect={handleMercadoPagoConnect} />
                     </div>
                  )}
 
@@ -1118,8 +1116,8 @@ export default function SellerDashboardPage() {
                 </form>
             </TabsContent>
             <TabsContent value="schedule" className="mt-4">
-                {sellerProfile ? (
-                    <WorkingHoursManager seller={sellerProfile} onSave={handleScheduleSave} />
+                {userProfile?.sellerProfile ? (
+                    <WorkingHoursManager seller={userProfile.sellerProfile} onSave={handleScheduleSave} />
                 ) : (
                     <Alert>
                         <Clock className="h-4 w-4" />
@@ -1316,10 +1314,10 @@ export default function SellerDashboardPage() {
                                     <Truck className="text-muted-foreground" />
                                     <div>
                                         <p className="text-sm font-medium">Costo de Envío</p>
-                                        <p className="text-sm text-muted-foreground">{formatPrice(sellerProfile?.shippingPrice || 0)}</p>
+                                        <p className="text-sm text-muted-foreground">{formatPrice(userProfile?.sellerProfile?.shippingPrice || 0)}</p>
                                     </div>
                                 </div>
-                                <Button variant="ghost" size="sm" onClick={() => setIsEditingShipping(true)} disabled={!sellerProfile}>
+                                <Button variant="ghost" size="sm" onClick={() => setIsEditingShipping(true)} disabled={!userProfile?.sellerProfile}>
                                     <Edit className="mr-2 h-4 w-4" />
                                     Editar
                                 </Button>
@@ -1327,7 +1325,7 @@ export default function SellerDashboardPage() {
                         )}
                     </Card>
                     <div className="flex-shrink-0 w-full sm:w-auto">
-                        <Button onClick={handleNewProductClick} className="w-full" disabled={!sellerProfile}>
+                        <Button onClick={handleNewProductClick} className="w-full" disabled={!userProfile?.sellerProfile}>
                             <PlusCircle className="mr-2"/>
                             Agregar Producto
                         </Button>
@@ -1383,7 +1381,7 @@ export default function SellerDashboardPage() {
                                         </AlertDialogHeader>
                                         <AlertDialogFooter>
                                         <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                        <AlertDialogAction onClick={() => removeProduct(sellerProfile!.id, product.id)}>
+                                        <AlertDialogAction onClick={() => removeProduct(userProfile!.id, product.id)}>
                                             Sí, eliminar
                                         </AlertDialogAction>
                                         </AlertDialogFooter>
@@ -1394,7 +1392,7 @@ export default function SellerDashboardPage() {
                     ))}
                     </div>
                 ) : (
-                    sellerProfile && (
+                    userProfile?.sellerProfile && (
                         <Alert className="max-w-md mx-auto mt-6">
                             <UtensilsCrossed className="h-4 w-4" />
                             <AlertTitle>¡Aún no tienes productos!</AlertTitle>
