@@ -10,6 +10,7 @@ import {
   deleteDoc,
   collection,
   Timestamp,
+  serverTimestamp, // Importar serverTimestamp
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import type { Product, PublicUserProfile, ProductContextType } from "@/types";
@@ -20,17 +21,21 @@ export const ProductContext = createContext<ProductContextType | undefined>(unde
 export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user } = useUser();
   
-  const addProduct = useCallback(async (sellerId: string, productData: Omit<Product, 'id' | 'seller' | 'createdAt'> & { sellerId: string }) => {
+  const addProduct = useCallback(async (sellerId: string, productData: Omit<Product, 'id' | 'seller' | 'createdAt' | 'sellerId' | 'isActive'>) => {
     if (!user || user.uid !== sellerId) {
       throw new Error("User not authenticated or not authorized to add product for this seller.");
     }
     const sellerProductCollection = collection(db, `users/${sellerId}/products`);
-    await addDoc(sellerProductCollection, {
+    
+    // Lógica para asegurar que los nuevos productos tengan la estructura correcta.
+    const newProductData = {
       ...productData,
-      createdAt: Timestamp.now(), // Asegura que createdAt siempre exista
-      isActive: productData.isActive !== undefined ? productData.isActive : true, // Por defecto a true
-      sellerId: sellerId // Asegura que el sellerId siempre se guarde
-    });
+      sellerId: sellerId,        // 🔑 Campo sellerId plano, nunca un objeto.
+      createdAt: serverTimestamp(), // 🔑 Siempre se añade la fecha del servidor.
+      isActive: true,            // 🔑 Por defecto, el producto está activo.
+    };
+
+    await addDoc(sellerProductCollection, newProductData);
   }, [user]);
 
   const updateProduct = useCallback(async (sellerId: string, productId: string, productData: Partial<Omit<Product, 'id' | 'seller'>>) => {

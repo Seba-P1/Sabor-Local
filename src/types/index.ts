@@ -110,7 +110,8 @@ export interface Product {
   stock: number; // General stock, variants can override
   isActive: boolean;
   dataAiHint?: string;
-  seller: PublicUserProfile; // ahora es un perfil público
+  sellerId: string; // 🔑 Campo plano, ya no es un objeto anidado.
+  seller?: PublicUserProfile; // Opcional, para enriquecimiento en el cliente.
   variants: VariantGroup[];
   createdAt: Timestamp;
   ref?: DocumentReference;
@@ -237,7 +238,7 @@ export interface CartContextType {
 }
 
 export interface ProductContextType {
-  addProduct: (sellerId: string, productData: Omit<Product, 'id' | 'seller'>) => Promise<void>;
+  addProduct: (sellerId: string, productData: Omit<Product, 'id' | 'seller' | 'sellerId' | 'createdAt' | 'isActive'>) => Promise<void>;
   updateProduct: (sellerId: string, productId: string, productData: Partial<Product>) => Promise<void>;
   removeProduct: (sellerId: string, productId: string) => Promise<void>;
   getProductById: (sellerId: string, id: string) => Promise<Product | null>;
