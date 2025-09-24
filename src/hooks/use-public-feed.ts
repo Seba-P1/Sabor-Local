@@ -29,7 +29,7 @@ export function usePublicFeed() {
       try {
         // 1. Consulta principal a todos los productos activos usando collectionGroup.
         // La ruta de la subcolección de productos ahora es /users/{uid}/products.
-        // Esta consulta está optimizada por el índice `products: (isActive, createdAt desc)`.
+        // CORRECCIÓN: Se utiliza where("isActive", "==", true) para coincidir con el campo real de los documentos.
         const productsQuery = query(
           collectionGroup(db, "products"),
           where("isActive", "==", true),
