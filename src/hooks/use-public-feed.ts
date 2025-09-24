@@ -28,8 +28,7 @@ export function usePublicFeed() {
 
       try {
         // 1. Consulta principal a todos los productos activos usando collectionGroup.
-        // La ruta de la subcolección de productos ahora es /users/{uid}/products.
-        // CORRECCIÓN: Se utiliza where("isActive", "==", true) para coincidir con el campo real de los documentos.
+        // La consulta busca en TODAS las subcolecciones "products" de la base de datos.
         const productsQuery = query(
           collectionGroup(db, "products"),
           where("isActive", "==", true),
@@ -41,12 +40,16 @@ export function usePublicFeed() {
 
         // 2. Robustecimiento de datos: filtramos productos que no tengan sellerId o createdAt.
         const validProductDocs = productSnapshots.docs
-          .map(doc => ({
-            id: doc.id,
-            ...doc.data(),
-            // El ID del vendedor ahora es el ID del documento padre en la colección 'users'.
-            sellerId: doc.ref.parent.parent?.id, 
-          }))
+          .map(doc => {
+            // El ID del vendedor es el ID del documento padre.
+            // Esto funcionará para /users/{uid}/products y /sellers/{uid}/products.
+            const sellerId = doc.ref.parent.parent?.id; 
+            return {
+              id: doc.id,
+              ...doc.data(),
+              sellerId: sellerId,
+            }
+          })
           .filter(product => {
             const hasSellerId = !!product.sellerId;
             const hasCreatedAt = !!product.createdAt && product.createdAt instanceof Timestamp;
@@ -73,10 +76,9 @@ export function usePublicFeed() {
             sellerIdChunks.push(uniqueSellerIds.slice(i, i + CHUNK_SIZE));
         }
 
-        // 4. Ejecutar todas las consultas de chunks de perfiles públicos en paralelo.
-        // Usamos Promise.allSettled para que un chunk fallido no detenga toda la operación.
+        // 4. Ejecutar todas las consultas de perfiles públicos en paralelo.
+        // La consulta ahora se dirige a 'publicUsers' que es la fuente de verdad para datos públicos.
         const sellerPromises = sellerIdChunks.map(chunk => {
-            // La consulta ahora se dirige a 'publicUsers' en lugar de 'sellers'.
             const sellersQuery = query(collection(db, "publicUsers"), where(documentId(), "in", chunk));
             return getDocs(sellersQuery);
         });
@@ -87,7 +89,9 @@ export function usePublicFeed() {
         sellerResults.forEach(result => {
             if (result.status === 'fulfilled') {
                 result.value.forEach(doc => {
-                    sellersMap.set(doc.id, { id: doc.id, ...doc.data() } as PublicUserProfile);
+                    if (doc.data().roles.includes('seller')) {
+                      sellersMap.set(doc.id, { id: doc.id, ...doc.data() } as PublicUserProfile);
+                    }
                 });
             } else {
                 console.error("[usePublicFeed] Falló un chunk de consulta de perfiles públicos:", result.reason);
@@ -95,7 +99,7 @@ export function usePublicFeed() {
         });
 
         // 5. Enriquecer productos con los datos de los perfiles públicos en memoria.
-        // Descartamos productos cuyo vendedor no fue encontrado para mantener la consistencia.
+        // Descartamos productos cuyo vendedor no fue encontrado en publicUsers para mantener la consistencia.
         const enrichedProducts: EnrichedProduct[] = validProductDocs
           .map(productData => {
             const seller = sellersMap.get(productData.sellerId);
@@ -107,7 +111,7 @@ export function usePublicFeed() {
           })
           .filter((p): p is EnrichedProduct => p !== null);
 
-        const activeSellers = Array.from(sellersMap.values()).filter(s => s.roles.includes('seller'));
+        const activeSellers = Array.from(sellersMap.values());
         
         console.log(`[usePublicFeed] Carga completa. Productos enriquecidos: ${enrichedProducts.length}, Vendedores activos: ${activeSellers.length}`);
         setData({ products: enrichedProducts, sellers: activeSellers });

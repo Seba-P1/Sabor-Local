@@ -9,14 +9,14 @@ import { User, Truck, Star } from "lucide-react";
 import { AuthLoader } from "@/components/auth-loader";
 import { useState, useEffect } from "react";
 import { Card } from "@/components/ui/card";
-import type { Seller, Product } from "@/types";
+import type { Product, PublicUserProfile } from "@/types";
 import { db } from "@/lib/firebase";
 import { doc, getDoc, collection, query, where, getDocs } from "firebase/firestore";
 
 export default function SellerProfilePage() {
   const params = useParams();
   const sellerId = params.id as string;
-  const [seller, setSeller] = useState<Seller | null>(null);
+  const [seller, setSeller] = useState<PublicUserProfile | null>(null);
   const [sellerProducts, setSellerProducts] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -26,35 +26,36 @@ export default function SellerProfilePage() {
     const fetchSellerData = async () => {
       setIsLoading(true);
       try {
-        // Fetch seller details
-        const sellerRef = doc(db, "sellers", sellerId);
+        // Paso 1: Obtener el perfil público del vendedor desde /publicUsers/{sellerId}
+        const sellerRef = doc(db, "publicUsers", sellerId);
         const sellerSnap = await getDoc(sellerRef);
 
-        if (!sellerSnap.exists()) {
+        if (!sellerSnap.exists() || !sellerSnap.data().roles.includes('seller')) {
           setSeller(null);
           setSellerProducts([]);
+          setIsLoading(false);
           return;
         }
         
-        const sellerData = { id: sellerSnap.id, ...sellerSnap.data() } as Seller;
+        const sellerData = { id: sellerSnap.id, ...sellerSnap.data() } as PublicUserProfile;
         setSeller(sellerData);
         
-        // Fetch seller products
+        // Paso 2: Obtener los productos del vendedor desde la ruta unificada /users/{sellerId}/products
         const productsQuery = query(
-          collection(db, `sellers/${sellerId}/products`),
+          collection(db, `users/${sellerId}/products`),
           where("isActive", "==", true)
         );
         const productsSnap = await getDocs(productsQuery);
         const productsData = productsSnap.docs.map(doc => ({
           id: doc.id,
           ...doc.data(),
-          seller: sellerData, // Enrich with seller data right away
+          seller: sellerData, // Enriquecer con el perfil público ya obtenido
         } as Product));
 
         setSellerProducts(productsData);
 
       } catch (error) {
-        console.error("Error fetching seller profile:", error);
+        console.error("Error al obtener el perfil del vendedor:", error);
         setSeller(null);
         setSellerProducts([]);
       } finally {
@@ -64,13 +65,8 @@ export default function SellerProfilePage() {
     fetchSellerData();
   }, [sellerId]);
 
-  const profileTitle = seller?.sellerType
-    ? seller.sellerType.charAt(0).toUpperCase() + seller.sellerType.slice(1)
-    : 'Perfil de Vendedor';
-  
-  const shippingInfo = seller?.shippingPrice && seller.shippingPrice > 0
-    ? `Envío: ${seller.shippingPrice.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0 })}`
-    : 'Envío a Acordar';
+  const profileTitle = seller?.sellerProfile?.storeName || seller?.name || 'Perfil de Vendedor';
+  const reputation = seller?.sellerProfile?.reputation;
 
   if (isLoading) {
     return <AuthLoader />;
@@ -98,20 +94,15 @@ export default function SellerProfilePage() {
               <AvatarFallback className="text-4xl"><User /></AvatarFallback>
             </Avatar>
             <div className="flex-grow">
-              <p className="text-sm text-primary font-semibold uppercase tracking-wider">{profileTitle}</p>
-              <h1 className="text-3xl sm:text-4xl font-bold font-headline">{seller.name}</h1>
-              <p className="text-muted-foreground mt-2 max-w-xl">{seller.bio || 'Explora todos los productos de este vendedor.'}</p>
+              <h1 className="text-3xl sm:text-4xl font-bold font-headline">{profileTitle}</h1>
+              <p className="text-muted-foreground mt-2 max-w-xl">{seller.sellerProfile?.bio || 'Explora todos los productos de este vendedor.'}</p>
               <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-6 gap-y-2 mt-4 text-sm text-muted-foreground">
-                <div className="flex items-center gap-2">
-                  <Star className="h-5 w-5 text-yellow-500 fill-yellow-500" />
-                  <span className="font-bold text-base">{seller.reputation?.average.toFixed(1) ?? 'N/A'}</span>
-                  <span className="text-sm">({seller.reputation?.count ?? 0} calificaciones)</span>
-                </div>
-                {shippingInfo && (
-                  <div className="flex items-center gap-1.5 font-medium">
-                    <Truck className="h-4 w-4" />
-                    <span>{shippingInfo}</span>
-                  </div>
+                {reputation && (
+                    <div className="flex items-center gap-2">
+                      <Star className="h-5 w-5 text-yellow-500 fill-yellow-500" />
+                      <span className="font-bold text-base">{reputation.average.toFixed(1)}</span>
+                      <span className="text-sm">({reputation.count} calificaciones)</span>
+                    </div>
                 )}
               </div>
             </div>
