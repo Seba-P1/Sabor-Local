@@ -27,11 +27,22 @@ async function updateSession(idToken: string | null) {
 }
 
 // Helper function to remove undefined values from objects before sending to Firestore.
-const sanitizeForFirestore = (obj: any) => {
+const sanitizeForFirestore = (obj: any): any => {
+    if (obj === null || typeof obj !== 'object') {
+        return obj;
+    }
+
+    if (Array.isArray(obj)) {
+        return obj.map(sanitizeForFirestore).filter(v => v !== undefined);
+    }
+    
     const sanitized: {[key: string]: any} = {};
     for (const key in obj) {
-        if (Object.prototype.hasOwnProperty.call(obj, key) && obj[key] !== undefined) {
-            sanitized[key] = obj[key];
+        if (Object.prototype.hasOwnProperty.call(obj, key)) {
+            const value = obj[key];
+            if (value !== undefined) {
+                 sanitized[key] = sanitizeForFirestore(value);
+            }
         }
     }
     return sanitized;
@@ -132,16 +143,15 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
             setUserProfile(profileData);
             await syncPublicProfile(user.uid, profileData); // Sync on profile change
         } else {
-            const newProfileData: Omit<UserProfile, 'id'> = {
+            const newProfileData: Omit<UserProfile, 'id' | 'createdAt'> = {
                 name: user.displayName || user.email?.split('@')[0] || 'Nuevo Usuario',
                 email: user.email!,
                 phone: user.phoneNumber || '',
                 avatar: user.photoURL || '',
                 roles: ['buyer'],
-                createdAt: serverTimestamp(),
                 buyerReputation: { average: 0, count: 0 },
             };
-            await setDoc(userRef, sanitizeForFirestore(newProfileData));
+            await setDoc(userRef, sanitizeForFirestore({ ...newProfileData, createdAt: serverTimestamp() }));
             await syncPublicProfile(user.uid, { ...newProfileData, id: user.uid });
             setUserProfile({ ...newProfileData, id: user.uid } as UserProfile);
         }
@@ -159,18 +169,32 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
 
 
   const updateUserProfile = useCallback(async (dataToUpdate: Partial<UserProfile>) => {
-    if (!user) return;
-    
-    const userRef = doc(db, 'users', user.uid);
-    const updatedData = { ...dataToUpdate, updatedAt: serverTimestamp() };
+    if (!user || !userProfile) return;
 
-    await updateDoc(userRef, sanitizeForFirestore(updatedData));
+    const userRef = doc(db, 'users', user.uid);
     
-    const fullProfileForSync = { ...userProfile, ...updatedData } as UserProfile;
+    // Merge sellerProfile data if it exists in the update
+    const finalData = { ...dataToUpdate };
+    if (finalData.sellerProfile) {
+        finalData.sellerProfile = {
+            ...userProfile.sellerProfile,
+            ...finalData.sellerProfile,
+        };
+    }
+
+    const updatedDataWithTimestamp = { ...finalData, updatedAt: serverTimestamp() };
+
+    await updateDoc(userRef, sanitizeForFirestore(updatedDataWithTimestamp));
+    
+    // Construct the full profile for syncing, ensuring sellerProfile is merged correctly
+    const fullProfileForSync: UserProfile = {
+        ...userProfile,
+        ...finalData,
+    };
     await syncPublicProfile(user.uid, fullProfileForSync);
     
-    setUserProfile(currentProfile => currentProfile ? { ...currentProfile, ...dataToUpdate } : null);
-  }, [user, userProfile]);
+    setUserProfile(currentProfile => currentProfile ? { ...currentProfile, ...finalData } : null);
+}, [user, userProfile]);
 
   const addRoleToUser = useCallback(async (role: 'seller' | 'delivery_person', profileData: Partial<SellerProfileData> | Partial<DeliveryProfileData> = {}) => {
       if (!user || !userProfile) return;
