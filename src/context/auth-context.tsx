@@ -30,23 +30,30 @@ async function updateSession(idToken: string | null) {
 const syncPublicProfile = async (uid: string, data: Partial<UserProfile>) => {
     const publicProfileRef = doc(db, 'publicUsers', uid);
     
+    // Filtramos para asegurarnos que no se envíen valores undefined
     const publicData: Partial<PublicUserProfile> = {
         id: uid,
         name: data.name,
         roles: data.roles,
         avatar: data.avatar,
         buyerReputation: data.buyerReputation,
-        deliveryProfile: data.deliveryProfile ? { reputation: data.deliveryProfile.reputation } : undefined,
     };
     
     if (data.sellerProfile) {
         publicData.sellerProfile = {
             storeName: data.sellerProfile.storeName,
             bio: data.sellerProfile.bio,
-            reputation: data.sellerProfile.reputation,
+            reputation: data.sellerProfile.reputation || { average: 0, count: 0 },
             avatar: data.sellerProfile.avatar,
         };
+        // La foto de perfil principal es la del vendedor si existe
         publicData.avatar = data.sellerProfile.avatar;
+    }
+    
+    if (data.deliveryProfile) {
+        publicData.deliveryProfile = {
+             reputation: data.deliveryProfile.reputation || { average: 0, count: 0 },
+        }
     }
 
 
@@ -122,6 +129,8 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
                 avatar: user.photoURL || '',
                 roles: ['buyer'],
                 createdAt: serverTimestamp(),
+                // FIX: Initialize reputation objects with default values, not undefined.
+                buyerReputation: { average: 0, count: 0 },
             };
             await setDoc(userRef, newProfileData);
             await syncPublicProfile(user.uid, newProfileData); // Sincroniza el perfil público
@@ -144,7 +153,13 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     if (!user) return;
     
     const userRef = doc(db, 'users', user.uid);
-    const updatedData = { ...dataToUpdate, updatedAt: serverTimestamp() };
+    
+    // Limpiamos el objeto de cualquier valor 'undefined' antes de enviarlo a Firestore.
+    const cleanData: Partial<UserProfile> = Object.fromEntries(
+        Object.entries(dataToUpdate).filter(([_, v]) => v !== undefined)
+    );
+
+    const updatedData = { ...cleanData, updatedAt: serverTimestamp() };
     await updateDoc(userRef, updatedData);
     
     // Obtener el perfil completo para la sincronización
@@ -152,7 +167,7 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     await syncPublicProfile(user.uid, fullProfile);
     
     // Actualización optimista del estado local
-    setUserProfile(currentProfile => currentProfile ? { ...currentProfile, ...dataToUpdate } : null);
+    setUserProfile(currentProfile => currentProfile ? { ...currentProfile, ...cleanData } : null);
   }, [user, userProfile]);
 
   const addRoleToUser = useCallback(async (role: 'seller' | 'delivery_person', profileData: Partial<SellerProfileData> | Partial<DeliveryProfileData> = {}) => {
@@ -171,11 +186,17 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
               ...(userProfile.sellerProfile || {}),
               ...(profileData as Partial<SellerProfileData>)
           };
+           if (!dataToUpdate.sellerProfile.reputation) {
+                dataToUpdate.sellerProfile.reputation = { average: 0, count: 0 };
+           }
       } else if (role === 'delivery_person') {
           dataToUpdate.deliveryProfile = {
               ...(userProfile.deliveryProfile || {}),
               ...(profileData as Partial<DeliveryProfileData>)
           }
+           if (!dataToUpdate.deliveryProfile.reputation) {
+                dataToUpdate.deliveryProfile.reputation = { average: 0, count: 0 };
+           }
       }
 
       await updateUserProfile(dataToUpdate);
