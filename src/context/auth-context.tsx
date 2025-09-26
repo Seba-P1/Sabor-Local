@@ -157,9 +157,13 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
 
   const addRoleToUser = useCallback(async (role: 'seller' | 'delivery_person', profileData: Partial<SellerProfileData> | Partial<DeliveryProfileData> = {}) => {
       if (!user || !userProfile) return;
-      if (userProfile.roles.includes(role)) return;
+      
+      // FIX: Ensure userProfile.roles is an array before using .includes()
+      const currentRoles = Array.isArray(userProfile.roles) ? userProfile.roles : [];
 
-      const updatedRoles = [...userProfile.roles, role];
+      if (currentRoles.includes(role)) return;
+
+      const updatedRoles = [...currentRoles, role];
       let dataToUpdate: Partial<UserProfile> = { roles: updatedRoles };
 
       if (role === 'seller') {
