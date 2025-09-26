@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import Image from "next/image";
@@ -302,8 +301,7 @@ export function ProductCard({ product }: ProductCardProps) {
 
   useEffect(() => {
     const checkStoreStatus = () => {
-        const seller = product.seller as PublicUserProfile | undefined;
-        const sellerProfile = seller?.sellerProfile;
+        const sellerProfile = product.seller?.sellerProfile;
 
         if (!sellerProfile) {
             setIsStoreOpen(false); // If no profile, assume closed
@@ -314,13 +312,14 @@ export function ProductCard({ product }: ProductCardProps) {
             setIsStoreOpen(false);
             return;
         }
-
+        
+        // If there's no schedule, manual 'open' is enough.
         if (sellerProfile.manualStatus === 'open' && (!sellerProfile.workingDays || sellerProfile.workingDays.length === 0)) {
             setIsStoreOpen(true);
             return;
         }
 
-        if (sellerProfile.temporaryCloseUntil && sellerProfile.temporaryCloseUntil.toMillis() > Date.now()) {
+        if (sellerProfile.temporaryCloseUntil && sellerProfile.temporaryCloseUntil.toDate().getTime() > Date.now()) {
             setIsStoreOpen(false);
             return;
         }
@@ -347,6 +346,7 @@ export function ProductCard({ product }: ProductCardProps) {
             const openingTime = timeToMinutes(shift.opening);
             const closingTime = timeToMinutes(shift.closing);
             
+            // Handle overnight shifts (e.g., 22:00 - 02:00)
             if (closingTime < openingTime) {
                 return currentTimeInMinutes >= openingTime || currentTimeInMinutes < closingTime;
             }
