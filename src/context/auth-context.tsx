@@ -67,6 +67,10 @@ const syncPublicProfile = async (uid: string, data: Partial<UserProfile>) => {
             bio: data.sellerProfile.bio,
             reputation: data.sellerProfile.reputation || { average: 0, count: 0 },
             avatar: data.sellerProfile.avatar,
+            manualStatus: data.sellerProfile.manualStatus,
+            temporaryCloseUntil: data.sellerProfile.temporaryCloseUntil,
+            workingDays: data.sellerProfile.workingDays,
+            shifts: data.sellerProfile.shifts,
         };
         publicData.avatar = data.sellerProfile.avatar;
     }

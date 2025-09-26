@@ -3,7 +3,7 @@
 "use client";
 
 import Image from "next/image";
-import type { Product, CartItem, SelectedVariant, VariantGroup, VariantOption, DayOfWeek } from "@/types";
+import type { Product, CartItem, SelectedVariant, VariantGroup, VariantOption, DayOfWeek, PublicUserProfile } from "@/types";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -300,61 +300,67 @@ export function ProductCard({ product }: ProductCardProps) {
   const [quantity, setQuantity] = useState(1);
   const [isStoreOpen, setIsStoreOpen] = useState(true);
 
-    useEffect(() => {
-        const checkStoreStatus = () => {
-            const seller = product.seller;
+  useEffect(() => {
+    const checkStoreStatus = () => {
+        const seller = product.seller as PublicUserProfile | undefined;
+        const sellerProfile = seller?.sellerProfile;
 
-            if (seller.manualStatus === 'closed') {
-                setIsStoreOpen(false);
-                return;
-            }
+        if (!sellerProfile) {
+            setIsStoreOpen(false); // If no profile, assume closed
+            return;
+        }
 
-            if (seller.manualStatus === 'open' && (!seller.workingDays || seller.workingDays.length === 0)) {
-                setIsStoreOpen(true);
-                return;
-            }
+        if (sellerProfile.manualStatus === 'closed') {
+            setIsStoreOpen(false);
+            return;
+        }
 
-            if (seller.temporaryCloseUntil && seller.temporaryCloseUntil.toMillis() > Date.now()) {
-                setIsStoreOpen(false);
-                return;
-            }
+        if (sellerProfile.manualStatus === 'open' && (!sellerProfile.workingDays || sellerProfile.workingDays.length === 0)) {
+            setIsStoreOpen(true);
+            return;
+        }
 
-            const now = new Date();
-            const dayNames: DayOfWeek[] = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
-            const currentDayName = dayNames[now.getDay()];
-            
-            if (!seller.workingDays?.includes(currentDayName)) {
-                setIsStoreOpen(false);
-                return;
-            }
+        if (sellerProfile.temporaryCloseUntil && sellerProfile.temporaryCloseUntil.toMillis() > Date.now()) {
+            setIsStoreOpen(false);
+            return;
+        }
 
-            const timeToMinutes = (time: string) => {
-                const [hours, minutes] = time.split(':').map(Number);
-                return hours * 60 + minutes;
-            };
+        const now = new Date();
+        const dayNames: DayOfWeek[] = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+        const currentDayName = dayNames[now.getDay()];
+        
+        if (!sellerProfile.workingDays?.includes(currentDayName)) {
+            setIsStoreOpen(false);
+            return;
+        }
 
-            const currentTimeInMinutes = now.getHours() * 60 + now.getMinutes();
-
-            const isOpenInShift = seller.shifts?.some(shift => {
-                if (shift.day !== currentDayName) return false;
-
-                const openingTime = timeToMinutes(shift.opening);
-                const closingTime = timeToMinutes(shift.closing);
-                
-                if (closingTime < openingTime) {
-                    return currentTimeInMinutes >= openingTime || currentTimeInMinutes < closingTime;
-                }
-
-                return currentTimeInMinutes >= openingTime && currentTimeInMinutes < closingTime;
-            });
-
-            setIsStoreOpen(!!isOpenInShift);
+        const timeToMinutes = (time: string) => {
+            const [hours, minutes] = time.split(':').map(Number);
+            return hours * 60 + minutes;
         };
 
-        checkStoreStatus();
-        const interval = setInterval(checkStoreStatus, 60000); // Check every minute
-        return () => clearInterval(interval);
-    }, [product.seller]);
+        const currentTimeInMinutes = now.getHours() * 60 + now.getMinutes();
+
+        const isOpenInShift = sellerProfile.shifts?.some(shift => {
+            if (shift.day !== currentDayName) return false;
+
+            const openingTime = timeToMinutes(shift.opening);
+            const closingTime = timeToMinutes(shift.closing);
+            
+            if (closingTime < openingTime) {
+                return currentTimeInMinutes >= openingTime || currentTimeInMinutes < closingTime;
+            }
+
+            return currentTimeInMinutes >= openingTime && currentTimeInMinutes < closingTime;
+        });
+
+        setIsStoreOpen(!!isOpenInShift);
+    };
+
+    checkStoreStatus();
+    const interval = setInterval(checkStoreStatus, 60000); // Check every minute
+    return () => clearInterval(interval);
+  }, [product.seller]);
 
 
   const handleAddToCart = useCallback((variants: SelectedVariant[], price: number) => {
@@ -404,16 +410,16 @@ export function ProductCard({ product }: ProductCardProps) {
         <ProductImageDialog product={product} />
         <div className="p-2 flex flex-col flex-grow">
             <div className="flex-grow">
-                <Link href={`/vendedor/${product.seller.id}`} className="hover:underline">
+                <Link href={`/vendedor/${product.sellerId}`} className="hover:underline">
                     <CardTitle className="font-bold text-base leading-tight">{product.name}</CardTitle>
                 </Link>
                  {product.description && (
                     <p className="text-xs text-muted-foreground line-clamp-2 mt-1">{product.description}</p>
                 )}
                 <div className="flex items-center justify-between">
-                    <Link href={`/vendedor/${product.seller.id}`} className="hover:underline">
+                    <Link href={`/vendedor/${product.sellerId}`} className="hover:underline">
                         <p className="text-xs font-medium text-muted-foreground hover:text-primary transition-colors flex items-center gap-1 mt-1">
-                            <ChefHat className="h-3 w-3" /> {product.seller.name}
+                            <ChefHat className="h-3 w-3" /> {product.seller?.name}
                         </p>
                     </Link>
                     {!isStoreOpen && (

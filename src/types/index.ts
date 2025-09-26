@@ -62,6 +62,10 @@ export interface PublicUserProfile {
         bio: string;
         reputation?: Reputation;
         avatar: string;
+        manualStatus?: 'open' | 'closed';
+        temporaryCloseUntil?: Timestamp | null;
+        workingDays?: DayOfWeek[];
+        shifts?: TimeShift[];
     };
     deliveryProfile?: {
         reputation?: Reputation;

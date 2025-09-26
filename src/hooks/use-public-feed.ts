@@ -41,13 +41,12 @@ export function usePublicFeed() {
         // 2. Robustecimiento de datos: filtramos productos que no tengan sellerId o createdAt.
         const validProductDocs = productSnapshots.docs
           .map(doc => {
-            // El ID del vendedor es el ID del documento padre.
-            // Esto funcionará para /users/{uid}/products y /sellers/{uid}/products.
-            const sellerId = doc.ref.parent.parent?.id; 
+            const data = doc.data();
+            // El ID del vendedor está almacenado directamente en el documento del producto.
             return {
               id: doc.id,
-              ...doc.data(),
-              sellerId: sellerId,
+              ...data,
+              sellerId: data.sellerId, // Aseguramos que sellerId se extraiga del documento
             }
           })
           .filter(product => {
