@@ -3,96 +3,56 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // ======================================================
-    //  USUARIOS PRIVADOS (colección /users)
-    // ======================================================
+    // REGLA PARA USUARIOS
+    // Cada usuario puede leer y escribir su propio perfil.
+    // Los perfiles públicos se gestionan en /publicUsers
     match /users/{userId} {
-      // Solo el dueño puede leer/escribir sus propios datos privados
-      allow read, write: if request.auth != null && request.auth.uid == userId;
-
-      // Subcolección de productos de cada usuario (ej: vendedores)
-      match /products/{productId} {
-        // 🔹 Lectura pública solo de productos activos
-        allow read: if resource.data.isActive == true;
-
-        // 🔹 Escritura solo para el dueño del userId
-        allow write: if request.auth != null && request.auth.uid == userId;
-      }
-    }
-
-    // ======================================================
-    //  USUARIOS PÚBLICOS (colección /publicUsers)
-    // ======================================================
-    match /publicUsers/{userId} {
-      // Perfil público visible por cualquiera
-      allow read: if true;
-
-      // Solo el propio usuario puede modificar su versión pública
-      allow write: if request.auth != null && request.auth.uid == userId;
-    }
-
-    // ======================================================
-    //  PEDIDOS (colección /orders)
-    // ======================================================
-    match /orders/{orderId} {
-      // Cualquiera autenticado puede crear un pedido
+      allow read, update, delete: if request.auth != null && request.auth.uid == userId;
       allow create: if request.auth != null;
-
-      // Solo comprador, vendedor o repartidor pueden leer el pedido
-      allow read: if request.auth != null &&
-        (request.auth.uid == resource.data.buyer.id ||
-         request.auth.uid == resource.data.sellerId ||
-         request.auth.uid == resource.data.deliveryPersonId);
-
-      // El comprador puede marcar como "entregado" SOLO si:
-      // - es el dueño del pedido
-      // - el estado no es ya "entregado"
-      // - el único campo que cambia es "status"
-      // - el nuevo valor de status es "entregado"
-      allow update: if request.auth != null &&
-        request.auth.uid == resource.data.buyer.id &&
-        resource.data.status != 'entregado' &&
-        request.resource.data.status == 'entregado' &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
-
-      // El vendedor puede actualizar cualquier campo de su pedido
-      allow update: if request.auth != null &&
-        request.auth.uid == resource.data.sellerId;
     }
 
-    // ======================================================
-    //  CALIFICACIONES (colección /ratings)
-    // ======================================================
-    match /ratings/{ratingId} {
-      // Cualquiera puede ver calificaciones
+    // --- REGLA CORREGIDA PARA PRODUCTOS DE VENDEDOR ---
+    // Un usuario autenticado puede gestionar (crear, leer, actualizar, borrar)
+    // los productos DENTRO de su propia subcolección de productos.
+    // Esto es lo que permite que el "Panel de Vendedor" funcione.
+    match /users/{userId}/products/{productId} {
+       allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // REGLA PARA PERFILES PÚBLICOS
+    // Cualquiera puede leer los perfiles públicos.
+    // La escritura se gestiona desde el backend (auth-context).
+    match /publicUsers/{userId} {
       allow read: if true;
-
-      // Solo el usuario que califica puede crear la calificación
-      allow create: if request.auth != null &&
-        request.auth.uid == request.resource.data.ratedByUserId;
+      allow write: if false; // Protegido contra escritura directa del cliente
+    }
+    
+    // REGLA PARA ÓRDENES
+    // Solo el comprador o el vendedor pueden leer/escribir una orden.
+    match /orders/{orderId} {
+      allow read, write: if request.auth != null && (request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId);
     }
 
-    // ======================================================
-    //  ALERTAS DE REPARTIDORES (subcolecciones /alerts)
-    // ======================================================
-    match /{path=**}/alerts/{alertId} {
-      // Cualquier usuario autenticado puede leer alertas
-      allow read: if request.auth != null;
-
-      // Solo el vendedor dueño puede crear una alerta
-      allow create: if request.auth != null &&
-        request.auth.uid == request.resource.data.sellerId;
-
-      // Solo el repartidor asignado puede actualizar la alerta
-      allow update: if request.auth != null &&
-        request.auth.uid == resource.data.deliveryPersonId;
+    // REGLA PARA CALIFICACIONES (RATINGS)
+    // Cualquiera puede leer, pero solo se puede crear si estás autenticado.
+    match /ratings/{ratingId} {
+        allow read: if true;
+        allow create: if request.auth != null;
     }
 
-    // ======================================================
-    //  COLLECTION GROUP (consulta global de productos)
-    // ======================================================
+    // REGLA PARA ALERTAS DE ENVÍO
+    // Solo usuarios autenticados pueden interactuar con las alertas.
+    match /alerts/{alertId} {
+        allow read, write: if request.auth != null;
+    }
+    
+    // --- REGLA GLOBAL PARA PRODUCTOS (LECTURA PÚBLICA) ---
+    // Esta regla se aplica a CUALQUIER subcolección llamada "products" en la base de datos
+    // gracias al `match /{path=**}/products/{productId}`.
+    // Permite que CUALQUIER visitante (autenticado o no) lea un producto
+    // SI Y SÓLO SI el producto está marcado como activo.
+    // Esto es lo que permite que la página de inicio y los perfiles públicos de vendedor funcionen.
     match /{path=**}/products/{productId} {
-      // Solo se leen productos activos
       allow read: if resource.data.isActive == true;
     }
   }
