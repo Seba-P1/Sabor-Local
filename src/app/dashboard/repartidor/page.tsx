@@ -1,8 +1,9 @@
 
+
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useForm, type SubmitHandler } from 'react-hook-form';
+import { useState, useEffect, useRef } from 'react';
+import { useForm, type SubmitHandler, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { collection, query, where, onSnapshot, orderBy } from 'firebase/firestore';
@@ -18,7 +19,7 @@ import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { useShippingAlerts } from '@/hooks/use-shipping-alerts';
-import { Bell, Bike, Check, Package, XCircle, Loader2, User as UserIcon, Star, Frown, ChevronDown } from 'lucide-react';
+import { Bell, Bike, Check, Package, XCircle, Loader2, User as UserIcon, Star, Frown, ChevronDown, Upload } from 'lucide-react';
 import { es } from 'date-fns/locale';
 import { formatDistanceToNow } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
@@ -37,11 +38,22 @@ import { cn } from '@/lib/utils';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Input } from '@/components/ui/input';
 
+const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
+const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
+
 const profileSchema = z.object({
   name: z.string().min(3, "El nombre es requerido."),
   dni: z.string().regex(/^\d{7,8}$/, "DNI inválido. Debe tener 7 u 8 dígitos.").optional().or(z.literal('')),
   address: z.string().min(5, "La dirección es requerida.").optional().or(z.literal('')),
   phone: z.string().min(8, "El teléfono es requerido.").optional().or(z.literal('')),
+  avatar: z
+    .any()
+    .optional()
+    .refine((files) => !files || files?.length === 0 || files?.[0]?.size <= MAX_FILE_SIZE, `El tamaño máximo es de 5MB.`)
+    .refine(
+      (files) => !files || files?.length === 0 || ACCEPTED_IMAGE_TYPES.includes(files?.[0]?.type),
+      "Solo se aceptan formatos .jpg, .jpeg, .png y .webp."
+    ).or(z.string()),
 });
 
 type ProfileFormValues = z.infer<typeof profileSchema>;
@@ -134,11 +146,14 @@ export default function DeliveryDashboardPage() {
   const [selectedZones, setSelectedZones] = useState<string[]>([]);
   const { acceptShippingAlert, updateShippingAlertStatus } = useShippingAlerts();
   const { toast } = useToast();
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
 
    const {
     register,
     handleSubmit,
     reset,
+    control,
     formState: { errors, isSubmitting }
   } = useForm<ProfileFormValues>({
     resolver: zodResolver(profileSchema)
@@ -147,11 +162,13 @@ export default function DeliveryDashboardPage() {
    useEffect(() => {
     if (userProfile) {
       setSelectedZones(userProfile.workZones || []);
+      setAvatarPreview(userProfile.avatar || null);
       reset({
         name: userProfile.name || '',
         dni: userProfile.dni || '',
         address: userProfile.address || '',
-        phone: userProfile.phone || ''
+        phone: userProfile.phone || '',
+        avatar: userProfile.avatar || '',
       });
     }
   }, [userProfile, reset]);
@@ -210,14 +227,36 @@ export default function DeliveryDashboardPage() {
       : [...selectedZones, zone];
     setSelectedZones(newZones);
   };
+
+  const readFileAsDataURL = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        if (typeof reader.result === 'string') {
+          resolve(reader.result);
+        } else {
+          reject(new Error('Error al leer el archivo.'));
+        }
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  };
   
   const onProfileSubmit: SubmitHandler<ProfileFormValues> = async (data) => {
+    let avatarUrl = userProfile?.avatar || '';
+    if (data.avatar && typeof data.avatar !== 'string' && data.avatar[0]) {
+        const avatarFile = data.avatar[0] as File;
+        avatarUrl = await readFileAsDataURL(avatarFile);
+    }
+    
     const profileDataToSave: Partial<UserProfile> = {
         name: data.name,
         dni: data.dni,
         address: data.address,
         phone: data.phone,
         workZones: selectedZones,
+        avatar: avatarUrl,
     };
     await updateUserProfile(profileDataToSave);
     toast({ title: "Perfil actualizado", description: "Tu información se ha guardado correctamente." });
@@ -344,6 +383,59 @@ export default function DeliveryDashboardPage() {
                         <CardDescription>Completa tu información y configura las zonas donde quieres trabajar.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-6">
+                        <div className="space-y-2">
+                                <Label>Foto de Perfil</Label>
+                                <div className="flex items-center gap-4">
+                                     {avatarPreview && (
+                                        <Avatar className="h-20 w-20">
+                                            <AvatarImage src={avatarPreview} className="object-cover" />
+                                            <AvatarFallback><UserIcon/></AvatarFallback>
+                                        </Avatar>
+                                    )}
+                                    <Controller
+                                        name="avatar"
+                                        control={control}
+                                        render={({ field }) => (
+                                            <>
+                                                <Button
+                                                type="button"
+                                                variant="outline"
+                                                onClick={() => avatarInputRef.current?.click()}
+                                                >
+                                                    <Upload className="mr-2"/>
+                                                    Cambiar foto
+                                                </Button>
+                                                <Input
+                                                    type="file"
+                                                    className="hidden"
+                                                    ref={avatarInputRef}
+                                                    onBlur={field.onBlur}
+                                                    name={field.name}
+                                                    onChange={(e) => {
+                                                        const files = e.target.files;
+                                                        if (files && files[0]) {
+                                                            const file = files[0];
+                                                            field.onChange([file]);
+                                                            const reader = new FileReader();
+                                                            reader.onload = (event) => {
+                                                                if (event.target?.result) {
+                                                                    setAvatarPreview(event.target.result as string);
+                                                                }
+                                                            };
+                                                            reader.readAsDataURL(file);
+                                                        } else {
+                                                           field.onChange(null);
+                                                           setAvatarPreview(userProfile?.avatar || null);
+                                                        }
+                                                    }}
+                                                    accept="image/png, image/jpeg, image/webp"
+                                                />
+                                            </>
+                                        )}
+                                    />
+                                </div>
+                                {errors.avatar && <p className="text-sm text-destructive">{errors.avatar.message as string}</p>}
+                        </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                            <div className="space-y-2">
                                 <Label htmlFor="name">Nombre y Apellido</Label>

@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import type { ReactNode } from "react";
@@ -57,7 +58,7 @@ const syncPublicProfile = async (uid: string, data: Partial<UserProfile>) => {
         id: uid,
         name: data.name,
         roles: data.roles ?? ['buyer'], // Default to buyer
-        avatar: data.avatar, // ✅ Sync the root avatar
+        avatar: data.avatar,
         buyerReputation: data.buyerReputation ?? { average: 0, count: 0 }, // Default reputation
     };
     
@@ -181,6 +182,10 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
             ...userProfile.sellerProfile,
             ...finalData.sellerProfile,
         };
+        // Ensure avatar is synced to the root if the seller avatar is updated
+        if (finalData.sellerProfile.avatar) {
+          finalData.avatar = finalData.sellerProfile.avatar;
+        }
     }
 
     const updatedDataWithTimestamp = { ...finalData, updatedAt: serverTimestamp() };

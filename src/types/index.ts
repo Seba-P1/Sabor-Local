@@ -1,4 +1,5 @@
 
+
 import type { User as FirebaseUser } from "firebase/auth";
 import type { Timestamp, DocumentReference } from "firebase/firestore";
 
@@ -50,6 +51,10 @@ export interface UserProfile {
     sellerProfile?: SellerProfileData;
     deliveryProfile?: DeliveryProfileData;
     buyerReputation?: Reputation;
+    dni?: string;
+    address?: string;
+    workZones?: string[];
+    isAvailable?: boolean;
 }
 
 // Representa los datos públicos de un usuario en la colección 'publicUsers'
@@ -116,7 +121,7 @@ export interface Product {
   isActive: boolean;
   dataAiHint?: string;
   sellerId: string; // 🔑 Campo plano, ya no es un objeto anidado.
-  seller?: PublicUserProfile; // Opcional, para enriquecimiento en el cliente.
+  seller: PublicUserProfile; // Opcional, para enriquecimiento en el cliente.
   variants: VariantGroup[];
   createdAt: Timestamp;
   ref?: DocumentReference;
@@ -136,7 +141,7 @@ export interface SelectedVariant {
 export interface CartItem {
   productId: string;
   productName: string;
-  sellerId?: string;
+  sellerId: string;
   quantity: number; // This represents the number of "main products", e.g., 2 dozens
   basePrice: number;
   selected_variants: SelectedVariant[];
