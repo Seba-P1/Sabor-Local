@@ -57,7 +57,7 @@ const syncPublicProfile = async (uid: string, data: Partial<UserProfile>) => {
         id: uid,
         name: data.name,
         roles: data.roles ?? ['buyer'], // Default to buyer
-        avatar: data.avatar,
+        avatar: data.avatar, // ✅ Sync the root avatar
         buyerReputation: data.buyerReputation ?? { average: 0, count: 0 }, // Default reputation
     };
     

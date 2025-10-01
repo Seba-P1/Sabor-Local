@@ -133,7 +133,7 @@ function HomePageContent() {
                             <Card className="hover:border-primary transition-all hover:shadow-md h-full">
                                 <Link href={`/vendedor/${seller.id}`} className="flex items-center gap-3 p-3 h-full">
                                    <Avatar className="h-12 w-12 rounded-md flex-shrink-0">
-                                       <AvatarImage src={seller.avatar} alt={seller.name} className="object-cover" />
+                                       <AvatarImage src={seller.sellerProfile?.avatar || seller.avatar} alt={seller.name} className="object-cover" />
                                        <AvatarFallback className="rounded-md text-xl">{seller.name.charAt(0)}</AvatarFallback>
                                    </Avatar>
                                    <div className="flex-grow min-w-0">
