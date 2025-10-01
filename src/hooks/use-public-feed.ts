@@ -24,7 +24,6 @@ export function usePublicFeed() {
     const fetchPublicFeed = async () => {
       setIsLoading(true);
       setError(null);
-      console.log("[usePublicFeed] Iniciando la carga de datos públicos...");
 
       try {
         // 1. Consulta principal a todos los productos activos usando collectionGroup.
@@ -36,7 +35,6 @@ export function usePublicFeed() {
           limit(50)
         );
         const productSnapshots = await getDocs(productsQuery);
-        console.log(`[usePublicFeed] Snapshot de productos recibido, tamaño: ${productSnapshots.size}`);
 
         // 2. Robustecimiento de datos: filtramos productos que no tengan sellerId o createdAt.
         const validProductDocs = productSnapshots.docs
@@ -57,8 +55,6 @@ export function usePublicFeed() {
             return hasSellerId && hasCreatedAt;
           }) as (Omit<Product, 'seller'|'createdAt'> & { sellerId: string, createdAt: Timestamp })[];
         
-        console.log(`[usePublicFeed] Productos válidos tras filtro inicial: ${validProductDocs.length}`);
-
 
         if (validProductDocs.length === 0) {
             setData({ products: [], sellers: [] });
@@ -102,9 +98,6 @@ export function usePublicFeed() {
         const enrichedProducts: EnrichedProduct[] = validProductDocs
           .map(productData => {
             const seller = sellersMap.get(productData.sellerId);
-            console.log('[FEED] Enriqueciendo producto:', productData.id);
-            console.log('[FEED] Seller encontrado:', seller?.id);
-            console.log('[FEED] Seller.sellerProfile:', JSON.stringify(seller?.sellerProfile, null, 2));
             if (seller) {
               return { ...productData, seller: seller } as EnrichedProduct;
             }
@@ -115,7 +108,6 @@ export function usePublicFeed() {
 
         const activeSellers = Array.from(sellersMap.values());
         
-        console.log(`[usePublicFeed] Carga completa. Productos enriquecidos: ${enrichedProducts.length}, Vendedores activos: ${activeSellers.length}`);
         setData({ products: enrichedProducts, sellers: activeSellers });
         
       } catch (err: any) {

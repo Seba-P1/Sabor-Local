@@ -669,6 +669,19 @@ export default function SellerDashboardPage() {
     }
   }, [user, getProductById, resetProductForm, toast]);
 
+  const handleAvailabilityToggle = useCallback(async (isAvailable: boolean) => {
+      if (userProfile?.sellerProfile) {
+          const newStatus = isAvailable ? 'open' : 'closed';
+          await updateUserProfile({ sellerProfile: { manualStatus: newStatus }});
+          toast({
+              title: isAvailable ? "Tu tienda está abierta" : "Tu tienda está cerrada",
+              description: isAvailable 
+                  ? "Ahora estás visible para recibir pedidos según tus horarios."
+                  : "Has cerrado tu tienda manualmente. No recibirás pedidos.",
+          });
+      }
+  }, [userProfile, updateUserProfile, toast]);
+
   if (isAuthLoading || !ordersLoaded) {
     return <AuthLoader />;
   }
@@ -680,12 +693,13 @@ export default function SellerDashboardPage() {
   };
   
   const isMpConnected = !!userProfile?.sellerProfile?.mp_access_token;
+  const isManuallyOpen = userProfile?.sellerProfile?.manualStatus === 'open';
 
   return (
     <div className="flex flex-col min-h-screen bg-muted/20">
       <Header />
       <main className="flex-grow container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
-        <Card className="mb-6 sm:mb-8 p-4 sm:p-6 flex items-center justify-between">
+        <Card className="mb-6 sm:mb-8 p-4 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-4">
                 <Avatar className="h-12 w-12 sm:h-16 sm:w-16">
                     <AvatarImage src={avatarPreview || displaySeller.avatar} alt={displaySeller.storeName} className="object-cover" />
@@ -700,6 +714,16 @@ export default function SellerDashboardPage() {
                     )}
                 </div>
             </div>
+            {userProfile?.sellerProfile && (
+                <div className="flex items-center gap-4 p-3 rounded-lg border bg-background self-center sm:self-auto">
+                    <Label htmlFor="availability-switch" className="font-medium text-base">Disponibilidad</Label>
+                    <Switch
+                        id="availability-switch"
+                        checked={isManuallyOpen}
+                        onCheckedChange={handleAvailabilityToggle}
+                    />
+                </div>
+            )}
         </Card>
 
         {!userProfile?.sellerProfile && (

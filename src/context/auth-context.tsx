@@ -51,14 +51,6 @@ const sanitizeForFirestore = (obj: any): any => {
 
 // Función para sincronizar perfiles públicos y privados
 const syncPublicProfile = async (uid: string, data: Partial<UserProfile>) => {
-    console.log('[SYNC] Iniciando sincronización para:', uid);
-    // Use a try-catch to avoid crashing on circular references if they ever appear
-    try {
-      console.log('[SYNC] Datos recibidos:', JSON.stringify(data, null, 2));
-    } catch (e) {
-      console.error('[SYNC] Error stringifying received data:', e);
-      console.log('[SYNC] Datos recibidos (sin stringify):', data);
-    }
     const publicProfileRef = doc(db, 'publicUsers', uid);
     
     const publicData: Partial<PublicUserProfile> = {
@@ -70,7 +62,6 @@ const syncPublicProfile = async (uid: string, data: Partial<UserProfile>) => {
     };
     
     if (data.sellerProfile) {
-        console.log('[SYNC] sellerProfile encontrado:', JSON.stringify(data.sellerProfile, null, 2));
         publicData.sellerProfile = {
             storeName: data.sellerProfile.storeName,
             bio: data.sellerProfile.bio,
@@ -81,7 +72,6 @@ const syncPublicProfile = async (uid: string, data: Partial<UserProfile>) => {
             workingDays: data.sellerProfile.workingDays,
             shifts: data.sellerProfile.shifts,
         };
-         console.log('[SYNC] publicData.sellerProfile después de asignar:', JSON.stringify(publicData.sellerProfile, null, 2));
     }
     
     // Safety check for buyer reputation
@@ -89,9 +79,7 @@ const syncPublicProfile = async (uid: string, data: Partial<UserProfile>) => {
         publicData.buyerReputation = { average: 0, count: 0 };
     }
     
-    console.log('[SYNC] Objeto final a guardar en publicUsers:', JSON.stringify(publicData, null, 2));
     await setDoc(publicProfileRef, sanitizeForFirestore(publicData), { merge: true });
-    console.log('[SYNC] Guardado exitoso en publicUsers');
 }
 
 

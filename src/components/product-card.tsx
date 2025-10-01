@@ -300,31 +300,11 @@ export function ProductCard({ product }: ProductCardProps) {
   const [isStoreOpen, setIsStoreOpen] = useState(true);
 
   useEffect(() => {
-    console.log('[CARD] Verificando estado de tienda para producto:', product.id);
-    console.log('[CARD] product.seller:', product.seller?.id);
-    try {
-        console.log('[CARD] product.seller.sellerProfile:', JSON.stringify(product.seller?.sellerProfile, null, 2));
-    } catch(e) {
-        console.error('[CARD] Error stringifying sellerProfile', e);
-        console.log('[CARD] product.seller.sellerProfile (raw):', product.seller?.sellerProfile);
-    }
-    
     const sellerProfile = product.seller?.sellerProfile;
-    console.log('[CARD] sellerProfile extraído:', sellerProfile ? JSON.stringify(sellerProfile, null, 2) : 'undefined');
     
     if (!sellerProfile) {
-        console.log('[CARD] ❌ NO HAY SELLER PROFILE - Cerrando tienda');
         setIsStoreOpen(false);
         return;
-    }
-    
-    console.log('[CARD] manualStatus:', sellerProfile.manualStatus);
-    console.log('[CARD] workingDays:', sellerProfile.workingDays);
-    try {
-        console.log('[CARD] shifts:', JSON.stringify(sellerProfile.shifts, null, 2));
-    } catch(e) {
-        console.error('[CARD] Error stringifying shifts', e);
-        console.log('[CARD] shifts (raw):', sellerProfile.shifts);
     }
 
     if (sellerProfile.manualStatus === 'closed') {
