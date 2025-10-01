@@ -90,7 +90,7 @@ export default function SellerProfilePage() {
         <Card className="p-4 sm:p-6 mb-8">
           <section className="flex flex-col sm:flex-row items-center text-center sm:text-left gap-6">
             <Avatar className="h-24 w-24 sm:h-32 sm:w-32 ring-4 ring-primary ring-offset-4 ring-offset-background flex-shrink-0">
-              <AvatarImage src={seller.avatar} alt={seller.name} className="object-cover" />
+              <AvatarImage src={seller.sellerProfile?.avatar || seller.avatar} alt={seller.name} className="object-cover" />
               <AvatarFallback className="text-4xl"><User /></AvatarFallback>
             </Avatar>
             <div className="flex-grow">
@@ -125,3 +125,4 @@ export default function SellerProfilePage() {
     </div>
   );
 }
+
