@@ -2,101 +2,67 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // ======================================================
-    //  USUARIOS PRIVADOS (colección /users)
-    // ======================================================
+  
+    // =================================================================
+    // Colecciones de Perfiles (Privada y Pública)
+    // =================================================================
+    
+    // Perfiles de usuario privados. Contienen información sensible.
     match /users/{userId} {
-      // Solo el dueño puede leer/escribir sus propios datos privados
-      allow read, write: if request.auth != null && request.auth.uid == userId;
-
-      // Subcolección de productos de cada usuario (ej: vendedores)
+      // Solo el propietario del documento puede leer su propio perfil.
+      allow read: if request.auth.uid == userId;
+      // Cualquier usuario autenticado puede crear su propio perfil.
+      // Un usuario puede actualizar su propio perfil. (Vulnerabilidad: Ver SEC-002)
+      allow write: if request.auth.uid == userId;
+      
+      // Productos de un vendedor (subcolección)
       match /products/{productId} {
-        // 🔹 El dueño puede ver TODOS sus productos (activos e inactivos)
-        allow read: if request.auth != null && request.auth.uid == userId;
-        
-        // 🔹 Lectura pública solo de productos activos
-        allow read: if resource.data.isActive == true;
-
-        // 🔹 Escritura solo para el dueño del userId
-        allow write: if request.auth != null && request.auth.uid == userId;
+         // El vendedor puede gestionar sus propios productos
+        allow read, write, delete: if request.auth.uid == userId;
       }
     }
-
-    // ======================================================
-    //  USUARIOS PÚBLICOS (colección /publicUsers)
-    // ======================================================
+    
+    // Perfiles públicos. Optimizados para lectura pública.
     match /publicUsers/{userId} {
-      // Perfil público visible por cualquiera
+      // Cualquiera puede leer los perfiles públicos.
       allow read: if true;
-
-      // Solo el propio usuario puede modificar su versión pública
-      allow write: if request.auth != null && request.auth.uid == userId;
+      // La escritura se gestiona desde el backend/contexto seguro.
+      allow write: if false; 
     }
-
-    // ======================================================
-    //  PEDIDOS (colección /orders)
-    // ======================================================
-    match /orders/{orderId} {
-      // Cualquiera autenticado puede crear un pedido
-      allow create: if request.auth != null;
-
-      // Solo comprador, vendedor o repartidor pueden leer el pedido
-      allow read: if request.auth != null &&
-        (request.auth.uid == resource.data.buyer.id ||
-         request.auth.uid == resource.data.sellerId ||
-         request.auth.uid == resource.data.deliveryPersonId);
-
-      // El comprador puede marcar como "entregado" SOLO si:
-      // - es el dueño del pedido
-      // - el estado no es ya "entregado"
-      // - el único campo que cambia es "status"
-      // - el nuevo valor de status es "entregado"
-      allow update: if request.auth != null &&
-        request.auth.uid == resource.data.buyer.id &&
-        resource.data.status != 'entregado' &&
-        request.resource.data.status == 'entregado' &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
-
-      // El vendedor puede actualizar cualquier campo de su pedido
-      allow update: if request.auth != null &&
-        request.auth.uid == resource.data.sellerId;
-    }
-
-    // ======================================================
-    //  CALIFICACIONES (colección /ratings)
-    // ======================================================
-    match /ratings/{ratingId} {
-      // Cualquiera puede ver calificaciones
-      allow read: if true;
-
-      // Solo el usuario que califica puede crear la calificación
-      allow create: if request.auth != null &&
-        request.auth.uid == request.resource.data.ratedByUserId;
-    }
-
-    // ======================================================
-    //  ALERTAS DE REPARTIDORES (subcolecciones /alerts)
-    // ======================================================
-    match /{path=**}/alerts/{alertId} {
-      // Cualquier usuario autenticado puede leer alertas
-      allow read: if request.auth != null;
-
-      // Solo el vendedor dueño puede crear una alerta
-      allow create: if request.auth != null &&
-        request.auth.uid == request.resource.data.sellerId;
-
-      // Solo el repartidor asignado puede actualizar la alerta
-      allow update: if request.auth != null &&
-        request.auth.uid == resource.data.deliveryPersonId;
-    }
-
-    // ======================================================
-    //  COLLECTION GROUP (consulta global de productos)
-    // ======================================================
+    
+    // =================================================================
+    // Colección de Productos (Collection Group)
+    // =================================================================
+    
+    // Regla para consultas collectionGroup en "products".
+    // Permite leer cualquier producto de cualquier vendedor si está activo.
     match /{path=**}/products/{productId} {
-      // Solo se leen productos activos
       allow read: if resource.data.isActive == true;
+    }
+    
+    // =================================================================
+    // Colecciones de Negocio
+    // =================================================================
+
+    match /orders/{orderId} {
+      // Un usuario puede leer las órdenes donde es comprador o vendedor.
+      allow read: if request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId;
+      // La creación se maneja en el backend (API route).
+      allow create: if request.auth != null; 
+      // Las actualizaciones (ej. cambio de estado) se manejan en el backend.
+      allow update: if request.auth != null; 
+    }
+    
+    match /ratings/{ratingId} {
+      allow read: if true; // Las calificaciones son públicas.
+      // Solo un usuario autenticado puede crear una calificación.
+      // Se necesita validación adicional para asegurar que compró el producto.
+      allow create: if request.auth != null; 
+    }
+    
+    match /alerts/{alertId} {
+        // Solo usuarios autenticados pueden interactuar con alertas.
+        allow read, write: if request.auth != null;
     }
   }
 }
