@@ -313,12 +313,18 @@ export function ProductCard({ product }: ProductCardProps) {
             return;
         }
         
-        // If there's no schedule, manual 'open' is enough.
-        if (sellerProfile.manualStatus === 'open' && (!sellerProfile.workingDays || sellerProfile.workingDays.length === 0)) {
+        if (sellerProfile.manualStatus === 'open') {
+             // If temporarily closed, it's closed regardless of manual open status
+            if (sellerProfile.temporaryCloseUntil && sellerProfile.temporaryCloseUntil.toDate().getTime() > Date.now()) {
+                setIsStoreOpen(false);
+                return;
+            }
+            // If manual open and not temporarily closed, it's open
             setIsStoreOpen(true);
             return;
         }
 
+        // If manual status is not set or not 'open'/'closed', rely on schedule
         if (sellerProfile.temporaryCloseUntil && sellerProfile.temporaryCloseUntil.toDate().getTime() > Date.now()) {
             setIsStoreOpen(false);
             return;
@@ -346,7 +352,6 @@ export function ProductCard({ product }: ProductCardProps) {
             const openingTime = timeToMinutes(shift.opening);
             const closingTime = timeToMinutes(shift.closing);
             
-            // Handle overnight shifts (e.g., 22:00 - 02:00)
             if (closingTime < openingTime) {
                 return currentTimeInMinutes >= openingTime || currentTimeInMinutes < closingTime;
             }
@@ -371,6 +376,7 @@ export function ProductCard({ product }: ProductCardProps) {
         basePrice: product.basePrice,
         selected_variants: variants,
         totalPrice: price,
+        sellerId: product.sellerId,
     };
     addToCart(cartItem);
     setQuantity(1);
@@ -386,6 +392,7 @@ export function ProductCard({ product }: ProductCardProps) {
       basePrice: product.basePrice,
       selected_variants: [],
       totalPrice: finalPrice,
+      sellerId: product.sellerId,
     };
     addToCart(cartItem);
     setQuantity(1);
