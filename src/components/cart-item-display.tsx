@@ -23,11 +23,15 @@ export function CartItemDisplay({ item }: CartItemDisplayProps) {
 
   useEffect(() => {
     const fetchProduct = async () => {
-      const p = await getProductById(item.productId);
+      if (!item.sellerId) {
+        console.error("CartItemDisplay: item no tiene sellerId");
+        return;
+      }
+      const p = await getProductById(item.sellerId, item.productId);
       setProduct(p);
     };
     fetchProduct();
-  }, [item.productId, getProductById]);
+  }, [item.productId, item.sellerId, getProductById]);
 
   if (!product) {
     return (
@@ -108,3 +112,5 @@ export function CartItemDisplay({ item }: CartItemDisplayProps) {
     </div>
   );
 }
+
+    

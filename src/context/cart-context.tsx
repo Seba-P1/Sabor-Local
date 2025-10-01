@@ -66,7 +66,13 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   }, [cartItems, user, toast]);
 
   const addToCart = useCallback(async (itemToAdd: CartItem) => {
-    const product = await getProductById(itemToAdd.productId);
+    if (!itemToAdd.sellerId) {
+        toast({ variant: 'destructive', title: "Error", description: "Falta la información del vendedor." });
+        console.error("addToCart: Se intentó agregar un item sin sellerId", itemToAdd);
+        return;
+    }
+
+    const product = await getProductById(itemToAdd.sellerId, itemToAdd.productId);
     
     if (!product) {
         toast({ variant: 'destructive', title: "Producto no encontrado" });
@@ -97,7 +103,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
 
 
     setCartItems((prevItems) => {
-        const mustClearCart = prevItems.length > 0 && prevItems[0].sellerId !== product.seller.id;
+        const mustClearCart = prevItems.length > 0 && prevItems[0].sellerId !== itemToAdd.sellerId;
         if (mustClearCart) {
             toast({ variant: 'destructive', title: "Carrito de otro vendedor", description: "Solo puedes agregar productos de un mismo vendedor a la vez. Tu carrito ha sido vaciado." });
         }
@@ -115,7 +121,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
             newItems[existingItemIndex] = { ...existingItem, quantity: newQuantity, totalPrice: newTotalPrice };
             return newItems;
         }
-        return [...currentItems, { ...itemToAdd, sellerId: product.seller.id }];
+        return [...currentItems, itemToAdd];
     });
   }, [getProductById, toast]);
 
@@ -132,9 +138,9 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       }
       
       const itemToUpdate = cartItems.find(item => getCartItemIdentifier(item) === itemIdentifier);
-      if (!itemToUpdate) return;
+      if (!itemToUpdate || !itemToUpdate.sellerId) return;
       
-      const product = await getProductById(itemToUpdate.productId);
+      const product = await getProductById(itemToUpdate.sellerId, itemToUpdate.productId);
       if (!product) {
           toast({ variant: 'destructive', title: "Error", description: "No se pudo encontrar el producto para actualizar."});
           return;

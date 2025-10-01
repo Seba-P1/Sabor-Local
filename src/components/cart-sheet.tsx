@@ -25,7 +25,7 @@ import { RadioGroup, RadioGroupItem } from "./ui/radio-group";
 import { Label } from "./ui/label";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 import { useSellers } from "@/hooks/use-sellers";
-import type { Seller, OrderItem, Product, CartItem, OrderItemForApi, UserProfile } from "@/types";
+import type { Seller, OrderItem, Product, CartItem, OrderItemForApi, UserProfile, PublicUserProfile } from "@/types";
 import { useProducts } from "@/hooks/use-products";
 import { useRouter } from "next/navigation";
 import { CartItemDisplay } from "./cart-item-display";
@@ -49,30 +49,25 @@ export function CartSheet({ children }: { children: ReactNode }) {
   const [deliveryAddress, setDeliveryAddress] = useState('');
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [sellerInfo, setSellerInfo] = useState<Seller | null>(null);
+  const [sellerInfo, setSellerInfo] = useState<PublicUserProfile | null>(null);
 
   useEffect(() => {
     const fetchSellerInfo = async () => {
-      if (!cartItems || cartItems.length === 0) {
+      if (!cartItems || cartItems.length === 0 || !cartItems[0].sellerId) {
         setSellerInfo(null);
         return;
       };
       const firstItem = cartItems[0];
-      const product = await getProductById(firstItem.productId);
-      if (!product) {
-        setSellerInfo(null);
-        return;
-      }
-      const seller = await getSellerById(product.seller.id);
+      const seller = await getSellerById(firstItem.sellerId);
       setSellerInfo(seller);
     }
     fetchSellerInfo();
-  }, [cartItems, getSellerById, getProductById]);
+  }, [cartItems, getSellerById]);
 
   
   const shippingCost = useMemo(() => {
-    if (shippingOption === 'delivery' && sellerInfo?.shippingPrice) {
-      return sellerInfo.shippingPrice;
+    if (shippingOption === 'delivery' && sellerInfo?.sellerProfile?.shippingPrice) {
+      return sellerInfo.sellerProfile.shippingPrice;
     }
     return 0;
   }, [shippingOption, sellerInfo]);
@@ -245,12 +240,12 @@ export function CartSheet({ children }: { children: ReactNode }) {
                     <Input id="address" value={deliveryAddress} onChange={(e) => setDeliveryAddress(e.target.value)} placeholder="Ej: Av. San Martín 1234" />
                 </div>
             )}
-             {shippingOption === 'pickup' && sellerInfo && (
+             {shippingOption === 'pickup' && sellerInfo?.sellerProfile && (
                 <Alert className="mt-4">
                     <Store className="h-4 w-4"/>
                     <AlertTitle>Información de retiro</AlertTitle>
                     <AlertDescription>
-                        La dirección ({sellerInfo.address}) se te proporcionará al confirmar la compra.
+                        La dirección ({sellerInfo.sellerProfile.address}) se te proporcionará al confirmar la compra.
                     </AlertDescription>
                 </Alert>
             )}
@@ -281,11 +276,11 @@ export function CartSheet({ children }: { children: ReactNode }) {
           </Button>
            <Button
             onClick={handleGoToPayment}
-            disabled={(shippingOption === 'delivery' && deliveryAddress.trim().length < 5) || isProcessing || finalTotalPrice <= 0 || !sellerInfo?.mp_access_token}
+            disabled={(shippingOption === 'delivery' && deliveryAddress.trim().length < 5) || isProcessing || finalTotalPrice <= 0 || !sellerInfo?.sellerProfile?.mp_access_token}
             className="w-full sm:w-auto"
           >
               {isProcessing && <Loader2 className="mr-2 animate-spin"/>}
-              {sellerInfo?.mp_access_token ? 'Ir a Pagar' : 'Vendedor no disponible'}
+              {sellerInfo?.sellerProfile?.mp_access_token ? 'Ir a Pagar' : 'Vendedor no disponible'}
           </Button>
       </SheetFooter>
     </>
