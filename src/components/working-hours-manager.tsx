@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import type { Seller, DayOfWeek, TimeShift } from "@/types";
+import type { Seller, DayOfWeek, TimeShift, UserProfile } from "@/types";
 import { Button } from "./ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "./ui/card";
 import { Switch } from "./ui/switch";
@@ -20,8 +20,8 @@ import {
 import { Timestamp } from "firebase/firestore";
 
 interface WorkingHoursManagerProps {
-  seller: Seller;
-  onSave: (data: Partial<Seller>) => void;
+  seller: NonNullable<UserProfile['sellerProfile']>;
+  onSave: (data: Partial<Pick<UserProfile, 'sellerProfile'>>) => void;
 }
 
 const dayTranslations: Record<DayOfWeek, string> = {
@@ -81,7 +81,7 @@ export function WorkingHoursManager({ seller, onSave }: WorkingHoursManagerProps
   const handleTemporaryClose = (hours: number) => {
     const newCloseUntil = Timestamp.fromMillis(Date.now() + hours * 60 * 60 * 1000);
     setTemporaryCloseUntil(newCloseUntil);
-    onSave({ temporaryCloseUntil: newCloseUntil });
+    onSave({ sellerProfile: { temporaryCloseUntil: newCloseUntil }});
   };
   
   const handleCustomTemporaryClose = (time: string) => {
@@ -92,17 +92,18 @@ export function WorkingHoursManager({ seller, onSave }: WorkingHoursManagerProps
     if(closeDate < now) { // If time is for the next day
       closeDate.setDate(closeDate.getDate() + 1);
     }
-    setTemporaryCloseUntil(Timestamp.fromDate(closeDate));
-    onSave({ temporaryCloseUntil: Timestamp.fromDate(closeDate) });
+    const newTimestamp = Timestamp.fromDate(closeDate);
+    setTemporaryCloseUntil(newTimestamp);
+    onSave({ sellerProfile: { temporaryCloseUntil: newTimestamp } });
   };
 
   const handleSaveAll = () => {
-    onSave({
+    onSave({ sellerProfile: {
       manualStatus,
       temporaryCloseUntil: temporaryCloseUntil && temporaryCloseUntil.toMillis() > Date.now() ? temporaryCloseUntil : null,
       workingDays,
       shifts
-    });
+    }});
   };
 
   const isTemporarilyClosed = temporaryCloseUntil && temporaryCloseUntil.toMillis() > Date.now();
@@ -234,4 +235,3 @@ export function WorkingHoursManager({ seller, onSave }: WorkingHoursManagerProps
     </div>
   );
 }
-

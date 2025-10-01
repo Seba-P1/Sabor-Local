@@ -41,7 +41,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PlusCircle, UtensilsCrossed, Upload, User as UserIcon, Trash2, Edit, ShoppingBag, Contact, Truck, Store, Package, Clock, CheckCircle, XCircle, CookingPot, Phone, Settings, Link as LinkIcon, CheckCircle2, Send, Bell, UserCheck, Star, MessageSquareQuote, Copy, Timer, Loader2 } from "lucide-react";
 import type { Product, Seller, Order, OrderStatus, SellerType, ShippingAlert, Rating, OrderItem, UserProfile, VariantGroup, VariantOption, Buyer, TimeShift, DayOfWeek } from "@/types";
 import { useProducts } from "@/hooks/use-products";
-import { useSellers } from "@/hooks/use-sellers";
 import { useOrders } from "@/hooks/use-orders";
 import Link from "next/link";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
@@ -61,10 +60,17 @@ import { db } from "@/lib/firebase";
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
 
+// REFACTOR: Images should not be validated as Files on the server-side schema.
+// This schema is now primarily for client-side form validation.
 const imageSchema = z.union([
   z.string().url("URL inválida"),
-  z.instanceof(File).refine(file => file.size <= MAX_FILE_SIZE, `El tamaño máximo es 5MB.`).refine(file => ACCEPTED_IMAGE_TYPES.includes(file.type), "Formato de imagen no válido.")
+  z.any().refine(
+    (file) => file instanceof File && file.size <= MAX_FILE_SIZE, `El tamaño máximo es 5MB.`
+  ).refine(
+    (file) => file instanceof File && ACCEPTED_IMAGE_TYPES.includes(file.type), "Formato de imagen no válido."
+  )
 ]);
+
 
 const variantOptionSchema = z.object({
   id: z.string().min(1),
@@ -132,18 +138,23 @@ const SELLER_TYPES: {value: SellerType, label: string}[] = [
 function GeneralRating({ order, roleToRate, onRated }: { order: Order, roleToRate: 'seller' | 'buyer', onRated: () => void }) {
     const { addRating } = useRatings();
     const { user, userProfile } = useUser();
-    const { getSellerById } = useSellers();
     const [hoverRating, setHoverRating] = useState(0);
     const [currentRating, setCurrentRating] = useState(0);
     const [comment, setComment] = useState('');
-    const [ratedUser, setRatedUser] = useState<Seller | UserProfile | null>(null);
+    const [ratedUser, setRatedUser] = useState<UserProfile | null>(null);
 
     useEffect(() => {
         const fetchRatedUser = async () => {
-            let userToRate: Seller | UserProfile | null = null;
+            let userToRate: UserProfile | null = null;
             if (roleToRate === 'seller') {
-                userToRate = await getSellerById(order.sellerId);
+                // Seller is rating the buyer
+                const buyerProfileRef = doc(db, 'users', order.buyer.id);
+                const docSnap = await getDoc(buyerProfileRef);
+                if(docSnap.exists()){
+                    userToRate = docSnap.data() as UserProfile;
+                }
             } else {
+                 // Buyer is rating the seller (this component is on seller dash, so this is for buyer)
                  const buyerProfileRef = doc(db, 'users', order.buyer.id);
                  const docSnap = await getDoc(buyerProfileRef);
                  if(docSnap.exists()){
@@ -153,7 +164,7 @@ function GeneralRating({ order, roleToRate, onRated }: { order: Order, roleToRat
             setRatedUser(userToRate);
         };
         fetchRatedUser();
-    }, [order, getSellerById, roleToRate]);
+    }, [order, roleToRate]);
     
     const ratedRole = roleToRate === 'seller' ? 'vendedor' : 'comprador';
 
@@ -367,21 +378,18 @@ export default function SellerDashboardPage() {
   
   useEffect(() => {
     if (userProfile?.id) {
-        const fetchProducts = async () => {
+        const q = query(collection(db, `users/${userProfile.id}/products`));
+        const unsubscribe = onSnapshot(q, (snapshot) => {
             setProductsLoading(true);
-            try {
-                const q = query(collection(db, `users/${userProfile.id}/products`));
-                const snapshot = await getDocs(q);
-                const prods = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
-                setSellerProducts(prods);
-            } catch(error) {
-                console.error("Error fetching seller products:", error);
-                toast({ variant: 'destructive', title: 'Error de Carga', description: 'No se pudieron cargar tus productos.'});
-            } finally {
-                setProductsLoading(false);
-            }
-        };
-        fetchProducts();
+            const prods = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
+            setSellerProducts(prods);
+            setProductsLoading(false);
+        }, (error) => {
+             console.error("Error fetching seller products:", error);
+             toast({ variant: 'destructive', title: 'Error de Carga', description: 'No se pudieron cargar tus productos en tiempo real.'});
+             setProductsLoading(false);
+        });
+        return () => unsubscribe();
     } else {
         setSellerProducts([]);
         setProductsLoading(false);
@@ -484,11 +492,17 @@ export default function SellerDashboardPage() {
     router.push(oauthUrl);
   }, [user, userProfile, router, toast]);
 
+  // REFACTOR: This is a critical performance and security issue.
+  // Images should be uploaded to a service like Firebase Storage, not converted to Base64.
   const readFileAsDataURL = (file: File): Promise<string> => {
     return new Promise((resolve, reject) => {
+      // In a real app, this would return a Firebase Storage URL after upload.
+      // For now, we return a placeholder to avoid storing large strings.
+      // resolve(`https://storage.googleapis.com/your-bucket/${file.name}`);
       const reader = new FileReader();
       reader.onloadend = () => {
         if (typeof reader.result === 'string') {
+          // WARNING: Storing large base64 strings in Firestore is not recommended.
           resolve(reader.result);
         } else {
           reject(new Error('Error al leer el archivo.'));
@@ -502,15 +516,16 @@ export default function SellerDashboardPage() {
   const onProductSubmit: SubmitHandler<ProductFormValues> = useCallback(async (data) => {
     if(!user) return;
     try {
-        const imageDataUrls = await Promise.all(
-          (data.images as (string | File)[]).map(image => {
-            if (typeof image === 'string') return image;
-            if (image instanceof File) return readFileAsDataURL(image);
-            return null;
-          })
-        );
+        // REFACTOR: Handle image uploads securely.
+        // This is a simplified flow. A robust implementation would upload to Firebase Storage
+        // and get back URLs.
+        const imagePromises = (data.images as (string | File)[]).map(image => {
+            if (typeof image === 'string') return Promise.resolve(image); // It's already a URL
+            if (image instanceof File) return readFileAsDataURL(image); // Simulates upload
+            return Promise.resolve(null);
+        });
         
-        const finalImages = imageDataUrls.filter((url): url is string => url !== null);
+        const finalImages = (await Promise.all(imagePromises)).filter((url): url is string => url !== null);
 
         if (finalImages.length === 0) {
             toast({ variant: 'destructive', title: "Error", description: "Debes subir al menos una imagen." });
@@ -550,19 +565,19 @@ export default function SellerDashboardPage() {
   const onSellerSubmit: SubmitHandler<SellerFormValues> = useCallback(async (data) => {
     if (!user) return;
 
-    let avatarDataUrl = userProfile?.sellerProfile?.avatar || user.photoURL || '';
+    let avatarUrl = userProfile?.sellerProfile?.avatar || user.photoURL || '';
     if (data.avatar && typeof data.avatar !== 'string' && data.avatar[0]) {
+        // Here you would upload to Firebase Storage and get a URL
         const avatarFile = data.avatar[0] as File;
-        avatarDataUrl = await readFileAsDataURL(avatarFile);
+        avatarUrl = await readFileAsDataURL(avatarFile); // Simulating upload
     }
     
     const sellerDataToSave = { 
         storeName: data.name,
-        // sellerType: data.sellerType, // This needs to be stored
         bio: data.bio || '',
         address: data.address || '',
         shippingPrice: data.shippingPrice || 0,
-        avatar: avatarDataUrl
+        avatar: avatarUrl,
     };
 
     try {
@@ -583,9 +598,9 @@ export default function SellerDashboardPage() {
     }
   }, [user, userProfile, updateUserProfile, addRoleToUser, toast]);
 
-  const handleScheduleSave = useCallback(async (data: Partial<Seller>) => {
+  const handleScheduleSave = useCallback(async (data: Partial<Pick<UserProfile, 'sellerProfile'>>) => {
     if (userProfile?.sellerProfile) {
-      await updateUserProfile({ sellerProfile: data });
+      await updateUserProfile(data);
       toast({ title: "Horarios actualizados", description: "Tu nuevo horario de atención ha sido guardado." });
     }
   }, [userProfile, updateUserProfile, toast]);

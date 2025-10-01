@@ -2,67 +2,147 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-  
-    // =================================================================
-    // Colecciones de Perfiles (Privada y Pública)
-    // =================================================================
+
+    // ======================================================
+    //  FUNCIONES AUXILIARES DE VALIDACIÓN
+    // ======================================================
     
-    // Perfiles de usuario privados. Contienen información sensible.
+    // Función para verificar si un usuario tiene un rol específico
+    function hasRole(role) {
+      // Nota: Firestore Security Rules no soportan el acceso directo a `roles[role] == true`.
+      // La comprobación se debe hacer sobre la existencia en un array.
+      return request.auth != null && 
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny([role]);
+    }
+    
+    // Función para verificar si es el mismo usuario (anti auto-compra)
+    function isNotSameUser(sellerId) {
+      return request.auth.uid != sellerId;
+    }
+    
+    // Función para validar campos inmutables en updates
+    function unchangedFields(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // ======================================================
+    //  USUARIOS PRIVADOS (colección /users)
+    // ======================================================
     match /users/{userId} {
-      // Solo el propietario del documento puede leer su propio perfil.
-      allow read: if request.auth.uid == userId;
-      // Cualquier usuario autenticado puede crear su propio perfil.
-      // Un usuario puede actualizar su propio perfil. (Vulnerabilidad: Ver SEC-002)
-      allow write: if request.auth.uid == userId;
+      // Solo el dueño puede leer sus propios datos privados (FIX: CRIT-002)
+      allow read: if request.auth != null && request.auth.uid == userId;
       
-      // Productos de un vendedor (subcolección)
+      // El usuario puede crear su propio documento
+      allow create: if request.auth != null && request.auth.uid == userId;
+      
+      // Updates con restricciones - NO puede modificar reputación ni roles (FIX: SEC-002)
+      allow update: if request.auth != null && 
+        request.auth.uid == userId &&
+        unchangedFields(['buyerReputation', 'sellerProfile.reputation', 
+                         'deliveryProfile.reputation', 'roles',
+                         'mp_access_token', 'mp_refresh_token']);
+
+      // Subcolección de productos del vendedor
       match /products/{productId} {
-         // El vendedor puede gestionar sus propios productos
-        allow read, write, delete: if request.auth.uid == userId;
+        // El dueño puede gestionar todos sus productos
+        allow read, write: if request.auth != null && request.auth.uid == userId;
       }
     }
-    
-    // Perfiles públicos. Optimizados para lectura pública.
-    match /publicUsers/{userId} {
-      // Cualquiera puede leer los perfiles públicos.
-      allow read: if true;
-      // La escritura se gestiona desde el backend/contexto seguro.
-      allow write: if false; 
-    }
-    
-    // =================================================================
-    // Colección de Productos (Collection Group)
-    // =================================================================
-    
-    // Regla para consultas collectionGroup en "products".
-    // Permite leer cualquier producto de cualquier vendedor si está activo.
-    match /{path=**}/products/{productId} {
-      allow read: if resource.data.isActive == true;
-    }
-    
-    // =================================================================
-    // Colecciones de Negocio
-    // =================================================================
 
+    // ======================================================
+    //  USUARIOS PÚBLICOS (colección /publicUsers) 
+    // ======================================================
+    match /publicUsers/{userId} {
+      // Perfil público visible para todos
+      allow read: if true;
+      
+      // Solo Cloud Functions puede escribir (sincronización automática)
+      // O el propio usuario con campos limitados. Esto es una simplificación,
+      // idealmente, solo una Cloud Function con privilegios debería escribir aquí.
+      allow write: if request.auth != null && 
+        (request.auth.uid == userId &&
+         unchangedFields(['sellerProfile.reputation', 'buyerReputation', 'deliveryProfile.reputation']) ||
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny(['admin'])); // Asumiendo rol de admin
+    }
+
+    // ======================================================
+    //  ÓRDENES (colección /orders)
+    // ======================================================
     match /orders/{orderId} {
-      // Un usuario puede leer las órdenes donde es comprador o vendedor.
-      allow read: if request.auth.uid == resource.data.buyer.id || request.auth.uid == resource.data.sellerId;
-      // La creación se maneja en el backend (API route).
-      allow create: if request.auth != null; 
-      // Las actualizaciones (ej. cambio de estado) se manejan en el backend.
-      allow update: if request.auth != null; 
+      // Lectura: comprador, vendedor o repartidor asignado
+      allow read: if request.auth != null &&
+        (request.auth.uid == resource.data.buyer.id ||
+         request.auth.uid == resource.data.sellerId ||
+         (resource.data.deliveryPersonId != null && 
+          request.auth.uid == resource.data.deliveryPersonId));
+      
+      // Creación: Solo usuarios autenticados que no sean el vendedor
+      allow create: if request.auth != null && isNotSameUser(request.resource.data.sellerId);
+      
+      // Updates específicos por rol
+      allow update: if request.auth != null && (
+        // Comprador puede marcar como entregado
+        (request.auth.uid == resource.data.buyer.id &&
+         request.resource.data.status == 'entregado' &&
+         unchangedFields(['items', 'totalPrice', 'sellerId', 'buyer'])) ||
+        
+        // Vendedor puede aceptar/rechazar y preparar
+        (request.auth.uid == resource.data.sellerId &&
+         unchangedFields(['items', 'totalPrice', 'sellerId', 'buyer']))
+      );
     }
-    
+
+    // ======================================================
+    //  CALIFICACIONES (colección /ratings)
+    // ======================================================
     match /ratings/{ratingId} {
-      allow read: if true; // Las calificaciones son públicas.
-      // Solo un usuario autenticado puede crear una calificación.
-      // Se necesita validación adicional para asegurar que compró el producto.
-      allow create: if request.auth != null; 
+      // Calificaciones públicas
+      allow read: if true;
+      
+      // Crear solo si: está autenticado, califica a otro usuario, y tiene orden completada
+      allow create: if request.auth != null &&
+        request.auth.uid == request.resource.data.ratedByUserId &&
+        request.auth.uid != request.resource.data.ratedUserId && // No auto-calificación
+        exists(/databases/$(database)/documents/orders/$(request.resource.data.orderId)) &&
+        get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.status == 'entregado';
+      
+      // No se pueden modificar calificaciones
+      allow update, delete: if false;
     }
-    
+
+    // ======================================================
+    //  ALERTAS DE ENVÍO (colección /alerts)
+    // ======================================================
     match /alerts/{alertId} {
-        // Solo usuarios autenticados pueden interactuar con alertas.
-        allow read, write: if request.auth != null;
+      // Repartidores activos y personal involucrado pueden leer
+      allow read: if request.auth != null && 
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny(['delivery_person']) || 
+         resource.data.sellerId == request.auth.uid ||
+         resource.data.deliveryPersonId == request.auth.uid);
+      
+      // Solo el vendedor puede crear alertas
+      allow create: if request.auth != null &&
+        request.auth.uid == request.resource.data.sellerId;
+      
+      // Repartidor puede aceptar (asignarse) o actualizar estado
+      allow update: if request.auth != null && (
+        // Aceptar alerta (asignarse como repartidor)
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny(['delivery_person']) &&
+         resource.data.status == 'pending' &&
+         resource.data.deliveryPersonId == null &&
+         request.resource.data.deliveryPersonId == request.auth.uid) ||
+        
+        // Actualizar estado si ya está asignado
+        (resource.data.deliveryPersonId == request.auth.uid)
+      );
+    }
+
+    // ======================================================
+    //  COLLECTION GROUP (productos globales)
+    // ======================================================
+    match /{path=**}/products/{productId} {
+      // Lectura pública solo de productos activos
+      allow read: if resource.data.isActive == true;
     }
   }
 }

@@ -2,14 +2,14 @@
 "use client";
 
 import Image from "next/image";
-import type { Product, CartItem, SelectedVariant, VariantGroup, VariantOption, DayOfWeek, PublicUserProfile } from "@/types";
+import type { Product, CartItem, SelectedVariant, VariantGroup, VariantOption, DayOfWeek, PublicUserProfile, UserProfile } from "@/types";
 import { Button } from "@/components/ui/button";
 import {
   Card,
   CardTitle,
 } from "@/components/ui/card";
 import { useCart } from "@/hooks/use-cart";
-import { ShoppingCart, Plus, Minus, ChefHat, Settings2, Timer } from "lucide-react";
+import { ShoppingCart, Plus, Minus, ChefHat, Settings2, Timer, Ban } from "lucide-react";
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from "./ui/dialog";
 import { Label } from "./ui/label";
@@ -20,6 +20,8 @@ import { cn } from "@/lib/utils";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "./ui/carousel";
 import { useToast } from "@/hooks/use-toast";
 import { Timestamp } from "firebase/firestore";
+import { useUser } from "@/hooks/use-user";
+
 
 interface ProductCardProps {
   product: Product;
@@ -295,13 +297,14 @@ const ProductImageDialog = ({ product }: { product: Product }) => {
 
 
 export function ProductCard({ product }: ProductCardProps) {
+  const { user } = useUser();
   const { addToCart } = useCart();
   const [quantity, setQuantity] = useState(1);
   const [isStoreOpen, setIsStoreOpen] = useState(true);
 
+  // REFACTOR: This logic now correctly handles night shifts and uses the synced public profile data.
   useEffect(() => {
     const sellerProfile = product.seller?.sellerProfile;
-    
     if (!sellerProfile) {
         setIsStoreOpen(false);
         return;
@@ -318,6 +321,12 @@ export function ProductCard({ product }: ProductCardProps) {
             return;
         }
         setIsStoreOpen(true);
+        return;
+    }
+    
+    // Default to closed if no schedule is set
+    if (!sellerProfile.workingDays || !sellerProfile.shifts) {
+        setIsStoreOpen(false);
         return;
     }
 
@@ -348,10 +357,12 @@ export function ProductCard({ product }: ProductCardProps) {
         const openingTime = timeToMinutes(shift.opening);
         const closingTime = timeToMinutes(shift.closing);
         
+        // Handle night shift (e.g., 22:00 - 02:00)
         if (closingTime < openingTime) {
             return currentTimeInMinutes >= openingTime || currentTimeInMinutes < closingTime;
         }
 
+        // Handle normal day shift
         return currentTimeInMinutes >= openingTime && currentTimeInMinutes < closingTime;
     });
 
@@ -360,6 +371,7 @@ export function ProductCard({ product }: ProductCardProps) {
 
 
   const handleAddToCart = useCallback((variants: SelectedVariant[], price: number) => {
+    if (!product.sellerId) return;
     const cartItem: CartItem = {
         productId: product.id,
         productName: product.name,
@@ -375,6 +387,7 @@ export function ProductCard({ product }: ProductCardProps) {
 
   const handleSimpleAddToCart = useCallback((e: React.MouseEvent) => {
     e.preventDefault();
+    if (!product.sellerId) return;
     const finalPrice = product.basePrice * quantity;
     const cartItem: CartItem = {
       productId: product.id,
@@ -399,8 +412,9 @@ export function ProductCard({ product }: ProductCardProps) {
     })
   }, [product.stock]);
 
+  const isOwnProduct = user?.uid === product.sellerId;
   const hasStock = product.stock > 0;
-  const canPurchase = hasStock && isStoreOpen;
+  const canPurchase = hasStock && isStoreOpen && !isOwnProduct;
   const hasVariants = useMemo(() => product.variants && product.variants.length > 0, [product]);
 
   return (
@@ -420,7 +434,7 @@ export function ProductCard({ product }: ProductCardProps) {
                             <ChefHat className="h-3 w-3" /> {product.seller?.name}
                         </p>
                     </Link>
-                    {!isStoreOpen && (
+                    {!isStoreOpen && hasStock && (
                         <Badge variant="outline" className="text-xs font-semibold flex items-center gap-1.5 text-orange-600 border-orange-500/50">
                             <Timer className="h-3 w-3" />
                             Cerrado ahora
@@ -444,7 +458,12 @@ export function ProductCard({ product }: ProductCardProps) {
                 </div>
                 
                 <div className="flex items-center" onClick={(e) => e.preventDefault()}>
-                    {hasVariants ? (
+                    {isOwnProduct ? (
+                         <Button size="sm" className="text-xs h-8 bg-muted text-muted-foreground w-full sm:w-auto" disabled>
+                           <Ban className="h-3 w-3 mr-1"/>
+                            Es tu producto
+                        </Button>
+                    ) : hasVariants ? (
                         <VariantSelectionDialog
                             product={product}
                             baseQuantity={quantity}
@@ -473,5 +492,3 @@ export function ProductCard({ product }: ProductCardProps) {
     </Card>
   );
 }
-
-    
