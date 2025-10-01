@@ -33,7 +33,7 @@ interface HeaderProps {
 }
 
 export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
-  const { user, isLoading } = useUser();
+  const { user, userProfile, isLoading } = useUser();
   const { cartCount, clearCart } = useCart();
   const router = useRouter();
   const { theme, setTheme } = useTheme();
@@ -165,7 +165,7 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" className="relative h-9 w-9 rounded-full shrink-0">
                     <Avatar className="h-9 w-9">
-                        <AvatarImage src={user.photoURL ?? ""} alt={user.displayName ?? "Usuario"} />
+                        <AvatarImage src={userProfile?.avatar || user.photoURL || ''} alt={userProfile?.name || user.displayName || "Usuario"} />
                         <AvatarFallback>
                             {user.email?.[0].toUpperCase() ?? <UserIcon/>}
                         </AvatarFallback>
@@ -176,7 +176,7 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
                 <DropdownMenuLabel className="font-normal">
                   <div className="flex flex-col space-y-1">
                     <p className="text-sm font-medium leading-none">
-                      {user.displayName ?? "Usuario"}
+                      {userProfile?.name || user.displayName || "Usuario"}
                     </p>
                     <p className="text-xs leading-none text-muted-foreground">
                       {user.email}
