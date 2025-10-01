@@ -51,6 +51,14 @@ const sanitizeForFirestore = (obj: any): any => {
 
 // Función para sincronizar perfiles públicos y privados
 const syncPublicProfile = async (uid: string, data: Partial<UserProfile>) => {
+    console.log('[SYNC] Iniciando sincronización para:', uid);
+    // Use a try-catch to avoid crashing on circular references if they ever appear
+    try {
+      console.log('[SYNC] Datos recibidos:', JSON.stringify(data, null, 2));
+    } catch (e) {
+      console.error('[SYNC] Error stringifying received data:', e);
+      console.log('[SYNC] Datos recibidos (sin stringify):', data);
+    }
     const publicProfileRef = doc(db, 'publicUsers', uid);
     
     const publicData: Partial<PublicUserProfile> = {
@@ -62,6 +70,7 @@ const syncPublicProfile = async (uid: string, data: Partial<UserProfile>) => {
     };
     
     if (data.sellerProfile) {
+        console.log('[SYNC] sellerProfile encontrado:', JSON.stringify(data.sellerProfile, null, 2));
         publicData.sellerProfile = {
             storeName: data.sellerProfile.storeName,
             bio: data.sellerProfile.bio,
@@ -72,16 +81,17 @@ const syncPublicProfile = async (uid: string, data: Partial<UserProfile>) => {
             workingDays: data.sellerProfile.workingDays,
             shifts: data.sellerProfile.shifts,
         };
-        publicData.avatar = data.sellerProfile.avatar;
+         console.log('[SYNC] publicData.sellerProfile después de asignar:', JSON.stringify(publicData.sellerProfile, null, 2));
     }
     
-    if (data.deliveryProfile) {
-        publicData.deliveryProfile = {
-             reputation: data.deliveryProfile.reputation || { average: 0, count: 0 },
-        }
+    // Safety check for buyer reputation
+    if (!publicData.buyerReputation) {
+        publicData.buyerReputation = { average: 0, count: 0 };
     }
-
+    
+    console.log('[SYNC] Objeto final a guardar en publicUsers:', JSON.stringify(publicData, null, 2));
     await setDoc(publicProfileRef, sanitizeForFirestore(publicData), { merge: true });
+    console.log('[SYNC] Guardado exitoso en publicUsers');
 }
 
 
@@ -156,8 +166,7 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
                 buyerReputation: { average: 0, count: 0 },
             };
             await setDoc(userRef, sanitizeForFirestore({ ...newProfileData, createdAt: serverTimestamp() }));
-            await syncPublicProfile(user.uid, { ...newProfileData, id: user.uid });
-            setUserProfile({ ...newProfileData, id: user.uid } as UserProfile);
+            // No need to call sync here, the snapshot will trigger it.
         }
         setIsLoading(false);
         setIsLoaded(true);
@@ -190,14 +199,6 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
 
     await updateDoc(userRef, sanitizeForFirestore(updatedDataWithTimestamp));
     
-    // Construct the full profile for syncing, ensuring sellerProfile is merged correctly
-    const fullProfileForSync: UserProfile = {
-        ...userProfile,
-        ...finalData,
-    };
-    await syncPublicProfile(user.uid, fullProfileForSync);
-    
-    setUserProfile(currentProfile => currentProfile ? { ...currentProfile, ...finalData } : null);
 }, [user, userProfile]);
 
   const addRoleToUser = useCallback(async (role: 'seller' | 'delivery_person', profileData: Partial<SellerProfileData> | Partial<DeliveryProfileData> = {}) => {
