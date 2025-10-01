@@ -358,13 +358,14 @@ export default function SellerDashboardPage() {
             address: sellerData.address,
             phone: userProfile.phone,
             shippingPrice: sellerData.shippingPrice,
-            // sellerType: // This needs to be stored to be reset
+            sellerType: userProfile.sellerProfile.sellerType || 'cocinero',
+            avatar: sellerData.avatar,
         });
         setAvatarPreview(sellerData.avatar);
     } else {
         const defaultProfile: SellerFormValues = {
             name: user.displayName || '',
-            // sellerType: 'cocinero',
+            sellerType: 'cocinero',
             avatar: user.photoURL || '',
             address: '',
             phone: user.phoneNumber || '',
@@ -565,15 +566,15 @@ export default function SellerDashboardPage() {
   const onSellerSubmit: SubmitHandler<SellerFormValues> = useCallback(async (data) => {
     if (!user) return;
 
-    let avatarUrl = userProfile?.sellerProfile?.avatar || user.photoURL || '';
+    let avatarUrl = userProfile?.sellerProfile?.avatar || '';
     if (data.avatar && typeof data.avatar !== 'string' && data.avatar[0]) {
-        // Here you would upload to Firebase Storage and get a URL
         const avatarFile = data.avatar[0] as File;
-        avatarUrl = await readFileAsDataURL(avatarFile); // Simulating upload
+        avatarUrl = await readFileAsDataURL(avatarFile);
     }
     
     const sellerDataToSave = { 
         storeName: data.name,
+        sellerType: data.sellerType,
         bio: data.bio || '',
         address: data.address || '',
         shippingPrice: data.shippingPrice || 0,
@@ -717,7 +718,7 @@ export default function SellerDashboardPage() {
         <Card className="mb-6 sm:mb-8 p-4 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-4">
                 <Avatar className="h-12 w-12 sm:h-16 sm:w-16">
-                    <AvatarImage src={avatarPreview || displaySeller.avatar} alt={displaySeller.storeName} className="object-cover" />
+                    <AvatarImage src={userProfile?.sellerProfile?.avatar || undefined} alt={displaySeller.storeName} className="object-cover" />
                     <AvatarFallback><UserIcon /></AvatarFallback>
                 </Avatar>
                 <div>
@@ -1011,7 +1012,7 @@ export default function SellerDashboardPage() {
                     </CardHeader>
                     <CardContent className="space-y-6">
                         <div className="space-y-2">
-                                <Label>Foto de Perfil</Label>
+                                <Label>Foto de Perfil de la Tienda</Label>
                                 <div className="flex items-center gap-4">
                                      {avatarPreview && (
                                         <Avatar className="h-20 w-20">

@@ -15,6 +15,7 @@ export interface SellerProfileData {
     bio: string;
     address: string;
     avatar: string;
+    sellerType?: SellerType;
     shippingPrice?: number;
     reputation?: Reputation;
     mp_access_token?: string;
@@ -33,6 +34,7 @@ export interface DeliveryProfileData {
     workZones?: string[];
     reputation?: Reputation;
     dni?: string;
+    avatar?: string;
 }
 
 
@@ -42,7 +44,7 @@ export interface UserProfile {
     name: string;
     email: string;
     phone: string;
-    avatar: string;
+    avatar: string; // Global user avatar (from Google, etc.)
     roles: UserRole[];
     createdAt: any; // serverTimestamp on create
     updatedAt?: any; // serverTimestamp on update
@@ -67,14 +69,16 @@ export interface PublicUserProfile {
         storeName: string;
         bio: string;
         reputation?: Reputation;
-        avatar: string;
+        avatar: string; // Specific avatar for the seller persona
         manualStatus?: 'open' | 'closed';
         temporaryCloseUntil?: Timestamp | null;
         workingDays?: DayOfWeek[];
         shifts?: TimeShift[];
+        sellerType?: SellerType;
     };
     deliveryProfile?: {
         reputation?: Reputation;
+        avatar?: string; // Specific avatar for the delivery persona
     };
     buyerReputation?: Reputation;
 }
@@ -303,4 +307,5 @@ export interface RatingContextType {
 
 export type SellerFormValues = Partial<Omit<Seller, 'id' | 'avatar'>> & {
     avatar?: FileList | string | null;
+    sellerType?: SellerType;
 };

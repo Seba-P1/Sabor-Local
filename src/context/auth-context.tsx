@@ -14,8 +14,8 @@ import {
   signOut,
 } from "firebase/auth";
 import { auth, db } from "@/lib/firebase";
-import type { UserContextType, UserProfile, PublicUserProfile, SellerProfileData, DeliveryProfileData, Reputation } from "@/types";
-import { doc, getDoc, setDoc, onSnapshot, serverTimestamp, arrayUnion, updateDoc, writeBatch } from "firebase/firestore";
+import type { UserContextType, UserProfile, PublicUserProfile, SellerProfileData, DeliveryProfileData, Reputation, SellerType } from "@/types";
+import { doc, getDoc, setDoc, onSnapshot, serverTimestamp, arrayUnion, updateDoc, writeBatch, Timestamp } from "firebase/firestore";
 
 export const UserContext = createContext<UserContextType | undefined>(undefined);
 
@@ -37,6 +37,11 @@ const sanitizeForFirestore = (obj: any): any => {
         return obj.map(sanitizeForFirestore).filter(v => v !== undefined);
     }
     
+    // Handle Firestore Timestamps
+    if (obj instanceof Timestamp) {
+        return obj;
+    }
+
     const sanitized: {[key: string]: any} = {};
     for (const key in obj) {
         if (Object.prototype.hasOwnProperty.call(obj, key)) {
@@ -72,6 +77,14 @@ const syncPublicProfile = async (uid: string, data: Partial<UserProfile>) => {
             temporaryCloseUntil: data.sellerProfile.temporaryCloseUntil,
             workingDays: data.sellerProfile.workingDays,
             shifts: data.sellerProfile.shifts,
+            sellerType: data.sellerProfile.sellerType,
+        };
+    }
+
+    if (data.deliveryProfile) {
+        publicData.deliveryProfile = {
+            ...data.deliveryProfile,
+            reputation: data.deliveryProfile.reputation || { average: 0, count: 0 },
         };
     }
     
@@ -175,17 +188,20 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
 
     const userRef = doc(db, 'users', user.uid);
     
-    // Merge sellerProfile data if it exists in the update
-    const finalData = { ...dataToUpdate };
+    // Merge nested profile data correctly
+    const finalData: Partial<UserProfile> = { ...dataToUpdate };
+    
     if (finalData.sellerProfile) {
         finalData.sellerProfile = {
             ...userProfile.sellerProfile,
             ...finalData.sellerProfile,
         };
-        // Ensure avatar is synced to the root if the seller avatar is updated
-        if (finalData.sellerProfile.avatar) {
-          finalData.avatar = finalData.sellerProfile.avatar;
-        }
+    }
+    if (finalData.deliveryProfile) {
+         finalData.deliveryProfile = {
+            ...userProfile.deliveryProfile,
+            ...finalData.deliveryProfile
+         }
     }
 
     const updatedDataWithTimestamp = { ...finalData, updatedAt: serverTimestamp() };

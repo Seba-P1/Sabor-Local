@@ -5,7 +5,7 @@ import { useParams } from "next/navigation";
 import { Header } from "@/components/header";
 import { ProductCard } from "@/components/product-card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { User, Truck, Star } from "lucide-react";
+import { User, Truck, Star, ChefHat } from "lucide-react";
 import { AuthLoader } from "@/components/auth-loader";
 import { useState, useEffect } from "react";
 import { Card } from "@/components/ui/card";
@@ -90,8 +90,8 @@ export default function SellerProfilePage() {
         <Card className="p-4 sm:p-6 mb-8">
           <section className="flex flex-col sm:flex-row items-center text-center sm:text-left gap-6">
             <Avatar className="h-24 w-24 sm:h-32 sm:w-32 ring-4 ring-primary ring-offset-4 ring-offset-background flex-shrink-0">
-              <AvatarImage src={seller.sellerProfile?.avatar || seller.avatar} alt={seller.name} className="object-cover" />
-              <AvatarFallback className="text-4xl"><User /></AvatarFallback>
+              <AvatarImage src={seller.sellerProfile?.avatar || undefined} alt={profileTitle} className="object-cover" />
+              <AvatarFallback className="text-4xl"><ChefHat /></AvatarFallback>
             </Avatar>
             <div className="flex-grow">
               <h1 className="text-3xl sm:text-4xl font-bold font-headline">{profileTitle}</h1>
@@ -125,4 +125,3 @@ export default function SellerProfilePage() {
     </div>
   );
 }
-

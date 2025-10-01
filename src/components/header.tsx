@@ -165,7 +165,7 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" className="relative h-9 w-9 rounded-full shrink-0">
                     <Avatar className="h-9 w-9">
-                        <AvatarImage src={userProfile?.avatar || user.photoURL || ''} alt={userProfile?.name || user.displayName || "Usuario"} />
+                        <AvatarImage src={user.photoURL || ''} alt={user.displayName || "Usuario"} />
                         <AvatarFallback>
                             {user.email?.[0].toUpperCase() ?? <UserIcon/>}
                         </AvatarFallback>
