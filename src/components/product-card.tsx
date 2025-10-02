@@ -302,72 +302,88 @@ export function ProductCard({ product }: ProductCardProps) {
   const [quantity, setQuantity] = useState(1);
   const [isStoreOpen, setIsStoreOpen] = useState(true);
 
-  // REFACTOR: This logic now correctly handles night shifts and uses the synced public profile data.
   useEffect(() => {
-    const sellerProfile = product.seller?.sellerProfile;
-    if (!sellerProfile) {
-        setIsStoreOpen(false);
-        return;
-    }
+    const checkStoreStatus = () => {
+        console.log('🔍 [ProductCard] Checking store:', {
+          productId: product.id,
+          sellerId: product.sellerId,
+          hasSeller: !!product.seller,
+          sellerName: product.seller?.name,
+          hasSellerProfile: !!product.seller?.sellerProfile,
+          manualStatus: product.seller?.sellerProfile?.manualStatus,
+          workingDays: product.seller?.sellerProfile?.workingDays,
+          shifts: product.seller?.sellerProfile?.shifts,
+        });
 
-    if (sellerProfile.manualStatus === 'closed') {
-        setIsStoreOpen(false);
-        return;
-    }
-    
-    if (sellerProfile.manualStatus === 'open') {
+        const sellerProfile = product.seller?.sellerProfile;
+
+        if (!sellerProfile) {
+          console.warn('❌ No seller profile found');
+          setIsStoreOpen(false);
+          return;
+        }
+
+        if (sellerProfile.manualStatus === 'closed') {
+          console.log('🔴 Manual status: closed');
+          setIsStoreOpen(false);
+          return;
+        }
+        
+        if (sellerProfile.manualStatus === 'open') {
+            if (sellerProfile.temporaryCloseUntil && sellerProfile.temporaryCloseUntil.toDate().getTime() > Date.now()) {
+                setIsStoreOpen(false);
+                return;
+            }
+            setIsStoreOpen(true);
+            return;
+        }
+        
+        if (!sellerProfile.workingDays || !sellerProfile.shifts) {
+            setIsStoreOpen(false);
+            return;
+        }
+
         if (sellerProfile.temporaryCloseUntil && sellerProfile.temporaryCloseUntil.toDate().getTime() > Date.now()) {
             setIsStoreOpen(false);
             return;
         }
-        setIsStoreOpen(true);
-        return;
-    }
-    
-    // Default to closed if no schedule is set
-    if (!sellerProfile.workingDays || !sellerProfile.shifts) {
-        setIsStoreOpen(false);
-        return;
-    }
 
-    if (sellerProfile.temporaryCloseUntil && sellerProfile.temporaryCloseUntil.toDate().getTime() > Date.now()) {
-        setIsStoreOpen(false);
-        return;
-    }
-
-    const now = new Date();
-    const dayNames: DayOfWeek[] = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
-    const currentDayName = dayNames[now.getDay()];
-    
-    if (!sellerProfile.workingDays?.includes(currentDayName)) {
-        setIsStoreOpen(false);
-        return;
-    }
-
-    const timeToMinutes = (time: string) => {
-        const [hours, minutes] = time.split(':').map(Number);
-        return hours * 60 + minutes;
-    };
-
-    const currentTimeInMinutes = now.getHours() * 60 + now.getMinutes();
-
-    const isOpenInShift = sellerProfile.shifts?.some(shift => {
-        if (shift.day !== currentDayName) return false;
-
-        const openingTime = timeToMinutes(shift.opening);
-        const closingTime = timeToMinutes(shift.closing);
+        const now = new Date();
+        const dayNames: DayOfWeek[] = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+        const currentDayName = dayNames[now.getDay()];
         
-        // Handle night shift (e.g., 22:00 - 02:00)
-        if (closingTime < openingTime) {
-            return currentTimeInMinutes >= openingTime || currentTimeInMinutes < closingTime;
+        if (!sellerProfile.workingDays?.includes(currentDayName)) {
+            setIsStoreOpen(false);
+            return;
         }
 
-        // Handle normal day shift
-        return currentTimeInMinutes >= openingTime && currentTimeInMinutes < closingTime;
-    });
+        const timeToMinutes = (time: string) => {
+            const [hours, minutes] = time.split(':').map(Number);
+            return hours * 60 + minutes;
+        };
 
-    setIsStoreOpen(!!isOpenInShift);
-  }, [product.seller]);
+        const currentTimeInMinutes = now.getHours() * 60 + now.getMinutes();
+
+        const isOpenInShift = sellerProfile.shifts?.some(shift => {
+            if (shift.day !== currentDayName) return false;
+
+            const openingTime = timeToMinutes(shift.opening);
+            const closingTime = timeToMinutes(shift.closing);
+            
+            if (closingTime < openingTime) {
+                return currentTimeInMinutes >= openingTime || currentTimeInMinutes < closingTime;
+            }
+
+            return currentTimeInMinutes >= openingTime && currentTimeInMinutes < closingTime;
+        });
+
+        setIsStoreOpen(!!isOpenInShift);
+    };
+
+    checkStoreStatus();
+    const interval = setInterval(checkStoreStatus, 60000);
+    return () => clearInterval(interval);
+}, [product.seller]);
 
 
   const handleAddToCart = useCallback((variants: SelectedVariant[], price: number) => {

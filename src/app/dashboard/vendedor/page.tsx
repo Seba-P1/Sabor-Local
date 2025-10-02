@@ -493,24 +493,22 @@ export default function SellerDashboardPage() {
     router.push(oauthUrl);
   }, [user, userProfile, router, toast]);
 
-  // REFACTOR: This is a critical performance and security issue.
-  // Images should be uploaded to a service like Firebase Storage, not converted to Base64.
   const readFileAsDataURL = (file: File): Promise<string> => {
     return new Promise((resolve, reject) => {
       // In a real app, this would return a Firebase Storage URL after upload.
       // For now, we return a placeholder to avoid storing large strings.
-      // resolve(`https://storage.googleapis.com/your-bucket/${file.name}`);
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        if (typeof reader.result === 'string') {
-          // WARNING: Storing large base64 strings in Firestore is not recommended.
-          resolve(reader.result);
-        } else {
-          reject(new Error('Error al leer el archivo.'));
-        }
-      };
-      reader.onerror = reject;
-      reader.readAsDataURL(file);
+      resolve(`https://storage.googleapis.com/your-bucket/${file.name}`);
+      // const reader = new FileReader();
+      // reader.onloadend = () => {
+      //   if (typeof reader.result === 'string') {
+      //     // WARNING: Storing large base64 strings in Firestore is not recommended.
+      //     resolve(reader.result);
+      //   } else {
+      //     reject(new Error('Error al leer el archivo.'));
+      //   }
+      // };
+      // reader.onerror = reject;
+      // reader.readAsDataURL(file);
     });
   };
 

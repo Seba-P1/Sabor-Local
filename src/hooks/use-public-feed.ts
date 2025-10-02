@@ -99,7 +99,14 @@ export function usePublicFeed() {
           .map(productData => {
             const seller = sellersMap.get(productData.sellerId);
             if (seller) {
-              return { ...productData, seller: seller } as EnrichedProduct;
+                console.log('Enriching product with seller:', {
+                    productId: productData.id,
+                    sellerId: seller.id,
+                    hasSellerProfile: !!seller.sellerProfile,
+                    manualStatus: seller.sellerProfile?.manualStatus,
+                    workingDays: seller.sellerProfile?.workingDays,
+                });
+                return { ...productData, seller } as EnrichedProduct;
             }
             console.warn(`[usePublicFeed] Producto descartado porque no se encontró el perfil público del vendedor: ${productData.sellerId}`);
             return null;

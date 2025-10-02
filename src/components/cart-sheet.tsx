@@ -39,7 +39,7 @@ type CartView = 'cart' | 'shipping' | 'payment';
 export function CartSheet({ children }: { children: ReactNode }) {
   const { cartItems, totalPrice: subtotal } = useCart();
   const { getSellerById } = useSellers();
-  const { user } = useUser();
+  const { user, userProfile } = useUser();
   const { toast } = useToast();
   const { getProductById } = useProducts();
   const router = useRouter();
@@ -77,7 +77,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
   }, [subtotal, shippingCost]);
 
   const handleGoToPayment = useCallback(async () => {
-    if (!user || cartItems.length === 0 || !sellerInfo) {
+    if (!user || !userProfile || cartItems.length === 0 || !sellerInfo) {
         toast({
             variant: 'destructive',
             title: "Error",
@@ -105,46 +105,34 @@ export function CartSheet({ children }: { children: ReactNode }) {
     setIsProcessing(true);
     
     try {
-      const buyerProfileRef = doc(db, 'users', user.uid);
-      const docSnap = await getDoc(buyerProfileRef);
-      const buyerInfo = docSnap.exists() ? docSnap.data() as UserProfile : null;
-      
-      const orderItemsForApi: OrderItemForApi[] = cartItems.map(item => ({
-        id: item.productId,
-        name: item.productName,
-        quantity: item.quantity,
-        price: item.basePrice,
-        variants: item.selected_variants,
-      }));
-
-      const response = await fetch('/api/mercadopago/create-preference', {
+      const response = await fetch('/api/orders/create', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          items: orderItemsForApi,
-          sellerId: sellerInfo.id,
-          buyer: {
-            id: user.uid,
-            name: user.displayName || 'Comprador',
-            email: user.email!,
-            phone: buyerInfo?.phone,
-          },
-          shippingOption,
-          deliveryAddress: shippingOption === 'delivery' ? deliveryAddress : undefined,
+            items: cartItems,
+            buyerId: user.uid,
+            buyerData: {
+                id: user.uid,
+                name: userProfile.name,
+                email: userProfile.email,
+                phone: userProfile.phone,
+            },
+            shippingOption: shippingOption,
+            deliveryAddress: deliveryAddress,
         }),
       });
       
       const data = await response.json();
 
-      if (!response.ok || !data.init_point) {
-        const errorMessage = data.message || 'Error del servidor al crear la preferencia.';
+      if (!response.ok || !data.initPoint) {
+        const errorMessage = data.error || 'Error del servidor al crear la orden.';
          if (response.status === 412) { // Precondition Failed
             toast({
                 variant: 'destructive',
                 title: 'Error de Vendedor',
                 description: 'El vendedor no tiene una cuenta de Mercado Pago conectada. No se puede procesar el pago.'
             });
-         } else if (response.status === 409) { // Conflict
+         } else if (response.status === 409 || response.status === 400) { // Conflict or Bad Request
              toast({
                 variant: 'destructive',
                 title: 'Conflicto de Pedido',
@@ -157,19 +145,19 @@ export function CartSheet({ children }: { children: ReactNode }) {
          return;
       }
       
-      router.push(data.init_point);
+      router.push(data.initPoint);
 
     } catch (error: any) {
-        console.error("Error creating Mercado Pago preference:", error);
+        console.error("Error creating order:", error);
         toast({
             variant: 'destructive',
             title: 'Error al iniciar el pago',
-            description: error.message || 'Hubo un problema al conectar con Mercado Pago. Por favor, intenta de nuevo.'
+            description: error.message || 'Hubo un problema al conectar con el servidor. Por favor, intenta de nuevo.'
         });
     } finally {
         setIsProcessing(false);
     }
-  }, [user, cartItems, sellerInfo, shippingOption, deliveryAddress, finalTotalPrice, router, toast]);
+  }, [user, userProfile, cartItems, sellerInfo, shippingOption, deliveryAddress, finalTotalPrice, router, toast]);
   
   const formatPrice = (price: number) => {
     return price.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0 });
@@ -322,5 +310,3 @@ export function CartSheet({ children }: { children: ReactNode }) {
     </Sheet>
   );
 }
-
-    
