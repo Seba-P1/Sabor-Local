@@ -244,30 +244,16 @@ function VariantSelectionDialog({ product, baseQuantity, onConfirm, trigger }: V
 const ProductImageDialog = ({ product }: { product: Product }) => {
     return (
         <Dialog>
-            <Carousel className="w-full md:w-40 flex-shrink-0 relative rounded-t-xl md:rounded-l-xl md:rounded-t-none overflow-hidden group-hover:opacity-90 transition-opacity">
-                <DialogTrigger asChild>
-                    <CarouselContent>
-                        {product.images.map((img, index) => (
-                            <CarouselItem key={index}>
-                                <div className="relative aspect-video md:aspect-square w-full h-full cursor-pointer">
-                                    <Image src={img} alt={`${product.name} - image ${index + 1}`} fill className="object-cover" />
-                                </div>
-                            </CarouselItem>
-                        ))}
-                    </CarouselContent>
-                </DialogTrigger>
-                {product.images.length > 1 && (
-                    <>
-                        <CarouselPrevious className="absolute left-2 top-1/2 -translate-y-1/2 z-10" />
-                        <CarouselNext className="absolute right-2 top-1/2 -translate-y-1/2 z-10" />
-                    </>
-                )}
-                {(!product.stock || product.stock <= 0) && (
-                    <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
-                        <Badge variant="destructive" className="text-xs font-bold">AGOTADO</Badge>
-                    </div>
-                )}
-            </Carousel>
+            <DialogTrigger asChild>
+                <div className="relative aspect-square w-full md:w-40 flex-shrink-0 rounded-t-xl md:rounded-l-xl md:rounded-t-none overflow-hidden group-hover:opacity-90 transition-opacity cursor-pointer">
+                    <Image src={product.images[0]} alt={product.name} fill className="object-cover" />
+                    {(!product.stock || product.stock <= 0) && (
+                        <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
+                            <Badge variant="destructive" className="text-xs font-bold">AGOTADO</Badge>
+                        </div>
+                    )}
+                </div>
+            </DialogTrigger>
             <DialogContent className="max-w-md p-0 border-0">
                 <DialogHeader className="sr-only">
                     <DialogTitle>{product.name}</DialogTitle>
@@ -304,27 +290,13 @@ export function ProductCard({ product }: ProductCardProps) {
 
   useEffect(() => {
     const checkStoreStatus = () => {
-        console.log('🔍 [ProductCard] Checking store:', {
-          productId: product.id,
-          sellerId: product.sellerId,
-          hasSeller: !!product.seller,
-          sellerName: product.seller?.name,
-          hasSellerProfile: !!product.seller?.sellerProfile,
-          manualStatus: product.seller?.sellerProfile?.manualStatus,
-          workingDays: product.seller?.sellerProfile?.workingDays,
-          shifts: product.seller?.sellerProfile?.shifts,
-        });
-
         const sellerProfile = product.seller?.sellerProfile;
-
         if (!sellerProfile) {
-          console.warn('❌ No seller profile found');
           setIsStoreOpen(false);
           return;
         }
 
         if (sellerProfile.manualStatus === 'closed') {
-          console.log('🔴 Manual status: closed');
           setIsStoreOpen(false);
           return;
         }
@@ -436,18 +408,18 @@ export function ProductCard({ product }: ProductCardProps) {
   return (
     <Card className="w-full flex flex-col md:flex-row overflow-hidden transition-all duration-300 hover:shadow-lg dark:hover:border-primary/20 rounded-xl group">
         <ProductImageDialog product={product} />
-        <div className="p-2 flex flex-col flex-grow">
+        <div className="p-4 flex flex-col flex-grow">
             <div className="flex-grow">
                 <Link href={`/vendedor/${product.sellerId}`} className="hover:underline">
-                    <CardTitle className="font-bold text-base leading-tight">{product.name}</CardTitle>
+                    <CardTitle className="font-bold text-lg leading-tight">{product.name}</CardTitle>
                 </Link>
                  {product.description && (
-                    <p className="text-xs text-muted-foreground line-clamp-2 mt-1">{product.description}</p>
+                    <p className="text-sm text-muted-foreground line-clamp-2 mt-1">{product.description}</p>
                 )}
                 <div className="flex items-center justify-between">
                     <Link href={`/vendedor/${product.sellerId}`} className="hover:underline">
-                        <p className="text-xs font-medium text-muted-foreground hover:text-primary transition-colors flex items-center gap-1 mt-1">
-                            <ChefHat className="h-3 w-3" /> {product.seller?.name}
+                        <p className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors flex items-center gap-2 mt-1">
+                            <ChefHat className="h-4 w-4" /> {product.seller?.sellerProfile?.storeName || product.seller.name}
                         </p>
                     </Link>
                     {!isStoreOpen && hasStock && (
@@ -459,24 +431,24 @@ export function ProductCard({ product }: ProductCardProps) {
                 </div>
             </div>
             
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mt-2">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mt-4">
                 <div className="flex items-center gap-2">
-                    <p className="font-bold text-base">{hasVariants ? 'desde ' : ''}{formatPrice(product.basePrice)}</p>
+                    <p className="font-bold text-xl">{hasVariants ? 'desde ' : ''}{formatPrice(product.basePrice)}</p>
                     <div className="flex items-center gap-1">
-                        <Button variant="outline" size="icon" className="h-7 w-7" onClick={(e) => handleQuantityChange(e, -1)} disabled={!canPurchase || quantity <= 1}>
-                            <Minus className="h-3 w-3" />
+                        <Button variant="outline" size="icon" className="h-9 w-9" onClick={(e) => handleQuantityChange(e, -1)} disabled={!canPurchase || quantity <= 1}>
+                            <Minus className="h-4 w-4" />
                         </Button>
-                        <span className="w-6 text-center font-bold text-sm">{quantity}</span>
-                        <Button variant="outline" size="icon" className="h-7 w-7" onClick={(e) => handleQuantityChange(e, 1)} disabled={!canPurchase || quantity >= product.stock}>
-                            <Plus className="h-3 w-3" />
+                        <span className="w-8 text-center font-bold text-base">{quantity}</span>
+                        <Button variant="outline" size="icon" className="h-9 w-9" onClick={(e) => handleQuantityChange(e, 1)} disabled={!canPurchase || quantity >= product.stock}>
+                            <Plus className="h-4 w-4" />
                         </Button>
                     </div>
                 </div>
                 
                 <div className="flex items-center" onClick={(e) => e.preventDefault()}>
                     {isOwnProduct ? (
-                         <Button size="sm" className="text-xs h-8 bg-muted text-muted-foreground w-full sm:w-auto" disabled>
-                           <Ban className="h-3 w-3 mr-1"/>
+                         <Button size="sm" className="h-10 bg-muted text-muted-foreground w-full sm:w-auto" disabled>
+                           <Ban className="mr-2"/>
                             Es tu producto
                         </Button>
                     ) : hasVariants ? (
@@ -485,8 +457,8 @@ export function ProductCard({ product }: ProductCardProps) {
                             baseQuantity={quantity}
                             onConfirm={handleAddToCart}
                             trigger={
-                                <Button size="sm" className="text-xs h-8 bg-primary hover:bg-primary/90 text-primary-foreground w-full sm:w-auto" disabled={!canPurchase}>
-                                    <Settings2 className="h-3 w-3 mr-1"/>
+                                <Button size="sm" className="h-10 bg-primary hover:bg-primary/90 text-primary-foreground w-full sm:w-auto" disabled={!canPurchase}>
+                                    <Settings2 className="mr-2"/>
                                     Elegir Opciones
                                 </Button>
                             }
@@ -494,11 +466,11 @@ export function ProductCard({ product }: ProductCardProps) {
                     ) : (
                         <Button 
                             size="sm"
-                            className="bg-primary hover:bg-primary/90 text-primary-foreground text-xs h-8 w-full sm:w-auto" 
+                            className="bg-primary hover:bg-primary/90 text-primary-foreground h-10 w-full sm:w-auto" 
                             onClick={handleSimpleAddToCart} 
                             disabled={!canPurchase}
                         >
-                          <ShoppingCart className="h-3 w-3 mr-1" />
+                          <ShoppingCart className="mr-2" />
                           Agregar
                         </Button>
                     )}

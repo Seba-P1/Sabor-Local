@@ -87,7 +87,7 @@ export default function SellerProfilePage() {
     <div className="flex flex-col min-h-screen bg-background">
       <Header />
       <main className="flex-grow container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
-        <Card className="p-4 sm:p-6 mb-8">
+        <Card className="p-4 sm:p-6 mb-8 shadow-card-primary">
           <section className="flex flex-col sm:flex-row items-center text-center sm:text-left gap-6">
             <Avatar className="h-24 w-24 sm:h-32 sm:w-32 ring-4 ring-primary ring-offset-4 ring-offset-background flex-shrink-0">
               <AvatarImage src={seller.sellerProfile?.avatar || undefined} alt={profileTitle} className="object-cover" />
@@ -97,12 +97,17 @@ export default function SellerProfilePage() {
               <h1 className="text-3xl sm:text-4xl font-bold font-headline">{profileTitle}</h1>
               <p className="text-muted-foreground mt-2 max-w-xl">{seller.sellerProfile?.bio || 'Explora todos los productos de este vendedor.'}</p>
               <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-6 gap-y-2 mt-4 text-sm text-muted-foreground">
-                {reputation && (
+                {reputation && reputation.count > 0 ? (
                     <div className="flex items-center gap-2">
                       <Star className="h-5 w-5 text-yellow-500 fill-yellow-500" />
                       <span className="font-bold text-base">{reputation.average.toFixed(1)}</span>
                       <span className="text-sm">({reputation.count} calificaciones)</span>
                     </div>
+                ) : (
+                   <div className="flex items-center gap-2 text-sm">
+                      <Star className="h-5 w-5 text-gray-300" />
+                      <span>Sin calificaciones aún</span>
+                   </div>
                 )}
               </div>
             </div>

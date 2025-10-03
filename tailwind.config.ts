@@ -14,6 +14,9 @@ export default {
         headline: ['Roboto', 'sans-serif'],
         code: ['monospace'],
       },
+      boxShadow: {
+        'card-primary': '0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.24)',
+      },
       colors: {
         background: 'hsl(var(--background))',
         foreground: 'hsl(var(--foreground))',
@@ -58,8 +61,9 @@ export default {
       },
       borderRadius: {
         lg: 'var(--radius)',
-        md: 'calc(var(--radius) - 2px)',
-        sm: 'calc(var(--radius) - 4px)',
+        md: 'calc(var(--radius) - 4px)', /* 8px */
+        sm: 'calc(var(--radius) - 8px)', /* 4px */
+        full: '9999px',
       },
       keyframes: {
         'accordion-down': {
