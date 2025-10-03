@@ -1,10 +1,10 @@
 
 import { NextResponse, type NextRequest } from 'next/server';
 import { auth } from 'firebase-admin';
-import { app } from '@/lib/auth/admin';
+import { adminApp } from '@/lib/auth/admin';
 
 // This initializes Firebase Admin SDK.
-const adminApp = app;
+const an = adminApp;
 
 export async function POST(request: NextRequest) {
   const sessionCookie = request.cookies.get('session')?.value || '';

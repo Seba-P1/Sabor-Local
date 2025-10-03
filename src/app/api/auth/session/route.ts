@@ -1,11 +1,11 @@
 
 import {auth} from 'firebase-admin';
 import {NextRequest, NextResponse} from 'next/server';
-import {app} from '@/lib/auth/admin';
+import { adminApp } from '@/lib/auth/admin';
 import {cookies} from 'next/headers';
 
 export async function POST(req: NextRequest) {
-  const an = app;
+  const an = adminApp;
   const {idToken} = await req.json();
   const cookieStore = cookies();
 
