@@ -1,10 +1,10 @@
 
-import {auth} from 'firebase-admin';
 import {NextRequest, NextResponse} from 'next/server';
-import { adminApp } from '@/lib/auth/admin';
+import { adminApp, adminAuth } from '@/lib/auth/admin';
 import {cookies} from 'next/headers';
 
 export async function POST(req: NextRequest) {
+  // This line ensures the admin app is initialized before use.
   const an = adminApp;
   const {idToken} = await req.json();
   const cookieStore = cookies();
@@ -15,20 +15,22 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({success: true});
   }
 
-  const expiresIn = 60 * 60 * 24 * 5 * 1000;
+  const expiresIn = 60 * 60 * 24 * 5 * 1000; // 5 days
 
   try {
-    const sessionCookie = await auth().createSessionCookie(idToken, {
+    // Use the imported adminAuth instance to create the session cookie
+    const sessionCookie = await adminAuth.createSessionCookie(idToken, {
       expiresIn,
     });
     cookieStore.set('session', sessionCookie, {
       maxAge: expiresIn,
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
+      path: '/',
     });
     return NextResponse.json({success: true});
   } catch (e) {
-    console.log(e);
-    return new Response('Failed to create session', {status: 400});
+    console.error('Failed to create session cookie:', e);
+    return new Response('Failed to create session', {status: 401});
   }
 }

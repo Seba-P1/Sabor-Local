@@ -1,9 +1,8 @@
 
 import { NextResponse, type NextRequest } from 'next/server';
-import { auth } from 'firebase-admin';
-import { adminApp } from '@/lib/auth/admin';
+import { adminApp, adminAuth } from '@/lib/auth/admin';
 
-// This initializes Firebase Admin SDK.
+// This line ensures the admin app is initialized before use.
 const an = adminApp;
 
 export async function POST(request: NextRequest) {
@@ -14,7 +13,8 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const decodedToken = await auth().verifySessionCookie(sessionCookie, true);
+    // Use the imported adminAuth instance to verify the session cookie
+    const decodedToken = await adminAuth.verifySessionCookie(sessionCookie, true);
     return NextResponse.json({ isAuthenticated: true, uid: decodedToken.uid }, { status: 200 });
   } catch (error) {
     return NextResponse.json({ isAuthenticated: false }, { status: 401 });
