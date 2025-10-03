@@ -1,11 +1,9 @@
 
 import {NextRequest, NextResponse} from 'next/server';
-import { adminApp, adminAuth } from '@/lib/auth/admin';
+import { adminAuth } from '@/lib/auth/admin';
 import {cookies} from 'next/headers';
 
 export async function POST(req: NextRequest) {
-  // This line ensures the admin app is initialized before use.
-  const an = adminApp;
   const {idToken} = await req.json();
   const cookieStore = cookies();
 
