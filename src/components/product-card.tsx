@@ -407,39 +407,41 @@ export function ProductCard({ product }: ProductCardProps) {
 
   return (
     <Card className="w-full flex flex-row overflow-hidden transition-all duration-300 hover:shadow-lg dark:hover:border-primary/20 rounded-xl group">
-        <ProductImageDialog product={product} />
-        <div className="p-4 flex flex-col flex-grow">
+        <div className="relative aspect-square w-28 sm:w-40 flex-shrink-0 rounded-l-xl overflow-hidden group-hover:opacity-90 transition-opacity cursor-pointer">
+            <ProductImageDialog product={product} />
+        </div>
+        <div className="p-3 sm:p-4 flex flex-col flex-grow">
             <div className="flex-grow">
                 <Link href={`/vendedor/${product.sellerId}`} className="hover:underline">
-                    <CardTitle className="font-bold text-lg leading-tight">{product.name}</CardTitle>
+                    <CardTitle className="font-bold text-base sm:text-lg leading-tight">{product.name}</CardTitle>
                 </Link>
                  {product.description && (
-                    <p className="text-sm text-muted-foreground line-clamp-2 mt-1">{product.description}</p>
+                    <p className="text-xs sm:text-sm text-muted-foreground line-clamp-2 mt-1">{product.description}</p>
                 )}
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between mt-1">
                     <Link href={`/vendedor/${product.sellerId}`} className="hover:underline">
-                        <p className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors flex items-center gap-2 mt-1">
+                        <p className="text-xs sm:text-sm font-medium text-muted-foreground hover:text-primary transition-colors flex items-center gap-2">
                             <ChefHat className="h-4 w-4" /> {product.seller?.sellerProfile?.storeName || product.seller.name}
                         </p>
                     </Link>
                     {!isStoreOpen && hasStock && (
                         <Badge variant="outline" className="text-xs font-semibold flex items-center gap-1.5 text-orange-600 border-orange-500/50">
                             <Timer className="h-3 w-3" />
-                            Cerrado ahora
+                            Cerrado
                         </Badge>
                     )}
                 </div>
             </div>
             
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mt-4">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4 mt-2 sm:mt-4">
                 <div className="flex items-center gap-2">
-                    <p className="font-bold text-xl">{hasVariants ? 'desde ' : ''}{formatPrice(product.basePrice)}</p>
+                    <p className="font-bold text-base sm:text-xl">{hasVariants ? 'desde ' : ''}{formatPrice(product.basePrice)}</p>
                     <div className="flex items-center gap-1">
-                        <Button variant="outline" size="icon" className="h-9 w-9" onClick={(e) => handleQuantityChange(e, -1)} disabled={!canPurchase || quantity <= 1}>
+                        <Button variant="outline" size="icon" className="h-8 w-8 sm:h-9 sm:w-9" onClick={(e) => handleQuantityChange(e, -1)} disabled={!canPurchase || quantity <= 1}>
                             <Minus className="h-4 w-4" />
                         </Button>
-                        <span className="w-8 text-center font-bold text-base">{quantity}</span>
-                        <Button variant="outline" size="icon" className="h-9 w-9" onClick={(e) => handleQuantityChange(e, 1)} disabled={!canPurchase || quantity >= product.stock}>
+                        <span className="w-6 sm:w-8 text-center font-bold text-sm sm:text-base">{quantity}</span>
+                        <Button variant="outline" size="icon" className="h-8 w-8 sm:h-9 sm:w-9" onClick={(e) => handleQuantityChange(e, 1)} disabled={!canPurchase || quantity >= product.stock}>
                             <Plus className="h-4 w-4" />
                         </Button>
                     </div>
@@ -447,7 +449,7 @@ export function ProductCard({ product }: ProductCardProps) {
                 
                 <div className="flex items-center" onClick={(e) => e.preventDefault()}>
                     {isOwnProduct ? (
-                         <Button size="sm" className="h-10 bg-muted text-muted-foreground w-full sm:w-auto" disabled>
+                         <Button size="sm" className="h-9 sm:h-10 bg-muted text-muted-foreground w-full sm:w-auto" disabled>
                            <Ban className="mr-2"/>
                             Es tu producto
                         </Button>
@@ -457,16 +459,16 @@ export function ProductCard({ product }: ProductCardProps) {
                             baseQuantity={quantity}
                             onConfirm={handleAddToCart}
                             trigger={
-                                <Button size="sm" className="h-10 bg-primary hover:bg-primary/90 text-primary-foreground w-full sm:w-auto" disabled={!canPurchase}>
+                                <Button size="sm" className="h-9 sm:h-10 bg-primary hover:bg-primary/90 text-primary-foreground w-full sm:w-auto" disabled={!canPurchase}>
                                     <Settings2 className="mr-2"/>
-                                    Elegir Opciones
+                                    Elegir
                                 </Button>
                             }
                         />
                     ) : (
                         <Button 
                             size="sm"
-                            className="bg-primary hover:bg-primary/90 text-primary-foreground h-10 w-full sm:w-auto" 
+                            className="bg-primary hover:bg-primary/90 text-primary-foreground h-9 sm:h-10 w-full sm:w-auto" 
                             onClick={handleSimpleAddToCart} 
                             disabled={!canPurchase}
                         >
