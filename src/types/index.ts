@@ -15,6 +15,7 @@ export interface SellerProfileData {
     bio: string;
     address: string;
     avatar: string;
+    coverImage?: string; // New field for cover image
     sellerType?: SellerType;
     shippingPrice?: number;
     reputation?: Reputation;
@@ -70,6 +71,7 @@ export interface PublicUserProfile {
         bio: string;
         reputation?: Reputation;
         avatar: string; // Specific avatar for the seller persona
+        coverImage?: string; // New field for cover image
         manualStatus?: 'open' | 'closed';
         temporaryCloseUntil?: Timestamp | null;
         workingDays?: DayOfWeek[];
