@@ -245,7 +245,7 @@ const ProductImageDialog = ({ product, handleAddToCart, handleSimpleAddToCart, c
     return (
         <Dialog>
             <DialogTrigger asChild>
-                <div className="relative aspect-square w-full rounded-l-xl overflow-hidden group-hover:opacity-90 transition-opacity cursor-pointer">
+                <div className="relative aspect-square w-full group-hover:opacity-90 transition-opacity cursor-pointer">
                     <Image src={product.images[0]} alt={product.name} fill className="object-cover" />
                     {(!product.stock || product.stock <= 0) && (
                         <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
@@ -425,7 +425,7 @@ export function ProductCard({ product }: ProductCardProps) {
 
   return (
     <Card className="w-full flex flex-row overflow-hidden transition-all duration-300 hover:shadow-lg dark:hover:border-primary/20 rounded-xl group">
-        <div className="relative w-28 h-28 sm:w-40 sm:h-auto flex-shrink-0">
+        <div className="relative w-28 h-auto sm:w-40 flex-shrink-0">
             <ProductImageDialog product={product} handleAddToCart={handleAddToCart} handleSimpleAddToCart={handleSimpleAddToCart} canPurchase={canPurchase} hasVariants={hasVariants} />
         </div>
         <div className="p-3 sm:p-4 flex flex-col flex-grow">
@@ -452,9 +452,9 @@ export function ProductCard({ product }: ProductCardProps) {
             </div>
             
             <div className="flex items-end justify-between gap-2 mt-2">
-                <div className="flex flex-col">
+                <div className="flex items-center gap-2">
                     <p className="font-bold text-sm sm:text-lg">{hasVariants ? 'desde ' : ''}{formatPrice(product.basePrice)}</p>
-                    <div className="flex items-center gap-1 mt-1 sm:hidden">
+                    <div className="hidden sm:flex items-center gap-1">
                         <Button variant="outline" size="icon" className="h-7 w-7" onClick={(e) => handleQuantityChange(e, -1)} disabled={!canPurchase || quantity <= 1}>
                             <Minus className="h-4 w-4" />
                         </Button>
@@ -466,15 +466,6 @@ export function ProductCard({ product }: ProductCardProps) {
                 </div>
                 
                 <div className="hidden sm:flex items-center gap-2" onClick={(e) => e.preventDefault()}>
-                    <div className="flex items-center gap-1">
-                        <Button variant="outline" size="icon" className="h-9 w-9" onClick={(e) => handleQuantityChange(e, -1)} disabled={!canPurchase || quantity <= 1}>
-                            <Minus className="h-4 w-4" />
-                        </Button>
-                        <span className="w-8 text-center font-bold text-base">{quantity}</span>
-                        <Button variant="outline" size="icon" className="h-9 w-9" onClick={(e) => handleQuantityChange(e, 1)} disabled={!canPurchase || quantity >= product.stock}>
-                            <Plus className="h-4 w-4" />
-                        </Button>
-                    </div>
                     {isOwnProduct ? (
                          <Button size="sm" className="h-9 bg-muted text-muted-foreground" disabled>
                            <Ban className="mr-2"/>
@@ -505,7 +496,17 @@ export function ProductCard({ product }: ProductCardProps) {
                     )}
                 </div>
             </div>
+             <div className="flex sm:hidden items-center gap-1 mt-1">
+                <Button variant="outline" size="icon" className="h-7 w-7" onClick={(e) => handleQuantityChange(e, -1)} disabled={!canPurchase || quantity <= 1}>
+                    <Minus className="h-4 w-4" />
+                </Button>
+                <span className="w-5 text-center font-bold text-sm">{quantity}</span>
+                <Button variant="outline" size="icon" className="h-7 w-7" onClick={(e) => handleQuantityChange(e, 1)} disabled={!canPurchase || quantity >= product.stock}>
+                    <Plus className="h-4 w-4" />
+                </Button>
+            </div>
         </div>
     </Card>
   );
 }
+
