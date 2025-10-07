@@ -245,7 +245,7 @@ const ProductImageDialog = ({ product }: { product: Product }) => {
     return (
         <Dialog>
             <DialogTrigger asChild>
-                <div className="relative aspect-square w-full md:w-40 flex-shrink-0 rounded-t-xl md:rounded-l-xl md:rounded-t-none overflow-hidden group-hover:opacity-90 transition-opacity cursor-pointer">
+                <div className="relative aspect-square w-full sm:w-40 flex-shrink-0 rounded-t-xl sm:rounded-l-xl sm:rounded-t-none overflow-hidden group-hover:opacity-90 transition-opacity cursor-pointer">
                     <Image src={product.images[0]} alt={product.name} fill className="object-cover" />
                     {(!product.stock || product.stock <= 0) && (
                         <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
@@ -406,7 +406,7 @@ export function ProductCard({ product }: ProductCardProps) {
   const hasVariants = useMemo(() => product.variants && product.variants.length > 0, [product]);
 
   return (
-    <Card className="w-full flex flex-col md:flex-row overflow-hidden transition-all duration-300 hover:shadow-lg dark:hover:border-primary/20 rounded-xl group">
+    <Card className="w-full flex flex-col sm:flex-row overflow-hidden transition-all duration-300 hover:shadow-lg dark:hover:border-primary/20 rounded-xl group">
         <ProductImageDialog product={product} />
         <div className="p-4 flex flex-col flex-grow">
             <div className="flex-grow">
@@ -480,3 +480,5 @@ export function ProductCard({ product }: ProductCardProps) {
     </Card>
   );
 }
+
+    
