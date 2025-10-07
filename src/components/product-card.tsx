@@ -452,9 +452,8 @@ export function ProductCard({ product }: ProductCardProps) {
             </div>
             
             <div className="flex items-end justify-between gap-2 mt-2">
-                 <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2">
                     <p className="font-bold text-sm sm:text-lg">{hasVariants ? 'desde ' : ''}{formatPrice(product.basePrice)}</p>
-                    
                     <div className="hidden sm:flex items-center gap-1">
                         <Button variant="outline" size="icon" className="h-7 w-7" onClick={(e) => handleQuantityChange(e, -1)} disabled={!canPurchase || quantity <= 1}>
                             <Minus className="h-4 w-4" />
@@ -510,4 +509,3 @@ export function ProductCard({ product }: ProductCardProps) {
     </Card>
   );
 }
-
