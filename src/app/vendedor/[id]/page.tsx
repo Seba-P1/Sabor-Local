@@ -56,14 +56,14 @@ function SellerInfoCard({ seller }: { seller: PublicUserProfile }) {
     return (
          <Card className="overflow-hidden shadow-lg mx-4 sm:mx-auto sm:w-full sm:max-w-3xl -mt-16 sm:-mt-24 z-10 relative">
             <CardContent className="p-4 sm:p-6">
-                <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4">
+                <div className="flex flex-row items-stretch gap-4">
                     <Avatar className="h-20 w-20 sm:h-24 sm:w-24 rounded-lg border-4 border-background flex-shrink-0">
                         <AvatarImage src={profile?.avatar} alt={profile?.storeName} className="object-cover rounded-md" />
                         <AvatarFallback className="rounded-md text-3xl bg-muted"><ChefHat /></AvatarFallback>
                     </Avatar>
-                    <div className="flex-grow text-center sm:text-left">
+                    <div className="flex flex-col justify-between flex-grow py-1">
                         <h1 className="text-2xl sm:text-3xl font-bold font-headline">{profile?.storeName || seller.name}</h1>
-                        <ReputationBadge reputation={profile?.reputation} className="mt-2 justify-center sm:justify-start" />
+                        <ReputationBadge reputation={profile?.reputation} />
                     </div>
                 </div>
                  <Separator className="my-4" />
@@ -169,10 +169,10 @@ export default function SellerProfilePage() {
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
             <Tabs defaultValue="menu" className="w-full">
                 <TabsList className="grid w-full grid-cols-4 bg-card shadow-sm">
-                    <TabsTrigger value="menu">Menú</TabsTrigger>
-                    <TabsTrigger value="info">Info</TabsTrigger>
-                    <TabsTrigger value="schedule">Horarios</TabsTrigger>
-                    <TabsTrigger value="reviews">Opiniones</TabsTrigger>
+                    <TabsTrigger value="menu" className="data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary">Menú</TabsTrigger>
+                    <TabsTrigger value="info" className="data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary">Info</TabsTrigger>
+                    <TabsTrigger value="schedule" className="data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary">Horarios</TabsTrigger>
+                    <TabsTrigger value="reviews" className="data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary">Opiniones</TabsTrigger>
                 </TabsList>
                 <TabsContent value="menu" className="mt-6">
                     {sellerProducts.length > 0 ? (
@@ -246,4 +246,3 @@ export default function SellerProfilePage() {
     </div>
   );
 }
-
