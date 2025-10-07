@@ -54,7 +54,7 @@ function SellerInfoCard({ seller }: { seller: PublicUserProfile }) {
     const profile = seller.sellerProfile;
 
     return (
-         <Card className="overflow-hidden shadow-lg mx-4 sm:mx-auto sm:w-full sm:max-w-4xl -mt-16 sm:-mt-24 z-10 relative">
+         <Card className="overflow-hidden shadow-lg mx-4 sm:mx-auto sm:w-full sm:max-w-3xl -mt-16 sm:-mt-24 z-10 relative">
             <CardContent className="p-4 sm:p-6">
                 <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4">
                     <Avatar className="h-20 w-20 sm:h-24 sm:w-24 rounded-lg border-4 border-background flex-shrink-0">
@@ -63,7 +63,6 @@ function SellerInfoCard({ seller }: { seller: PublicUserProfile }) {
                     </Avatar>
                     <div className="flex-grow text-center sm:text-left">
                         <h1 className="text-2xl sm:text-3xl font-bold font-headline">{profile?.storeName || seller.name}</h1>
-                        <p className="text-sm text-muted-foreground mt-1">{profile?.bio}</p>
                         <ReputationBadge reputation={profile?.reputation} className="mt-2 justify-center sm:justify-start" />
                     </div>
                 </div>
