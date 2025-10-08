@@ -988,19 +988,19 @@ export default function SellerDashboardPage() {
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
             <div className="overflow-x-auto whitespace-nowrap [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                <TabsList className="inline-grid w-full grid-cols-5 sm:grid">
-                    <TabsTrigger value="profile">Perfil</TabsTrigger>
-                    <TabsTrigger value="schedule">Horarios</TabsTrigger>
-                    <TabsTrigger value="products">Productos</TabsTrigger>
-                    <TabsTrigger value="sales" className="relative">
+                 <TabsList className="w-full grid grid-cols-5 gap-0.5 h-auto p-1">
+                    <TabsTrigger value="profile" className="text-xs sm:text-sm px-1 sm:px-3 py-2 whitespace-nowrap">Perfil</TabsTrigger>
+                    <TabsTrigger value="schedule" className="text-xs sm:text-sm px-1 sm:px-3 py-2 whitespace-nowrap">Horarios</TabsTrigger>
+                    <TabsTrigger value="products" className="text-xs sm:text-sm px-1 sm:px-3 py-2 whitespace-nowrap">Productos</TabsTrigger>
+                    <TabsTrigger value="sales" className="relative text-xs sm:text-sm px-1 sm:px-3 py-2 whitespace-nowrap">
                         Ventas
                         {pendingOrdersCount > 0 && (
-                            <Badge variant="destructive" className="absolute top-0 right-0 transform translate-x-1/2 -translate-y-1/2 h-5 w-5 rounded-full flex items-center justify-center p-0">
+                            <Badge variant="destructive" className="absolute -top-1 -right-1 h-4 w-4 sm:h-5 sm:w-5 rounded-full flex items-center justify-center p-0 text-[10px]">
                                 {pendingOrdersCount}
                             </Badge>
                         )}
                     </TabsTrigger>
-                    <TabsTrigger value="shipping">Envíos</TabsTrigger>
+                    <TabsTrigger value="shipping" className="text-xs sm:text-sm px-1 sm:px-3 py-2 whitespace-nowrap">Envíos</TabsTrigger>
                 </TabsList>
             </div>
             <TabsContent value="profile" className="mt-4">
