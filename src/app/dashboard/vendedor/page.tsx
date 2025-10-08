@@ -987,20 +987,22 @@ export default function SellerDashboardPage() {
 
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="grid w-full grid-cols-5">
-                <TabsTrigger value="profile">Perfil</TabsTrigger>
-                <TabsTrigger value="schedule">Horarios</TabsTrigger>
-                <TabsTrigger value="products">Productos</TabsTrigger>
-                <TabsTrigger value="sales" className="relative">
-                    Ventas
-                    {pendingOrdersCount > 0 && (
-                        <Badge variant="destructive" className="absolute top-0 right-0 transform translate-x-1/2 -translate-y-1/2 h-5 w-5 rounded-full flex items-center justify-center p-0">
-                            {pendingOrdersCount}
-                        </Badge>
-                    )}
-                </TabsTrigger>
-                <TabsTrigger value="shipping">Envíos</TabsTrigger>
-            </TabsList>
+            <div className="overflow-x-auto whitespace-nowrap [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                <TabsList className="inline-grid w-full grid-cols-5 sm:grid">
+                    <TabsTrigger value="profile">Perfil</TabsTrigger>
+                    <TabsTrigger value="schedule">Horarios</TabsTrigger>
+                    <TabsTrigger value="products">Productos</TabsTrigger>
+                    <TabsTrigger value="sales" className="relative">
+                        Ventas
+                        {pendingOrdersCount > 0 && (
+                            <Badge variant="destructive" className="absolute top-0 right-0 transform translate-x-1/2 -translate-y-1/2 h-5 w-5 rounded-full flex items-center justify-center p-0">
+                                {pendingOrdersCount}
+                            </Badge>
+                        )}
+                    </TabsTrigger>
+                    <TabsTrigger value="shipping">Envíos</TabsTrigger>
+                </TabsList>
+            </div>
             <TabsContent value="profile" className="mt-4">
                 <form onSubmit={handleSellerSubmit(onSellerSubmit)}>
                 <Card>
@@ -1500,3 +1502,6 @@ function VariantOptions({ groupIndex, control }: { groupIndex: number, control: 
         </div>
     );
 }
+
+
+    

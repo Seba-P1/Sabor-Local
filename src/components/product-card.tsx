@@ -1,4 +1,3 @@
-
 "use client";
 
 import Image from "next/image";
@@ -451,60 +450,51 @@ export function ProductCard({ product }: ProductCardProps) {
                 </div>
             </div>
             
-            <div className="flex items-end justify-between gap-2 mt-2">
-                <div className="flex items-center gap-2">
-                    <p className="font-bold text-sm sm:text-lg">{hasVariants ? 'desde ' : ''}{formatPrice(product.basePrice)}</p>
-                    
-                    <div className="hidden sm:flex items-center gap-1" onClick={(e) => e.preventDefault()}>
+            <div className="flex items-center justify-between gap-2 mt-2">
+                <p className="font-bold text-sm sm:text-lg">{hasVariants ? 'desde ' : ''}{formatPrice(product.basePrice)}</p>
+                
+                <div className="flex items-center gap-1 sm:gap-2">
+                    <div className="flex items-center gap-1" onClick={(e) => e.preventDefault()}>
                         <Button variant="outline" size="icon" className="h-7 w-7" onClick={(e) => handleQuantityChange(e, -1)} disabled={!canPurchase || quantity <= 1}>
-                            <Minus className="h-3 w-3" />
+                            <Minus className="h-3 w-3 sm:h-4 sm:w-4" />
                         </Button>
-                        <span className="w-4 text-center font-bold text-sm">{quantity}</span>
+                        <span className="w-4 sm:w-5 text-center font-bold text-sm">{quantity}</span>
                         <Button variant="outline" size="icon" className="h-7 w-7" onClick={(e) => handleQuantityChange(e, 1)} disabled={!canPurchase || quantity >= product.stock}>
-                            <Plus className="h-3 w-3" />
+                            <Plus className="h-3 w-3 sm:h-4 sm:w-4" />
                         </Button>
                     </div>
+                    
+                    <div className="hidden sm:flex items-center gap-2" onClick={(e) => e.preventDefault()}>
+                        {isOwnProduct ? (
+                             <Button size="sm" className="h-9 bg-muted text-muted-foreground" disabled>
+                               <Ban className="mr-2"/>
+                                Es tu producto
+                            </Button>
+                        ) : hasVariants ? (
+                            <VariantSelectionDialog
+                                product={product}
+                                baseQuantity={quantity}
+                                onConfirm={handleAddToCart}
+                                trigger={
+                                    <Button size="sm" className="h-9 bg-primary hover:bg-primary/90 text-primary-foreground" disabled={!canPurchase}>
+                                        <Settings2 className="mr-2"/>
+                                        Elegir
+                                    </Button>
+                                }
+                            />
+                        ) : (
+                            <Button 
+                                size="sm"
+                                className="bg-primary hover:bg-primary/90 text-primary-foreground h-9" 
+                                onClick={handleSimpleAddToCart} 
+                                disabled={!canPurchase}
+                            >
+                              <ShoppingCart className="mr-2" />
+                              Agregar
+                            </Button>
+                        )}
+                    </div>
                 </div>
-                
-                <div className="hidden sm:flex items-center gap-2" onClick={(e) => e.preventDefault()}>
-                    {isOwnProduct ? (
-                         <Button size="sm" className="h-9 bg-muted text-muted-foreground" disabled>
-                           <Ban className="mr-2"/>
-                            Es tu producto
-                        </Button>
-                    ) : hasVariants ? (
-                        <VariantSelectionDialog
-                            product={product}
-                            baseQuantity={quantity}
-                            onConfirm={handleAddToCart}
-                            trigger={
-                                <Button size="sm" className="h-9 bg-primary hover:bg-primary/90 text-primary-foreground" disabled={!canPurchase}>
-                                    <Settings2 className="mr-2"/>
-                                    Elegir
-                                </Button>
-                            }
-                        />
-                    ) : (
-                        <Button 
-                            size="sm"
-                            className="bg-primary hover:bg-primary/90 text-primary-foreground h-9" 
-                            onClick={handleSimpleAddToCart} 
-                            disabled={!canPurchase}
-                        >
-                          <ShoppingCart className="mr-2" />
-                          Agregar
-                        </Button>
-                    )}
-                </div>
-            </div>
-             <div className="flex sm:hidden items-center gap-1 mt-1">
-                <Button variant="outline" size="icon" className="h-7 w-7" onClick={(e) => handleQuantityChange(e, -1)} disabled={!canPurchase || quantity <= 1}>
-                    <Minus className="h-4 w-4" />
-                </Button>
-                <span className="w-5 text-center font-bold text-sm">{quantity}</span>
-                <Button variant="outline" size="icon" className="h-7 w-7" onClick={(e) => handleQuantityChange(e, 1)} disabled={!canPurchase || quantity >= product.stock}>
-                    <Plus className="h-4 w-4" />
-                </Button>
             </div>
         </div>
     </Card>
