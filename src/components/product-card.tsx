@@ -13,7 +13,7 @@ import { useState, useMemo, useEffect, useCallback } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from "./ui/dialog";
 import { Label } from "./ui/label";
 import { Separator } from "./ui/separator";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "./ui/badge";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
@@ -158,7 +158,7 @@ function VariantSelectionDialog({ product, baseQuantity, onConfirm, trigger }: V
             <DialogTrigger asChild>{trigger}</DialogTrigger>
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>Elige las opciones para {product.name}</DialogTitle>
+                    <DialogTitle>Elige las opciones para ${product.name}</DialogTitle>
                     <DialogDescription>
                         Completa tu selección y añade extras si lo deseas.
                     </DialogDescription>
@@ -173,11 +173,11 @@ function VariantSelectionDialog({ product, baseQuantity, onConfirm, trigger }: V
                         <div key={group.variantGroup} className="px-1 sm:px-4">
                             <div className="flex justify-between items-center bg-muted p-2 rounded-md mb-4 sticky top-0 z-10">
                                 <div>
-                                    <span className="text-sm font-medium">{group.variantGroup}</span>
-                                    <p className="text-xs text-muted-foreground">Selección base: {totalRequiredForGroup}</p>
+                                    <span className="text-sm font-medium">${group.variantGroup}</span>
+                                    <p className="text-xs text-muted-foreground">Selección base: ${totalRequiredForGroup}</p>
                                 </div>
                                 <span className={cn("font-bold text-sm", totalSelectedForGroup === totalRequiredForGroup ? "text-green-600" : "text-destructive")}>
-                                    {totalSelectedForGroup} / {totalRequiredForGroup}
+                                    ${totalSelectedForGroup} / ${totalRequiredForGroup}
                                 </span>
                             </div>
                             <div className="space-y-3">
@@ -189,16 +189,16 @@ function VariantSelectionDialog({ product, baseQuantity, onConfirm, trigger }: V
                                     <div key={option.id}>
                                         <div className="flex items-center justify-between">
                                             <div>
-                                                <Label htmlFor={`option-${option.id}`}>{option.label}</Label>
+                                                <Label htmlFor={`option-${option.id}`}>${option.label}</Label>
                                                 <p className="text-xs text-muted-foreground">
-                                                    Stock: {option.stock}
+                                                    Stock: ${option.stock}
                                                 </p>
                                             </div>
                                             <div className="flex items-center gap-2">
                                                 <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => handleOptionChange(group, option, -1, 'base')} disabled={baseQty === 0}>
                                                     <Minus className="h-4 w-4" />
                                                 </Button>
-                                                <span className="w-10 text-center font-bold text-lg">{baseQty}</span>
+                                                <span className="w-10 text-center font-bold text-lg">${baseQty}</span>
                                                 <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => handleOptionChange(group, option, 1, 'base')} disabled={totalSelectedForGroup >= totalRequiredForGroup || (baseQty + extraQty) >= option.stock}>
                                                     <Plus className="h-4 w-4" />
                                                 </Button>
@@ -207,13 +207,13 @@ function VariantSelectionDialog({ product, baseQuantity, onConfirm, trigger }: V
                                          {option.extraUnitPrice && option.extraUnitPrice > 0 && (
                                             <div className="flex items-center justify-between pl-2 pr-1 mt-2 py-1 bg-muted rounded-md">
                                                 <div className="text-xs text-muted-foreground px-2">
-                                                    <p>Añadir extra ({formatPrice(option.extraUnitPrice)} c/u)</p>
+                                                    <p>Añadir extra (${formatPrice(option.extraUnitPrice)} c/u)</p>
                                                 </div>
                                                 <div className="flex items-center gap-1">
                                                     <Button variant="outline" size="icon" className="h-6 w-6 bg-white" onClick={() => handleOptionChange(group, option, -1, 'extra')} disabled={extraQty === 0}>
                                                         <Minus className="h-3 w-3" />
                                                     </Button>
-                                                    <span className="w-6 text-center font-bold text-sm">{extraQty}</span>
+                                                    <span className="w-6 text-center font-bold text-sm">${extraQty}</span>
                                                     <Button variant="outline" size="icon" className="h-6 w-6 bg-white" onClick={() => handleOptionChange(group, option, 1, 'extra')} disabled={(baseQty + extraQty) >= option.stock}>
                                                         <Plus className="h-3 w-3" />
                                                     </Button>
@@ -230,7 +230,7 @@ function VariantSelectionDialog({ product, baseQuantity, onConfirm, trigger }: V
                    })}
                 </div>
                  <DialogFooter className="flex-col sm:flex-row sm:justify-between items-center border-t pt-4">
-                    <p className="font-bold text-lg">Total: {formatPrice(finalPrice)}</p>
+                    <p className="font-bold text-lg">Total: ${formatPrice(finalPrice)}</p>
                     <Button onClick={handleConfirmClick} disabled={!isSelectionComplete} className="w-full sm:w-auto">
                         Confirmar y Agregar
                     </Button>
@@ -244,7 +244,7 @@ const ProductImageDialog = ({ product, handleAddToCart, handleSimpleAddToCart, c
     return (
         <Dialog>
             <DialogTrigger asChild>
-                <div className="relative aspect-square w-full group-hover:opacity-90 transition-opacity cursor-pointer">
+                 <div className="relative aspect-square w-20 h-20 xs:w-24 xs:h-24 sm:w-40 sm:h-auto group-hover:opacity-90 transition-opacity cursor-pointer">
                     <Image src={product.images[0]} alt={product.name} fill className="object-cover" />
                     {(!product.stock || product.stock <= 0) && (
                         <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
@@ -258,14 +258,14 @@ const ProductImageDialog = ({ product, handleAddToCart, handleSimpleAddToCart, c
                                 baseQuantity={1} // The icon always adds 1 base item
                                 onConfirm={handleAddToCart}
                                 trigger={
-                                    <Button size="icon" className="h-10 w-10 bg-primary hover:bg-primary/90 text-primary-foreground" disabled={!canPurchase}>
-                                        <ShoppingCart className="h-5 w-5" />
+                                    <Button size="icon" className="h-8 w-8 bg-primary hover:bg-primary/90 text-primary-foreground" disabled={!canPurchase}>
+                                        <ShoppingCart className="h-4 w-4" />
                                     </Button>
                                 }
                             />
                         ) : (
-                            <Button size="icon" className="h-10 w-10 bg-primary hover:bg-primary/90 text-primary-foreground" onClick={handleSimpleAddToCart} disabled={!canPurchase}>
-                                <ShoppingCart className="h-5 w-5" />
+                            <Button size="icon" className="h-8 w-8 bg-primary hover:bg-primary/90 text-primary-foreground" onClick={handleSimpleAddToCart} disabled={!canPurchase}>
+                                <ShoppingCart className="h-4 w-4" />
                             </Button>
                         )}
                     </div>
@@ -273,12 +273,12 @@ const ProductImageDialog = ({ product, handleAddToCart, handleSimpleAddToCart, c
             </DialogTrigger>
             <DialogContent className="max-w-md p-0 border-0">
                 <DialogHeader className="sr-only">
-                    <DialogTitle>{product.name}</DialogTitle>
+                    <DialogTitle>${product.name}</DialogTitle>
                     <DialogDescription>Visor de imágenes del producto</DialogDescription>
                 </DialogHeader>
                 <Carousel className="w-full">
                     <CarouselContent>
-                        {product.images.map((img, index) => (
+                        ${product.images.map((img, index) => (
                             <CarouselItem key={index}>
                                 <div className="relative aspect-square w-full">
                                     <Image src={img} alt={`${product.name} - image ${index + 1}`} fill className="object-cover rounded-lg" />
@@ -286,7 +286,7 @@ const ProductImageDialog = ({ product, handleAddToCart, handleSimpleAddToCart, c
                             </CarouselItem>
                         ))}
                     </CarouselContent>
-                    {product.images.length > 1 && (
+                    ${product.images.length > 1 && (
                         <>
                             <CarouselPrevious className="left-2" />
                             <CarouselNext className="right-2" />
@@ -424,21 +424,21 @@ export function ProductCard({ product }: ProductCardProps) {
 
   return (
     <Card className="w-full flex flex-row overflow-hidden transition-all duration-300 hover:shadow-lg dark:hover:border-primary/20 rounded-xl group">
-        <div className="relative w-20 h-20 xs:w-24 xs:h-24 sm:w-40 sm:h-auto flex-shrink-0">
+        <div className="flex-shrink-0">
             <ProductImageDialog product={product} handleAddToCart={handleAddToCart} handleSimpleAddToCart={handleSimpleAddToCart} canPurchase={canPurchase} hasVariants={hasVariants} />
         </div>
         <div className="p-3 sm:p-4 flex flex-col flex-grow min-w-0">
             <div className="flex-grow">
                 <Link href={`/vendedor/${product.sellerId}`} className="hover:underline">
-                    <CardTitle className="font-bold text-sm xs:text-base sm:text-lg leading-tight truncate">{product.name}</CardTitle>
+                    <CardTitle className="font-bold text-sm xs:text-base sm:text-lg leading-tight truncate">${product.name}</CardTitle>
                 </Link>
                  {product.description && (
-                    <p className="text-xs text-muted-foreground line-clamp-1 sm:line-clamp-2 mt-1">{product.description}</p>
+                    <p className="text-xs text-muted-foreground line-clamp-1 sm:line-clamp-2 mt-1">${product.description}</p>
                 )}
                 <div className="flex items-center justify-between mt-1">
                     <Link href={`/vendedor/${product.sellerId}`} className="hover:underline">
                         <p className="text-xs font-medium text-muted-foreground hover:text-primary transition-colors flex items-center gap-2">
-                            <ChefHat className="h-3 w-3" /> {product.seller?.sellerProfile?.storeName || product.seller.name}
+                            <ChefHat className="h-3 w-3" /> ${product.seller?.sellerProfile?.storeName || product.seller.name}
                         </p>
                     </Link>
                     {!isStoreOpen && hasStock && (
@@ -450,14 +450,15 @@ export function ProductCard({ product }: ProductCardProps) {
                 </div>
             </div>
             
-            <div className="flex items-center justify-between gap-2 mt-2">
-                <div className="flex items-center gap-2" onClick={(e) => e.preventDefault()}>
-                    <p className="font-bold text-base xs:text-lg">{hasVariants ? 'desde ' : ''}{formatPrice(product.basePrice)}</p>
-                    <div className="hidden sm:flex items-center gap-1">
+             <div className="flex items-end justify-between gap-2 mt-2">
+                <p className="font-bold text-base xs:text-lg sm:text-xl">${hasVariants ? 'desde ' : ''}${formatPrice(product.basePrice)}</p>
+                
+                <div className="hidden sm:flex items-center gap-2" onClick={(e) => e.preventDefault()}>
+                    <div className="flex items-center gap-1">
                         <Button variant="outline" size="icon" className="h-7 w-7" onClick={(e) => handleQuantityChange(e, -1)} disabled={!canPurchase || quantity <= 1}>
                             <Minus className="h-4 w-4" />
                         </Button>
-                        <span className="w-5 text-center font-bold">{quantity}</span>
+                        <span className="w-5 text-center font-bold">${quantity}</span>
                         <Button variant="outline" size="icon" className="h-7 w-7" onClick={(e) => handleQuantityChange(e, 1)} disabled={!canPurchase || quantity >= product.stock}>
                             <Plus className="h-4 w-4" />
                         </Button>
