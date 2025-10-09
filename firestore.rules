@@ -7,13 +7,11 @@ service cloud.firestore {
     //  FUNCIONES AUXILIARES DE VALIDACIÓN
     // ======================================================
     
-    // Verifica si un usuario tiene un rol específico
-    // OPTIMIZADO: Solo una lectura a Firestore
+    // Verifica si un usuario tiene un rol específico - OPTIMIZADO
     function hasRole(role) {
-      let userData = request.auth != null ? 
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data : 
-        {};
-      return 'roles' in userData && userData.roles.hasAny([role]);
+      return request.auth != null && 
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        role in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('roles', []);
     }
     
     // Previene auto-compra (comprador ≠ vendedor)
@@ -96,34 +94,26 @@ service cloud.firestore {
 
     // ======================================================
     //  ALERTAS DE ENVÍO (colección /alerts)
-    //  CRÍTICO: Reglas simplificadas para evitar múltiples lecturas
+    //  VERSIÓN ULTRA-SIMPLIFICADA - MÁXIMA COMPATIBILIDAD
     // ======================================================
     match /alerts/{alertId} {
-      // LECTURA: Repartidores autenticados O partes involucradas
-      allow read: if request.auth != null && (
-        hasRole('delivery_person') ||
-        ('sellerId' in resource.data && resource.data.sellerId == request.auth.uid) ||
-        ('deliveryPersonId' in resource.data && resource.data.deliveryPersonId == request.auth.uid)
-      );
+      // LECTURA: Cualquier usuario autenticado puede leer alertas
+      // (Filtraremos en el cliente quién ve qué)
+      allow read: if request.auth != null;
       
-      // CREACIÓN: Solo el vendedor
+      // CREACIÓN: Solo el vendedor puede crear alertas
       allow create: if request.auth != null &&
         request.auth.uid == request.resource.data.sellerId;
       
-      // ACTUALIZACIÓN: Repartidor puede aceptar o actualizar
+      // ACTUALIZACIÓN: Vendedor o repartidor asignado
       allow update: if request.auth != null && (
-        // Caso 1: Repartidor acepta alerta (auto-asignación)
-        (hasRole('delivery_person') &&
-         'status' in resource.data &&
-         resource.data.status == 'pending' &&
-         (!('deliveryPersonId' in resource.data) || resource.data.deliveryPersonId == null) &&
-         'deliveryPersonId' in request.resource.data &&
-         request.resource.data.deliveryPersonId == request.auth.uid) ||
-        
-        // Caso 2: Repartidor ya asignado actualiza
+        request.auth.uid == resource.data.sellerId ||
         ('deliveryPersonId' in resource.data && 
          resource.data.deliveryPersonId == request.auth.uid)
       );
+      
+      allow delete: if request.auth != null && 
+        request.auth.uid == resource.data.sellerId;
     }
 
     // ======================================================

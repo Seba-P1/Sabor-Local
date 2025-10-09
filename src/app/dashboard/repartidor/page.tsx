@@ -88,7 +88,7 @@ function AlertCard({ alert, onAccept }: { alert: ShippingAlert, onAccept: (alert
                  </div>
             </CardContent>
             <CardFooter className="p-0 pt-4">
-                <Button onClick={handleAccept} className="w-full bg-green-600 hover:bg-green-700" disabled={isAccepting}>
+                <Button onClick={handleAccept} className="w-full" disabled={isAccepting}>
                     {isAccepting ? <Loader2 className="animate-spin" /> : <Check className="mr-2"/>}
                     Aceptar Envío
                 </Button>
@@ -110,7 +110,7 @@ function AcceptedAlertCard({ alert, onUpdate }: { alert: ShippingAlert, onUpdate
         };
 
     return (
-        <Card className="p-4 bg-blue-50 border-blue-200">
+        <Card className="p-4 bg-accent/10 border-accent/20">
              <CardHeader className="p-0 mb-4">
                 <CardTitle className="text-md">{alert.deliveryAddress}</CardTitle>
                 <CardDescription className="text-xs">Aceptado</CardDescription>
@@ -122,7 +122,7 @@ function AcceptedAlertCard({ alert, onUpdate }: { alert: ShippingAlert, onUpdate
                  </div>
             </CardContent>
             <CardFooter className="p-0 pt-4 grid grid-cols-2 gap-2">
-                <Button onClick={() => handleUpdate('completed')} size="sm" className="bg-green-600 hover:bg-green-700" disabled={isUpdating}>
+                <Button onClick={() => handleUpdate('completed')} size="sm" variant="default" disabled={isUpdating}>
                     <Check/> Entregado
                 </Button>
                 <Button onClick={() => handleUpdate('cancelled')} size="sm" variant="destructive" disabled={isUpdating}>

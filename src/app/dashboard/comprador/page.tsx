@@ -90,7 +90,7 @@ function GeneralRating({ order, roleToRate, onRated }: { order: Order, roleToRat
     }
     
     return (
-        <Card className="bg-blue-50 border-blue-200 p-4 mt-4">
+        <Card className="bg-accent/10 border-accent/20 p-4 mt-4">
             <CardHeader className="p-0 pb-2">
                 <CardTitle className="text-base">¡Valora al {ratedRole}!</CardTitle>
                 <CardDescription className="text-sm">Califica tu experiencia con {ratedUser?.name || `el ${ratedRole}`}.</CardDescription>
@@ -117,7 +117,7 @@ function GeneralRating({ order, roleToRate, onRated }: { order: Order, roleToRat
                     value={comment}
                     onChange={(e) => setComment(e.target.value)}
                     maxLength={250}
-                    className="bg-white"
+                    className="bg-background"
                 />
                 <Button 
                     size="sm" 
@@ -367,7 +367,7 @@ export default function BuyerDashboardPage() {
                                                 <div className="flex justify-end gap-2">
                                                     <AlertDialog>
                                                         <AlertDialogTrigger asChild>
-                                                            <Button size="sm" className="bg-green-600 hover:bg-green-700 w-full sm:w-auto">
+                                                            <Button size="sm" variant="default" className="w-full sm:w-auto">
                                                                 <CheckCircle/> Marcar como Recibido
                                                             </Button>
                                                         </AlertDialogTrigger>

@@ -184,7 +184,7 @@ function GeneralRating({ order, roleToRate, onRated }: { order: Order, roleToRat
     }
     
     return (
-        <Card className="bg-blue-50 border-blue-200 p-4 mt-4">
+        <Card className="bg-accent/10 border-accent/20 p-4 mt-4">
             <CardHeader className="p-0 pb-2">
                 <CardTitle className="text-base">¡Valora al {ratedRole}!</CardTitle>
                 <CardDescription className="text-sm">Califica tu experiencia con {ratedUser?.name || `el ${ratedRole}`}.</CardDescription>
@@ -211,7 +211,7 @@ function GeneralRating({ order, roleToRate, onRated }: { order: Order, roleToRat
                     value={comment}
                     onChange={(e) => setComment(e.target.value)}
                     maxLength={250}
-                    className="bg-white"
+                    className="bg-background"
                 />
                 <Button 
                     size="sm" 
@@ -245,7 +245,7 @@ function MercadoPagoConnectCard({ seller, onConnect }: { seller: UserProfile | n
   return (
     <Card className="border-primary/50 bg-primary/5 dark:bg-primary/10 dark:border-primary/40">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-primary-dark dark:text-primary-light">
+        <CardTitle className="flex items-center gap-2 text-primary dark:text-primary">
           <LinkIcon className="text-primary"/>
           Conecta tu cuenta de Mercado Pago
         </CardTitle>
@@ -292,7 +292,7 @@ function ActiveShippingAlertCard({ alert }: { alert: ShippingAlert }) {
         <Badge variant="secondary" className="flex items-center gap-2"><Bell/>Buscando repartidor...</Badge>
       )}
       {alert.status === 'accepted' && deliveryPerson && (
-        <div className="flex items-center gap-2 text-green-600">
+        <div className="flex items-center gap-2">
           <UserCheck />
           <div>
             <p className="font-semibold">Repartidor asignado: {deliveryPerson.name}</p>
@@ -1193,7 +1193,7 @@ export default function SellerDashboardPage() {
                                                         <StatusIcon className="h-4 w-4" />
                                                         <span>{statusLabel}</span>
                                                     </div>
-                                                    <div className={`flex items-center gap-2 text-sm font-medium p-2 rounded-md ${order.shippingOption === 'delivery' ? 'bg-blue-100 text-blue-800' : 'bg-green-100 text-green-800'}`}>
+                                                    <div className={`flex items-center gap-2 text-sm font-medium p-2 rounded-md bg-secondary text-secondary-foreground`}>
                                                         {order.shippingOption === 'delivery' ? <Truck /> : <Store />}
                                                         <span>{order.shippingOption === 'delivery' ? 'Envío a domicilio' : 'Retira en local'}</span>
                                                     </div>
@@ -1382,7 +1382,7 @@ export default function SellerDashboardPage() {
                         <Card key={product.id} className="overflow-hidden flex flex-col">
                              <div className="relative aspect-video w-full">
                                 <Image src={product.images[0]} alt={product.name} fill className="object-cover" />
-                                <Badge className={cn("absolute top-2 right-2", product.isActive ? "bg-green-600" : "bg-gray-500")}>
+                                <Badge className={cn("absolute top-2 right-2", product.isActive ? "bg-primary" : "bg-muted text-muted-foreground")}>
                                     {product.isActive ? "Activo" : "Inactivo"}
                                 </Badge>
                                 {product.stock <= 0 && (
