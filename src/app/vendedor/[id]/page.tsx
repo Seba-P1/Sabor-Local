@@ -17,6 +17,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { Separator } from "@/components/ui/separator";
+import { Button } from "@/components/ui/button";
 
 const dayTranslations: Record<DayOfWeek, string> = {
   monday: "Lunes",
@@ -33,7 +34,7 @@ const dayOrder: DayOfWeek[] = ['monday', 'tuesday', 'wednesday', 'thursday', 'fr
 function ReputationBadge({ reputation, className }: { reputation?: { average: number, count: number }, className?: string }) {
     if (!reputation || reputation.count === 0) {
         return (
-            <div className={cn("flex items-center gap-2 text-sm text-muted-foreground", className)}>
+            <div className={cn("flex items-center gap-2 text-xs sm:text-sm text-muted-foreground", className)}>
                 <Star className="h-4 w-4 text-gray-300" />
                 <span>Sin calificaciones</span>
             </div>
@@ -43,7 +44,7 @@ function ReputationBadge({ reputation, className }: { reputation?: { average: nu
         <div className={cn("flex items-center gap-2 font-medium", className)}>
             <Star className="h-5 w-5 text-yellow-500 fill-yellow-400" />
             <span className="font-bold text-foreground">{reputation.average.toFixed(1)}</span>
-            <span className="text-sm text-muted-foreground hover:underline cursor-pointer">
+            <span className="text-xs sm:text-sm text-muted-foreground hover:underline cursor-pointer">
                 ({reputation.count} {reputation.count === 1 ? 'opinión' : 'opiniones'})
             </span>
         </div>
@@ -54,23 +55,28 @@ function SellerInfoCard({ seller }: { seller: PublicUserProfile }) {
     const profile = seller.sellerProfile;
 
     return (
-         <Card className="overflow-hidden shadow-lg mx-4 sm:mx-auto sm:w-full sm:max-w-3xl -mt-16 sm:-mt-24 z-10 relative">
+         <Card className="overflow-hidden shadow-none mx-4 sm:mx-auto sm:w-full sm:max-w-3xl -mt-16 sm:-mt-24 z-10 relative">
             <CardContent className="p-4 sm:p-6">
                 <div className="flex flex-row items-stretch gap-4">
-                    <Avatar className="h-20 w-20 sm:h-24 sm:w-24 rounded-lg border-4 border-background flex-shrink-0">
+                    <Avatar className="h-16 w-16 sm:h-20 sm:w-20 rounded-lg border-2 border-background flex-shrink-0">
                         <AvatarImage src={profile?.avatar} alt={profile?.storeName} className="object-cover rounded-md" />
                         <AvatarFallback className="rounded-md text-3xl bg-muted"><ChefHat /></AvatarFallback>
                     </Avatar>
-                    <div className="flex flex-col justify-between flex-grow py-1">
-                        <h1 className="text-2xl sm:text-3xl font-bold font-headline">{profile?.storeName || seller.name}</h1>
+                    <div className="flex flex-col justify-center flex-grow py-1 min-w-0">
+                        <h1 className="text-xl sm:text-2xl font-bold font-headline truncate">{profile?.storeName || seller.name}</h1>
                         <ReputationBadge reputation={profile?.reputation} />
                     </div>
                 </div>
                  <Separator className="my-4" />
                 <div className="flex items-center justify-center gap-2">
-                    {/* Aquí iría la lógica para mostrar si ofrece delivery o no */}
-                    <Badge variant="secondary" className="text-sm py-1 px-3"><Truck className="mr-2 h-4 w-4" />Delivery</Badge>
-                    <Badge variant="secondary" className="text-sm py-1 px-3"><Store className="mr-2 h-4 w-4" />Retiro en local</Badge>
+                    <Button variant="outline" size="sm" className="text-xs px-3 py-2 xs:px-4 xs:py-2 [&_svg]:w-4 [&_svg]:h-4 xs:[&_svg]:w-5 xs:[&_svg]:h-5">
+                      <Truck className="mr-2" />
+                      Delivery
+                    </Button>
+                    <Button variant="outline" size="sm" className="text-xs px-3 py-2 xs:px-4 xs:py-2 [&_svg]:w-4 [&_svg]:h-4 xs:[&_svg]:w-5 xs:[&_svg]:h-5">
+                      <Store className="mr-2" />
+                      Retiro
+                    </Button>
                 </div>
             </CardContent>
         </Card>
@@ -153,7 +159,6 @@ export default function SellerProfilePage() {
       <Header />
       <main className="flex-grow">
         <div className="relative h-48 sm:h-64 w-full bg-muted">
-            {/* Cover Image Placeholder */}
             <Image 
                 src="https://picsum.photos/seed/restaurant/1200/400"
                 alt={`Portada de ${sellerProfile?.storeName || seller.name}`}
@@ -168,11 +173,11 @@ export default function SellerProfilePage() {
 
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
             <Tabs defaultValue="menu" className="w-full">
-                <TabsList className="grid w-full grid-cols-4 bg-card shadow-sm">
-                    <TabsTrigger value="menu" className="data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary">Menú</TabsTrigger>
-                    <TabsTrigger value="info" className="data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary">Info</TabsTrigger>
-                    <TabsTrigger value="schedule" className="data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary">Horarios</TabsTrigger>
-                    <TabsTrigger value="reviews" className="data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary">Opiniones</TabsTrigger>
+                 <TabsList className="w-full grid grid-cols-4 gap-0 h-auto p-0 bg-transparent border-b border-border shadow-none">
+                    <TabsTrigger value="menu" className="text-xs xs:text-sm sm:text-base px-2 py-2 xs:px-3 xs:py-2.5 whitespace-nowrap bg-transparent shadow-none rounded-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors">Menú</TabsTrigger>
+                    <TabsTrigger value="info" className="text-xs xs:text-sm sm:text-base px-2 py-2 xs:px-3 xs:py-2.5 whitespace-nowrap bg-transparent shadow-none rounded-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors">Info</TabsTrigger>
+                    <TabsTrigger value="schedule" className="text-xs xs:text-sm sm:text-base px-2 py-2 xs:px-3 xs:py-2.5 whitespace-nowrap bg-transparent shadow-none rounded-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors">Horarios</TabsTrigger>
+                    <TabsTrigger value="reviews" className="text-xs xs:text-sm sm:text-base px-2 py-2 xs:px-3 xs:py-2.5 whitespace-nowrap bg-transparent shadow-none rounded-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors">Opiniones</TabsTrigger>
                 </TabsList>
                 <TabsContent value="menu" className="mt-6">
                     {sellerProducts.length > 0 ? (
@@ -218,7 +223,6 @@ export default function SellerProfilePage() {
                                 <Card key={rating.id} className="p-4">
                                      <div className="flex items-start gap-4">
                                         <Avatar className="h-10 w-10">
-                                            {/* En una app real, aquí se buscaría el perfil del comprador */}
                                             <AvatarFallback><User/></AvatarFallback>
                                         </Avatar>
                                         <div className="flex-grow">
