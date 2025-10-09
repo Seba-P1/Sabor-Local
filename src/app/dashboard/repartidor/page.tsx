@@ -36,8 +36,6 @@ import {
 import { cn } from '@/lib/utils';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Input } from '@/components/ui/input';
-import { errorEmitter } from '@/lib/error-emitter';
-import { FirestorePermissionError, type SecurityRuleContext } from '@/lib/errors';
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
@@ -189,12 +187,8 @@ export default function DeliveryDashboardPage() {
         const alerts = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ShippingAlert));
         setPendingAlerts(alerts);
         setLoadingAlerts(false);
-    }, async (err) => {
-        const permissionError = new FirestorePermissionError({
-            path: 'alerts',
-            operation: 'list',
-        } satisfies SecurityRuleContext);
-        errorEmitter.emit('permission-error', permissionError);
+    }, (err) => {
+        console.error("Error fetching pending alerts:", err);
         setError("No se pudieron cargar las alertas de envío disponibles.");
         setLoadingAlerts(false);
     });
@@ -203,12 +197,8 @@ export default function DeliveryDashboardPage() {
     const unsubscribeAccepted = onSnapshot(qAccepted, (snapshot) => {
         const alerts = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ShippingAlert));
         setAcceptedAlerts(alerts.filter(a => a.status === 'accepted'));
-    }, async (err) => {
-        const permissionError = new FirestorePermissionError({
-            path: `alerts where deliveryPersonId == ${user.uid}`,
-            operation: 'list',
-        } satisfies SecurityRuleContext);
-        errorEmitter.emit('permission-error', permissionError);
+    }, (err) => {
+        console.error("Error fetching accepted alerts:", err);
         setError("No se pudieron cargar tus envíos aceptados.");
     });
 
