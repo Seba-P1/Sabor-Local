@@ -1,3 +1,4 @@
+
 "use client";
 
 import Image from "next/image";
@@ -8,7 +9,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { useCart } from "@/hooks/use-cart";
-import { ShoppingCart, Plus, Minus, ChefHat, Settings2, Timer, Ban } from "lucide-react";
+import { ShoppingCart, Plus, Minus, ChefHat, Settings2, Timer, Ban, Store } from "lucide-react";
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from "./ui/dialog";
 import { Label } from "./ui/label";
@@ -240,65 +241,6 @@ function VariantSelectionDialog({ product, baseQuantity, onConfirm, trigger }: V
     );
 }
 
-const ProductImageDialog = ({ product, handleAddToCart, handleSimpleAddToCart, canPurchase, hasVariants }: { product: Product, handleAddToCart: any, handleSimpleAddToCart: any, canPurchase: boolean, hasVariants: boolean }) => {
-    return (
-        <Dialog>
-            <DialogTrigger asChild>
-                 <div className="relative aspect-square w-20 h-20 xs:w-24 xs:h-24 sm:w-28 sm:h-28 group-hover:opacity-90 transition-opacity cursor-pointer">
-                    <Image src={product.images[0]} alt={product.name} fill className="object-cover" />
-                    {(!product.stock || product.stock <= 0) && (
-                        <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
-                            <Badge variant="destructive" className="text-xs font-bold">AGOTADO</Badge>
-                        </div>
-                    )}
-                     <div className="xs:hidden absolute bottom-1 right-1">
-                        {hasVariants ? (
-                            <VariantSelectionDialog
-                                product={product}
-                                baseQuantity={1} // The icon always adds 1 base item
-                                onConfirm={handleAddToCart}
-                                trigger={
-                                    <Button size="icon" className="h-8 w-8 bg-primary hover:bg-primary/90 text-primary-foreground" disabled={!canPurchase}>
-                                        <ShoppingCart className="h-4 w-4" />
-                                    </Button>
-                                }
-                            />
-                        ) : (
-                            <Button size="icon" className="h-8 w-8 bg-primary hover:bg-primary/90 text-primary-foreground" onClick={handleSimpleAddToCart} disabled={!canPurchase}>
-                                <ShoppingCart className="h-4 w-4" />
-                            </Button>
-                        )}
-                    </div>
-                </div>
-            </DialogTrigger>
-            <DialogContent className="max-w-md p-0 border-0">
-                <DialogHeader className="sr-only">
-                    <DialogTitle>${product.name}</DialogTitle>
-                    <DialogDescription>Visor de imágenes del producto</DialogDescription>
-                </DialogHeader>
-                <Carousel className="w-full">
-                    <CarouselContent>
-                        ${product.images.map((img, index) => (
-                            <CarouselItem key={index}>
-                                <div className="relative aspect-square w-full">
-                                    <Image src={img} alt={`${product.name} - image ${index + 1}`} fill className="object-cover rounded-lg" />
-                                </div>
-                            </CarouselItem>
-                        ))}
-                    </CarouselContent>
-                    ${product.images.length > 1 && (
-                        <>
-                            <CarouselPrevious className="left-2" />
-                            <CarouselNext className="right-2" />
-                        </>
-                    )}
-                </Carousel>
-            </DialogContent>
-        </Dialog>
-    )
-}
-
-
 export function ProductCard({ product }: ProductCardProps) {
   const { user } = useUser();
   const { addToCart } = useCart();
@@ -423,80 +365,104 @@ export function ProductCard({ product }: ProductCardProps) {
   const hasVariants = useMemo(() => product.variants && product.variants.length > 0, [product]);
 
   return (
-    <Card className="w-full flex flex-row overflow-hidden transition-all duration-300 hover:shadow-lg dark:hover:border-primary/20 rounded-xl group">
-        <div className="flex-shrink-0">
-            <ProductImageDialog product={product} handleAddToCart={handleAddToCart} handleSimpleAddToCart={handleSimpleAddToCart} canPurchase={canPurchase} hasVariants={hasVariants} />
-        </div>
-        <div className="p-3 sm:p-4 flex flex-col flex-1 min-w-0 justify-between">
-            <div className="flex-grow">
-                <Link href={`/vendedor/${product.sellerId}`} className="hover:underline">
-                    <CardTitle className="font-bold text-sm xs:text-base sm:text-lg leading-tight truncate">${product.name}</CardTitle>
-                </Link>
-                 {product.description && (
-                    <p className="text-xs text-muted-foreground line-clamp-1 sm:line-clamp-2 mt-1">${product.description}</p>
-                )}
-                <div className="flex items-center justify-between mt-1">
-                    <Link href={`/vendedor/${product.sellerId}`} className="hover:underline">
-                        <p className="text-xs font-medium text-muted-foreground hover:text-primary transition-colors flex items-center gap-2">
-                            <ChefHat className="h-3 w-3" /> ${product.seller?.sellerProfile?.storeName || product.seller.name}
-                        </p>
-                    </Link>
-                    {!isStoreOpen && hasStock && (
-                        <Badge variant="outline" className="text-xs font-semibold flex items-center gap-1.5 text-orange-600 border-orange-500/50">
-                            <Timer className="h-3 w-3" />
-                            Cerrado
-                        </Badge>
-                    )}
+    <div className="relative">
+        <Card className="bg-card border-border p-3">
+            <div className="flex gap-3">
+                <div className="flex-shrink-0">
+                    <Image
+                        src={product.images[0] || "/placeholder-food.jpg"}
+                        alt={product.name}
+                        width={96}
+                        height={96}
+                        className="w-24 h-24 rounded-lg object-cover"
+                    />
                 </div>
-            </div>
-            
-             <div className="flex items-end justify-between gap-2 mt-2">
-                <p className="font-bold text-base xs:text-lg sm:text-xl">${hasVariants ? 'desde ' : ''}${formatPrice(product.basePrice)}</p>
-                
-                <div className="hidden sm:flex items-center gap-2" onClick={(e) => e.preventDefault()}>
-                    <div className="flex items-center gap-1">
-                        <Button variant="outline" size="sm" className="h-7 w-7 rounded-full" onClick={(e) => handleQuantityChange(e, -1)} disabled={!canPurchase || quantity <= 1}>
-                            <Minus className="h-4 w-4" />
-                        </Button>
-                        <span className="w-5 text-center font-bold">${quantity}</span>
-                        <Button variant="outline" size="sm" className="h-7 w-7 rounded-full" onClick={(e) => handleQuantityChange(e, 1)} disabled={!canPurchase || quantity >= product.stock}>
-                            <Plus className="h-4 w-4" />
-                        </Button>
+
+                <div className="flex-1 min-w-0 flex flex-col justify-between">
+                    <div className="space-y-1">
+                        <h3 className="text-base font-semibold text-foreground line-clamp-1 leading-tight">
+                            {product.name}
+                        </h3>
+                        <p className="text-xs text-muted-foreground line-clamp-1">
+                            {product.description}
+                        </p>
+                        <div className="flex items-center gap-1">
+                            <Store className="w-3 h-3 text-muted-foreground" />
+                            <p className="text-xs text-muted-foreground truncate">
+                                {product.seller.sellerProfile?.storeName || product.seller.name}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 pr-12 mt-2">
+                        <span className="text-lg font-bold text-foreground whitespace-nowrap">
+                           $ {product.basePrice.toLocaleString('es-AR')}
+                        </span>
+                        
+                        <div className="hidden sm:flex items-center gap-1.5">
+                             <Button 
+                                variant="outline" 
+                                size="icon"
+                                onClick={(e) => handleQuantityChange(e, -1)}
+                                disabled={quantity === 1 || !canPurchase}
+                                className="w-7 h-7 rounded-full"
+                                aria-label="Disminuir cantidad"
+                            >
+                                <Minus className="w-4 h-4" />
+                            </Button>
+
+                            <span className="w-6 text-center text-sm font-medium tabular-nums">
+                                {quantity}
+                            </span>
+                            
+                            <Button 
+                                variant="outline"
+                                size="icon"
+                                onClick={(e) => handleQuantityChange(e, 1)}
+                                disabled={quantity >= product.stock || !canPurchase}
+                                className="w-7 h-7 rounded-full"
+                                aria-label="Aumentar cantidad"
+                            >
+                                <Plus className="w-4 h-4" />
+                            </Button>
+                        </div>
                     </div>
                 </div>
-                
-                <div className="hidden xs:flex items-center gap-2" onClick={(e) => e.preventDefault()}>
-                    {isOwnProduct ? (
-                         <Button size="sm" className="h-9 bg-muted text-muted-foreground" disabled>
-                           <Ban className="mr-2"/>
-                            Es tu producto
-                        </Button>
-                    ) : hasVariants ? (
-                        <VariantSelectionDialog
-                            product={product}
-                            baseQuantity={quantity}
-                            onConfirm={handleAddToCart}
-                            trigger={
-                                <Button size="sm" className="h-9 bg-primary hover:bg-primary/90 text-primary-foreground" disabled={!canPurchase}>
-                                    <Settings2 className="mr-2"/>
-                                    Elegir
-                                </Button>
-                            }
-                        />
-                    ) : (
-                        <Button 
-                            size="sm"
-                            className="bg-primary hover:bg-primary/90 text-primary-foreground h-9" 
-                            onClick={handleSimpleAddToCart} 
-                            disabled={!canPurchase}
-                        >
-                          <ShoppingCart className="mr-2" />
-                          Agregar
-                        </Button>
-                    )}
-                </div>
             </div>
-        </div>
-    </Card>
+
+            {isOwnProduct ? (
+                <div 
+                    className="absolute bottom-3 right-3 w-11 h-11 flex items-center justify-center rounded-full bg-muted text-muted-foreground"
+                    aria-label="No puedes comprar tu propio producto"
+                >
+                    <Ban className="w-5 h-5" />
+                </div>
+            ) : hasVariants ? (
+                 <VariantSelectionDialog
+                    product={product}
+                    baseQuantity={quantity}
+                    onConfirm={handleAddToCart}
+                    trigger={
+                        <button 
+                            disabled={!canPurchase}
+                            className="absolute bottom-3 right-3 w-11 h-11 flex items-center justify-center rounded-full bg-primary hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed active:scale-95 transition-all duration-200 shadow-lg"
+                            aria-label="Elegir opciones del producto"
+                        >
+                            <Settings2 className="w-5 h-5 text-primary-foreground" />
+                        </button>
+                    }
+                />
+            ) : (
+                <button 
+                    onClick={handleSimpleAddToCart}
+                    disabled={!canPurchase}
+                    className="absolute bottom-3 right-3 w-11 h-11 flex items-center justify-center rounded-full bg-primary hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed active:scale-95 transition-all duration-200 shadow-lg"
+                    aria-label="Agregar al carrito"
+                >
+                    <ShoppingCart className="w-5 h-5 text-primary-foreground" />
+                </button>
+            )}
+        </Card>
+    </div>
   );
 }
