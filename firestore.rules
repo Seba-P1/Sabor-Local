@@ -10,8 +10,6 @@ service cloud.firestore {
     // Verifica si un usuario tiene un rol específico
     function hasRole(role) {
       return request.auth != null && 
-        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.keys().hasAny(['roles']) &&
         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny([role]);
     }
     
@@ -27,27 +25,43 @@ service cloud.firestore {
 
     // ======================================================
     //  USUARIOS PRIVADOS (colección /users)
+    //  CRÍTICO: Datos sensibles solo accesibles por el dueño
     // ======================================================
     match /users/{userId} {
+      // ✅ FIX CRIT-001: Solo el dueño puede leer sus datos privados
+      // Contiene: email, teléfono, tokens de MercadoPago, direcciones
       allow read: if request.auth != null && request.auth.uid == userId;
+      
+      // El usuario puede crear su propio documento al registrarse
       allow create: if request.auth != null && request.auth.uid == userId;
+      
+      // ✅ FIX SEC-002: Updates permitidos EXCEPTO campos críticos
+      // NO puede modificar: reputaciones, roles, tokens de MP
       allow update: if request.auth != null && 
         request.auth.uid == userId &&
         unchangedFields(['buyerReputation', 'sellerProfile.reputation', 
                          'deliveryProfile.reputation', 'roles',
                          'mp_access_token', 'mp_refresh_token', 'mp_user_id']);
 
+      // Subcolección de productos del vendedor (privada)
       match /products/{productId} {
+        // Solo el vendedor dueño puede gestionar sus productos
         allow read, write: if request.auth != null && request.auth.uid == userId;
       }
     }
 
     // ======================================================
     //  USUARIOS PÚBLICOS (colección /publicUsers) 
+    //  Información segura para mostrar en la UI
     // ======================================================
     match /publicUsers/{userId} {
+      // ✅ Perfil público visible para todos (nombre, avatar, bio de tienda)
       allow read: if true;
+      
+      // ✅ FIX: Solo el dueño puede escribir, y NO puede modificar reputaciones
+      // Las reputaciones solo deben cambiar via backend (ratings system)
       allow create: if request.auth != null && request.auth.uid == userId;
+      
       allow update: if request.auth != null && 
         request.auth.uid == userId &&
         unchangedFields(['sellerProfile.reputation', 'buyerReputation', 'deliveryProfile.reputation']);
@@ -55,25 +69,30 @@ service cloud.firestore {
 
     // ======================================================
     //  ÓRDENES (colección /orders)
+    //  Flujo: Comprador crea → Vendedor acepta → Repartidor entrega
     // ======================================================
     match /orders/{orderId} {
+      // ✅ Lectura: Solo las partes involucradas
       allow read: if request.auth != null &&
         (request.auth.uid == resource.data.buyer.id ||
          request.auth.uid == resource.data.sellerId ||
-         (resource.data.keys().hasAny(['deliveryPersonId']) && 
-          resource.data.deliveryPersonId != null && 
+         (resource.data.deliveryPersonId != null && 
           request.auth.uid == resource.data.deliveryPersonId));
       
+      // ✅ Creación: Solo compradores autenticados (no el propio vendedor)
+      // NOTA: La validación de stock se hace en el backend (API route)
       allow create: if request.auth != null && 
         isNotSameUser(request.resource.data.sellerId) &&
         request.auth.uid == request.resource.data.buyer.id;
       
+      // ✅ Updates: Permisos específicos por rol
       allow update: if request.auth != null && (
+        // Vendedor: puede cambiar status y asignar repartidor
         (request.auth.uid == resource.data.sellerId &&
          unchangedFields(['items', 'totalPrice', 'buyer', 'sellerId'])) ||
         
-        (resource.data.keys().hasAny(['deliveryPersonId']) &&
-         resource.data.deliveryPersonId != null &&
+        // Repartidor: puede actualizar estado de entrega
+        (resource.data.deliveryPersonId != null &&
          request.auth.uid == resource.data.deliveryPersonId &&
          unchangedFields(['items', 'totalPrice', 'buyer', 'sellerId']))
       );
@@ -81,57 +100,61 @@ service cloud.firestore {
 
     // ======================================================
     //  CALIFICACIONES (colección /ratings)
+    //  Inmutables después de creación
     // ======================================================
     match /ratings/{ratingId} {
+      // ✅ Calificaciones son públicas (transparencia)
       allow read: if true;
+      
+      // ✅ Crear solo si:
+      // - Está autenticado
+      // - No se auto-califica
+      // - La orden existe y está completada
       allow create: if request.auth != null &&
         request.auth.uid == request.resource.data.ratedByUserId &&
         request.auth.uid != request.resource.data.ratedUserId &&
         exists(/databases/$(database)/documents/orders/$(request.resource.data.orderId)) &&
         get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.status == 'entregado';
       
+      // ✅ Las calificaciones no se pueden editar ni borrar
       allow update, delete: if false;
     }
 
     // ======================================================
     //  ALERTAS DE ENVÍO (colección /alerts)
+    //  Sistema de notificación para repartidores
     // ======================================================
     match /alerts/{alertId} {
-      // REGLA SIMPLIFICADA: Permite leer si está autenticado y tiene el rol o es parte involucrada
-      allow read: if request.auth != null && (
-        // Es repartidor (tiene el rol)
-        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.keys().hasAny(['roles']) &&
-         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny(['delivery_person'])) ||
-        // Es el vendedor de la alerta
-        resource.data.sellerId == request.auth.uid ||
-        // Es el repartidor asignado
-        (resource.data.keys().hasAny(['deliveryPersonId']) && 
-         resource.data.deliveryPersonId == request.auth.uid)
-      );
+      // ✅ Solo repartidores y partes involucradas pueden leer
+      allow read: if request.auth != null && 
+        (hasRole('delivery_person') ||
+         resource.data.sellerId == request.auth.uid ||
+         resource.data.deliveryPersonId == request.auth.uid);
       
+      // ✅ Solo el vendedor puede crear alertas de envío
       allow create: if request.auth != null &&
         request.auth.uid == request.resource.data.sellerId;
       
+      // ✅ Repartidores pueden aceptar (asignarse) y actualizar estado
       allow update: if request.auth != null && (
-        // Aceptar alerta (repartidor se auto-asigna)
-        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.keys().hasAny(['roles']) &&
-         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny(['delivery_person']) &&
+        // Aceptar alerta (auto-asignarse)
+        (hasRole('delivery_person') &&
          resource.data.status == 'pending' &&
-         (!resource.data.keys().hasAny(['deliveryPersonId']) || resource.data.deliveryPersonId == null) &&
+         resource.data.deliveryPersonId == null &&
          request.resource.data.deliveryPersonId == request.auth.uid) ||
         
-        // Actualizar si ya está asignado
-        (resource.data.keys().hasAny(['deliveryPersonId']) && 
-         resource.data.deliveryPersonId == request.auth.uid)
+        // Actualizar estado si ya está asignado a este repartidor
+        (resource.data.deliveryPersonId == request.auth.uid)
       );
     }
 
     // ======================================================
-    //  COLLECTION GROUP (productos públicos)
+    //  COLLECTION GROUP (productos de todos los vendedores)
+    //  Para el feed público de la app
     // ======================================================
     match /{path=**}/products/{productId} {
+      // ✅ Lectura pública solo de productos activos
+      // Esto permite hacer queries tipo collectionGroup("products")
       allow read: if resource.data.isActive == true;
     }
   }
