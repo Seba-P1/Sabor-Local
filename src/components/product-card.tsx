@@ -321,7 +321,14 @@ export function ProductCard({ product }: ProductCardProps) {
     if (!product.sellerId) return;
 
     let finalQuantity = quantity === 0 ? 1 : quantity;
-    if (!product.variants || product.variants.length === 0) {
+    
+    if (hasVariants && (!variants || variants.length === 0)) {
+        // Si tiene variantes y no se pasaron, no hagas nada.
+        // El diálogo de variantes se encargará de llamar a esta función.
+        return;
+    }
+    
+    if (!hasVariants) {
         setQuantity(finalQuantity);
     }
     
@@ -347,7 +354,6 @@ export function ProductCard({ product }: ProductCardProps) {
   return (
     <Card className="bg-card border-border p-3 hover:border-primary/50 transition-colors">
       <div className="flex gap-3">
-
         <div className="relative flex-shrink-0">
           <Image
             src={product.images[0] || "/placeholder-food.jpg"}
@@ -388,9 +394,9 @@ export function ProductCard({ product }: ProductCardProps) {
             </p>
             <div className="flex items-center gap-1">
               <Store className="w-3 h-3 text-muted-foreground" />
-              <p className="text-xs text-muted-foreground truncate">
+              <Link href={`/vendedor/${product.seller.id}`} className="text-xs text-primary hover:underline truncate">
                 {product.seller.sellerProfile?.storeName || product.seller.name}
-              </p>
+              </Link>
             </div>
           </div>
 
@@ -399,7 +405,7 @@ export function ProductCard({ product }: ProductCardProps) {
               {formatPrice(product.basePrice)}
             </span>
 
-            {!isOwnProduct && canPurchase && !hasVariants && (
+            {canPurchase && !hasVariants && (
               <div className="flex items-center gap-1">
                 <Button 
                   onClick={handleDecrement}
