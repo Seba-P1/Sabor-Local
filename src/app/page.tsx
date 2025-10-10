@@ -169,7 +169,7 @@ function HomePageContent() {
                         <Button 
                             variant={!selectedCategory ? 'default' : 'outline'}
                             onClick={() => setSelectedCategory(null)}
-                            className="rounded-full"
+                            className="rounded-full text-sm font-medium"
                         >
                             Todas
                         </Button>
@@ -179,7 +179,7 @@ function HomePageContent() {
                         <Button 
                             variant={selectedCategory === category ? 'default' : 'outline'}
                             onClick={() => setSelectedCategory(category)}
-                            className="rounded-full whitespace-nowrap"
+                            className="rounded-full whitespace-nowrap text-sm font-medium"
                         >
                             {category}
                         </Button>
