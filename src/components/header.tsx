@@ -82,17 +82,18 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
 
   const renderLogo = () => {
     if (!mounted) {
-      return <Skeleton className="h-10 w-36" />;
+      return <Skeleton className="h-9 w-32" />;
     }
+    const logoClass = "object-contain max-w-[120px] sm:max-w-[150px]";
     if (theme === 'dark') {
-      return <Image src="/logo-dark.svg" alt="SaborLocalRC" width={150} height={40} className="object-contain" priority style={{height: 'auto'}} />;
+      return <Image src="/logo-dark.svg" alt="SaborLocalRC" width={150} height={40} className={logoClass} priority style={{height: 'auto'}} />;
     }
-    return <Image src="/logo.png" alt="SaborLocalRC" width={150} height={40} className="object-contain" priority style={{height: 'auto'}} />;
+    return <Image src="/logo.png" alt="SaborLocalRC" width={150} height={40} className={logoClass} priority style={{height: 'auto'}} />;
   }
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background shadow-sm">
-      <div className="container mx-auto flex h-20 items-center justify-between gap-4">
+      <div className="container mx-auto flex h-16 sm:h-20 items-center justify-between gap-2 sm:gap-4 px-2 sm:px-4">
         
         {/* Logo Section - always visible unless mobile search is open */}
         <div className={cn("flex-shrink-0", { 'hidden sm:flex': isMobileSearchOpen })}>
@@ -163,7 +164,7 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
           ) : user ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="relative h-9 w-9 rounded-full shrink-0">
+                <Button variant="ghost" className="relative h-9 w-9 rounded-full flex-shrink-0">
                     <Avatar className="h-9 w-9">
                         <AvatarImage src={user.photoURL || ''} alt={user.displayName || "Usuario"} />
                         <AvatarFallback>
