@@ -1,3 +1,4 @@
+
 "use client";
 
 import Image from "next/image";
@@ -392,11 +393,11 @@ export function ProductCard({ product }: ProductCardProps) {
             <p className="text-xs text-muted-foreground line-clamp-1">
               {product.description}
             </p>
-            <div className="flex items-center gap-1">
-              <Store className="w-3 h-3 text-muted-foreground" />
-              <Link href={`/vendedor/${product.seller.id}`} className="text-xs text-primary hover:underline truncate">
-                {product.seller.sellerProfile?.storeName || product.seller.name}
-              </Link>
+             <div className="flex items-center gap-1">
+                <Store className="w-3 h-3 text-muted-foreground" />
+                <Link href={`/vendedor/${product.seller.id}`} className="text-xs text-primary hover:underline truncate">
+                  {product.seller.sellerProfile?.storeName || product.seller.name}
+                </Link>
             </div>
           </div>
 
@@ -405,20 +406,20 @@ export function ProductCard({ product }: ProductCardProps) {
               {formatPrice(product.basePrice)}
             </span>
 
-            {canPurchase && !hasVariants && (
-              <div className="flex items-center gap-1">
+            {canPurchase && (
+              <div className="flex items-center gap-0.5 sm:gap-1">
                 <Button 
                   onClick={handleDecrement}
                   disabled={quantity === 0}
                   variant="outline"
                   size="icon"
-                  className="w-7 h-7 sm:w-8 sm:h-8 rounded-full"
+                  className="w-6 h-6 sm:w-8 sm:h-8 rounded-full"
                   aria-label="Disminuir cantidad"
                 >
-                  <Minus className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                  <Minus className="w-3 h-3 sm:w-4 sm:h-4" />
                 </Button>
 
-                <span className="w-6 sm:w-7 text-center text-xs sm:text-sm font-medium tabular-nums">
+                <span className="w-5 sm:w-7 text-center text-xs sm:text-sm font-medium tabular-nums">
                   {quantity}
                 </span>
 
@@ -427,10 +428,10 @@ export function ProductCard({ product }: ProductCardProps) {
                   disabled={quantity >= product.stock}
                   variant="outline"
                   size="icon"
-                  className="w-7 h-7 sm:w-8 sm:h-8 rounded-full"
+                  className="w-6 h-6 sm:w-8 sm:h-8 rounded-full"
                   aria-label="Aumentar cantidad"
                 >
-                  <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                  <Plus className="w-3 h-3 sm:w-4 sm:h-4" />
                 </Button>
               </div>
             )}
