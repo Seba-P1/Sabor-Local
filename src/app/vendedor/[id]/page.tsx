@@ -157,7 +157,7 @@ export default function SellerProfilePage() {
       <main className="flex-grow">
         <div className="relative h-48 sm:h-64 w-full bg-muted">
             <Image 
-                src="https://picsum.photos/seed/restaurant/1200/400"
+                src={sellerProfile?.coverImage || "https://picsum.photos/seed/restaurant/1200/400"}
                 alt={`Portada de ${sellerProfile?.storeName || seller.name}`}
                 fill
                 className="object-cover"
@@ -170,12 +170,14 @@ export default function SellerProfilePage() {
 
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
             <Tabs defaultValue="menu" className="w-full">
-                 <TabsList className="w-full grid grid-cols-4 gap-0 h-auto p-0 bg-transparent border-b border-border shadow-none">
-                    <TabsTrigger value="menu" className="text-xs xs:text-sm sm:text-base px-2 py-2 xs:px-3 xs:py-2.5 whitespace-nowrap bg-transparent shadow-none rounded-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors">Menú</TabsTrigger>
-                    <TabsTrigger value="info" className="text-xs xs:text-sm sm:text-base px-2 py-2 xs:px-3 xs:py-2.5 whitespace-nowrap bg-transparent shadow-none rounded-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors">Info</TabsTrigger>
-                    <TabsTrigger value="schedule" className="text-xs xs:text-sm sm:text-base px-2 py-2 xs:px-3 xs:py-2.5 whitespace-nowrap bg-transparent shadow-none rounded-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors">Horarios</TabsTrigger>
-                    <TabsTrigger value="reviews" className="text-xs xs:text-sm sm:text-base px-2 py-2 xs:px-3 xs:py-2.5 whitespace-nowrap bg-transparent shadow-none rounded-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors">Opiniones</TabsTrigger>
-                </TabsList>
+                 <div className="overflow-x-auto whitespace-nowrap [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                    <TabsList className="w-full grid grid-cols-4 gap-0 h-auto p-0 bg-transparent border-b border-border shadow-none">
+                        <TabsTrigger value="menu" className="text-xs xs:text-sm sm:text-base px-2 py-2 xs:px-3 xs:py-2.5 whitespace-nowrap bg-transparent shadow-none rounded-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors">Menú</TabsTrigger>
+                        <TabsTrigger value="info" className="text-xs xs:text-sm sm:text-base px-2 py-2 xs:px-3 xs:py-2.5 whitespace-nowrap bg-transparent shadow-none rounded-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors">Info</TabsTrigger>
+                        <TabsTrigger value="schedule" className="text-xs xs:text-sm sm:text-base px-2 py-2 xs:px-3 xs:py-2.5 whitespace-nowrap bg-transparent shadow-none rounded-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors">Horarios</TabsTrigger>
+                        <TabsTrigger value="reviews" className="text-xs xs:text-sm sm:text-base px-2 py-2 xs:px-3 xs:py-2.5 whitespace-nowrap bg-transparent shadow-none rounded-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors">Opiniones</TabsTrigger>
+                    </TabsList>
+                 </div>
                 <TabsContent value="menu" className="mt-6">
                     {sellerProducts.length > 0 ? (
                         <div className="flex flex-col gap-6">
@@ -247,3 +249,4 @@ export default function SellerProfilePage() {
     </div>
   );
 }
+

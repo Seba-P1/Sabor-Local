@@ -322,15 +322,12 @@ export function ProductCard({ product }: ProductCardProps) {
     if (!product.sellerId) return;
 
     let finalQuantity = quantity === 0 ? 1 : quantity;
+    if (quantity === 0) setQuantity(1);
     
     if (hasVariants && (!variants || variants.length === 0)) {
         // Si tiene variantes y no se pasaron, no hagas nada.
         // El diálogo de variantes se encargará de llamar a esta función.
         return;
-    }
-    
-    if (!hasVariants) {
-        setQuantity(finalQuantity);
     }
     
     const finalPrice = price ?? product.basePrice * finalQuantity;
@@ -368,7 +365,7 @@ export function ProductCard({ product }: ProductCardProps) {
             disabled={!canPurchase}
             className={cn(
                 "absolute left-1.5 bottom-1.5 sm:left-2 sm:bottom-2 w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center rounded-full bg-primary hover:bg-primary/90 active:scale-95 transition-all duration-200 shadow-lg z-10 disabled:opacity-50 disabled:cursor-not-allowed",
-                hasVariants && "cursor-pointer" // This will be the trigger
+                hasVariants && "cursor-pointer"
             )}
             aria-label="Agregar al carrito"
           >
@@ -407,19 +404,19 @@ export function ProductCard({ product }: ProductCardProps) {
             </span>
 
             {canPurchase ? (
-              <div className="flex items-center gap-0.5 sm:gap-1">
+              <div className="flex items-center gap-0.5">
                 <Button 
                   onClick={handleDecrement}
                   disabled={quantity === 0}
                   variant="outline"
                   size="icon"
-                  className="w-6 h-6 xs:w-7 xs:h-7 sm:w-8 sm:h-8 rounded-full"
+                  className="w-6 h-6 sm:w-8 sm:h-8 rounded-full"
                   aria-label="Disminuir cantidad"
                 >
-                  <Minus className="w-3 h-3 xs:w-3.5 xs:h-3.5 sm:w-4 sm:h-4" />
+                  <Minus className="w-3 h-3 sm:w-4 sm:h-4" />
                 </Button>
 
-                <span className="w-5 xs:w-6 sm:w-7 text-center text-xs sm:text-sm font-medium tabular-nums">
+                <span className="w-5 sm:w-7 text-center text-xs sm:text-sm font-medium tabular-nums">
                   {quantity}
                 </span>
 
@@ -428,10 +425,10 @@ export function ProductCard({ product }: ProductCardProps) {
                   disabled={quantity >= product.stock}
                   variant="outline"
                   size="icon"
-                  className="w-6 h-6 xs:w-7 xs:h-7 sm:w-8 sm:h-8 rounded-full"
+                  className="w-6 h-6 sm:w-8 sm:h-8 rounded-full"
                   aria-label="Aumentar cantidad"
                 >
-                  <Plus className="w-3 h-3 xs:w-3.5 xs:h-3.5 sm:w-4 sm:h-4" />
+                  <Plus className="w-3 h-3 sm:w-4 sm:h-4" />
                 </Button>
               </div>
             ) : (
@@ -446,3 +443,4 @@ export function ProductCard({ product }: ProductCardProps) {
     </Card>
   );
 }
+
