@@ -2,7 +2,6 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import { Header } from "@/components/header";
 import { ProductCard } from "@/components/product-card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { User, Truck, Star, Info, Clock, MessageSquare, ChefHat, Store } from "lucide-react";
@@ -55,7 +54,7 @@ function SellerInfoCard({ seller }: { seller: PublicUserProfile }) {
     const profile = seller.sellerProfile;
 
     return (
-         <Card className="overflow-hidden shadow-none mx-4 sm:mx-auto sm:w-full sm:max-w-3xl -mt-16 sm:-mt-24 z-10 relative">
+         <Card className="overflow-hidden shadow-none mx-4 sm:mx-auto sm:w-full sm:max-w-3xl -mt-16 sm:-mt-24 z-10 relative border">
             <CardContent className="p-4 sm:p-6">
                 <div className="flex flex-row items-stretch gap-4">
                     <Avatar className="h-16 w-16 sm:h-20 sm:w-20 rounded-lg border-2 border-background flex-shrink-0">
@@ -142,7 +141,6 @@ export default function SellerProfilePage() {
   if (!seller) {
     return (
       <div className="flex flex-col min-h-screen bg-background">
-        <Header />
         <main className="flex-grow container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8 text-center">
           <p>Vendedor no encontrado.</p>
         </main>
@@ -155,8 +153,7 @@ export default function SellerProfilePage() {
   const shifts = sellerProfile?.shifts || [];
 
   return (
-    <div className="flex flex-col min-h-screen bg-muted/40">
-      <Header />
+    <div className="flex flex-col min-h-screen bg-muted/40 md:pt-20">
       <main className="flex-grow">
         <div className="relative h-48 sm:h-64 w-full bg-muted">
             <Image 
