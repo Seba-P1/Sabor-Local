@@ -63,13 +63,13 @@ interface TabNavigationProps {
 const TabNavigation: React.FC<TabNavigationProps> = ({ tabs, activeTab, onTabChange, className }) => {
   return (
     <div className={cn("border-b border-border mb-6", className)}>
-      <div className="flex gap-6 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden -mx-4 px-4">
+      <div className="flex gap-3 sm:gap-6 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden -mx-4 px-4">
         {tabs.map((tab) => (
           <button
             key={tab.id}
             onClick={() => onTabChange(tab.id)}
             className={cn(
-                "pb-3 px-1 text-sm sm:text-base font-medium whitespace-nowrap flex-shrink-0 transition-colors relative",
+                "pb-3 px-0.5 text-xs sm:text-sm md:text-base font-medium whitespace-nowrap flex-shrink-0 transition-colors relative",
                 activeTab === tab.id
                 ? 'text-primary'
                 : 'text-muted-foreground hover:text-foreground'
