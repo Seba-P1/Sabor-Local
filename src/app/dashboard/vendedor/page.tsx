@@ -718,726 +718,724 @@ export default function SellerDashboardPage() {
   ];
 
   return (
-    <div className="flex flex-col min-h-screen bg-muted/20">
-      <Header />
-      <main className="flex-grow container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
-        <Card className="mb-6 sm:mb-8 p-4 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
-                <Avatar className="h-12 w-12 sm:h-16 sm:w-16">
-                    <AvatarImage src={userProfile?.sellerProfile?.avatar || undefined} alt={displaySeller.storeName} className="object-cover" />
-                    <AvatarFallback><UserIcon /></AvatarFallback>
-                </Avatar>
-                <div>
-                    <h1 className="text-xl sm:text-2xl font-bold font-headline">{displaySeller.storeName}</h1>
-                    {userProfile?.sellerProfile && (
-                        <Link href={`/vendedor/${userProfile.id}`} className="text-sm text-primary hover:underline">
-                            Ver perfil público
-                        </Link>
-                    )}
-                </div>
-            </div>
-            {userProfile?.sellerProfile && (
-                <div className="flex items-center gap-4 p-3 rounded-lg border bg-background self-center sm:self-auto">
-                    <Label htmlFor="availability-switch" className="font-medium text-base">Disponibilidad</Label>
-                    <Switch
-                        id="availability-switch"
-                        checked={isManuallyOpen}
-                        onCheckedChange={handleAvailabilityToggle}
-                    />
-                </div>
-            )}
-        </Card>
+    <div className="container mx-auto px-4 py-6 md:px-6 md:py-8 pt-12 md:pt-8">
+      <Card className="mb-6 sm:mb-8 p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4 bg-gradient-to-br from-orange-600 to-orange-700 text-white rounded-xl">
+          <div className="flex items-center gap-3 sm:gap-4">
+              <Avatar className="h-10 w-10 sm:h-12 sm:h-12 border-2 border-white/50">
+                  <AvatarImage src={userProfile?.sellerProfile?.avatar || undefined} alt={displaySeller.storeName} className="object-cover" />
+                  <AvatarFallback><UserIcon /></AvatarFallback>
+              </Avatar>
+              <div>
+                  <h1 className="text-xl sm:text-2xl font-bold font-headline truncate">{displaySeller.storeName}</h1>
+                  {userProfile?.sellerProfile && (
+                      <Link href={`/vendedor/${userProfile.id}`} className="text-sm text-white/80 hover:underline">
+                          Ver perfil público
+                      </Link>
+                  )}
+              </div>
+          </div>
+          {userProfile?.sellerProfile && (
+              <div className="flex items-center gap-4 p-3 rounded-lg border bg-white/10 self-center sm:self-auto">
+                  <Label htmlFor="availability-switch" className="font-medium text-base">Disponibilidad</Label>
+                  <Switch
+                      id="availability-switch"
+                      checked={isManuallyOpen}
+                      onCheckedChange={handleAvailabilityToggle}
+                      className="data-[state=checked]:bg-white data-[state=unchecked]:bg-black/20 [&>span]:bg-orange-500"
+                  />
+              </div>
+          )}
+      </Card>
 
-        {!userProfile?.sellerProfile && (
-            <Card className="mb-6 bg-yellow-50 border-yellow-400 dark:bg-yellow-950/60 dark:border-yellow-700/50">
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-3 dark:text-yellow-200">
-                         <div className="h-3 w-3 rounded-full bg-yellow-500 dark:bg-yellow-400 animate-pulse"></div>
-                        Primeros Pasos: ¡Completá tu perfil!
-                    </CardTitle>
-                    <CardDescription className="dark:text-yellow-300/80">
-                        Para empezar a vender, primero necesitamos que completes la información de tu perfil y guardes los cambios. Una vez guardado, podrás conectar tu cuenta de Mercado Pago.
-                    </CardDescription>
-                </CardHeader>
-            </Card>
-        )}
-        
-        {userProfile?.sellerProfile && !isMpConnected && (
-           <Card className="mb-6">
-             <MercadoPagoConnectCard seller={userProfile} onConnect={handleMercadoPagoConnect} />
-           </Card>
-        )}
+      {!userProfile?.sellerProfile && (
+          <Card className="mb-6 bg-yellow-400/20 border border-yellow-400/30">
+              <CardHeader>
+                  <CardTitle className="flex items-center gap-3 text-yellow-100">
+                       <div className="h-3 w-3 rounded-full bg-yellow-400 animate-pulse"></div>
+                      Primeros Pasos: ¡Completá tu perfil!
+                  </CardTitle>
+                  <CardDescription className="text-yellow-100/90">
+                      Para empezar a vender, primero necesitamos que completes la información de tu perfil y guardes los cambios. Una vez guardado, podrás conectar tu cuenta de Mercado Pago.
+                  </CardDescription>
+              </CardHeader>
+          </Card>
+      )}
+      
+      {userProfile?.sellerProfile && !isMpConnected && (
+         <Card className="mb-6">
+           <MercadoPagoConnectCard seller={userProfile} onConnect={handleMercadoPagoConnect} />
+         </Card>
+      )}
 
-        <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-            <DialogContent className="sm:max-w-4xl" onInteractOutside={(e) => { e.preventDefault(); handleCloseDialog(); }} onEscapeKeyDown={handleCloseDialog}>
-                 <form onSubmit={handleProductSubmit(onProductSubmit)} className="flex flex-col h-full overflow-hidden">
-                    <DialogHeader>
-                        <DialogTitle>{editingProduct ? 'Editar Producto' : 'Nuevo Producto'}</DialogTitle>
-                        <DialogDescription>
-                            {editingProduct ? 'Modifica los datos de tu producto.' : 'Completa los datos para agregar un nuevo producto a tu tienda.'}
-                        </DialogDescription>
-                    </DialogHeader>
-                    <div className="flex-grow overflow-y-auto p-6 space-y-4">
-                        {!editingProduct && sellerProducts.length > 0 && (
-                          <div className="space-y-2">
-                              <Label htmlFor="template">Usar plantilla (opcional)</Label>
-                              <Select onValueChange={handleLoadTemplate}>
-                                  <SelectTrigger>
-                                      <SelectValue placeholder="Selecciona un producto existente" />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                      {sellerProducts.map(prod => (
-                                          <SelectItem key={prod.id} value={prod.id}>{prod.name}</SelectItem>
-                                      ))}
-                                  </SelectContent>
-                              </Select>
-                          </div>
-                        )}
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div className="space-y-2">
-                                    <Label htmlFor="name">Nombre del Producto</Label>
-                                    <Input id="name" {...registerProduct("name")} />
-                                    {productErrors.name && <p className="text-sm text-destructive">{productErrors.name.message}</p>}
-                            </div>
-                             <div className="space-y-2">
-                                <Label htmlFor="category">Categoría</Label>
-                                <Controller
-                                    name="category"
-                                    control={productControl}
-                                    render={({ field }) => (
-                                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                            <SelectTrigger>
-                                                <SelectValue placeholder="Selecciona una categoría" />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                {PREDEFINED_CATEGORIES.sort().map(cat => (
-                                                    <SelectItem key={cat} value={cat}>{cat}</SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                        </Select>
-                                    )}
-                                />
-                                {productErrors.category && <p className="text-sm text-destructive">{productErrors.category.message}</p>}
-                            </div>
-                        </div>
+      <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
+          <DialogContent className="sm:max-w-4xl" onInteractOutside={(e) => { e.preventDefault(); handleCloseDialog(); }} onEscapeKeyDown={handleCloseDialog}>
+               <form onSubmit={handleProductSubmit(onProductSubmit)} className="flex flex-col h-full overflow-hidden">
+                  <DialogHeader>
+                      <DialogTitle>{editingProduct ? 'Editar Producto' : 'Nuevo Producto'}</DialogTitle>
+                      <DialogDescription>
+                          {editingProduct ? 'Modifica los datos de tu producto.' : 'Completa los datos para agregar un nuevo producto a tu tienda.'}
+                      </DialogDescription>
+                  </DialogHeader>
+                  <div className="flex-grow overflow-y-auto p-6 space-y-4">
+                      {!editingProduct && sellerProducts.length > 0 && (
                         <div className="space-y-2">
-                            <Label htmlFor="description">Descripción</Label>
-                            <Textarea id="description" {...registerProduct("description")} />
-                            {productErrors.description && <p className="text-sm text-destructive">{productErrors.description.message}</p>}
-                        </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div className="space-y-2">
-                                <Label htmlFor="basePrice">Precio Base</Label>
-                                <Input id="basePrice" type="number" step="1" {...registerProduct("basePrice")} />
-                                {productErrors.basePrice && <p className="text-sm text-destructive">{productErrors.basePrice.message}</p>}
-                            </div>
-                           
-                            <div className="space-y-2">
-                                <Label htmlFor="stock">Stock General</Label>
-                                <Input id="stock" type="number" step="1" {...registerProduct("stock")} />
-                                {productErrors.stock && <p className="text-sm text-destructive">{productErrors.stock.message}</p>}
-                            </div>
-                        </div>
-                        
-                        <div className="space-y-2">
-                            <Label htmlFor="images">Imágenes</Label>
-                            <Button
-                              type="button"
-                              variant="outline"
-                              className="w-full"
-                              onClick={() => fileInputRef.current?.click()}
-                            >
-                              <Upload className="mr-2"/>
-                              Agregar imágenes
-                            </Button>
-                            <Input
-                                type="file"
-                                multiple
-                                className="hidden"
-                                ref={fileInputRef}
-                                onChange={(e) => {
-                                  const files = Array.from(e.target.files || []);
-                                  files.forEach(file => {
-                                    if (file.size > MAX_FILE_SIZE) {
-                                      toast({ variant: 'destructive', title: "Archivo muy grande", description: `La imagen ${file.name} supera los 5MB.`});
-                                      return;
-                                    }
-                                    if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
-                                       toast({ variant: 'destructive', title: "Formato no válido", description: `La imagen ${file.name} no es un formato válido.`});
-                                      return;
-                                    }
-                                    appendImage(file);
-                                  });
-                                }}
-                                accept="image/png, image/jpeg, image/webp"
-                            />
-                            {productErrors.images && <p className="text-sm text-destructive">{productErrors.images.message as string}</p>}
-                        </div>
-                        
-                        {imageFields.length > 0 && (
-                            <div className="space-y-2">
-                                <Label>Vistas Previas</Label>
-                                <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
-                                  {imageFields.map((field, index) => {
-                                    const fileOrUrl = (field as any).value || field;
-                                    let previewUrl;
-                                    
-                                    if (typeof fileOrUrl === 'string') {
-                                        previewUrl = fileOrUrl;
-                                    } else if (fileOrUrl instanceof File) {
-                                        previewUrl = URL.createObjectURL(fileOrUrl);
-                                    } else {
-                                        return null;
-                                    }
-
-                                    return (
-                                      <div key={field.id} className="relative aspect-square rounded-md overflow-hidden border">
-                                        <Image src={previewUrl} alt={`Vista previa ${index + 1}`} fill className="object-cover" />
-                                        <Button
-                                          type="button"
-                                          variant="destructive"
-                                          size="icon"
-                                          className="absolute top-1 right-1 h-6 w-6"
-                                          onClick={() => removeImage(index)}
-                                        >
-                                          <Trash2 className="h-3 w-3" />
-                                        </Button>
-                                      </div>
-                                    )
-                                  })}
-                                </div>
-                            </div>
-                        )}
-                        
-                        <Separator />
-
-                        <div className="space-y-4">
-                            <div>
-                                <h3 className="text-lg font-medium">Variantes de Producto</h3>
-                                <p className="text-sm text-muted-foreground">Define opciones como sabores, tamaños o extras. Cada opción puede tener su propio stock y precio adicional.</p>
-                            </div>
-
-                            {variantGroupFields.map((groupField, groupIndex) => (
-                                <Card key={groupField.id} className="p-4 bg-muted/50">
-                                    <div className="flex justify-between items-center mb-4">
-                                        <h4 className="font-semibold">Grupo de Variantes</h4>
-                                        <Button type="button" variant="ghost" size="icon" onClick={() => removeVariantGroup(groupIndex)}>
-                                            <Trash2 className="h-4 w-4 text-destructive" />
-                                        </Button>
-                                    </div>
-                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                        <div className="space-y-2">
-                                            <Label>Nombre del Grupo (ej: Sabores)</Label>
-                                            <Input {...registerProduct(`variants.${groupIndex}.variantGroup`)} />
-                                        </div>
-                                        <div className="space-y-2">
-                                            <Label>Tipo de Selección</Label>
-                                             <Controller
-                                                name={`variants.${groupIndex}.type`}
-                                                control={productControl}
-                                                render={({ field }) => (
-                                                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                                        <SelectTrigger><SelectValue/></SelectTrigger>
-                                                        <SelectContent>
-                                                            <SelectItem value="single">Única</SelectItem>
-                                                            <SelectItem value="multi">Múltiple</SelectItem>
-                                                        </SelectContent>
-                                                    </Select>
-                                                )}
-                                            />
-                                        </div>
-                                        <div className="space-y-2">
-                                            <Label>N° de Opciones a Elegir</Label>
-                                            <Input type="number" {...registerProduct(`variants.${groupIndex}.selectionCount`)} />
-                                        </div>
-                                    </div>
-
-                                    <Separator className="my-4"/>
-                                    
-                                    <VariantOptions control={productControl} groupIndex={groupIndex} />
-
-                                </Card>
-                            ))}
-                             <Button type="button" variant="outline" size="sm" onClick={() => appendVariantGroup({ variantGroup: '', type: 'multi', selectionCount: 1, options: [{id: crypto.randomUUID(), label: '', stock: 0, extraUnitPrice: 0}] })}>
-                                <PlusCircle className="mr-2"/>
-                                Agregar Grupo de Variantes
-                            </Button>
-                        </div>
-
-
-                        <div className="space-y-2 flex items-center justify-between rounded-lg border p-4">
-                            <div className="space-y-0.5">
-                                <Label htmlFor="isActive">Producto Activo</Label>
-                                <p className="text-xs text-muted-foreground">
-                                    Si está activo, aparecerá en tu tienda. Desactívalo para ocultarlo.
-                                </p>
-                            </div>
-                             <Controller
-                                name="isActive"
-                                control={productControl}
-                                render={({ field }) => (
-                                    <Switch
-                                        id="isActive"
-                                        checked={field.value}
-                                        onCheckedChange={field.onChange}
-                                    />
-                                )}
-                            />
-                        </div>
-                    </div>
-                    <DialogFooter className="border-t flex-shrink-0 bg-background">
-                        <Button type="button" variant="ghost" onClick={handleCloseDialog}>Cerrar</Button>
-                        <Button type="submit">{editingProduct ? 'Guardar Cambios' : 'Agregar Producto'}</Button>
-                    </DialogFooter>
-                 </form>
-            </DialogContent>
-        </Dialog>
-
-
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabNavigation tabs={dashboardTabs} activeTab={activeTab} onTabChange={setActiveTab} />
-            <TabsContent value="profile" className="mt-4">
-                <form onSubmit={handleSellerSubmit(onSellerSubmit)}>
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Perfil de Vendedor</CardTitle>
-                        <CardDescription>Esta información será pública para tus clientes.</CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-6">
-                        <div className="space-y-2">
-                                <Label>Foto de Perfil de la Tienda</Label>
-                                <div className="flex items-center gap-4">
-                                     {avatarPreview && (
-                                        <Avatar className="h-20 w-20">
-                                            <AvatarImage src={avatarPreview} className="object-cover" />
-                                            <AvatarFallback><UserIcon/></AvatarFallback>
-                                        </Avatar>
-                                    )}
-                                    <Controller
-                                        name="avatar"
-                                        control={sellerControl}
-                                        render={({ field }) => (
-                                            <>
-                                                <Button
-                                                type="button"
-                                                variant="outline"
-                                                onClick={() => avatarInputRef.current?.click()}
-                                                >
-                                                    <Upload className="mr-2"/>
-                                                    Cambiar foto
-                                                </Button>
-                                                <Input
-                                                    type="file"
-                                                    className="hidden"
-                                                    ref={avatarInputRef}
-                                                    onBlur={field.onBlur}
-                                                    name={field.name}
-                                                    onChange={(e) => {
-                                                        const files = e.target.files;
-                                                        if (files && files[0]) {
-                                                            const file = files[0];
-                                                            field.onChange([file]);
-                                                            const reader = new FileReader();
-                                                            reader.onload = (event) => {
-                                                                if (event.target?.result) {
-                                                                    setAvatarPreview(event.target.result as string);
-                                                                }
-                                                            };
-                                                            reader.readAsDataURL(file);
-                                                        } else {
-                                                           field.onChange(null);
-                                                           setAvatarPreview(userProfile?.sellerProfile?.avatar || null);
-                                                        }
-                                                    }}
-                                                    accept="image/png, image/jpeg, image/webp"
-                                                />
-                                            </>
-                                        )}
-                                    />
-                                </div>
-                                {sellerErrors.avatar && <p className="text-sm text-destructive">{sellerErrors.avatar.message as string}</p>}
-                        </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <div className="space-y-2">
-                                <Label htmlFor="sellerName">Nombre de tu tienda o local</Label>
-                                <Input id="sellerName" {...registerSeller("name")} />
-                                {sellerErrors.name && <p className="text-sm text-destructive">{sellerErrors.name.message}</p>}
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="sellerType">Tipo de perfil</Label>
-                                <Controller
-                                    name="sellerType"
-                                    control={sellerControl}
-                                    render={({ field }) => (
-                                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                            <SelectTrigger>
-                                                <SelectValue placeholder="Define tu perfil" />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                {SELLER_TYPES.map(type => (
-                                                    <SelectItem key={type.value} value={type.value}>{type.label}</SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                        </Select>
-                                    )}
-                                />
-                                {sellerErrors.sellerType && <p className="text-sm text-destructive">{sellerErrors.sellerType.message}</p>}
-                            </div>
-                        </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="sellerBio">Describe lo que vendes (ej: Comida casera)</Label>
-                            <Textarea id="sellerBio" {...registerSeller("bio")} />
-                            {sellerErrors.bio && <p className="text-sm text-destructive">{sellerErrors.bio.message}</p>}
-                        </div>
-
-                        <Separator />
-                        <h3 className="text-md font-medium">Información de Contacto y Horarios</h3>
-                        <p className="text-sm text-muted-foreground -mt-2">Estos datos solo se comparten con el cliente después de una compra.</p>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <div className="space-y-2">
-                                <Label htmlFor="sellerPhone">Teléfono de contacto (privado)</Label>
-                                <Input id="sellerPhone" {...registerSeller("phone")} />
-                                {sellerErrors.phone && <p className="text-sm text-destructive">{sellerErrors.phone.message}</p>}
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="sellerAddress">Dirección de retiro (privada)</Label>
-                                <Input id="sellerAddress" {...registerSeller("address")} />
-                                {sellerErrors.address && <p className="text-sm text-destructive">{sellerErrors.address.message}</p>}
-                            </div>
-                        </div>
-                    </CardContent>
-                    <CardFooter className="border-t px-6 py-4">
-                        <Button type="submit" className="w-full sm:w-auto">Guardar Cambios de Perfil</Button>
-                    </CardFooter>
-                </Card>
-
-                 {userProfile?.sellerProfile && (
-                     <div className="mt-6">
-                        <MercadoPagoConnectCard seller={userProfile} onConnect={handleMercadoPagoConnect} />
-                    </div>
-                 )}
-
-                <Card className="mt-6">
-                    <CardHeader>
-                        <CardTitle>Mi Reputación</CardTitle>
-                    </CardHeader>
-                     <CardContent>
-                        <div className="flex items-center gap-2 text-muted-foreground mt-2">
-                            <Star className="h-5 w-5 text-yellow-500 fill-yellow-500" />
-                            <span className="font-bold text-lg">{displaySeller.reputation?.average.toFixed(1) ?? 'N/A'}</span>
-                            <span className="text-sm">({displaySeller.reputation?.count ?? 0} calificaciones)</span>
-                        </div>
-                        <h4 className="font-semibold mt-4 mb-2">Comentarios Recibidos:</h4>
-                        {sellerRatings.length > 0 ? (
-                            <div className="space-y-4 max-h-60 overflow-y-auto pr-2">
-                                {sellerRatings.map(rating => (
-                                    <Card key={rating.id} className="p-3 bg-muted/50">
-                                        <div className="flex items-center gap-2 mb-1">
-                                            {[...Array(5)].map((_, i) => (
-                                                <Star key={i} className={cn("h-4 w-4", i < rating.score ? "text-yellow-500 fill-yellow-500" : "text-gray-300")} />
-                                            ))}
-                                        </div>
-                                        <blockquote className="italic text-sm text-foreground">"{rating.comment}"</blockquote>
-                                    </Card>
-                                ))}
-                            </div>
-                        ) : (
-                            <p className="text-sm text-muted-foreground">Aún no has recibido comentarios.</p>
-                        )}
-                    </CardContent>
-                </Card>
-                </form>
-            </TabsContent>
-            <TabsContent value="schedule" className="mt-4">
-                {userProfile?.sellerProfile ? (
-                    <WorkingHoursManager seller={userProfile.sellerProfile} onSave={handleScheduleSave} />
-                ) : (
-                    <Alert>
-                        <Clock className="h-4 w-4" />
-                        <AlertTitle>Completa tu perfil</AlertTitle>
-                        <AlertDescription>
-                            Guarda tu perfil de vendedor primero para poder configurar tus horarios.
-                        </AlertDescription>
-                    </Alert>
-                )}
-            </TabsContent>
-            <TabsContent value="sales" className="mt-4">
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Historial de Ventas</CardTitle>
-                        <CardDescription>Gestiona todos los pedidos que has recibido.</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        {sellerOrders.length > 0 ? (
-                            <div className="space-y-6">
-                                {sellerOrders.map(order => {
-                                    if (!order.status || !statusConfig[order.status]) return null;
-                                    const { icon: StatusIcon, label: statusLabel, color: statusColor } = statusConfig[order.status];
-                                    const isPaid = order.paymentStatus === 'approved';
-                                    return (
-                                        <Card key={order.id} className="p-4">
-                                            <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
-                                                <div>
-                                                    <p className="font-semibold text-lg">{formatPrice(order.totalPrice)}</p>
-                                                    <p className="text-sm text-muted-foreground">{formatDate(order.createdAt)}</p>
-                                                </div>
-                                                <div className="flex flex-col gap-2 items-start sm:items-end w-full sm:w-auto">
-                                                    <div className={cn("flex items-center gap-2 text-sm font-medium py-1 px-3 rounded-full text-white", statusColor)}>
-                                                        <StatusIcon className="h-4 w-4" />
-                                                        <span>{statusLabel}</span>
-                                                    </div>
-                                                    <div className={`flex items-center gap-2 text-sm font-medium p-2 rounded-md bg-secondary text-secondary-foreground`}>
-                                                        {order.shippingOption === 'delivery' ? <Truck /> : <Store />}
-                                                        <span>{order.shippingOption === 'delivery' ? 'Envío a domicilio' : 'Retira en local'}</span>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <Separator className="my-4" />
-                                            
-                                            <div className="mb-4">
-                                                <h4 className="font-semibold flex items-center gap-2 mb-2"><Package/>Productos</h4>
-                                                <ul className="space-y-1 text-sm list-disc pl-5 text-muted-foreground">
-                                                    {order.items.map((item: OrderItem) => {
-                                                         return (
-                                                            <li key={item.id}>
-                                                                {item.quantity}x {item.name} ({formatPrice(item.price)} c/u)
-                                                                {item.variants && item.variants.length > 0 && (
-                                                                    <ul className="list-[circle] pl-5 text-xs">
-                                                                        {item.variants.flatMap(v => v.selectedOptions).map(opt => <li key={opt.id}>{opt.quantity}x {opt.label}</li>)}
-                                                                    </ul>
-                                                                )}
-                                                            </li>
-                                                        )
-                                                    })}
-                                                </ul>
-                                            </div>
-
-                                            <Separator className="my-4" />
-                                            
-                                            <div>
-                                                <h4 className="font-semibold flex items-center gap-2 mb-2"><Contact/>Info Cliente</h4>
-                                                <p className="text-sm"><strong>Nombre:</strong> {order.buyer.name}</p>
-                                                <p className="text-sm"><strong>Email:</strong> {order.buyer.email}</p>
-                                                 {order.buyer.phone && (
-                                                    <p className="text-sm flex items-center gap-1">
-                                                        <Phone className="h-3 w-3" />
-                                                        <strong>Teléfono:</strong> {order.buyer.phone}
-                                                    </p>
-                                                )}
-                                                {order.shippingOption === 'delivery' && (
-                                                    <p className="text-sm"><strong>Dirección:</strong> {order.deliveryAddress}</p>
-                                                )}
-                                            </div>
-                                            
-                                            {order.status !== 'entregado' && order.status !== 'cancelado' && (
-                                            <>
-                                            <Separator className="my-4"/>
-                                            <div className="flex flex-col sm:flex-row justify-end gap-2">
-                                                {order.status === 'pendiente' && isPaid && (
-                                                    <Button onClick={() => updateOrderStatus(order.id, 'aceptado')} size="sm" className="w-full sm:w-auto">
-                                                        <CookingPot/>Aceptar Pedido
-                                                    </Button>
-                                                )}
-                                                 <AlertDialog>
-                                                    <AlertDialogTrigger asChild>
-                                                         <Button variant="destructive" size="sm" className="w-full sm:w-auto" disabled={!isPaid && order.status === 'pendiente'}><XCircle/>Cancelar</Button>
-                                                    </AlertDialogTrigger>
-                                                    <AlertDialogContent>
-                                                        <AlertDialogHeader>
-                                                        <AlertDialogTitle>¿Cancelar este pedido?</AlertDialogTitle>
-                                                        <AlertDialogDescription>
-                                                            Esta acción no se puede deshacer. El cliente será notificado.
-                                                        </AlertDialogDescription>
-                                                        </AlertDialogHeader>
-                                                        <AlertDialogFooter>
-                                                            <AlertDialogCancel>No, mantener</AlertDialogCancel>
-                                                            <AlertDialogAction onClick={() => updateOrderStatus(order.id, 'cancelado')}>
-                                                                Sí, cancelar
-                                                            </AlertDialogAction>
-                                                        </AlertDialogFooter>
-                                                    </AlertDialogContent>
-                                                </AlertDialog>
-                                            </div>
-                                            </>
-                                            )}
-                                             {order.status === 'entregado' && !order.isBuyerRated && (
-                                                <GeneralRating order={order} roleToRate="buyer" onRated={() => setBuyerAsRated(order.id)} />
-                                            )}
-                                        </Card>
-                                    )
-                                })}
-                            </div>
-                        ) : (
-                            <Alert className="max-w-md mx-auto">
-                                <ShoppingBag className="h-4 w-4" />
-                                <AlertTitle>¡Aún no tienes ventas!</AlertTitle>
-                                <AlertDescription>
-                                    Cuando un cliente realice una compra, aparecerá aquí.
-                                </AlertDescription>
-                            </Alert>
-                        )}
-                    </CardContent>
-                </Card>
-            </TabsContent>
-            <TabsContent value="shipping" className="mt-4">
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Gestión de Envíos</CardTitle>
-                        <CardDescription>Crea alertas para los pedidos listos para enviar y gestiona los envíos en curso.</CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-6">
-                        <div>
-                            <h3 className="font-semibold mb-2">Pedidos Listos para Enviar</h3>
-                            {ordersReadyForShipping.length > 0 ? (
-                                <div className="space-y-4">
-                                {ordersReadyForShipping.map(order => (
-                                    <Card key={order.id} className="p-4 flex flex-col sm:flex-row justify-between items-start gap-4">
-                                        <div>
-                                            <p className="font-semibold">Pedido para: {order.buyer.name}</p>
-                                            <p className="text-sm text-muted-foreground">Dirección: {order.deliveryAddress}</p>
-                                            <p className="text-sm text-muted-foreground">Total: {formatPrice(order.totalPrice)}</p>
-                                        </div>
-                                        <Button size="sm" onClick={() => handleCreateAlert(order)}>
-                                            <Send className="mr-2"/>
-                                            Crear Alerta de Envío
-                                        </Button>
-                                    </Card>
-                                ))}
-                                </div>
-                            ) : (
-                                <p className="text-sm text-muted-foreground">No tienes pedidos de delivery listos para enviar.</p>
-                            )}
-                        </div>
-                        <Separator />
-                        <div>
-                            <h3 className="font-semibold mb-2">Alertas de Envío Activas</h3>
-                            {sellerActiveAlerts.length > 0 ? (
-                                <div className="space-y-4">
-                                    {sellerActiveAlerts.map(alert => (
-                                      <ActiveShippingAlertCard key={alert.id} alert={alert} />
+                            <Label htmlFor="template">Usar plantilla (opcional)</Label>
+                            <Select onValueChange={handleLoadTemplate}>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Selecciona un producto existente" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {sellerProducts.map(prod => (
+                                        <SelectItem key={prod.id} value={prod.id}>{prod.name}</SelectItem>
                                     ))}
-                                </div>
-                            ) : (
-                                <p className="text-sm text-muted-foreground">No tienes alertas de envío activas.</p>
-                            )}
+                                </SelectContent>
+                            </Select>
                         </div>
-                    </CardContent>
-                </Card>
-            </TabsContent>
-            <TabsContent value="products" className="mt-4 space-y-6">
-                 
-                <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
-                    <Card className="flex-grow w-full sm:w-auto">
-                        {isEditingShipping ? (
-                            <form onSubmit={handleSellerSubmit(onShippingSubmit)}>
-                                <CardContent className="p-3">
-                                    <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
-                                        <div className="flex-grow w-full">
-                                            <Label htmlFor="shippingPrice" className="sr-only">Tarifa de envío (ARS)</Label>
-                                            <Input id="shippingPrice" type="number" step="1" {...registerSeller("shippingPrice")} placeholder="Costo de envío (ARS)"/>
-                                            {sellerErrors.shippingPrice && <p className="text-sm text-destructive mt-1">{sellerErrors.shippingPrice.message}</p>}
-                                        </div>
-                                        <Button type="submit" size="sm" className="w-full sm:w-auto">Guardar</Button>
-                                    </div>
-                                </CardContent>
-                            </form>
-                        ) : (
-                            <div className="flex items-center justify-between p-3">
-                                <div className="flex items-center gap-3">
-                                    <Truck className="text-muted-foreground" />
-                                    <div>
-                                        <p className="text-sm font-medium">Costo de Envío</p>
-                                        <p className="text-sm text-muted-foreground">{formatPrice(userProfile?.sellerProfile?.shippingPrice || 0)}</p>
-                                    </div>
-                                </div>
-                                <Button variant="ghost" size="sm" onClick={() => setIsEditingShipping(true)} disabled={!userProfile?.sellerProfile}>
-                                    <Edit className="mr-2 h-4 w-4" />
-                                    Editar
-                                </Button>
-                            </div>
-                        )}
-                    </Card>
-                    <div className="flex-shrink-0 w-full sm:w-auto">
-                        <Button onClick={handleNewProductClick} className="w-full" disabled={!userProfile?.sellerProfile}>
-                            <PlusCircle className="mr-2"/>
-                            Agregar Producto
-                        </Button>
-                    </div>
-                </div>
+                      )}
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <div className="space-y-2">
+                                  <Label htmlFor="name">Nombre del Producto</Label>
+                                  <Input id="name" {...registerProduct("name")} />
+                                  {productErrors.name && <p className="text-sm text-destructive">{productErrors.name.message}</p>}
+                          </div>
+                           <div className="space-y-2">
+                              <Label htmlFor="category">Categoría</Label>
+                              <Controller
+                                  name="category"
+                                  control={productControl}
+                                  render={({ field }) => (
+                                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                          <SelectTrigger>
+                                              <SelectValue placeholder="Selecciona una categoría" />
+                                          </SelectTrigger>
+                                          <SelectContent>
+                                              {PREDEFINED_CATEGORIES.sort().map(cat => (
+                                                  <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                                              ))}
+                                          </SelectContent>
+                                      </Select>
+                                  )}
+                              />
+                              {productErrors.category && <p className="text-sm text-destructive">{productErrors.category.message}</p>}
+                          </div>
+                      </div>
+                      <div className="space-y-2">
+                          <Label htmlFor="description">Descripción</Label>
+                          <Textarea id="description" {...registerProduct("description")} />
+                          {productErrors.description && <p className="text-sm text-destructive">{productErrors.description.message}</p>}
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <div className="space-y-2">
+                              <Label htmlFor="basePrice">Precio Base</Label>
+                              <Input id="basePrice" type="number" step="1" {...registerProduct("basePrice")} />
+                              {productErrors.basePrice && <p className="text-sm text-destructive">{productErrors.basePrice.message}</p>}
+                          </div>
+                         
+                          <div className="space-y-2">
+                              <Label htmlFor="stock">Stock General</Label>
+                              <Input id="stock" type="number" step="1" {...registerProduct("stock")} />
+                              {productErrors.stock && <p className="text-sm text-destructive">{productErrors.stock.message}</p>}
+                          </div>
+                      </div>
+                      
+                      <div className="space-y-2">
+                          <Label htmlFor="images">Imágenes</Label>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            className="w-full"
+                            onClick={() => fileInputRef.current?.click()}
+                          >
+                            <Upload className="mr-2"/>
+                            Agregar imágenes
+                          </Button>
+                          <Input
+                              type="file"
+                              multiple
+                              className="hidden"
+                              ref={fileInputRef}
+                              onChange={(e) => {
+                                const files = Array.from(e.target.files || []);
+                                files.forEach(file => {
+                                  if (file.size > MAX_FILE_SIZE) {
+                                    toast({ variant: 'destructive', title: "Archivo muy grande", description: `La imagen ${file.name} supera los 5MB.`});
+                                    return;
+                                  }
+                                  if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
+                                     toast({ variant: 'destructive', title: "Formato no válido", description: `La imagen ${file.name} no es un formato válido.`});
+                                    return;
+                                  }
+                                  appendImage(file);
+                                });
+                              }}
+                              accept="image/png, image/jpeg, image/webp"
+                          />
+                          {productErrors.images && <p className="text-sm text-destructive">{productErrors.images.message as string}</p>}
+                      </div>
+                      
+                      {imageFields.length > 0 && (
+                          <div className="space-y-2">
+                              <Label>Vistas Previas</Label>
+                              <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
+                                {imageFields.map((field, index) => {
+                                  const fileOrUrl = (field as any).value || field;
+                                  let previewUrl;
+                                  
+                                  if (typeof fileOrUrl === 'string') {
+                                      previewUrl = fileOrUrl;
+                                  } else if (fileOrUrl instanceof File) {
+                                      previewUrl = URL.createObjectURL(fileOrUrl);
+                                  } else {
+                                      return null;
+                                  }
 
-                {productsLoading ? (
-                     <div className="flex items-center justify-center p-10">
-                        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                    </div>
-                ) : sellerProducts.length > 0 ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-6">
-                    {sellerProducts.map((product) => (
-                        <Card key={product.id} className="overflow-hidden flex flex-col">
-                             <div className="relative aspect-video w-full">
-                                <Image src={product.images[0]} alt={product.name} fill className="object-cover" />
-                                <Badge className={cn("absolute top-2 right-2", product.isActive ? "bg-primary" : "bg-muted text-muted-foreground")}>
-                                    {product.isActive ? "Activo" : "Inactivo"}
-                                </Badge>
-                                {product.stock <= 0 && (
-                                    <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
-                                        <Badge variant="destructive" className="text-sm">AGOTADO</Badge>
+                                  return (
+                                    <div key={field.id} className="relative aspect-square rounded-md overflow-hidden border">
+                                      <Image src={previewUrl} alt={`Vista previa ${index + 1}`} fill className="object-cover" />
+                                      <Button
+                                        type="button"
+                                        variant="destructive"
+                                        size="icon"
+                                        className="absolute top-1 right-1 h-6 w-6"
+                                        onClick={() => removeImage(index)}
+                                      >
+                                        <Trash2 className="h-3 w-3" />
+                                      </Button>
                                     </div>
-                                )}
-                            </div>
-                            <CardHeader className="flex-grow p-3">
-                                <CardTitle className="truncate text-sm font-bold">{product.name}</CardTitle>
-                            </CardHeader>
-                            <CardContent className="p-3 pt-0">
-                                <div className="flex justify-between items-center">
-                                    <p className="text-base font-bold">{formatPrice(product.basePrice)}</p>
-                                    <p className="text-xs font-medium text-muted-foreground">Stock: {product.stock}</p>
-                                </div>
-                            </CardContent>
-                            <CardFooter className="grid grid-cols-2 gap-2 p-3 pt-0">
-                                <Button variant="outline" size="sm" onClick={() => handleEditProduct(product)}>
-                                    <Edit className="mr-2 h-3 w-3" />
-                                    Editar
-                                </Button>
-                                <AlertDialog>
-                                    <AlertDialogTrigger asChild>
-                                        <Button variant="destructive" size="sm">
-                                            <Trash2 className="mr-2 h-3 w-3" />
-                                            Eliminar
-                                        </Button>
-                                    </AlertDialogTrigger>
-                                    <AlertDialogContent>
-                                        <AlertDialogHeader>
-                                        <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
-                                        <AlertDialogDescription>
-                                            Esta acción eliminará permanentemente tu producto.
-                                        </AlertDialogDescription>
-                                        </AlertDialogHeader>
-                                        <AlertDialogFooter>
-                                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                        <AlertDialogAction onClick={() => removeProduct(userProfile!.id, product.id)}>
-                                            Sí, eliminar
-                                        </AlertDialogAction>
-                                        </AlertDialogFooter>
-                                    </AlertDialogContent>
-                                </AlertDialog>
-                            </CardFooter>
-                        </Card>
-                    ))}
-                    </div>
-                ) : (
-                    userProfile?.sellerProfile && (
-                        <Alert className="max-w-md mx-auto mt-6">
-                            <UtensilsCrossed className="h-4 w-4" />
-                            <AlertTitle>¡Aún no tienes productos!</AlertTitle>
-                            <AlertDescription>
-                                Usa el botón "Agregar Producto" para empezar a vender.
-                            </AlertDescription>
-                        </Alert>
-                    )
-                )}
-            </TabsContent>
-        </Tabs>
-      </main>
+                                  )
+                                })}
+                              </div>
+                          </div>
+                      )}
+                      
+                      <Separator />
+
+                      <div className="space-y-4">
+                          <div>
+                              <h3 className="text-lg font-medium">Variantes de Producto</h3>
+                              <p className="text-sm text-muted-foreground">Define opciones como sabores, tamaños o extras. Cada opción puede tener su propio stock y precio adicional.</p>
+                          </div>
+
+                          {variantGroupFields.map((groupField, groupIndex) => (
+                              <Card key={groupField.id} className="p-4 bg-muted/50">
+                                  <div className="flex justify-between items-center mb-4">
+                                      <h4 className="font-semibold">Grupo de Variantes</h4>
+                                      <Button type="button" variant="ghost" size="icon" onClick={() => removeVariantGroup(groupIndex)}>
+                                          <Trash2 className="h-4 w-4 text-destructive" />
+                                      </Button>
+                                  </div>
+                                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                      <div className="space-y-2">
+                                          <Label>Nombre del Grupo (ej: Sabores)</Label>
+                                          <Input {...registerProduct(`variants.${groupIndex}.variantGroup`)} />
+                                      </div>
+                                      <div className="space-y-2">
+                                          <Label>Tipo de Selección</Label>
+                                           <Controller
+                                              name={`variants.${groupIndex}.type`}
+                                              control={productControl}
+                                              render={({ field }) => (
+                                                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                                      <SelectTrigger><SelectValue/></SelectTrigger>
+                                                      <SelectContent>
+                                                          <SelectItem value="single">Única</SelectItem>
+                                                          <SelectItem value="multi">Múltiple</SelectItem>
+                                                      </SelectContent>
+                                                  </Select>
+                                              )}
+                                          />
+                                      </div>
+                                      <div className="space-y-2">
+                                          <Label>N° de Opciones a Elegir</Label>
+                                          <Input type="number" {...registerProduct(`variants.${groupIndex}.selectionCount`)} />
+                                      </div>
+                                  </div>
+
+                                  <Separator className="my-4"/>
+                                  
+                                  <VariantOptions control={productControl} groupIndex={groupIndex} />
+
+                              </Card>
+                          ))}
+                           <Button type="button" variant="outline" size="sm" onClick={() => appendVariantGroup({ variantGroup: '', type: 'multi', selectionCount: 1, options: [{id: crypto.randomUUID(), label: '', stock: 0, extraUnitPrice: 0}] })}>
+                              <PlusCircle className="mr-2"/>
+                              Agregar Grupo de Variantes
+                          </Button>
+                      </div>
+
+
+                      <div className="space-y-2 flex items-center justify-between rounded-lg border p-4">
+                          <div className="space-y-0.5">
+                              <Label htmlFor="isActive">Producto Activo</Label>
+                              <p className="text-xs text-muted-foreground">
+                                  Si está activo, aparecerá en tu tienda. Desactívalo para ocultarlo.
+                              </p>
+                          </div>
+                           <Controller
+                              name="isActive"
+                              control={productControl}
+                              render={({ field }) => (
+                                  <Switch
+                                      id="isActive"
+                                      checked={field.value}
+                                      onCheckedChange={field.onChange}
+                                  />
+                              )}
+                          />
+                      </div>
+                  </div>
+                  <DialogFooter className="border-t flex-shrink-0 bg-background">
+                      <Button type="button" variant="ghost" onClick={handleCloseDialog}>Cerrar</Button>
+                      <Button type="submit">{editingProduct ? 'Guardar Cambios' : 'Agregar Producto'}</Button>
+                  </DialogFooter>
+               </form>
+          </DialogContent>
+      </Dialog>
+
+
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+          <TabNavigation tabs={dashboardTabs} activeTab={activeTab} onTabChange={setActiveTab} />
+          <TabsContent value="profile" className="mt-4">
+              <form onSubmit={handleSellerSubmit(onSellerSubmit)}>
+              <Card>
+                  <CardHeader>
+                      <CardTitle>Perfil de Vendedor</CardTitle>
+                      <CardDescription>Esta información será pública para tus clientes.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-6">
+                      <div className="space-y-2">
+                              <Label className="text-base">Foto de Perfil de la Tienda</Label>
+                              <div className="flex items-center gap-4">
+                                   {avatarPreview && (
+                                      <Avatar className="h-20 w-20 sm:h-24 sm:w-24">
+                                          <AvatarImage src={avatarPreview} className="object-cover" />
+                                          <AvatarFallback><UserIcon/></AvatarFallback>
+                                      </Avatar>
+                                  )}
+                                  <Controller
+                                      name="avatar"
+                                      control={sellerControl}
+                                      render={({ field }) => (
+                                          <>
+                                              <Button
+                                              type="button"
+                                              variant="outline"
+                                              onClick={() => avatarInputRef.current?.click()}
+                                              >
+                                                  <Upload className="mr-2"/>
+                                                  Cambiar foto
+                                              </Button>
+                                              <Input
+                                                  type="file"
+                                                  className="hidden"
+                                                  ref={avatarInputRef}
+                                                  onBlur={field.onBlur}
+                                                  name={field.name}
+                                                  onChange={(e) => {
+                                                      const files = e.target.files;
+                                                      if (files && files[0]) {
+                                                          const file = files[0];
+                                                          field.onChange([file]);
+                                                          const reader = new FileReader();
+                                                          reader.onload = (event) => {
+                                                              if (event.target?.result) {
+                                                                  setAvatarPreview(event.target.result as string);
+                                                              }
+                                                          };
+                                                          reader.readAsDataURL(file);
+                                                      } else {
+                                                         field.onChange(null);
+                                                         setAvatarPreview(userProfile?.sellerProfile?.avatar || null);
+                                                      }
+                                                  }}
+                                                  accept="image/png, image/jpeg, image/webp"
+                                              />
+                                          </>
+                                      )}
+                                  />
+                              </div>
+                              {sellerErrors.avatar && <p className="text-sm text-destructive">{sellerErrors.avatar.message as string}</p>}
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                          <div className="space-y-2">
+                              <Label className="text-base" htmlFor="sellerName">Nombre de tu tienda o local</Label>
+                              <Input id="sellerName" {...registerSeller("name")} />
+                              {sellerErrors.name && <p className="text-sm text-destructive">{sellerErrors.name.message}</p>}
+                          </div>
+                          <div className="space-y-2">
+                              <Label className="text-base" htmlFor="sellerType">Tipo de perfil</Label>
+                              <Controller
+                                  name="sellerType"
+                                  control={sellerControl}
+                                  render={({ field }) => (
+                                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                          <SelectTrigger>
+                                              <SelectValue placeholder="Define tu perfil" />
+                                          </SelectTrigger>
+                                          <SelectContent>
+                                              {SELLER_TYPES.map(type => (
+                                                  <SelectItem key={type.value} value={type.value}>{type.label}</SelectItem>
+                                              ))}
+                                          </SelectContent>
+                                      </Select>
+                                  )}
+                              />
+                              {sellerErrors.sellerType && <p className="text-sm text-destructive">{sellerErrors.sellerType.message}</p>}
+                          </div>
+                      </div>
+                      <div className="space-y-2">
+                          <Label className="text-base" htmlFor="sellerBio">Describe lo que vendes (ej: Comida casera)</Label>
+                          <Textarea id="sellerBio" {...registerSeller("bio")} />
+                          {sellerErrors.bio && <p className="text-sm text-destructive">{sellerErrors.bio.message}</p>}
+                      </div>
+
+                      <Separator />
+                      <h3 className="text-md font-medium">Información de Contacto y Horarios</h3>
+                      <p className="text-sm text-muted-foreground -mt-2">Estos datos solo se comparten con el cliente después de una compra.</p>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                          <div className="space-y-2">
+                              <Label className="text-base" htmlFor="sellerPhone">Teléfono de contacto (privado)</Label>
+                              <Input id="sellerPhone" {...registerSeller("phone")} />
+                              {sellerErrors.phone && <p className="text-sm text-destructive">{sellerErrors.phone.message}</p>}
+                          </div>
+                          <div className="space-y-2">
+                              <Label className="text-base" htmlFor="sellerAddress">Dirección de retiro (privada)</Label>
+                              <Input id="sellerAddress" {...registerSeller("address")} />
+                              {sellerErrors.address && <p className="text-sm text-destructive">{sellerErrors.address.message}</p>}
+                          </div>
+                      </div>
+                  </CardContent>
+                  <CardFooter className="border-t px-6 py-4">
+                      <Button type="submit" className="w-full sm:w-auto">Guardar Cambios de Perfil</Button>
+                  </CardFooter>
+              </Card>
+
+               {userProfile?.sellerProfile && (
+                   <div className="mt-6">
+                      <MercadoPagoConnectCard seller={userProfile} onConnect={handleMercadoPagoConnect} />
+                  </div>
+               )}
+
+              <Card className="mt-6">
+                  <CardHeader>
+                      <CardTitle>Mi Reputación</CardTitle>
+                  </CardHeader>
+                   <CardContent>
+                      <div className="flex items-center gap-2 text-muted-foreground mt-2">
+                          <Star className="h-5 w-5 text-yellow-500 fill-yellow-500" />
+                          <span className="font-bold text-lg">{displaySeller.reputation?.average.toFixed(1) ?? 'N/A'}</span>
+                          <span className="text-sm">({displaySeller.reputation?.count ?? 0} calificaciones)</span>
+                      </div>
+                      <h4 className="font-semibold mt-4 mb-2">Comentarios Recibidos:</h4>
+                      {sellerRatings.length > 0 ? (
+                          <div className="space-y-4 max-h-60 overflow-y-auto pr-2">
+                              {sellerRatings.map(rating => (
+                                  <Card key={rating.id} className="p-3 bg-muted/50">
+                                      <div className="flex items-center gap-2 mb-1">
+                                          {[...Array(5)].map((_, i) => (
+                                              <Star key={i} className={cn("h-4 w-4", i < rating.score ? "text-yellow-500 fill-yellow-500" : "text-gray-300")} />
+                                          ))}
+                                      </div>
+                                      <blockquote className="italic text-sm text-foreground">"{rating.comment}"</blockquote>
+                                  </Card>
+                              ))}
+                          </div>
+                      ) : (
+                          <p className="text-sm text-muted-foreground">Aún no has recibido comentarios.</p>
+                      )}
+                  </CardContent>
+              </Card>
+              </form>
+          </TabsContent>
+          <TabsContent value="schedule" className="mt-4">
+              {userProfile?.sellerProfile ? (
+                  <WorkingHoursManager seller={userProfile.sellerProfile} onSave={handleScheduleSave} />
+              ) : (
+                  <Alert>
+                      <Clock className="h-4 w-4" />
+                      <AlertTitle>Completa tu perfil</AlertTitle>
+                      <AlertDescription>
+                          Guarda tu perfil de vendedor primero para poder configurar tus horarios.
+                      </AlertDescription>
+                  </Alert>
+              )}
+          </TabsContent>
+          <TabsContent value="sales" className="mt-4">
+              <Card>
+                  <CardHeader>
+                      <CardTitle>Historial de Ventas</CardTitle>
+                      <CardDescription>Gestiona todos los pedidos que has recibido.</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                      {sellerOrders.length > 0 ? (
+                          <div className="space-y-6">
+                              {sellerOrders.map(order => {
+                                  if (!order.status || !statusConfig[order.status]) return null;
+                                  const { icon: StatusIcon, label: statusLabel, color: statusColor } = statusConfig[order.status];
+                                  const isPaid = order.paymentStatus === 'approved';
+                                  return (
+                                      <Card key={order.id} className="p-4">
+                                          <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
+                                              <div>
+                                                  <p className="font-semibold text-lg">{formatPrice(order.totalPrice)}</p>
+                                                  <p className="text-sm text-muted-foreground">{formatDate(order.createdAt)}</p>
+                                              </div>
+                                              <div className="flex flex-col gap-2 items-start sm:items-end w-full sm:w-auto">
+                                                  <div className={cn("flex items-center gap-2 text-sm font-medium py-1 px-3 rounded-full text-white", statusColor)}>
+                                                      <StatusIcon className="h-4 w-4" />
+                                                      <span>{statusLabel}</span>
+                                                  </div>
+                                                  <div className={`flex items-center gap-2 text-sm font-medium p-2 rounded-md bg-secondary text-secondary-foreground`}>
+                                                      {order.shippingOption === 'delivery' ? <Truck /> : <Store />}
+                                                      <span>{order.shippingOption === 'delivery' ? 'Envío a domicilio' : 'Retira en local'}</span>
+                                                  </div>
+                                              </div>
+                                          </div>
+                                          <Separator className="my-4" />
+                                          
+                                          <div className="mb-4">
+                                              <h4 className="font-semibold flex items-center gap-2 mb-2"><Package/>Productos</h4>
+                                              <ul className="space-y-1 text-sm list-disc pl-5 text-muted-foreground">
+                                                  {order.items.map((item: OrderItem) => {
+                                                       return (
+                                                          <li key={item.id}>
+                                                              {item.quantity}x {item.name} ({formatPrice(item.price)} c/u)
+                                                              {item.variants && item.variants.length > 0 && (
+                                                                  <ul className="list-[circle] pl-5 text-xs">
+                                                                      {item.variants.flatMap(v => v.selectedOptions).map(opt => <li key={opt.id}>{opt.quantity}x {opt.label}</li>)}
+                                                                  </ul>
+                                                              )}
+                                                          </li>
+                                                      )
+                                                  })}
+                                              </ul>
+                                          </div>
+
+                                          <Separator className="my-4" />
+                                          
+                                          <div>
+                                              <h4 className="font-semibold flex items-center gap-2 mb-2"><Contact/>Info Cliente</h4>
+                                              <p className="text-sm"><strong>Nombre:</strong> {order.buyer.name}</p>
+                                              <p className="text-sm"><strong>Email:</strong> {order.buyer.email}</p>
+                                               {order.buyer.phone && (
+                                                  <p className="text-sm flex items-center gap-1">
+                                                      <Phone className="h-3 w-3" />
+                                                      <strong>Teléfono:</strong> {order.buyer.phone}
+                                                  </p>
+                                              )}
+                                              {order.shippingOption === 'delivery' && (
+                                                  <p className="text-sm"><strong>Dirección:</strong> {order.deliveryAddress}</p>
+                                              )}
+                                          </div>
+                                          
+                                          {order.status !== 'entregado' && order.status !== 'cancelado' && (
+                                          <>
+                                          <Separator className="my-4"/>
+                                          <div className="flex flex-col sm:flex-row justify-end gap-2">
+                                              {order.status === 'pendiente' && isPaid && (
+                                                  <Button onClick={() => updateOrderStatus(order.id, 'aceptado')} size="sm" className="w-full sm:w-auto">
+                                                      <CookingPot/>Aceptar Pedido
+                                                  </Button>
+                                              )}
+                                               <AlertDialog>
+                                                  <AlertDialogTrigger asChild>
+                                                       <Button variant="destructive" size="sm" className="w-full sm:w-auto" disabled={!isPaid && order.status === 'pendiente'}><XCircle/>Cancelar</Button>
+                                                  </AlertDialogTrigger>
+                                                  <AlertDialogContent>
+                                                      <AlertDialogHeader>
+                                                      <AlertDialogTitle>¿Cancelar este pedido?</AlertDialogTitle>
+                                                      <AlertDialogDescription>
+                                                          Esta acción no se puede deshacer. El cliente será notificado.
+                                                      </AlertDialogDescription>
+                                                      </AlertDialogHeader>
+                                                      <AlertDialogFooter>
+                                                          <AlertDialogCancel>No, mantener</AlertDialogCancel>
+                                                          <AlertDialogAction onClick={() => updateOrderStatus(order.id, 'cancelado')}>
+                                                              Sí, cancelar
+                                                          </AlertDialogAction>
+                                                      </AlertDialogFooter>
+                                                  </AlertDialogContent>
+                                              </AlertDialog>
+                                          </div>
+                                          </>
+                                          )}
+                                           {order.status === 'entregado' && !order.isBuyerRated && (
+                                              <GeneralRating order={order} roleToRate="buyer" onRated={() => setBuyerAsRated(order.id)} />
+                                          )}
+                                      </Card>
+                                  )
+                              })}
+                          </div>
+                      ) : (
+                          <Alert className="max-w-md mx-auto">
+                              <ShoppingBag className="h-4 w-4" />
+                              <AlertTitle>¡Aún no tienes ventas!</AlertTitle>
+                              <AlertDescription>
+                                  Cuando un cliente realice una compra, aparecerá aquí.
+                              </AlertDescription>
+                          </Alert>
+                      )}
+                  </CardContent>
+              </Card>
+          </TabsContent>
+          <TabsContent value="shipping" className="mt-4">
+              <Card>
+                  <CardHeader>
+                      <CardTitle>Gestión de Envíos</CardTitle>
+                      <CardDescription>Crea alertas para los pedidos listos para enviar y gestiona los envíos en curso.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-6">
+                      <div>
+                          <h3 className="font-semibold mb-2">Pedidos Listos para Enviar</h3>
+                          {ordersReadyForShipping.length > 0 ? (
+                              <div className="space-y-4">
+                              {ordersReadyForShipping.map(order => (
+                                  <Card key={order.id} className="p-4 flex flex-col sm:flex-row justify-between items-start gap-4">
+                                      <div>
+                                          <p className="font-semibold">Pedido para: {order.buyer.name}</p>
+                                          <p className="text-sm text-muted-foreground">Dirección: {order.deliveryAddress}</p>
+                                          <p className="text-sm text-muted-foreground">Total: {formatPrice(order.totalPrice)}</p>
+                                      </div>
+                                      <Button size="sm" onClick={() => handleCreateAlert(order)}>
+                                          <Send className="mr-2"/>
+                                          Crear Alerta de Envío
+                                      </Button>
+                                  </Card>
+                              ))}
+                              </div>
+                          ) : (
+                              <p className="text-sm text-muted-foreground">No tienes pedidos de delivery listos para enviar.</p>
+                          )}
+                      </div>
+                      <Separator />
+                      <div>
+                          <h3 className="font-semibold mb-2">Alertas de Envío Activas</h3>
+                          {sellerActiveAlerts.length > 0 ? (
+                              <div className="space-y-4">
+                                  {sellerActiveAlerts.map(alert => (
+                                    <ActiveShippingAlertCard key={alert.id} alert={alert} />
+                                  ))}
+                              </div>
+                          ) : (
+                              <p className="text-sm text-muted-foreground">No tienes alertas de envío activas.</p>
+                          )}
+                      </div>
+                  </CardContent>
+              </Card>
+          </TabsContent>
+          <TabsContent value="products" className="mt-4 space-y-6">
+               
+              <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
+                  <Card className="flex-grow w-full sm:w-auto">
+                      {isEditingShipping ? (
+                          <form onSubmit={handleSellerSubmit(onShippingSubmit)}>
+                              <CardContent className="p-3">
+                                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
+                                      <div className="flex-grow w-full">
+                                          <Label htmlFor="shippingPrice" className="sr-only">Tarifa de envío (ARS)</Label>
+                                          <Input id="shippingPrice" type="number" step="1" {...registerSeller("shippingPrice")} placeholder="Costo de envío (ARS)"/>
+                                          {sellerErrors.shippingPrice && <p className="text-sm text-destructive mt-1">{sellerErrors.shippingPrice.message}</p>}
+                                      </div>
+                                      <Button type="submit" size="sm" className="w-full sm:w-auto">Guardar</Button>
+                                  </div>
+                              </CardContent>
+                          </form>
+                      ) : (
+                          <div className="flex items-center justify-between p-3">
+                              <div className="flex items-center gap-3">
+                                  <Truck className="text-muted-foreground" />
+                                  <div>
+                                      <p className="text-sm font-medium">Costo de Envío</p>
+                                      <p className="text-sm text-muted-foreground">{formatPrice(userProfile?.sellerProfile?.shippingPrice || 0)}</p>
+                                  </div>
+                              </div>
+                              <Button variant="ghost" size="sm" onClick={() => setIsEditingShipping(true)} disabled={!userProfile?.sellerProfile}>
+                                  <Edit className="mr-2 h-4 w-4" />
+                                  Editar
+                              </Button>
+                          </div>
+                      )}
+                  </Card>
+                  <div className="flex-shrink-0 w-full sm:w-auto">
+                      <Button onClick={handleNewProductClick} className="w-full" disabled={!userProfile?.sellerProfile}>
+                          <PlusCircle className="mr-2"/>
+                          Agregar Producto
+                      </Button>
+                  </div>
+              </div>
+
+              {productsLoading ? (
+                   <div className="flex items-center justify-center p-10">
+                      <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                  </div>
+              ) : sellerProducts.length > 0 ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-6">
+                  {sellerProducts.map((product) => (
+                      <Card key={product.id} className="overflow-hidden flex flex-col">
+                           <div className="relative aspect-video w-full">
+                              <Image src={product.images[0]} alt={product.name} fill className="object-cover" />
+                              <Badge className={cn("absolute top-2 right-2", product.isActive ? "bg-primary" : "bg-muted text-muted-foreground")}>
+                                  {product.isActive ? "Activo" : "Inactivo"}
+                              </Badge>
+                              {product.stock <= 0 && (
+                                  <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+                                      <Badge variant="destructive" className="text-sm">AGOTADO</Badge>
+                                  </div>
+                              )}
+                          </div>
+                          <CardHeader className="flex-grow p-3">
+                              <CardTitle className="truncate text-sm font-bold">{product.name}</CardTitle>
+                          </CardHeader>
+                          <CardContent className="p-3 pt-0">
+                              <div className="flex justify-between items-center">
+                                  <p className="text-base font-bold">{formatPrice(product.basePrice)}</p>
+                                  <p className="text-xs font-medium text-muted-foreground">Stock: {product.stock}</p>
+                              </div>
+                          </CardContent>
+                          <CardFooter className="grid grid-cols-2 gap-2 p-3 pt-0">
+                              <Button variant="outline" size="sm" onClick={() => handleEditProduct(product)}>
+                                  <Edit className="mr-2 h-3 w-3" />
+                                  Editar
+                              </Button>
+                              <AlertDialog>
+                                  <AlertDialogTrigger asChild>
+                                      <Button variant="destructive" size="sm">
+                                          <Trash2 className="mr-2 h-3 w-3" />
+                                          Eliminar
+                                      </Button>
+                                  </AlertDialogTrigger>
+                                  <AlertDialogContent>
+                                      <AlertDialogHeader>
+                                      <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
+                                      <AlertDialogDescription>
+                                          Esta acción eliminará permanentemente tu producto.
+                                      </AlertDialogDescription>
+                                      </AlertDialogHeader>
+                                      <AlertDialogFooter>
+                                      <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                      <AlertDialogAction onClick={() => removeProduct(userProfile!.id, product.id)}>
+                                          Sí, eliminar
+                                      </AlertDialogAction>
+                                      </AlertDialogFooter>
+                                  </AlertDialogContent>
+                              </AlertDialog>
+                          </CardFooter>
+                      </Card>
+                  ))}
+                  </div>
+              ) : (
+                  userProfile?.sellerProfile && (
+                      <Alert className="max-w-md mx-auto mt-6">
+                          <UtensilsCrossed className="h-4 w-4" />
+                          <AlertTitle>¡Aún no tienes productos!</AlertTitle>
+                          <AlertDescription>
+                              Usa el botón "Agregar Producto" para empezar a vender.
+                          </AlertDescription>
+                      </Alert>
+                  )
+              )}
+          </TabsContent>
+      </Tabs>
     </div>
   );
 }
@@ -1501,3 +1499,4 @@ function VariantOptions({ groupIndex, control }: { groupIndex: number, control: 
 
 
     
+
