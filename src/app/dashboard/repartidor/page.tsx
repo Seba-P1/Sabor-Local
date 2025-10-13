@@ -13,7 +13,7 @@ import { useUser } from '@/hooks/use-user';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent, TabNavigation } from '@/components/ui/tabs';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
@@ -147,6 +147,7 @@ export default function DeliveryDashboardPage() {
   const { toast } = useToast();
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState('available');
 
    const {
     register,
@@ -286,6 +287,12 @@ export default function DeliveryDashboardPage() {
     userProfile?.isAvailable && (userProfile?.workZones?.length === 0 || userProfile?.workZones?.includes(alert.zone || 'Centro'))
   );
 
+  const deliveryTabs = [
+    { id: 'available', label: 'Nuevos Envíos' },
+    { id: 'current', label: 'Mis Envíos' },
+    { id: 'settings', label: 'Mi Perfil' },
+  ];
+
   return (
     <div className="container mx-auto px-4 py-6 md:px-6 md:py-8">
       <h1 className="text-2xl sm:text-3xl font-bold font-headline mb-6 sm:mb-8 pt-12 md:pt-0">Panel de Repartidor</h1>
@@ -322,14 +329,8 @@ export default function DeliveryDashboardPage() {
         </Card>
 
 
-        <Tabs defaultValue="available" className="w-full">
-            <div className="overflow-x-auto pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                 <TabsList className="w-full grid grid-cols-3">
-                    <TabsTrigger value="available">Nuevos Envíos</TabsTrigger>
-                    <TabsTrigger value="current">Mis Envíos</TabsTrigger>
-                    <TabsTrigger value="settings">Mi Perfil</TabsTrigger>
-                </TabsList>
-            </div>
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+            <TabNavigation tabs={deliveryTabs} activeTab={activeTab} onTabChange={setActiveTab} />
             <TabsContent value="available" className="mt-4">
                  <Card>
                     <CardHeader>
