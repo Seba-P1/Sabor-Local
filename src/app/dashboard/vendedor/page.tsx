@@ -711,33 +711,36 @@ export default function SellerDashboardPage() {
 
   return (
     <div className="md:container md:mx-auto md:px-6 md:py-8 pt-12 md:pt-8 bg-background">
-      <div className="bg-black border-b border-border p-4">
-        <div className="flex items-center gap-3 mb-4">
-          <Avatar className="w-14 h-14 rounded-full object-cover border-2 border-neutral-700">
-              <AvatarImage src={userProfile?.sellerProfile?.avatar || user?.photoURL || undefined} alt="Perfil" />
-              <AvatarFallback><UserIcon /></AvatarFallback>
-          </Avatar>
-          <div className="flex-1 min-w-0">
-            <h1 className="text-base sm:text-lg font-bold text-white truncate">
-              {displaySeller.storeName}
-            </h1>
-            <p className="text-xs text-neutral-400 truncate">
-              {user?.email}
-            </p>
-          </div>
-        </div>
-        
-        {userProfile?.sellerProfile && (
-            <div className="flex items-center justify-between bg-neutral-900 rounded-lg px-4 py-2.5 border border-border">
-                <span className="text-sm font-medium text-white">Disponibilidad</span>
-                <Switch
-                    checked={isManuallyOpen}
-                    onCheckedChange={handleAvailabilityToggle}
-                    className="data-[state=checked]:bg-primary data-[state=unchecked]:bg-neutral-700"
-                />
+      <Card className="mb-6 p-4 sm:p-6">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="flex items-center gap-4 w-full">
+                <Avatar className="h-16 w-16 flex-shrink-0">
+                    <AvatarImage src={userProfile?.sellerProfile?.avatar || user?.photoURL || undefined} alt="Perfil" />
+                    <AvatarFallback><UserIcon /></AvatarFallback>
+                </Avatar>
+                <div className="flex-grow min-w-0">
+                    <h1 className="text-lg font-bold truncate">
+                      {displaySeller.storeName}
+                    </h1>
+                    <p className="text-sm text-muted-foreground truncate">
+                      {user?.email}
+                    </p>
+                </div>
             </div>
-        )}
-      </div>
+            
+            {userProfile?.sellerProfile && (
+                <div className="flex items-center justify-between w-full sm:w-auto mt-4 sm:mt-0 pt-4 sm:pt-0 border-t sm:border-none border-border">
+                    <Label htmlFor="availability-switch" className="font-medium text-base">Disponibilidad</Label>
+                    <Switch
+                        id="availability-switch"
+                        checked={isManuallyOpen}
+                        onCheckedChange={handleAvailabilityToggle}
+                        className="data-[state=checked]:bg-primary data-[state=unchecked]:bg-input"
+                    />
+                </div>
+            )}
+        </div>
+      </Card>
 
       {!userProfile?.sellerProfile && (
           <div className="p-4">
