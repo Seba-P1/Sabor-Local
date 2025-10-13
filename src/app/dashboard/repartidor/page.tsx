@@ -288,7 +288,7 @@ export default function DeliveryDashboardPage() {
 
   return (
     <div className="container mx-auto px-4 py-6 md:px-6 md:py-8">
-      <h1 className="text-2xl sm:text-3xl font-bold font-headline mb-6 sm:mb-8">Panel de Repartidor</h1>
+      <h1 className="text-2xl sm:text-3xl font-bold font-headline mb-6 sm:mb-8 pt-12 md:pt-0">Panel de Repartidor</h1>
       
        {error && (
              <div className="p-4 bg-destructive/10 text-destructive border border-destructive/50 rounded-lg mb-4">
@@ -324,7 +324,7 @@ export default function DeliveryDashboardPage() {
 
         <Tabs defaultValue="available" className="w-full">
             <div className="overflow-x-auto pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                 <TabsList className="grid w-full grid-cols-3">
+                 <TabsList className="w-full grid grid-cols-3">
                     <TabsTrigger value="available">Nuevos Envíos</TabsTrigger>
                     <TabsTrigger value="current">Mis Envíos</TabsTrigger>
                     <TabsTrigger value="settings">Mi Perfil</TabsTrigger>
@@ -507,3 +507,5 @@ export default function DeliveryDashboardPage() {
       </div>
   );
 }
+
+    

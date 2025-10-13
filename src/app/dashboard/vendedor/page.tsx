@@ -37,7 +37,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabNavigation } from "@/components/ui/tabs";
 import { PlusCircle, UtensilsCrossed, Upload, User as UserIcon, Trash2, Edit, ShoppingBag, Contact, Truck, Store, Package, Clock, CheckCircle, XCircle, CookingPot, Phone, Settings, Link as LinkIcon, CheckCircle2, Send, Bell, UserCheck, Star, MessageSquareQuote, Copy, Timer, Loader2 } from "lucide-react";
 import type { Product, Seller, Order, OrderStatus, SellerType, ShippingAlert, Rating, OrderItem, UserProfile, VariantGroup, VariantOption, Buyer, TimeShift, DayOfWeek } from "@/types";
 import { useProducts } from "@/hooks/use-products";
@@ -709,6 +709,14 @@ export default function SellerDashboardPage() {
   const isMpConnected = !!userProfile?.sellerProfile?.mp_access_token;
   const isManuallyOpen = userProfile?.sellerProfile?.manualStatus === 'open';
 
+  const dashboardTabs = [
+    { id: 'profile', label: 'Perfil' },
+    { id: 'schedule', label: 'Horarios' },
+    { id: 'products', label: 'Productos' },
+    { id: 'sales', label: 'Ventas' },
+    { id: 'shipping', label: 'Envíos' },
+  ];
+
   return (
     <div className="flex flex-col min-h-screen bg-muted/20">
       <Header />
@@ -987,22 +995,7 @@ export default function SellerDashboardPage() {
 
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <div className="overflow-x-auto whitespace-nowrap [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                 <TabsList className="w-full grid grid-cols-5 gap-0.5 h-auto p-1">
-                    <TabsTrigger value="profile" className="text-xs sm:text-sm px-1 sm:px-3 py-2 whitespace-nowrap">Perfil</TabsTrigger>
-                    <TabsTrigger value="schedule" className="text-xs sm:text-sm px-1 sm:px-3 py-2 whitespace-nowrap">Horarios</TabsTrigger>
-                    <TabsTrigger value="products" className="text-xs sm:text-sm px-1 sm:px-3 py-2 whitespace-nowrap">Productos</TabsTrigger>
-                    <TabsTrigger value="sales" className="relative text-xs sm:text-sm px-1 sm:px-3 py-2 whitespace-nowrap">
-                        Ventas
-                        {pendingOrdersCount > 0 && (
-                            <Badge variant="destructive" className="absolute -top-1 -right-1 h-4 w-4 sm:h-5 sm:w-5 rounded-full flex items-center justify-center p-0 text-[10px]">
-                                {pendingOrdersCount}
-                            </Badge>
-                        )}
-                    </TabsTrigger>
-                    <TabsTrigger value="shipping" className="text-xs sm:text-sm px-1 sm:px-3 py-2 whitespace-nowrap">Envíos</TabsTrigger>
-                </TabsList>
-            </div>
+            <TabNavigation tabs={dashboardTabs} activeTab={activeTab} onTabChange={setActiveTab} />
             <TabsContent value="profile" className="mt-4">
                 <form onSubmit={handleSellerSubmit(onSellerSubmit)}>
                 <Card>
@@ -1502,6 +1495,9 @@ function VariantOptions({ groupIndex, control }: { groupIndex: number, control: 
         </div>
     );
 }
+
+
+    
 
 
     

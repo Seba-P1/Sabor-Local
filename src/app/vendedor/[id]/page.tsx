@@ -154,7 +154,7 @@ export default function SellerProfilePage() {
 
   return (
     <div className="flex flex-col min-h-screen bg-muted/40 md:pt-20">
-      <main className="flex-grow">
+      <main className="flex-grow pt-12 md:pt-0">
         <div className="relative h-48 sm:h-64 w-full bg-muted">
             <Image 
                 src={sellerProfile?.coverImage || "https://picsum.photos/seed/restaurant/1200/400"}
@@ -250,3 +250,4 @@ export default function SellerProfilePage() {
   );
 }
 
+    
