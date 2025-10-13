@@ -322,7 +322,7 @@ export default function SellerDashboardPage() {
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const { toast } = useToast();
-  const [isEditingShipping, setIsEditingShipping] = useState(false);
+  const [isEditingShipping, setIsEditingShipping] = useState(isFormOpen);
   const [activeTab, setActiveTab] = useState("profile");
   const [sellerActiveAlerts, setSellerActiveAlerts] = useState<ShippingAlert[]>([]);
   
@@ -710,7 +710,7 @@ export default function SellerDashboardPage() {
   const isManuallyOpen = userProfile?.sellerProfile?.manualStatus === 'open';
 
   return (
-    <div className="md:container md:mx-auto md:px-6 md:py-8 pt-12 md:pt-8 bg-background">
+    <div className="container mx-auto px-4 md:px-6 md:py-8 pt-4 md:pt-8 bg-background">
        <h1 className="text-2xl sm:text-3xl font-bold font-headline mb-4 pt-12 md:pt-0">Panel de Vendedor</h1>
       <Card className="mb-6 p-4 sm:p-6">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
@@ -1519,7 +1519,5 @@ function VariantOptions({ groupIndex, control }: { groupIndex: number, control: 
         </div>
     );
 }
-
-    
 
     
