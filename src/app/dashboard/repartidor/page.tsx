@@ -295,7 +295,7 @@ export default function DeliveryDashboardPage() {
 
   return (
     <div className="container mx-auto px-4 py-6 md:px-6 md:py-8">
-      <h1 className="text-2xl sm:text-3xl font-bold font-headline mb-6 sm:mb-8 pt-12 md:pt-0">Panel de Repartidor</h1>
+      <h1 className="text-2xl sm:text-3xl font-bold font-headline mb-6 sm:mb-8 pt-10 md:pt-0">Panel de Repartidor</h1>
       
        {error && (
              <div className="p-4 bg-destructive/10 text-destructive border border-destructive/50 rounded-lg mb-4">
@@ -508,5 +508,7 @@ export default function DeliveryDashboardPage() {
       </div>
   );
 }
+
+    
 
     
