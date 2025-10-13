@@ -711,6 +711,7 @@ export default function SellerDashboardPage() {
 
   return (
     <div className="md:container md:mx-auto md:px-6 md:py-8 pt-12 md:pt-8 bg-background">
+       <h1 className="text-2xl sm:text-3xl font-bold font-headline mb-4 pt-12 md:pt-0">Panel de Vendedor</h1>
       <Card className="mb-6 p-4 sm:p-6">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-4 w-full">
@@ -1518,5 +1519,7 @@ function VariantOptions({ groupIndex, control }: { groupIndex: number, control: 
         </div>
     );
 }
+
+    
 
     
