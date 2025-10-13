@@ -710,8 +710,8 @@ export default function SellerDashboardPage() {
   const isManuallyOpen = userProfile?.sellerProfile?.manualStatus === 'open';
 
   return (
-    <div className="container mx-auto px-4 md:px-6 md:py-8 pt-4">
-       <h1 className="text-2xl sm:text-3xl font-bold font-headline mb-4 pt-12 md:pt-0">Panel de Vendedor</h1>
+    <div className="container mx-auto px-4 md:px-6 py-4 md:py-8 pt-4">
+      <h1 className="text-2xl sm:text-3xl font-bold font-headline mb-4 pt-12 md:pt-0">Panel de Vendedor</h1>
       <Card className="mb-6 p-4 sm:p-6">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-4 w-full">
@@ -744,26 +744,24 @@ export default function SellerDashboardPage() {
       </Card>
 
       {!userProfile?.sellerProfile && (
-          <div className="p-4">
+        <div className="mb-6">
             <Card className="bg-yellow-400/20 border border-yellow-400/30">
-                <CardHeader>
+                <CardHeader className="p-4 sm:p-6">
                     <CardTitle className="flex items-center gap-3 text-yellow-100">
                         <div className="h-3 w-3 rounded-full bg-yellow-400 animate-pulse"></div>
                         Primeros Pasos: ¡Completá tu perfil!
                     </CardTitle>
-                    <CardDescription className="text-yellow-100/90">
+                    <CardDescription className="text-yellow-100/90 text-xs sm:text-sm">
                         Para empezar a vender, primero necesitamos que completes la información de tu perfil y guardes los cambios. Una vez guardado, podrás conectar tu cuenta de Mercado Pago.
                     </CardDescription>
                 </CardHeader>
             </Card>
-          </div>
+        </div>
       )}
       
       {userProfile?.sellerProfile && !isMpConnected && (
-         <div className="p-4">
-           <Card>
-             <MercadoPagoConnectCard seller={userProfile} onConnect={handleMercadoPagoConnect} />
-           </Card>
+         <div className="mb-6">
+           <MercadoPagoConnectCard seller={userProfile} onConnect={handleMercadoPagoConnect} />
          </div>
       )}
 
@@ -1019,8 +1017,8 @@ export default function SellerDashboardPage() {
           </TabsList>
         </div>
           
-          <div className="p-4">
-            <TabsContent value="profile" className="mt-0">
+          <div className="pt-6">
+            <TabsContent value="profile" className="mt-0 space-y-6">
                 <form onSubmit={handleSellerSubmit(onSellerSubmit)}>
                 <Card>
                     <CardHeader>
