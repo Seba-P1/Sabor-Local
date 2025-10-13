@@ -294,8 +294,8 @@ export default function DeliveryDashboardPage() {
   ];
 
   return (
-    <div className="container mx-auto px-4 py-6 md:px-6 md:py-8">
-      <h1 className="text-2xl sm:text-3xl font-bold font-headline mb-6 sm:mb-8 pt-10 md:pt-0">Panel de Repartidor</h1>
+    <div className="container mx-auto px-4 py-4 md:px-6 md:py-8">
+      <h1 className="text-2xl sm:text-3xl font-bold font-headline mb-4 pt-10 md:pt-0">Panel de Repartidor</h1>
       
        {error && (
              <div className="p-4 bg-destructive/10 text-destructive border border-destructive/50 rounded-lg mb-4">
@@ -304,7 +304,7 @@ export default function DeliveryDashboardPage() {
              </div>
         )}
         
-        <Card className="mb-6 sm:mb-8 p-4 sm:p-6">
+        <Card className="mb-6 p-4 sm:p-6">
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
                 <div className="flex items-center gap-4 w-full">
                     <Avatar className="h-16 w-16 flex-shrink-0">
@@ -508,7 +508,3 @@ export default function DeliveryDashboardPage() {
       </div>
   );
 }
-
-    
-
-    
