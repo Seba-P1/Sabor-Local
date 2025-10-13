@@ -229,12 +229,12 @@ function MercadoPagoConnectCard({ seller, onConnect }: { seller: UserProfile | n
   if (seller?.sellerProfile?.mp_access_token) {
     return (
       <Card className="border-green-500 bg-green-50 dark:bg-green-950/50 dark:border-green-700/50">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-green-700 dark:text-green-400">
+        <CardHeader className="p-4 sm:p-6">
+          <CardTitle className="flex items-center gap-2 text-base sm:text-xl text-green-700 dark:text-green-400">
             <CheckCircle2 />
             ¡Cuenta de Mercado Pago Conectada!
           </CardTitle>
-          <CardDescription className="text-green-600 dark:text-green-400/80">
+          <CardDescription className="text-xs sm:text-sm text-green-600 dark:text-green-400/80">
             Estás listo para recibir pagos de forma segura a través de nuestra plataforma.
           </CardDescription>
         </CardHeader>
@@ -244,17 +244,17 @@ function MercadoPagoConnectCard({ seller, onConnect }: { seller: UserProfile | n
 
   return (
     <Card className="border-primary/50 bg-primary/5 dark:bg-primary/10 dark:border-primary/40">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-primary dark:text-primary">
-          <LinkIcon className="text-primary"/>
+      <CardHeader className="p-4 sm:p-6">
+        <CardTitle className="flex items-center gap-2 text-base sm:text-xl text-primary dark:text-primary">
+          <LinkIcon />
           Conecta tu cuenta de Mercado Pago
         </CardTitle>
-        <CardDescription className="dark:text-foreground/80">
+        <CardDescription className="text-xs sm:text-sm dark:text-foreground/80">
           Es el último paso para poder vender tus productos. Conectar tu cuenta te permite recibir los pagos de tus ventas de forma automática y segura.
         </CardDescription>
       </CardHeader>
-      <CardFooter>
-        <Button onClick={onConnect} className="w-full sm:w-auto" disabled={!seller?.sellerProfile}>
+      <CardFooter className="p-4 sm:p-6 pt-0">
+        <Button onClick={onConnect} className="w-full sm:w-auto text-sm sm:text-base py-2.5 sm:py-3" disabled={!seller?.sellerProfile}>
           {seller?.sellerProfile ? 'Conectar con Mercado Pago' : 'Guarda tu perfil para conectar'}
         </Button>
       </CardFooter>
@@ -710,20 +710,20 @@ export default function SellerDashboardPage() {
   const isManuallyOpen = userProfile?.sellerProfile?.manualStatus === 'open';
 
   return (
-    <div className="container mx-auto px-4 md:px-6 md:py-8 pt-4 md:pt-8 bg-background">
+    <div className="container mx-auto px-4 md:px-6 md:py-8 pt-4">
        <h1 className="text-2xl sm:text-3xl font-bold font-headline mb-4 pt-12 md:pt-0">Panel de Vendedor</h1>
       <Card className="mb-6 p-4 sm:p-6">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-4 w-full">
-                <Avatar className="h-16 w-16 flex-shrink-0">
+                <Avatar className="h-14 w-14 sm:h-16 sm:w-16 flex-shrink-0">
                     <AvatarImage src={userProfile?.sellerProfile?.avatar || user?.photoURL || undefined} alt="Perfil" />
                     <AvatarFallback><UserIcon /></AvatarFallback>
                 </Avatar>
                 <div className="flex-grow min-w-0">
-                    <h1 className="text-lg font-bold truncate">
+                    <h1 className="text-base sm:text-lg font-bold truncate">
                       {displaySeller.storeName}
                     </h1>
-                    <p className="text-sm text-muted-foreground truncate">
+                    <p className="text-xs sm:text-sm text-muted-foreground truncate">
                       {user?.email}
                     </p>
                 </div>
@@ -731,7 +731,7 @@ export default function SellerDashboardPage() {
             
             {userProfile?.sellerProfile && (
                 <div className="flex items-center justify-between w-full sm:w-auto mt-4 sm:mt-0 pt-4 sm:pt-0 border-t sm:border-none border-border">
-                    <Label htmlFor="availability-switch" className="font-medium text-base">Disponibilidad</Label>
+                    <Label htmlFor="availability-switch" className="font-medium text-sm sm:text-base">Disponibilidad</Label>
                     <Switch
                         id="availability-switch"
                         checked={isManuallyOpen}
@@ -1024,15 +1024,15 @@ export default function SellerDashboardPage() {
                 <form onSubmit={handleSellerSubmit(onSellerSubmit)}>
                 <Card>
                     <CardHeader>
-                        <CardTitle>Perfil de Vendedor</CardTitle>
-                        <CardDescription>Esta información será pública para tus clientes.</CardDescription>
+                        <CardTitle className="text-base sm:text-xl">Perfil de Vendedor</CardTitle>
+                        <CardDescription className="text-xs sm:text-sm">Esta información será pública para tus clientes.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-6">
                         <div className="space-y-2">
-                                <Label className="text-base">Foto de Perfil de la Tienda</Label>
+                                <Label className="text-sm sm:text-base">Foto de Perfil de la Tienda</Label>
                                 <div className="flex items-center gap-4">
                                      {avatarPreview && (
-                                        <Avatar className="h-20 w-20 sm:h-24 sm:w-24">
+                                        <Avatar className="h-16 w-16 sm:h-24 sm:w-24">
                                             <AvatarImage src={avatarPreview} className="object-cover" />
                                             <AvatarFallback><UserIcon/></AvatarFallback>
                                         </Avatar>
@@ -1045,9 +1045,11 @@ export default function SellerDashboardPage() {
                                                 <Button
                                                 type="button"
                                                 variant="outline"
+                                                size="sm"
+                                                className="text-xs sm:text-sm"
                                                 onClick={() => avatarInputRef.current?.click()}
                                                 >
-                                                    <Upload className="mr-2"/>
+                                                    <Upload className="w-3.5 h-3.5 mr-1.5" />
                                                     Cambiar foto
                                                 </Button>
                                                 <Input
@@ -1083,18 +1085,18 @@ export default function SellerDashboardPage() {
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div className="space-y-2">
-                                <Label className="text-base" htmlFor="sellerName">Nombre de tu tienda o local</Label>
-                                <Input id="sellerName" {...registerSeller("name")} />
+                                <Label className="text-sm sm:text-base" htmlFor="sellerName">Nombre de tu tienda o local</Label>
+                                <Input id="sellerName" {...registerSeller("name")} className="text-base sm:text-sm"/>
                                 {sellerErrors.name && <p className="text-sm text-destructive">{sellerErrors.name.message}</p>}
                             </div>
                             <div className="space-y-2">
-                                <Label className="text-base" htmlFor="sellerType">Tipo de perfil</Label>
+                                <Label className="text-sm sm:text-base" htmlFor="sellerType">Tipo de perfil</Label>
                                 <Controller
                                     name="sellerType"
                                     control={sellerControl}
                                     render={({ field }) => (
                                         <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                            <SelectTrigger>
+                                            <SelectTrigger className="text-base sm:text-sm">
                                                 <SelectValue placeholder="Define tu perfil" />
                                             </SelectTrigger>
                                             <SelectContent>
@@ -1109,8 +1111,8 @@ export default function SellerDashboardPage() {
                             </div>
                         </div>
                         <div className="space-y-2">
-                            <Label className="text-base" htmlFor="sellerBio">Describe lo que vendes (ej: Comida casera)</Label>
-                            <Textarea id="sellerBio" {...registerSeller("bio")} />
+                            <Label className="text-sm sm:text-base" htmlFor="sellerBio">Describe lo que vendes (ej: Comida casera)</Label>
+                            <Textarea id="sellerBio" {...registerSeller("bio")} className="text-base sm:text-sm"/>
                             {sellerErrors.bio && <p className="text-sm text-destructive">{sellerErrors.bio.message}</p>}
                         </div>
 
@@ -1119,19 +1121,19 @@ export default function SellerDashboardPage() {
                         <p className="text-sm text-muted-foreground -mt-2">Estos datos solo se comparten con el cliente después de una compra.</p>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div className="space-y-2">
-                                <Label className="text-base" htmlFor="sellerPhone">Teléfono de contacto (privado)</Label>
-                                <Input id="sellerPhone" {...registerSeller("phone")} />
+                                <Label className="text-sm sm:text-base" htmlFor="sellerPhone">Teléfono de contacto (privado)</Label>
+                                <Input id="sellerPhone" {...registerSeller("phone")} className="text-base sm:text-sm"/>
                                 {sellerErrors.phone && <p className="text-sm text-destructive">{sellerErrors.phone.message}</p>}
                             </div>
                             <div className="space-y-2">
-                                <Label className="text-base" htmlFor="sellerAddress">Dirección de retiro (privada)</Label>
-                                <Input id="sellerAddress" {...registerSeller("address")} />
+                                <Label className="text-sm sm:text-base" htmlFor="sellerAddress">Dirección de retiro (privada)</Label>
+                                <Input id="sellerAddress" {...registerSeller("address")} className="text-base sm:text-sm"/>
                                 {sellerErrors.address && <p className="text-sm text-destructive">{sellerErrors.address.message}</p>}
                             </div>
                         </div>
                     </CardContent>
-                    <CardFooter className="border-t px-6 py-4">
-                        <Button type="submit" className="w-full sm:w-auto">Guardar Cambios de Perfil</Button>
+                    <CardFooter className="border-t px-4 sm:px-6 py-4">
+                        <Button type="submit" className="w-full sm:w-auto text-sm sm:text-base py-2.5 sm:py-3">Guardar Cambios de Perfil</Button>
                     </CardFooter>
                 </Card>
 
@@ -1382,7 +1384,7 @@ export default function SellerDashboardPage() {
                         )}
                     </Card>
                     <div className="flex-shrink-0 w-full sm:w-auto">
-                        <Button onClick={handleNewProductClick} className="w-full" disabled={!userProfile?.sellerProfile}>
+                        <Button onClick={handleNewProductClick} className="w-full text-sm sm:text-base py-2.5 sm:py-3 font-medium" disabled={!userProfile?.sellerProfile}>
                             <PlusCircle className="mr-2"/>
                             Agregar Producto
                         </Button>
