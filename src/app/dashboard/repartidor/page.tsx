@@ -268,6 +268,7 @@ export default function DeliveryDashboardPage() {
       await acceptShippingAlert(alertId, user.uid);
       toast({ title: "¡Envío aceptado!", description: "El envío ahora aparece en la pestaña 'Mis Envíos'." });
     } catch(err: any) {
+      console.error("Error al aceptar la alerta:", err);
       toast({ variant: 'destructive', title: "Error", description: err.message || "No se pudo aceptar el envío."});
     }
   };
@@ -286,31 +287,29 @@ export default function DeliveryDashboardPage() {
   );
 
   return (
-    <>
-      <Header />
-      <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
-        <h1 className="text-2xl sm:text-3xl font-bold font-headline mb-6 sm:mb-8">Panel de Repartidor</h1>
-        
-         {error && (
+    <div className="container mx-auto px-4 py-6 md:px-6 md:py-8">
+      <h1 className="text-2xl sm:text-3xl font-bold font-headline mb-6 sm:mb-8">Panel de Repartidor</h1>
+      
+       {error && (
              <div className="p-4 bg-destructive/10 text-destructive border border-destructive/50 rounded-lg mb-4">
                 <p className="font-bold">Error de Carga</p>
                 <p className="text-sm">{error}</p>
              </div>
         )}
         
-        <Card className="mb-6 sm:mb-8 p-4 sm:p-6 shadow-lg">
+        <Card className="mb-6 sm:mb-8 p-4 sm:p-6">
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-                <div className="flex items-center gap-4">
-                    <Avatar className="h-16 w-16">
+                <div className="flex items-center gap-4 w-full">
+                    <Avatar className="h-16 w-16 flex-shrink-0">
                         <AvatarImage src={userProfile?.avatar || undefined} alt={userProfile?.name} />
                         <AvatarFallback><UserIcon /></AvatarFallback>
                     </Avatar>
-                    <div>
-                        <p className="text-xl font-bold">{userProfile?.name}</p>
-                        <p className="text-sm text-muted-foreground">{userProfile?.email}</p>
+                    <div className="flex-grow min-w-0">
+                        <p className="text-lg font-bold truncate">{userProfile?.name}</p>
+                        <p className="text-sm text-muted-foreground truncate">{userProfile?.email}</p>
                     </div>
                 </div>
-                <div className="flex items-center gap-4 p-3 rounded-lg border bg-background">
+                <div className="flex items-center justify-between w-full sm:w-auto mt-4 sm:mt-0 pt-4 sm:pt-0 border-t sm:border-none border-border">
                     <Label htmlFor="availability-switch" className="font-medium text-base">Disponibilidad</Label>
                     <Switch
                         id="availability-switch"
@@ -324,11 +323,13 @@ export default function DeliveryDashboardPage() {
 
 
         <Tabs defaultValue="available" className="w-full">
-            <TabsList className="grid w-full grid-cols-3">
-                <TabsTrigger value="available">Nuevos Envíos</TabsTrigger>
-                <TabsTrigger value="current">Mis Envíos</TabsTrigger>
-                <TabsTrigger value="settings">Mi Perfil</TabsTrigger>
-            </TabsList>
+            <div className="overflow-x-auto pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                 <TabsList className="grid w-full grid-cols-3">
+                    <TabsTrigger value="available">Nuevos Envíos</TabsTrigger>
+                    <TabsTrigger value="current">Mis Envíos</TabsTrigger>
+                    <TabsTrigger value="settings">Mi Perfil</TabsTrigger>
+                </TabsList>
+            </div>
             <TabsContent value="available" className="mt-4">
                  <Card>
                     <CardHeader>
@@ -503,7 +504,6 @@ export default function DeliveryDashboardPage() {
                 </Card>
             </TabsContent>
         </Tabs>
-      </main>
-    </>
+      </div>
   );
 }
