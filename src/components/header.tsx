@@ -55,18 +55,6 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
     }
   };
   
-  const handleNavigateToBuyerDashboard = () => {
-    router.push('/dashboard/comprador');
-  };
-
-  const handleNavigateToSellerDashboard = () => {
-    router.push('/dashboard/vendedor');
-  };
-
-  const handleNavigateToDeliveryDashboard = () => {
-    router.push('/dashboard/repartidor');
-  }
-
   const handleLogoClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     if (router.pathname === '/') {
         e.preventDefault();
@@ -90,6 +78,39 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
     }
     return <Image src="/logo.png" alt="SaborLocalRC" width={150} height={40} className={logoClass} priority style={{height: 'auto'}} />;
   }
+
+  const menuOptions = [
+    {
+      label: "Mi Perfil",
+      icon: <UserIcon/>,
+      action: () => router.push('/dashboard/comprador?tab=mi-perfil'),
+      showIf: () => true
+    },
+    {
+      label: "Mis Compras",
+      icon: <ClipboardList/>,
+      action: () => router.push('/dashboard/comprador'),
+      showIf: () => true
+    },
+    {
+      label: "Panel de Vendedor",
+      icon: <Store/>,
+      action: () => router.push('/dashboard/vendedor'),
+      showIf: () => userProfile?.roles?.includes('seller')
+    },
+    {
+      label: "Panel de Repartidor",
+      icon: <Bike/>,
+      action: () => router.push('/dashboard/repartidor'),
+      showIf: () => userProfile?.roles?.includes('delivery_person')
+    },
+    {
+      label: "Centro de Ayuda",
+      icon: <HelpCircle/>,
+      action: () => router.push('/legal'),
+      showIf: () => true
+    }
+  ];
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background shadow-sm">
@@ -185,18 +206,14 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
                   </div>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={handleNavigateToBuyerDashboard}>
-                    <ClipboardList/> Mis Compras
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleNavigateToSellerDashboard}>
-                    <Store/> Panel de Vendedor
-                </DropdownMenuItem>
-                 <DropdownMenuItem onClick={handleNavigateToDeliveryDashboard}>
-                    <Bike/> Panel de Repartidor
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => router.push('/legal')}>
-                    <HelpCircle/> Centro de Ayuda
-                </DropdownMenuItem>
+                {menuOptions.map(option => (
+                  option.showIf() && (
+                    <DropdownMenuItem key={option.label} onClick={option.action}>
+                      {option.icon}
+                      <span>{option.label}</span>
+                    </DropdownMenuItem>
+                  )
+                ))}
                  <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
                       {theme === 'dark' ? <Sun className="mr-2 h-4 w-4" /> : <Moon className="mr-2 h-4 w-4" />}
