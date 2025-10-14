@@ -1,5 +1,8 @@
 
+'use client';
+
 import { Header } from "@/components/header";
+import { BackButton } from "@/components/back-button";
 
 export default function LegalLayout({
   children,
@@ -7,11 +10,20 @@ export default function LegalLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col min-h-screen bg-background">
-      <Header />
-      <main className="flex-grow">
+    <>
+      {/* Ocultar header en móvil (<768px), mostrar en desktop */}
+      <div className="hidden md:block">
+        <Header />
+      </div>
+      
+      {/* Botón de retorno solo en móvil (<768px) */}
+      <div className="md:hidden">
+        <BackButton />
+      </div>
+      
+      <main className="min-h-screen">
         {children}
       </main>
-    </div>
+    </>
   );
 }
