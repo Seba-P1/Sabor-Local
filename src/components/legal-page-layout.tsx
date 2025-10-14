@@ -12,8 +12,8 @@ interface LegalPageLayoutProps {
 
 export function LegalPageLayout({ title, subtitle, icon, children }: LegalPageLayoutProps) {
     return (
-        <div className="container mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
-            <header className="flex items-center gap-4 mb-8 pt-12 md:pt-0">
+        <div className="container mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 py-8">
+            <header className="flex items-center gap-4 mb-8 pt-8 md:pt-0">
                  <div className="bg-primary/10 p-3 rounded-full text-primary flex-shrink-0">
                     {icon}
                 </div>
