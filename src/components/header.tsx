@@ -61,15 +61,27 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
     }
   };
 
+  useEffect(() => {
+    if (userProfile) {
+      console.log('=== DEBUG HEADER ===');
+      console.log('userProfile completo:', userProfile);
+      console.log('userProfile.roles:', userProfile.roles);
+      console.log('¿Es vendedor?:', Array.isArray(userProfile?.roles) && userProfile.roles.includes('seller'));
+      console.log('¿Es repartidor?:', Array.isArray(userProfile?.roles) && userProfile.roles.includes('delivery_person'));
+      console.log('Tipo de roles:', typeof userProfile.roles);
+      console.log('===================');
+    }
+  }, [userProfile]);
+
   const renderLogo = () => {
     if (!mounted) {
       return <Skeleton className="h-9 w-32" />;
     }
     const logoClass = "object-contain max-w-[120px] sm:max-w-[150px]";
     if (theme === 'dark') {
-      return <Image src="/logo-dark.png" alt="SaborLocalRC" width={150} height={40} className={logoClass} priority style={{height: 'auto'}} />;
+      return <Image src="/logo-dark1.png" alt="SaborLocalRC" width={150} height={40} className={logoClass} priority style={{height: 'auto'}} />;
     }
-    return <Image src="/logo-dark1.png" alt="SaborLocalRC" width={150} height={40} className={logoClass} priority style={{height: 'auto'}} />;
+    return <Image src="/logo.png" alt="SaborLocalRC" width={150} height={40} className={logoClass} priority style={{height: 'auto'}} />;
   }
 
   const menuOptions = [
@@ -214,12 +226,21 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
                     </p>
                   </div>
                 </DropdownMenuLabel>
+                <DropdownMenuSeparator />
                 
                 {menuOptions.map((option, index) => {
-                  const showIfResult = typeof option.showIf === 'function' ? option.showIf() : option.showIf;
-                  if (showIfResult === false) return null;
+                  if (option.type === 'separator') {
+                    if ( (option.label === 'seller' && userProfile?.roles.includes('seller')) || (option.label === 'delivery' && userProfile?.roles.includes('delivery_person')) ){
+                       return <DropdownMenuSeparator key={`separator-${index}`} />;
+                    }
+                    if(!option.label) {
+                       return <DropdownMenuSeparator key={`separator-${index}`} />;
+                    }
+                    return null;
+                  }
                   
-                  if (option.type === 'separator') return <DropdownMenuSeparator key={`separator-${index}`} />;
+                  const showIfResult = typeof option.showIf === 'function' ? option.showIf() : true;
+                  if (!showIfResult) return null;
                   
                   return (
                     <DropdownMenuItem key={option.label} onClick={option.action} className={cn("cursor-pointer", option.className)}>
@@ -240,3 +261,5 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
     </header>
   );
 }
+
+    
