@@ -16,7 +16,7 @@ import { useRouter } from 'next/navigation';
 import { AuthLoader } from '@/components/auth-loader';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tabs, TabsContent, TabNavigation } from '@/components/ui/tabs';
+import { TabNavigation } from '@/components/ui/tabs';
 import { Separator } from '@/components/ui/separator';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -296,7 +296,7 @@ export default function BuyerDashboardPage() {
         <TabNavigation tabs={TABS} activeTab={activeTab} onTabChange={setActiveTab} />
         
         <div className="mt-6">
-            <TabsContent value="mis-pedidos" className={cn(activeTab !== 'mis-pedidos' && 'hidden')}>
+            {activeTab === 'mis-pedidos' && (
                  <div className="bg-neutral-900 rounded-2xl p-4 sm:p-6">
                      <div className="mb-6">
                         <h2 className="text-xl sm:text-2xl font-bold text-white mb-3">Historial de Pedidos</h2>
@@ -325,8 +325,8 @@ export default function BuyerDashboardPage() {
                         </div>
                     )}
                  </div>
-            </TabsContent>
-            <TabsContent value="mi-perfil" className={cn(activeTab !== 'mi-perfil' && 'hidden')}>
+            )}
+            {activeTab === 'mi-perfil' && (
                 <div className="bg-neutral-900 rounded-2xl p-4 sm:p-6">
                     <div className="mb-6">
                         <h2 className="text-xl sm:text-2xl font-bold text-white mb-3">Mi Perfil</h2>
@@ -364,8 +364,10 @@ export default function BuyerDashboardPage() {
                         ))}
                     </div>
                 </div>
-            </TabsContent>
+            )}
         </div>
     </div>
   );
 }
+
+    

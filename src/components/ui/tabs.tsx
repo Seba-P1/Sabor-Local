@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -61,22 +62,22 @@ interface TabNavigationProps {
 
 const TabNavigation: React.FC<TabNavigationProps> = ({ tabs, activeTab, onTabChange, className }) => {
   return (
-    <div className={cn("border-b border-border mb-6", className)}>
-      <div className="flex justify-center overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <div className={cn("border-b border-neutral-800 mb-6 -mx-4", className)}>
+      <div className="flex justify-center gap-3 sm:gap-6 overflow-x-auto scrollbar-hide px-4">
         {tabs.map((tab) => (
           <button
             key={tab.id}
             onClick={() => onTabChange(tab.id)}
             className={cn(
-                "pb-3 px-3 text-xs sm:text-sm md:text-base font-medium whitespace-nowrap flex-shrink-0 transition-colors relative",
+                "pb-3 px-0.5 text-xs sm:text-sm md:text-base font-medium whitespace-nowrap flex-shrink-0 transition-colors relative",
                 activeTab === tab.id
-                ? 'text-primary'
-                : 'text-muted-foreground hover:text-foreground'
+                ? 'text-orange-600'
+                : 'text-gray-400 hover:text-gray-300'
             )}
           >
             {tab.label}
             {activeTab === tab.id && (
-              <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" />
+              <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-orange-600" />
             )}
           </button>
         ))}
