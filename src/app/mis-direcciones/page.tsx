@@ -67,12 +67,6 @@ function AddressList({ addresses }: { addresses: SavedAddress[] }) {
                     {addr.label}
                 </h3>
                 <div className="flex items-center gap-1 flex-shrink-0">
-                    {!addr.isDefault && (
-                    <Button variant="outline" size="sm" onClick={() => setDefaultAddress(addr.id)} className="h-auto px-2 py-1 text-xs">
-                        <Star className="w-3 h-3 mr-1.5"/>
-                        Principal
-                    </Button>
-                    )}
                     <AlertDialog>
                         <AlertDialogTrigger asChild>
                             <Button variant="ghost" size="icon" className="flex-shrink-0 text-muted-foreground hover:text-destructive h-8 w-8">
@@ -106,11 +100,18 @@ function AddressList({ addresses }: { addresses: SavedAddress[] }) {
                     <span className="font-medium">Obs:</span> {addr.observations}
                     </p>
                 )}
-                {addr.isDefault && (
-                    <Badge variant="outline" className="mt-2 text-primary border-primary">
-                    Predeterminada
-                    </Badge>
-                )}
+                 <div className="pt-2">
+                  {addr.isDefault ? (
+                      <Badge variant="outline" className="text-primary border-primary">
+                          Predeterminada
+                      </Badge>
+                  ) : (
+                      <Button variant="outline" size="sm" onClick={() => setDefaultAddress(addr.id)} className="h-auto px-2 py-1 text-xs">
+                          <Star className="w-3 h-3 mr-1.5"/>
+                          Hacer principal
+                      </Button>
+                  )}
+                </div>
             </div>
           </div>
         </div>
@@ -204,7 +205,7 @@ export default function MisDireccionesPage() {
         </DialogContent>
       </Dialog>
       
-      <div className="bg-transparent rounded-2xl">
+      <div>
         {addresses.length > 0 ? (
            <AddressList addresses={addresses} />
         ) : (
