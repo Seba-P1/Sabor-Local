@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useForm, type SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -10,21 +10,19 @@ import { es } from 'date-fns/locale';
 
 import { useUser } from '@/hooks/use-user';
 import { useOrders } from '@/hooks/use-orders';
-import type { Order, OrderStatus, Seller, Rating, OrderItem, UserProfile } from '@/types';
+import type { Order, OrderStatus, Seller, Rating, OrderItem, UserProfile, PublicUserProfile } from '@/types';
 import { useRouter } from 'next/navigation';
 
-import { Header } from '@/components/header';
 import { AuthLoader } from '@/components/auth-loader';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent, TabNavigation } from '@/components/ui/tabs';
 import { Separator } from '@/components/ui/separator';
-import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { Clock, CookingPot, CheckCircle, XCircle, Package, Store, Truck, ClipboardList, User as UserIcon, Phone, MapPin, Star, MessageSquareQuote, ShieldAlert, Loader2 } from 'lucide-react';
+import { Clock, CheckCircle, XCircle, Store, Truck, ClipboardList, User as UserIcon, Phone, MapPin, Star, MessageSquareQuote, Loader2, Calendar, ShoppingBag, CreditCard, ChevronRight, Settings, Bell, HelpCircle, LogOut } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -39,6 +37,9 @@ import {
 import { useSellers } from '@/hooks/use-sellers';
 import { useRatings } from '@/hooks/use-ratings';
 import { Textarea } from '@/components/ui/textarea';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
+
 
 const buyerSchema = z.object({
   name: z.string().min(3, "El nombre debe tener al menos 3 caracteres."),
@@ -47,6 +48,14 @@ const buyerSchema = z.object({
 
 type BuyerFormValues = z.infer<typeof buyerSchema>;
 
+
+const statusConfig: Record<OrderStatus, { label: string; icon: React.ElementType; className: string }> = {
+    pendiente: { label: 'Pendiente', icon: Clock, className: 'bg-yellow-600/20 text-yellow-500' },
+    aceptado: { label: 'En preparación', icon: Clock, className: 'bg-blue-600/20 text-blue-500' },
+    entregado: { label: 'Entregado', icon: CheckCircle, className: 'bg-green-600/20 text-green-500' },
+    cancelado: { label: 'Cancelado', icon: XCircle, className: 'bg-red-600/20 text-red-500' },
+};
+
 function GeneralRating({ order, roleToRate, onRated }: { order: Order, roleToRate: 'seller' | 'buyer' | 'delivery', onRated: () => void }) {
     const { addRating } = useRatings();
     const { user } = useUser();
@@ -54,20 +63,15 @@ function GeneralRating({ order, roleToRate, onRated }: { order: Order, roleToRat
     const [hoverRating, setHoverRating] = useState(0);
     const [currentRating, setCurrentRating] = useState(0);
     const [comment, setComment] = useState('');
-    const [ratedUser, setRatedUser] = useState<Seller | UserProfile | null>(null);
+    const [ratedUser, setRatedUser] = useState<PublicUserProfile | null>(null);
 
     useEffect(() => {
         const fetchRatedUser = async () => {
             if (!order || !user) return;
-            let userToRate = null;
             if (roleToRate === 'seller') {
-                userToRate = await getSellerById(order.sellerId);
-            } else if (order.buyer.id) {
-                // Assuming you have a function to get a user by ID in useUser
-                // userToRate = await getUserById(order.buyer.id); 
-                userToRate = {id: order.buyer.id, name: order.buyer.name, email: order.buyer.email, phone: order.buyer.phone, roles: ['buyer']}
+                const seller = await getSellerById(order.sellerId);
+                setRatedUser(seller);
             }
-            setRatedUser(userToRate);
         };
         fetchRatedUser();
     }, [order, getSellerById, roleToRate, user]);
@@ -90,10 +94,10 @@ function GeneralRating({ order, roleToRate, onRated }: { order: Order, roleToRat
     }
     
     return (
-        <Card className="bg-accent/10 border-accent/20 p-4 mt-4">
+        <Card className="bg-neutral-800 border-neutral-700 p-4 mt-4">
             <CardHeader className="p-0 pb-2">
-                <CardTitle className="text-base">¡Valora al {ratedRole}!</CardTitle>
-                <CardDescription className="text-sm">Califica tu experiencia con {ratedUser?.name || `el ${ratedRole}`}.</CardDescription>
+                <CardTitle className="text-base text-white">¡Valora al {ratedRole}!</CardTitle>
+                <CardDescription className="text-sm text-gray-400">Califica tu experiencia con {ratedUser?.sellerProfile?.storeName || ratedUser?.name || `el ${ratedRole}`}.</CardDescription>
             </CardHeader>
             <CardContent className="p-0 flex flex-col gap-4">
                 <div className="flex items-center gap-1 my-2 self-center">
@@ -103,8 +107,8 @@ function GeneralRating({ order, roleToRate, onRated }: { order: Order, roleToRat
                             className={cn(
                                 "h-8 w-8 cursor-pointer",
                                 (hoverRating >= star || currentRating >= star) 
-                                    ? 'text-yellow-500 fill-yellow-400' 
-                                    : 'text-gray-300'
+                                    ? 'text-orange-500 fill-orange-400' 
+                                    : 'text-gray-600'
                             )}
                             onMouseEnter={() => setHoverRating(star)}
                             onMouseLeave={() => setHoverRating(0)}
@@ -117,12 +121,13 @@ function GeneralRating({ order, roleToRate, onRated }: { order: Order, roleToRat
                     value={comment}
                     onChange={(e) => setComment(e.target.value)}
                     maxLength={250}
-                    className="bg-background"
+                    className="bg-neutral-900 border-neutral-700 text-white placeholder:text-gray-500"
                 />
                 <Button 
                     size="sm" 
                     disabled={currentRating === 0} 
                     onClick={handleRating}
+                    className="bg-orange-600 hover:bg-orange-500 text-white"
                 >
                     Enviar Calificación
                 </Button>
@@ -131,16 +136,71 @@ function GeneralRating({ order, roleToRate, onRated }: { order: Order, roleToRat
     )
 }
 
+function OrderCard({ order, seller }: { order: Order, seller: PublicUserProfile | null }) {
+    const { icon: StatusIcon, label: statusLabel, className: statusClassName } = statusConfig[order.status] || statusConfig.pendiente;
+
+    const formatPrice = (price: number) => {
+        return price.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0 });
+    };
+
+    return (
+        <div className="bg-neutral-800 rounded-xl p-4 hover:bg-neutral-700/50 transition-colors cursor-pointer">
+            <div className="flex items-center justify-between mb-3">
+                <p className="text-sm sm:text-base font-semibold text-white">Pedido #{order.id.substring(0, 6)}</p>
+                <Badge className={cn("px-3 py-1 text-xs font-medium", statusClassName)}>
+                    <StatusIcon className="w-3 h-3 mr-1.5" />
+                    {statusLabel}
+                </Badge>
+            </div>
+            
+            <div className="flex items-center gap-3 mb-3">
+                <Avatar className="w-10 h-10 rounded-full">
+                    <AvatarImage src={seller?.sellerProfile?.avatar} alt={seller?.sellerProfile?.storeName} className="object-cover" />
+                    <AvatarFallback><Store className="w-5 h-5"/></AvatarFallback>
+                </Avatar>
+                <span className="text-sm sm:text-base text-white font-medium">{seller?.sellerProfile?.storeName || 'Vendedor'}</span>
+            </div>
+
+            <div className="space-y-2 text-xs sm:text-sm text-gray-400">
+                <div className="flex items-center gap-2">
+                    <Calendar className="w-4 h-4 text-gray-500" />
+                    <span>{format(new Date(order.createdAt), "dd MMM yyyy, HH:mm", { locale: es })}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                    <ShoppingBag className="w-4 h-4 text-gray-500" />
+                    <span>{order.items.reduce((acc, item) => acc + item.quantity, 0)} productos</span>
+                </div>
+                <div className="flex items-center gap-2">
+                     {order.shippingOption === 'delivery' ? <Truck className="w-4 h-4 text-gray-500" /> : <Store className="w-4 h-4 text-gray-500" />}
+                    <span>{order.shippingOption === 'delivery' ? `Envío a: ${order.deliveryAddress}` : 'Retira en local'}</span>
+                </div>
+            </div>
+
+            <div className="border-t border-neutral-700 pt-3 mt-3 flex items-center justify-between">
+                <span className="text-base sm:text-lg font-bold text-white">{formatPrice(order.totalPrice)}</span>
+                <span className="text-xs sm:text-sm text-orange-600 hover:text-orange-500 font-medium flex items-center gap-1">
+                    Ver detalles <ChevronRight className="w-4 h-4"/>
+                </span>
+            </div>
+             {order.status === 'entregado' && !order.isSellerRated && (
+                <div className="pt-3 mt-3 border-t border-neutral-700">
+                    <GeneralRating order={order} roleToRate="seller" onRated={() => {}} />
+                </div>
+            )}
+        </div>
+    )
+}
+
 
 export default function BuyerDashboardPage() {
   const { user, userProfile, isLoaded: userLoaded, updateUserProfile } = useUser();
   const router = useRouter();
-  const { orders, loadUserOrders, updateOrderStatus, setSellerAsRated, isLoaded: ordersLoaded } = useOrders();
+  const { orders, loadUserOrders, isLoaded: ordersLoaded } = useOrders();
   const { getSellerById, isLoaded: sellersLoaded } = useSellers();
-  const { getRatingsForUser, isLoaded: ratingsLoaded } = useRatings();
   const { toast } = useToast();
-  const [buyerRatings, setBuyerRatings] = useState<Rating[]>([]);
-  const [sellersMap, setSellersMap] = useState<Map<string, Seller>>(new Map());
+  const [activeTab, setActiveTab] = useState('mis-pedidos');
+
+  const [sellersMap, setSellersMap] = useState<Map<string, PublicUserProfile>>(new Map());
 
   const {
     register,
@@ -170,33 +230,27 @@ export default function BuyerDashboardPage() {
         reset({ name: userProfile.name, phone: userProfile.phone });
     }
   }, [userProfile, reset]);
-
-  useEffect(() => {
-      if(user && ratingsLoaded) {
-          const fetchRatings = async () => {
-              const ratings = await getRatingsForUser(user.uid);
-              setBuyerRatings(ratings);
-          }
-          fetchRatings();
-      }
-  }, [user, ratingsLoaded, getRatingsForUser]);
   
   useEffect(() => {
     const fetchSellers = async () => {
         const sellerIds = [...new Set(orders.map(o => o.sellerId))];
-        const newSellersMap = new Map<string, Seller>();
+        const newSellersMap = new Map<string, PublicUserProfile>();
         for (const id of sellerIds) {
-            const seller = await getSellerById(id);
-            if (seller) {
-                newSellersMap.set(id, seller);
+            if (!sellersMap.has(id)) { // Fetch only if not already in map
+                const seller = await getSellerById(id);
+                if (seller) {
+                    newSellersMap.set(id, seller);
+                }
             }
         }
-        setSellersMap(newSellersMap);
+        if (newSellersMap.size > 0) {
+            setSellersMap(prev => new Map([...prev, ...newSellersMap]));
+        }
     };
     if (orders.length > 0 && sellersLoaded) {
         fetchSellers();
     }
-  }, [orders, sellersLoaded, getSellerById]);
+  }, [orders, sellersLoaded, getSellerById, sellersMap]);
 
   if (!userLoaded || !user || !ordersLoaded) {
     return <AuthLoader />;
@@ -213,204 +267,105 @@ export default function BuyerDashboardPage() {
     await updateUserProfile(profileDataToSave);
     toast({ title: "Perfil actualizado", description: "Tu información se ha guardado." });
   };
+  
+  const buyerOrders = useMemo(() => orders.filter(o => o.buyer.id === user?.uid), [orders, user]);
+  
+  const TABS = [
+      { id: 'mis-pedidos', label: 'Mis Pedidos' },
+      { id: 'mi-perfil', label: 'Mi Perfil' },
+  ]
 
-  const formatPrice = (price: number) => {
-    return price.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0 });
+  const handleLogout = async () => {
+    // Implement logout functionality here
+    console.log("Cerrar sesión");
   };
   
-  const formatDate = (dateString: string) => {
-    return format(new Date(dateString), "dd 'de' MMMM 'de' yyyy, HH:mm", { locale: es });
-  };
-  
-  const buyerOrders = orders.filter(o => o.buyer.id === user?.uid);
+  const profileOptions = [
+    { label: "Editar perfil", icon: <UserIcon className="w-5 h-5 text-gray-400"/>, action: () => setActiveTab('mi-perfil') },
+    { label: "Direcciones guardadas", icon: <MapPin className="w-5 h-5 text-gray-400"/>, action: () => {} },
+    { label: "Métodos de pago", icon: <CreditCard className="w-5 h-5 text-gray-400"/>, action: () => {} },
+    { label: "Notificaciones", icon: <Bell className="w-5 h-5 text-gray-400"/>, action: () => {} },
+    { label: "Ayuda y soporte", icon: <HelpCircle className="w-5 h-5 text-gray-400"/>, action: () => router.push('/legal') },
+    { label: "Cerrar sesión", icon: <LogOut className="w-5 h-5 text-red-500"/>, action: handleLogout, className: "text-red-500" },
+  ];
 
   return (
-    <>
-      <Header />
-      <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
-        <h1 className="text-2xl sm:text-3xl font-bold font-headline mb-6 sm:mb-8">Mi Panel</h1>
+    <div className="container mx-auto px-4 sm:px-6 md:px-8 py-6">
+        <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-white mb-6 pt-12 md:pt-0">Mi Panel</h1>
 
-        <Tabs defaultValue="orders" className="w-full">
-            <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="orders">Mis Pedidos</TabsTrigger>
-                <TabsTrigger value="profile">Mi Perfil</TabsTrigger>
-            </TabsList>
-            <TabsContent value="profile" className="mt-4">
-                <Card>
-                    <form onSubmit={handleSubmit(onProfileSubmit)}>
-                        <CardHeader>
-                            <CardTitle>Mi Perfil de Comprador</CardTitle>
-                            <CardDescription>
-                                Esta información se compartirá con el vendedor para coordinar la entrega.
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-6">
-                             <div className="space-y-2">
-                                <Label htmlFor="buyerName">Tu Nombre</Label>
-                                <Input id="buyerName" {...register("name")} />
-                                {errors.name && <p className="text-sm text-destructive">{errors.name.message}</p>}
+        <TabNavigation tabs={TABS} activeTab={activeTab} onTabChange={setActiveTab} />
+        
+        <div className="mt-6">
+            <TabsContent value="mis-pedidos" className={cn(activeTab !== 'mis-pedidos' && 'hidden')}>
+                 <div className="bg-neutral-900 rounded-2xl p-4 sm:p-6">
+                     <div className="mb-6">
+                        <h2 className="text-xl sm:text-2xl font-bold text-white mb-3">Historial de Pedidos</h2>
+                        <p className="text-sm sm:text-base text-gray-400 leading-relaxed">
+                            Aquí puedes ver todos tus pedidos, tanto los activos como los finalizados.
+                        </p>
+                    </div>
+
+                     {buyerOrders.length > 0 ? (
+                        <div className="grid md:grid-cols-2 gap-4 sm:gap-6">
+                            {buyerOrders.map(order => (
+                                <OrderCard key={order.id} order={order} seller={sellersMap.get(order.sellerId) || null}/>
+                            ))}
+                        </div>
+                    ) : (
+                        <div className="flex flex-col items-center justify-center py-12 text-center">
+                            <div className="w-20 h-20 rounded-full bg-neutral-800 flex items-center justify-center mb-4">
+                                <svg className="w-10 h-10 text-gray-500" fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1c-1.3 0-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm2 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/>
+                                </svg>
                             </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="buyerPhone">Teléfono de contacto</Label>
-                                <Input id="buyerPhone" {...register("phone")} />
-                                {errors.phone && <p className="text-sm text-destructive">{errors.phone.message}</p>}
-                            </div>
-                             {userProfile && (
-                                <>
-                                <Separator />
-                                <div>
-                                    <h3 className="text-lg font-semibold">Mi Reputación</h3>
-                                    <div className="flex items-center gap-2 text-muted-foreground mt-2">
-                                        <Star className="h-5 w-5 text-yellow-500 fill-yellow-500" />
-                                        <span className="font-bold text-lg">{userProfile?.buyerReputation?.average.toFixed(1) ?? 'N/A'}</span>
-                                        <span className="text-sm">({userProfile?.buyerReputation?.count ?? 0} calificaciones)</span>
+                            <h3 className="text-lg font-semibold text-gray-300 mb-2">¡No tienes pedidos!</h3>
+                            <p className="text-sm text-gray-500 max-w-xs leading-relaxed">
+                                Cuando realices una compra, aparecerá aquí. Explora los productos y haz tu primer pedido.
+                            </p>
+                        </div>
+                    )}
+                 </div>
+            </TabsContent>
+            <TabsContent value="mi-perfil" className={cn(activeTab !== 'mi-perfil' && 'hidden')}>
+                <div className="bg-neutral-900 rounded-2xl p-4 sm:p-6">
+                    <div className="mb-6">
+                        <h2 className="text-xl sm:text-2xl font-bold text-white mb-3">Mi Perfil</h2>
+                        <p className="text-sm sm:text-base text-gray-400 leading-relaxed">
+                           Gestiona tu información personal y preferencias.
+                        </p>
+                    </div>
+
+                    {userProfile && (
+                        <>
+                            <Avatar className="w-24 h-24 sm:w-28 sm:h-28 rounded-full object-cover mx-auto mb-4 border-2 border-neutral-700">
+                                <AvatarImage src={userProfile.avatar} />
+                                <AvatarFallback className="bg-neutral-800 text-4xl">{userProfile.name.charAt(0)}</AvatarFallback>
+                            </Avatar>
+                            <h3 className="text-xl sm:text-2xl font-bold text-white text-center mb-2">{userProfile.name}</h3>
+                            <p className="text-sm sm:text-base text-gray-400 text-center mb-6">{userProfile.email}</p>
+                        </>
+                    )}
+
+                    <div className="grid gap-3 sm:gap-4">
+                        {profileOptions.map((opt, index) => (
+                            <button 
+                                key={index} 
+                                onClick={opt.action}
+                                className={cn("bg-neutral-800 p-4 rounded-xl hover:bg-neutral-700 transition-colors w-full", opt.className)}
+                            >
+                                <div className="flex items-center justify-between">
+                                    <div className="flex items-center gap-3">
+                                        {opt.icon}
+                                        <span className="text-sm sm:text-base text-white font-medium">{opt.label}</span>
                                     </div>
+                                    {opt.label !== "Cerrar sesión" && <ChevronRight className="w-5 h-5 text-gray-500" />}
                                 </div>
-                                <div>
-                                    <h4 className="font-semibold mb-2">Comentarios Recibidos:</h4>
-                                    {buyerRatings.length > 0 ? (
-                                        <div className="space-y-4">
-                                            {buyerRatings.slice(0, 5).map(rating => (
-                                                <Card key={rating.id} className="p-3 bg-muted/50">
-                                                    <div className="flex items-center gap-2 mb-1">
-                                                        {[...Array(5)].map((_, i) => (
-                                                            <Star key={i} className={cn("h-4 w-4", i < rating.score ? "text-yellow-500 fill-yellow-500" : "text-gray-300")} />
-                                                        ))}
-                                                    </div>
-                                                    <blockquote className="italic text-sm text-foreground">"{rating.comment}"</blockquote>
-                                                </Card>
-                                            ))}
-                                        </div>
-                                    ) : (
-                                        <p className="text-sm text-muted-foreground">Aún no has recibido comentarios.</p>
-                                    )}
-                                </div>
-                                </>
-                             )}
-                        </CardContent>
-                        <CardFooter>
-                            <Button type="submit" className="w-full sm:w-auto" disabled={isSubmitting}>
-                                {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}
-                                Guardar Cambios
-                            </Button>
-                        </CardFooter>
-                    </form>
-                </Card>
+                            </button>
+                        ))}
+                    </div>
+                </div>
             </TabsContent>
-            <TabsContent value="orders" className="mt-4">
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Historial de Pedidos</CardTitle>
-                        <CardDescription>Aquí puedes ver todos tus pedidos, tanto los activos como los finalizados.</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        {buyerOrders.length > 0 ? (
-                            <div className="space-y-6">
-                                {buyerOrders.map(order => {
-                                    if (!order.status ) return null;
-                                    
-                                    const seller = sellersMap.get(order.sellerId);
-                                    return (
-                                        <Card key={order.id} className="p-4">
-                                            <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
-                                                <div>
-                                                    <p className="font-semibold text-lg">{formatPrice(order.totalPrice)}</p>
-                                                    <p className="text-sm text-muted-foreground">{formatDate(order.createdAt)}</p>
-                                                </div>
-                                                
-                                            </div>
-                                            <Separator className="my-4" />
-                                            
-                                            <div className="mb-4">
-                                                <h4 className="font-semibold flex items-center gap-2 mb-2"><Package/>Productos</h4>
-                                                <ul className="space-y-1 text-sm list-disc pl-5 text-muted-foreground">
-                                                    {order.items.map((item: OrderItem) => (
-                                                        <li key={item.id}>
-                                                            {item.quantity}x {item.name} ({formatPrice(item.price)} c/u)
-                                                            {item.variants && item.variants.length > 0 && (
-                                                                <ul className="list-[circle] pl-5 text-xs">
-                                                                     {item.variants.flatMap(v => v.selectedOptions).map(opt => <li key={opt.id}>{opt.quantity}x {opt.label}</li>)}
-                                                                </ul>
-                                                            )}
-                                                        </li>
-                                                    ))}
-                                                </ul>
-                                            </div>
-
-                                            <Separator className="my-4" />
-                                            
-                                            <div>
-                                                <h4 className="font-semibold flex items-center gap-2 mb-2">Detalles de Entrega</h4>
-                                                <div className="text-sm text-muted-foreground space-y-1">
-                                                   <div className="flex items-center gap-2">
-                                                        {order.shippingOption === 'delivery' ? <Truck /> : <Store />}
-                                                        <span>{order.shippingOption === 'delivery' ? `Envío a: ${order.deliveryAddress}` : 'Retira en local'}</span>
-                                                   </div>
-                                                   {order.shippingOption === 'pickup' && seller && (
-                                                       <>
-                                                         <div className="flex items-center gap-2">
-                                                            <MapPin className="h-4 w-4"/>
-                                                            <span>{seller.address}</span>
-                                                         </div>
-                                                          <div className="flex items-center gap-2">
-                                                            <Phone className="h-4 w-4"/>
-                                                            <span>{seller.phone}</span>
-                                                         </div>
-                                                       </>
-                                                   )}
-                                                </div>
-                                            </div>
-                                            
-                                            {order.status === 'aceptado' && (
-                                            <>
-                                                <Separator className="my-4"/>
-                                                <div className="flex justify-end gap-2">
-                                                    <AlertDialog>
-                                                        <AlertDialogTrigger asChild>
-                                                            <Button size="sm" variant="default" className="w-full sm:w-auto">
-                                                                <CheckCircle/> Marcar como Recibido
-                                                            </Button>
-                                                        </AlertDialogTrigger>
-                                                        <AlertDialogContent>
-                                                            <AlertDialogHeader>
-                                                                <AlertDialogTitle>¿Confirmar recepción?</AlertDialogTitle>
-                                                                <AlertDialogDescription>
-                                                                    Al confirmar, el vendedor será notificado de que has recibido tu pedido. Esta acción no se puede deshacer.
-                                                                </AlertDialogDescription>
-                                                            </AlertDialogHeader>
-                                                            <AlertDialogFooter>
-                                                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                                                <AlertDialogAction onClick={() => updateOrderStatus(order.id, 'entregado')}>
-                                                                    Sí, lo recibí
-                                                                </AlertDialogAction>
-                                                            </AlertDialogFooter>
-                                                        </AlertDialogContent>
-                                                    </AlertDialog>
-                                                </div>
-                                            </>
-                                            )}
-
-                                            {order.status === 'entregado' && !order.isSellerRated && (
-                                                <GeneralRating order={order} roleToRate="seller" onRated={() => setSellerAsRated(order.id)} />
-                                            )}
-                                        </Card>
-                                    )
-                                })}
-                            </div>
-                        ) : (
-                            <Alert className="max-w-md mx-auto">
-                                <ClipboardList className="h-4 w-4" />
-                                <AlertTitle>¡No tienes pedidos!</AlertTitle>
-                                <AlertDescription>
-                                    Cuando realices una compra, aparecerá aquí. Explora los productos y haz tu primer pedido.
-                                </AlertDescription>
-                            </Alert>
-                        )}
-                    </CardContent>
-                </Card>
-            </TabsContent>
-        </Tabs>
-      </main>
-    </>
+        </div>
+    </div>
   );
 }
