@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LogOut, Search, ShoppingCart, User as UserIcon, Store, ClipboardList, Bike, HelpCircle, Moon, Sun, X } from "lucide-react";
+import { LogOut, Search, ShoppingCart, User as UserIcon, Store, ClipboardList, Bike, HelpCircle, Moon, Sun, X, MapPin } from "lucide-react";
 import { signOut } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 import { useUser } from "@/hooks/use-user";
@@ -33,7 +33,7 @@ interface HeaderProps {
 }
 
 export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
-  const { user, userProfile, isLoading } = useUser();
+  const { user, userProfile, isLoading, logout } = useUser();
   const { cartCount, clearCart } = useCart();
   const router = useRouter();
   const { theme, setTheme } = useTheme();
@@ -45,14 +45,9 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
   }, []);
 
   const handleLogout = async () => {
-    if (!auth) return;
-    try {
-      await signOut(auth);
-      clearCart();
-      router.push('/login');
-    } catch (error) {
-      console.error("Error signing out: ", error);
-    }
+    clearCart();
+    await logout();
+    router.push('/login');
   };
   
   const handleLogoClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
@@ -81,17 +76,24 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
 
   const menuOptions = [
     {
-      label: "Mi Perfil",
-      icon: <UserIcon/>,
-      action: () => router.push('/dashboard/comprador?activeTab=mi-perfil'),
+      label: "Mis Compras",
+      icon: <ClipboardList/>,
+      action: () => router.push('/mis-compras'),
       showIf: () => true
     },
     {
-      label: "Mis Compras",
-      icon: <ClipboardList/>,
-      action: () => router.push('/dashboard/comprador'),
+      label: "Mi Perfil",
+      icon: <UserIcon/>,
+      action: () => router.push('/mi-perfil'),
       showIf: () => true
     },
+     {
+      label: "Mis Direcciones",
+      icon: <MapPin/>,
+      action: () => router.push('/mis-direcciones'),
+      showIf: () => true
+    },
+    { type: 'separator', showIf: () => userProfile?.roles?.includes('seller') || userProfile?.roles?.includes('delivery_person') },
     {
       label: "Panel de Vendedor",
       icon: <Store/>,
@@ -104,6 +106,7 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
       action: () => router.push('/dashboard/repartidor'),
       showIf: () => userProfile?.roles?.includes('delivery_person')
     },
+    { type: 'separator', showIf: () => true },
     {
       label: "Centro de Ayuda",
       icon: <HelpCircle/>,
@@ -116,17 +119,14 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
     <header className="sticky top-0 z-50 w-full border-b bg-background shadow-sm">
       <div className="container mx-auto flex h-16 sm:h-20 items-center justify-between gap-2 sm:gap-4 px-2 sm:px-4">
         
-        {/* Logo Section - always visible unless mobile search is open */}
         <div className={cn("flex-shrink-0", { 'hidden sm:flex': isMobileSearchOpen })}>
           <Link href="/" onClick={handleLogoClick} className="flex items-center">
             {renderLogo()}
           </Link>
         </div>
 
-        {/* Search Bar Section */}
         {setSearchQuery !== undefined && (
           <div className="flex-1 w-full flex justify-end sm:justify-center">
-             {/* Desktop Search */}
              <div className="relative w-full max-w-xl hidden sm:block">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                 <Input
@@ -138,7 +138,6 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
                 />
               </div>
 
-              {/* Mobile Search - Icon toggler and input */}
               <div className="sm:hidden flex-1">
                 {isMobileSearchOpen ? (
                     <div className="relative w-full">
@@ -166,7 +165,6 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
           </div>
         )}
 
-        {/* Actions Section */}
         <div className={cn("flex flex-shrink-0 items-center justify-end space-x-1 sm:space-x-2", { 'hidden sm:flex': isMobileSearchOpen })}>
           <CartSheet>
              <Button variant="ghost" size="icon" className="relative shrink-0">
@@ -206,14 +204,16 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
                   </div>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                {menuOptions.map(option => (
-                  option.showIf() && (
+                {menuOptions.map((option, index) => {
+                  if (!option.showIf()) return null;
+                  if (option.type === 'separator') return <DropdownMenuSeparator key={index} />;
+                  return (
                     <DropdownMenuItem key={option.label} onClick={option.action}>
                       {option.icon}
                       <span>{option.label}</span>
                     </DropdownMenuItem>
                   )
-                ))}
+                })}
                  <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
                       {theme === 'dark' ? <Sun className="mr-2 h-4 w-4" /> : <Moon className="mr-2 h-4 w-4" />}

@@ -11,12 +11,10 @@ export default function CompradorLayout({
 }) {
   return (
     <>
-      {/* Ocultar header en móvil (<768px), mostrar en desktop */}
       <div className="hidden md:block">
         <Header />
       </div>
       
-      {/* Botón de retorno solo en móvil (<768px) */}
       <div className="md:hidden">
         <BackButton />
       </div>

@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import type { ReactNode } from "react";
@@ -14,8 +13,10 @@ import {
   signOut,
 } from "firebase/auth";
 import { auth, db } from "@/lib/firebase";
-import type { UserContextType, UserProfile, PublicUserProfile, SellerProfileData, DeliveryProfileData, Reputation, SellerType } from "@/types";
+import type { UserContextType, UserProfile, PublicUserProfile, SellerProfileData, DeliveryProfileData, Reputation, SellerType, SavedAddress } from "@/types";
 import { doc, getDoc, setDoc, onSnapshot, serverTimestamp, arrayUnion, updateDoc, writeBatch, Timestamp } from "firebase/firestore";
+import { nanoid } from 'nanoid';
+
 
 export const UserContext = createContext<UserContextType | undefined>(undefined);
 
@@ -27,7 +28,6 @@ async function updateSession(idToken: string | null) {
   });
 }
 
-// Helper function to remove undefined values from objects before sending to Firestore.
 const sanitizeForFirestore = (obj: any): any => {
     if (obj === null || typeof obj !== 'object') {
         return obj;
@@ -37,7 +37,6 @@ const sanitizeForFirestore = (obj: any): any => {
         return obj.map(sanitizeForFirestore).filter(v => v !== undefined);
     }
     
-    // Handle Firestore Timestamps
     if (obj instanceof Timestamp) {
         return obj;
     }
@@ -55,16 +54,15 @@ const sanitizeForFirestore = (obj: any): any => {
 }
 
 
-// Función para sincronizar perfiles públicos y privados
 const syncPublicProfile = async (uid: string, data: Partial<UserProfile>) => {
     const publicProfileRef = doc(db, 'publicUsers', uid);
     
     const publicData: Partial<PublicUserProfile> = {
         id: uid,
         name: data.name,
-        roles: data.roles ?? ['buyer'], // Default to buyer
+        roles: data.roles ?? ['buyer'], 
         avatar: data.avatar,
-        buyerReputation: data.buyerReputation ?? { average: 0, count: 0 }, // Default reputation
+        buyerReputation: data.buyerReputation ?? { average: 0, count: 0 },
     };
     
     if (data.sellerProfile) {
@@ -88,7 +86,6 @@ const syncPublicProfile = async (uid: string, data: Partial<UserProfile>) => {
         };
     }
     
-    // Safety check for buyer reputation
     if (!publicData.buyerReputation) {
         publicData.buyerReputation = { average: 0, count: 0 };
     }
@@ -157,18 +154,18 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
         if (docSnap.exists()) {
             const profileData = { id: docSnap.id, ...docSnap.data() } as UserProfile;
             setUserProfile(profileData);
-            await syncPublicProfile(user.uid, profileData); // Sync on profile change
+            await syncPublicProfile(user.uid, profileData);
         } else {
-            const newProfileData: Omit<UserProfile, 'id' | 'createdAt'> = {
+            const newProfileData: Partial<UserProfile> = {
                 name: user.displayName || user.email?.split('@')[0] || 'Nuevo Usuario',
                 email: user.email!,
                 phone: user.phoneNumber || '',
                 avatar: user.photoURL || '',
                 roles: ['buyer'],
                 buyerReputation: { average: 0, count: 0 },
+                buyerProfile: { savedAddresses: [] }
             };
             await setDoc(userRef, sanitizeForFirestore({ ...newProfileData, createdAt: serverTimestamp() }));
-            // No need to call sync here, the snapshot will trigger it.
         }
         setIsLoading(false);
         setIsLoaded(true);
@@ -188,7 +185,6 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
 
     const userRef = doc(db, 'users', user.uid);
     
-    // Merge nested profile data correctly
     const finalData: Partial<UserProfile> = { ...dataToUpdate };
     
     if (finalData.sellerProfile) {
@@ -202,6 +198,12 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
             ...userProfile.deliveryProfile,
             ...finalData.deliveryProfile
          }
+    }
+    if (finalData.buyerProfile) {
+        finalData.buyerProfile = {
+            ...userProfile.buyerProfile,
+            ...finalData.buyerProfile
+        }
     }
 
     const updatedDataWithTimestamp = { ...finalData, updatedAt: serverTimestamp() };
@@ -243,6 +245,41 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
       await updateUserProfile(dataToUpdate);
       
   }, [user, userProfile, updateUserProfile]);
+
+  const addSavedAddress = useCallback(async (address: Omit<SavedAddress, 'id'>) => {
+    if (!user || !userProfile) return;
+    const userRef = doc(db, 'users', user.uid);
+    const newAddress: SavedAddress = { ...address, id: nanoid() };
+    await updateDoc(userRef, {
+        buyerProfile: {
+            savedAddresses: arrayUnion(newAddress)
+        }
+    });
+  }, [user, userProfile]);
+
+  const removeSavedAddress = useCallback(async (addressId: string) => {
+    if (!user || !userProfile?.buyerProfile) return;
+    const userRef = doc(db, 'users', user.uid);
+    const updatedAddresses = userProfile.buyerProfile.savedAddresses.filter(a => a.id !== addressId);
+    await updateDoc(userRef, {
+        'buyerProfile.savedAddresses': updatedAddresses
+    });
+  }, [user, userProfile]);
+  
+  const setDefaultAddress = useCallback(async (addressId: string) => {
+      if (!user || !userProfile?.buyerProfile) return;
+      const userRef = doc(db, 'users', user.uid);
+      const updatedAddresses = userProfile.buyerProfile.savedAddresses.map(addr => ({
+          ...addr,
+          isDefault: addr.id === addressId
+      }));
+       await updateDoc(userRef, {
+        'buyerProfile.savedAddresses': updatedAddresses,
+        'buyerProfile.defaultAddressId': addressId
+    });
+
+  }, [user, userProfile]);
+
 
   const loginWithEmail = useCallback(async (email: string, password: string) => {
     setIsLoading(true);
@@ -302,6 +339,9 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     logout,
     updateUserProfile,
     addRoleToUser,
+    addSavedAddress,
+    removeSavedAddress,
+    setDefaultAddress,
   }), [
     user, 
     userProfile, 
@@ -313,7 +353,10 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     loginWithGoogle, 
     logout, 
     updateUserProfile, 
-    addRoleToUser
+    addRoleToUser,
+    addSavedAddress,
+    removeSavedAddress,
+    setDefaultAddress,
   ]);
   
   return (
