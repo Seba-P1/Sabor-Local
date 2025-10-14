@@ -243,21 +243,25 @@ function MercadoPagoConnectCard({ seller, onConnect }: { seller: UserProfile | n
   }
 
   return (
-    <Card className="border-primary/50 bg-primary/5 dark:bg-primary/10 dark:border-primary/40">
-      <CardHeader className="p-4 sm:p-6">
-        <CardTitle className="flex items-center gap-2 text-base sm:text-xl text-primary dark:text-primary">
-          <LinkIcon />
+    <Card className="border-primary/50 bg-primary/5 dark:bg-primary/10 dark:border-primary/40 p-4 sm:p-6">
+      <div className="space-y-3 sm:space-y-4">
+        <h3 className="text-base sm:text-xl font-bold text-primary flex items-center gap-2">
+          <LinkIcon className="w-4 h-4 sm:w-5 sm:h-5" />
           Conecta tu cuenta de Mercado Pago
-        </CardTitle>
-        <CardDescription className="text-xs sm:text-sm dark:text-foreground/80">
+        </h3>
+        
+        <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
           Es el último paso para poder vender tus productos. Conectar tu cuenta te permite recibir los pagos de tus ventas de forma automática y segura.
-        </CardDescription>
-      </CardHeader>
-      <CardFooter className="p-4 sm:p-6 pt-0">
-        <Button onClick={onConnect} className="w-full sm:w-auto text-sm sm:text-base py-2.5 sm:py-3" disabled={!seller?.sellerProfile}>
+        </p>
+        
+        <Button 
+          onClick={onConnect}
+          className="w-full bg-primary hover:bg-primary/90 text-primary-foreground text-sm sm:text-base py-2.5 sm:py-3"
+          disabled={!seller?.sellerProfile}
+        >
           {seller?.sellerProfile ? 'Conectar con Mercado Pago' : 'Guarda tu perfil para conectar'}
         </Button>
-      </CardFooter>
+      </div>
     </Card>
   );
 }
@@ -710,8 +714,14 @@ export default function SellerDashboardPage() {
   const isManuallyOpen = userProfile?.sellerProfile?.manualStatus === 'open';
 
   return (
-    <div className="container mx-auto px-4 md:px-6 py-4 md:py-8 pt-4">
-      <h1 className="text-2xl sm:text-3xl font-bold font-headline mb-4 pt-12 md:pt-0">Panel de Vendedor</h1>
+    <div className="container mx-auto px-4 md:px-6 py-4 md:py-8">
+      <div className="relative h-16 flex items-center justify-center md:hidden">
+        <h1 className="text-xl font-bold font-headline text-center w-full">
+            Panel de Vendedor
+        </h1>
+      </div>
+      <h1 className="text-2xl sm:text-3xl font-bold font-headline mb-4 hidden md:block">Panel de Vendedor</h1>
+      
       <Card className="mb-6 p-4 sm:p-6">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-4 w-full">
@@ -1017,15 +1027,15 @@ export default function SellerDashboardPage() {
           </TabsList>
         </div>
           
-          <div className="pt-6">
-            <TabsContent value="profile" className="mt-0 space-y-6">
+          <div className="pt-6 space-y-6">
+            <TabsContent value="profile" className="mt-0">
                 <form onSubmit={handleSellerSubmit(onSellerSubmit)}>
                 <Card>
-                    <CardHeader>
+                    <CardHeader className="p-4 sm:p-6">
                         <CardTitle className="text-base sm:text-xl">Perfil de Vendedor</CardTitle>
                         <CardDescription className="text-xs sm:text-sm">Esta información será pública para tus clientes.</CardDescription>
                     </CardHeader>
-                    <CardContent className="space-y-6">
+                    <CardContent className="space-y-6 p-4 sm:p-6 pt-0">
                         <div className="space-y-2">
                                 <Label className="text-sm sm:text-base">Foto de Perfil de la Tienda</Label>
                                 <div className="flex items-center gap-4">
@@ -1348,9 +1358,9 @@ export default function SellerDashboardPage() {
                     </CardContent>
                 </Card>
             </TabsContent>
-            <TabsContent value="products" className="mt-0 space-y-6">
+            <TabsContent value="products" className="mt-0">
                  
-                <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
+                <div className="space-y-6">
                     <Card className="flex-grow w-full sm:w-auto">
                         {isEditingShipping ? (
                             <form onSubmit={handleSellerSubmit(onShippingSubmit)}>
@@ -1390,11 +1400,11 @@ export default function SellerDashboardPage() {
                 </div>
 
                 {productsLoading ? (
-                     <div className="flex items-center justify-center p-10">
+                     <div className="flex items-center justify-center p-10 mt-6">
                         <Loader2 className="h-8 w-8 animate-spin text-primary" />
                     </div>
                 ) : sellerProducts.length > 0 ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-6">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-6 mt-6">
                     {sellerProducts.map((product) => (
                         <Card key={product.id} className="overflow-hidden flex flex-col">
                              <div className="relative aspect-video w-full">
