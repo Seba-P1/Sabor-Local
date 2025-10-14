@@ -5,7 +5,7 @@ import { FileText } from "lucide-react";
 export default function TerminosPage() {
     return (
         <LegalPageLayout 
-            title="Términos y Condiciones"
+            title="Términos y Cond."
             subtitle="Las reglas de nuestra comunidad"
             icon={<FileText className="h-8 w-8" />}
         >
