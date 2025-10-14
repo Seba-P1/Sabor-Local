@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LogOut, Search, ShoppingCart, User as UserIcon, Store, ClipboardList, Bike, HelpCircle, Moon, Sun, X, MapPin, CreditCard, Bell } from "lucide-react";
+import { LogOut, Search, ShoppingCart, User as UserIcon, Store, ClipboardList, Bike, HelpCircle, Moon, Sun, X, MapPin } from "lucide-react";
 import { useUser } from "@/hooks/use-user";
 import { useCart } from "@/hooks/use-cart";
 import { Button } from "@/components/ui/button";
@@ -28,6 +28,15 @@ import { cn } from "@/lib/utils";
 interface HeaderProps {
   searchQuery?: string;
   setSearchQuery?: (query: string) => void;
+}
+
+interface MenuOption {
+  label?: string;
+  icon?: JSX.Element;
+  action?: () => void;
+  href?: string;
+  showIf: boolean;
+  type?: 'separator';
 }
 
 export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
@@ -72,52 +81,64 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
     return <Image src="/logo.png" alt="SaborLocalRC" width={150} height={40} className={logoClass} priority style={{height: 'auto'}} />;
   }
 
-  const menuOptions = [
+  const menuOptions: MenuOption[] = [
     {
       label: "Mis Compras",
-      icon: <ClipboardList/>,
+      icon: <ClipboardList className="mr-2 h-4 w-4" />,
       action: () => router.push('/mis-compras'),
-      showIf: () => true
+      showIf: true
     },
-    {
+     {
       label: "Mi Perfil",
-      icon: <UserIcon/>,
+      icon: <UserIcon className="mr-2 h-4 w-4" />,
       action: () => router.push('/mi-perfil'),
-      showIf: () => true
+      showIf: true
     },
     {
       label: "Mis Direcciones",
-      icon: <MapPin/>,
+      icon: <MapPin className="mr-2 h-4 w-4" />,
       action: () => router.push('/mis-direcciones'),
-      showIf: () => true
+      showIf: true
     },
     {
       type: 'separator',
-      showIf: () => userProfile?.roles?.seller === true || userProfile?.roles?.delivery_person === true
+      showIf: !!(userProfile?.roles?.seller || userProfile?.roles?.delivery_person)
     },
     {
       label: "Panel de Vendedor",
-      icon: <Store/>,
+      icon: <Store className="mr-2 h-4 w-4" />,
       action: () => router.push('/dashboard/vendedor'),
-      showIf: () => userProfile?.roles?.seller === true
+      showIf: !!userProfile?.roles?.seller
     },
     {
       label: "Panel de Repartidor",
-      icon: <Bike/>,
+      icon: <Bike className="mr-2 h-4 w-4" />,
       action: () => router.push('/dashboard/repartidor'),
-      showIf: () => userProfile?.roles?.delivery_person === true
+      showIf: !!userProfile?.roles?.delivery_person
     },
     {
       type: 'separator',
-      showIf: () => true
+      showIf: true
     },
     {
       label: "Centro de Ayuda",
-      icon: <HelpCircle/>,
+      icon: <HelpCircle className="mr-2 h-4 w-4" />,
       action: () => router.push('/legal'),
-      showIf: () => true
+      showIf: true
     }
   ];
+
+  useEffect(() => {
+    if (userProfile) {
+      console.log('=== DEBUG HEADER ===');
+      console.log('userProfile completo:', userProfile);
+      console.log('userProfile.roles:', userProfile.roles);
+      console.log('¿Es vendedor?:', userProfile?.roles?.seller);
+      console.log('¿Es repartidor?:', userProfile?.roles?.delivery_person);
+      console.log('Tipo de roles:', typeof userProfile.roles);
+      console.log('===================');
+    }
+  }, [userProfile]);
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background shadow-sm">
@@ -189,9 +210,9 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" className="relative h-9 w-9 rounded-full flex-shrink-0">
                     <Avatar className="h-9 w-9">
-                        <AvatarImage src={user.photoURL || ''} alt={user.displayName || "Usuario"} />
+                        <AvatarImage src={user.photoURL || userProfile?.avatar || ''} alt={user.displayName || "Usuario"} />
                         <AvatarFallback>
-                            {user.email?.[0].toUpperCase() ?? <UserIcon/>}
+                            {userProfile?.name?.[0].toUpperCase() ?? <UserIcon/>}
                         </AvatarFallback>
                     </Avatar>
                 </Button>
@@ -209,8 +230,8 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 {menuOptions.map((option, index) => {
-                  if (!option.showIf()) return null;
-                  if (option.type === 'separator') return <DropdownMenuSeparator key={index} />;
+                  if (!option.showIf) return null;
+                  if (option.type === 'separator') return <DropdownMenuSeparator key={`separator-${index}`} />;
                   return (
                     <DropdownMenuItem key={option.label} onClick={option.action}>
                       {option.icon}
@@ -225,7 +246,7 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
                   </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={handleLogout}>
-                  <LogOut/>
+                  <LogOut className="mr-2 h-4 w-4" />
                   Cerrar sesión
                 </DropdownMenuItem>
               </DropdownMenuContent>
