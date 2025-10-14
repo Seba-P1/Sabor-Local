@@ -83,7 +83,7 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
     {
       label: "Mi Perfil",
       icon: <UserIcon/>,
-      action: () => router.push('/dashboard/comprador?tab=mi-perfil'),
+      action: () => router.push('/dashboard/comprador?activeTab=mi-perfil'),
       showIf: () => true
     },
     {
