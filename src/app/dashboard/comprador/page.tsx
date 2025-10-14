@@ -193,7 +193,7 @@ function OrderCard({ order, seller }: { order: Order, seller: PublicUserProfile 
 
 
 export default function BuyerDashboardPage() {
-  // ✅ TODOS los hooks primero, sin excepciones
+  // ===== SECCIÓN 1: TODOS LOS HOOKS =====
   const { user, userProfile, isLoaded: userLoaded, updateUserProfile } = useUser();
   const router = useRouter();
   const { orders, loadUserOrders, isLoaded: ordersLoaded } = useOrders();
@@ -211,7 +211,10 @@ export default function BuyerDashboardPage() {
     resolver: zodResolver(buyerSchema)
   });
   
-  // ✅ Lógica de efectos y datos DESPUÉS de los hooks
+  // ===== SECCIÓN 2: TODOS LOS useMemo y useCallback =====
+  const buyerOrders = useMemo(() => orders.filter(o => o.buyer.id === user?.uid), [orders, user]);
+
+  // ===== SECCIÓN 3: TODOS LOS useEffect =====
   useEffect(() => {
     if (userLoaded && !user) {
       router.push('/login');
@@ -252,12 +255,7 @@ export default function BuyerDashboardPage() {
     }
   }, [orders, sellersLoaded, getSellerById, sellersMap]);
 
-  // ✅ Returns condicionales DESPUÉS de todos los hooks
-  if (!userLoaded || !user || !ordersLoaded || !userProfile) {
-    return <AuthLoader />;
-  }
-
-  // ✅ Render principal
+  // ===== SECCIÓN 4: DEFINICIÓN DE FUNCIONES Y CONSTANTES =====
   const onProfileSubmit: SubmitHandler<BuyerFormValues> = async (data) => {
     const profileDataToSave: Partial<UserProfile> = {
         name: data.name,
@@ -267,17 +265,15 @@ export default function BuyerDashboardPage() {
     toast({ title: "Perfil actualizado", description: "Tu información se ha guardado." });
   };
   
-  const buyerOrders = useMemo(() => orders.filter(o => o.buyer.id === user?.uid), [orders, user]);
-  
-  const TABS = [
-      { id: 'mis-pedidos', label: 'Mis Pedidos' },
-      { id: 'mi-perfil', label: 'Mi Perfil' },
-  ]
-
   const handleLogout = async () => {
     // Implement logout functionality here
     console.log("Cerrar sesión");
   };
+  
+  const TABS = [
+      { id: 'mis-pedidos', label: 'Mis Pedidos' },
+      { id: 'mi-perfil', label: 'Mi Perfil' },
+  ];
   
   const profileOptions = [
     { label: "Editar perfil", icon: <UserIcon className="w-5 h-5 text-gray-400"/>, action: () => setActiveTab('mi-perfil') },
@@ -288,6 +284,12 @@ export default function BuyerDashboardPage() {
     { label: "Cerrar sesión", icon: <LogOut className="w-5 h-5 text-red-500"/>, action: handleLogout, className: "text-red-500" },
   ];
 
+  // ===== SECCIÓN 5: RETURN CONDICIONAL (LOADING) =====
+  if (!userLoaded || !user || !ordersLoaded || !userProfile) {
+    return <AuthLoader />;
+  }
+
+  // ===== SECCIÓN 6: RETURN PRINCIPAL =====
   return (
     <div className="container mx-auto px-4 sm:px-6 md:px-8 py-6">
         <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-white mb-6 pt-12 md:pt-0">Mi Panel</h1>
