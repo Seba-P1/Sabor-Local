@@ -16,7 +16,7 @@ export function LegalPageLayout({ title, icon, children }: LegalPageLayoutProps)
                  <div className="bg-primary/10 p-3 rounded-full text-primary flex-shrink-0 mt-1">
                     {icon}
                 </div>
-                <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold font-headline text-foreground">{title}</h1>
+                <h1 className="text-2xl sm:text-3xl font-bold font-headline text-foreground">{title}</h1>
             </header>
             <div className="prose prose-base sm:prose-lg max-w-none prose-p:text-muted-foreground prose-headings:text-foreground prose-strong:text-foreground prose-ul:text-muted-foreground prose-a:text-primary hover:prose-a:underline">
                 {children}
