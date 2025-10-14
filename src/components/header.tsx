@@ -84,15 +84,15 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
 
   const menuOptions: MenuOption[] = [
     {
-      label: "Mi Perfil",
-      icon: <UserIcon />,
-      href: "/mi-perfil",
-      showIf: true,
-    },
-    {
       label: "Mis Compras",
       icon: <ClipboardList />,
       href: "/mis-compras",
+      showIf: true,
+    },
+    {
+      label: "Mi Perfil",
+      icon: <UserIcon />,
+      href: "/mi-perfil",
       showIf: true,
     },
     {
@@ -145,6 +145,18 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
       className: "text-red-500"
     }
   ];
+
+  useEffect(() => {
+    if (userProfile) {
+      console.log('=== DEBUG HEADER ===');
+      console.log('userProfile completo:', userProfile);
+      console.log('userProfile.roles:', userProfile.roles);
+      console.log('¿Es vendedor?:', Array.isArray(userProfile?.roles) && userProfile.roles.includes('seller'));
+      console.log('¿Es repartidor?:', Array.isArray(userProfile?.roles) && userProfile.roles.includes('delivery_person'));
+      console.log('Tipo de roles:', typeof userProfile.roles);
+      console.log('===================');
+    }
+  }, [userProfile]);
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background shadow-sm">
