@@ -16,7 +16,7 @@ export default function LegalLayout({
         <Header />
       </div>
       
-      {/* Botón de retorno solo en móvil (<768px) */}
+      {/* Botón de retorno solo en móvil (<76-8px) */}
       <div className="md:hidden">
         <BackButton />
       </div>
