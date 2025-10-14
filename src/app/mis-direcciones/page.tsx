@@ -16,6 +16,7 @@ import { AuthLoader } from '@/components/auth-loader';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import type { SavedAddress } from '@/types';
 import { Textarea } from '@/components/ui/textarea';
+import { cn } from '@/lib/utils';
 
 const addressSchema = z.object({
   label: z.string().min(1, "La etiqueta es requerida (ej: Casa, Trabajo)."),
@@ -59,59 +60,57 @@ function AddressList({ addresses }: { addresses: SavedAddress[] }) {
           key={addr.id}
           className="bg-card border rounded-xl p-4 transition-colors"
         >
-          <div className="flex items-start gap-4">
-            <MapPin className="w-5 h-5 text-primary mt-1 flex-shrink-0" />
-            <div className="flex-1 min-w-0">
-                <div className="flex justify-between items-center mb-2">
-                    <h3 className="text-base text-foreground font-medium">
-                        {addr.label}
-                    </h3>
-                    <div className="flex items-center gap-1">
-                        {!addr.isDefault && (
-                        <Button variant="outline" size="sm" onClick={() => setDefaultAddress(addr.id)}>
-                            <Star className="w-3 h-3 mr-1.5"/>
-                            Principal
-                        </Button>
-                        )}
-                        <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                                <Button variant="ghost" size="icon" className="flex-shrink-0 text-muted-foreground hover:text-destructive">
-                                <Trash2 className="w-4 h-4" />
-                                </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent>
-                                <AlertDialogHeader>
-                                    <AlertDialogTitle>¿Eliminar dirección?</AlertDialogTitle>
-                                    <AlertDialogDescription>
-                                        Esta acción no se puede deshacer.
-                                    </AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <AlertDialogFooter>
-                                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                    <AlertDialogAction onClick={() => removeSavedAddress(addr.id)}>
-                                        Sí, eliminar
-                                    </AlertDialogAction>
-                                </AlertDialogFooter>
-                            </AlertDialogContent>
-                        </AlertDialog>
-                    </div>
+          <div className="relative pl-8">
+             <MapPin className="w-5 h-5 text-primary absolute left-0 top-1" />
+            <div className="flex justify-between items-center mb-2">
+                <h3 className="text-base text-foreground font-medium">
+                    {addr.label}
+                </h3>
+                <div className="flex items-center gap-1 flex-shrink-0">
+                    {!addr.isDefault && (
+                    <Button variant="outline" size="sm" onClick={() => setDefaultAddress(addr.id)} className="h-auto px-2 py-1 text-xs">
+                        <Star className="w-3 h-3 mr-1.5"/>
+                        Principal
+                    </Button>
+                    )}
+                    <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                            <Button variant="ghost" size="icon" className="flex-shrink-0 text-muted-foreground hover:text-destructive h-8 w-8">
+                            <Trash2 className="w-4 h-4" />
+                            </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                            <AlertDialogHeader>
+                                <AlertDialogTitle>¿Eliminar dirección?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                    Esta acción no se puede deshacer.
+                                </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                <AlertDialogAction onClick={() => removeSavedAddress(addr.id)}>
+                                    Sí, eliminar
+                                </AlertDialogAction>
+                            </AlertDialogFooter>
+                        </AlertDialogContent>
+                    </AlertDialog>
                 </div>
+            </div>
 
-                <div className="space-y-2">
-                    <p className="text-sm text-muted-foreground break-words">
-                        {formatFullAddress(addr)}
+            <div className="space-y-2 mt-1">
+                <p className="text-sm text-muted-foreground break-words">
+                    {formatFullAddress(addr)}
+                </p>
+                {addr.observations && (
+                    <p className="text-xs text-muted-foreground/80 break-words">
+                    <span className="font-medium">Obs:</span> {addr.observations}
                     </p>
-                    {addr.observations && (
-                        <p className="text-xs text-muted-foreground/80 break-words">
-                        <span className="font-medium">Obs:</span> {addr.observations}
-                        </p>
-                    )}
-                    {addr.isDefault && (
-                        <Badge variant="outline" className="mt-2 text-primary border-primary">
-                        Predeterminada
-                        </Badge>
-                    )}
-                </div>
+                )}
+                {addr.isDefault && (
+                    <Badge variant="outline" className="mt-2 text-primary border-primary">
+                    Predeterminada
+                    </Badge>
+                )}
             </div>
           </div>
         </div>
@@ -165,7 +164,7 @@ export default function MisDireccionesPage() {
                 <DialogTitle>Nueva Dirección</DialogTitle>
             </DialogHeader>
             <form onSubmit={handleSubmit(handleAddAddress)} className="flex flex-col overflow-hidden">
-              <div className="overflow-y-auto px-6 py-4 space-y-4">
+              <div className="overflow-y-auto p-6 space-y-4">
                   <div className="space-y-2">
                       <Label htmlFor="label">Etiqueta</Label>
                       <Input id="label" {...register("label")} placeholder="Ej: Casa, Oficina"/>
