@@ -65,7 +65,7 @@ export default function ForgotPasswordPage() {
         <div className="bg-background/80 backdrop-blur-sm border border-border/20 p-6 sm:p-8 rounded-lg shadow-2xl">
           <div className="grid gap-2 text-center mb-4">
              <Link href="/" className="mb-2">
-                <Image src="/logo-dark.svg" alt="SaborLocalRC" width={160} height={36} className="object-contain mx-auto" />
+                <Image src="/logo-dark.png" alt="SaborLocalRC" width={150} height={40} className="object-contain mx-auto" />
             </Link>
             <h1 className="text-xl font-semibold tracking-tight">Recuperar Contraseña</h1>
             <p className="text-balance text-muted-foreground text-sm">
