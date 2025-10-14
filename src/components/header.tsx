@@ -69,7 +69,7 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
     if (theme === 'dark') {
       return <Image src="/logo-dark1.png" alt="SaborLocalRC" width={150} height={40} className={logoClass} priority style={{height: 'auto'}} />;
     }
-    return <Image src="/logo.png" alt="SaborLocalRC" width={150} height={40} className={logoClass} priority style={{height: 'auto'}} />;
+    return <Image src="/logo-dark1.png" alt="SaborLocalRC" width={150} height={40} className={logoClass} priority style={{height: 'auto'}} />;
   }
 
   const menuOptions = [
@@ -93,19 +93,19 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
     },
     {
         type: 'separator',
-        showIf: () => Array.isArray(userProfile?.roles) && (userProfile.roles.includes('seller') || userProfile.roles.includes('delivery_person')),
+        showIf: () => true
     },
     {
         label: "Panel de Vendedor",
         icon: <Store />,
         action: () => router.push('/dashboard/vendedor'),
-        showIf: () => Array.isArray(userProfile?.roles) && userProfile.roles.includes('seller'),
+        showIf: () => true, // Siempre visible
     },
     {
         label: "Panel de Repartidor",
         icon: <Bike />,
         action: () => router.push('/dashboard/repartidor'),
-        showIf: () => Array.isArray(userProfile?.roles) && userProfile.roles.includes('delivery_person'),
+        showIf: () => true, // Siempre visible
     },
     {
       type: 'separator',
