@@ -193,13 +193,13 @@ function OrderCard({ order, seller }: { order: Order, seller: PublicUserProfile 
 
 
 export default function BuyerDashboardPage() {
+  // ✅ TODOS los hooks primero, sin excepciones
   const { user, userProfile, isLoaded: userLoaded, updateUserProfile } = useUser();
   const router = useRouter();
   const { orders, loadUserOrders, isLoaded: ordersLoaded } = useOrders();
   const { getSellerById, isLoaded: sellersLoaded } = useSellers();
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState('mis-pedidos');
-
   const [sellersMap, setSellersMap] = useState<Map<string, PublicUserProfile>>(new Map());
 
   const {
@@ -211,9 +211,9 @@ export default function BuyerDashboardPage() {
     resolver: zodResolver(buyerSchema)
   });
   
+  // ✅ Lógica de efectos y datos DESPUÉS de los hooks
   useEffect(() => {
-    if (!userLoaded) return;
-    if (!user) {
+    if (userLoaded && !user) {
       router.push('/login');
     }
   }, [user, userLoaded, router]);
@@ -236,7 +236,7 @@ export default function BuyerDashboardPage() {
         const sellerIds = [...new Set(orders.map(o => o.sellerId))];
         const newSellersMap = new Map<string, PublicUserProfile>();
         for (const id of sellerIds) {
-            if (!sellersMap.has(id)) { // Fetch only if not already in map
+            if (!sellersMap.has(id)) {
                 const seller = await getSellerById(id);
                 if (seller) {
                     newSellersMap.set(id, seller);
@@ -252,18 +252,17 @@ export default function BuyerDashboardPage() {
     }
   }, [orders, sellersLoaded, getSellerById, sellersMap]);
 
-  if (!userLoaded || !user || !ordersLoaded) {
+  // ✅ Returns condicionales DESPUÉS de todos los hooks
+  if (!userLoaded || !user || !ordersLoaded || !userProfile) {
     return <AuthLoader />;
   }
 
+  // ✅ Render principal
   const onProfileSubmit: SubmitHandler<BuyerFormValues> = async (data) => {
-    if (!user) return;
-    
     const profileDataToSave: Partial<UserProfile> = {
         name: data.name,
         phone: data.phone,
     };
-
     await updateUserProfile(profileDataToSave);
     toast({ title: "Perfil actualizado", description: "Tu información se ha guardado." });
   };
@@ -335,16 +334,14 @@ export default function BuyerDashboardPage() {
                         </p>
                     </div>
 
-                    {userProfile && (
-                        <>
-                            <Avatar className="w-24 h-24 sm:w-28 sm:h-28 rounded-full object-cover mx-auto mb-4 border-2 border-neutral-700">
-                                <AvatarImage src={userProfile.avatar} />
-                                <AvatarFallback className="bg-neutral-800 text-4xl">{userProfile.name.charAt(0)}</AvatarFallback>
-                            </Avatar>
-                            <h3 className="text-xl sm:text-2xl font-bold text-white text-center mb-2">{userProfile.name}</h3>
-                            <p className="text-sm sm:text-base text-gray-400 text-center mb-6">{userProfile.email}</p>
-                        </>
-                    )}
+                    
+                    <Avatar className="w-24 h-24 sm:w-28 sm:h-28 rounded-full object-cover mx-auto mb-4 border-2 border-neutral-700">
+                        <AvatarImage src={userProfile.avatar} />
+                        <AvatarFallback className="bg-neutral-800 text-4xl">{userProfile.name.charAt(0)}</AvatarFallback>
+                    </Avatar>
+                    <h3 className="text-xl sm:text-2xl font-bold text-white text-center mb-2">{userProfile.name}</h3>
+                    <p className="text-sm sm:text-base text-gray-400 text-center mb-6">{userProfile.email}</p>
+                    
 
                     <div className="grid gap-3 sm:gap-4">
                         {profileOptions.map((opt, index) => (
