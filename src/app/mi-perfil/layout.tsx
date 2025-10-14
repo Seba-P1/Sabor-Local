@@ -1,4 +1,3 @@
-
 'use client';
 
 import { BackButton } from "@/components/back-button";
@@ -22,7 +21,7 @@ export default function MiPerfilLayout({
       </div>
 
       {/* Contenido principal */}
-      <main className="min-h-screen bg-black">
+      <main className="min-h-screen bg-background">
         {children}
       </main>
     </>
