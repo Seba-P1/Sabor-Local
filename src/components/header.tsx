@@ -103,19 +103,19 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
     },
     {
       type: 'separator',
-      showIf: Array.isArray(userProfile?.roles) && (userProfile.roles.includes('seller') || userProfile.roles.includes('delivery_person')),
+      showIf: true,
     },
     {
       label: "Panel de Vendedor",
       icon: <Store />,
       href: "/dashboard/vendedor",
-      showIf: Array.isArray(userProfile?.roles) && userProfile.roles.includes('seller'),
+      showIf: true,
     },
     {
       label: "Panel de Repartidor",
       icon: <Bike />,
       href: "/dashboard/repartidor",
-      showIf: Array.isArray(userProfile?.roles) && userProfile.roles.includes('delivery_person'),
+      showIf: true,
     },
     {
       type: 'separator',
@@ -145,18 +145,6 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
       className: "text-red-500"
     }
   ];
-
-  useEffect(() => {
-    if (userProfile) {
-      console.log('=== DEBUG HEADER ===');
-      console.log('userProfile completo:', userProfile);
-      console.log('userProfile.roles:', userProfile.roles);
-      console.log('¿Es vendedor?:', Array.isArray(userProfile?.roles) && userProfile.roles.includes('seller'));
-      console.log('¿Es repartidor?:', Array.isArray(userProfile?.roles) && userProfile.roles.includes('delivery_person'));
-      console.log('Tipo de roles:', typeof userProfile.roles);
-      console.log('===================');
-    }
-  }, [userProfile]);
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background shadow-sm">
