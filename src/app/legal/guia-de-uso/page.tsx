@@ -4,7 +4,11 @@ import { Compass } from "lucide-react";
 
 export default function GuiaDeUsoPage() {
     return (
-        <LegalPageLayout title="Guía de Uso de SaborLocal-RC" icon={<Compass className="h-8 w-8" />}>
+        <LegalPageLayout 
+            title="Guía de Uso"
+            subtitle="Tu brújula en SaborLocal-RC"
+            icon={<Compass className="h-8 w-8" />}
+        >
             <p className="lead">Bienvenido/a a SaborLocal-RC, tu plataforma para conectar con la mejor oferta gastronómica local. Esta guía te ayudará a navegar por la aplicación y aprovechar al máximo sus funcionalidades, ya seas comprador o vendedor.</p>
             
             <hr className="my-8 border-border" />

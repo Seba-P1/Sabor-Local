@@ -4,7 +4,11 @@ import { ShieldCheck } from "lucide-react";
 
 export default function PrivacidadPage() {
     return (
-        <LegalPageLayout title="Política de Privacidad y Seguridad" icon={<ShieldCheck className="h-8 w-8" />}>
+        <LegalPageLayout 
+            title="Política de Privacidad"
+            subtitle="Cómo cuidamos tus datos"
+            icon={<ShieldCheck className="h-8 w-8" />}
+        >
             <p className="lead">En SaborLocal-RC, la protección de tu privacidad y la seguridad de tus datos son nuestra máxima prioridad. Esta política detalla cómo recopilamos, usamos, protegemos y, en ciertos casos, compartimos tu información cuando utilizas nuestra aplicación.</p>
 
             <div className="space-y-6 mt-8">

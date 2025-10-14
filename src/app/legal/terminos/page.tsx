@@ -4,7 +4,11 @@ import { FileText } from "lucide-react";
 
 export default function TerminosPage() {
     return (
-        <LegalPageLayout title="Términos y Condiciones de Uso" icon={<FileText className="h-8 w-8" />}>
+        <LegalPageLayout 
+            title="Términos y Condiciones"
+            subtitle="Las reglas de nuestra comunidad"
+            icon={<FileText className="h-8 w-8" />}
+        >
             <p className="lead">Bienvenido/a a SaborLocal-RC. Estos Términos y Condiciones rigen tu acceso y uso de la aplicación. Al utilizarla, aceptas cumplir con estos Términos, nuestra Política de Privacidad y todas las leyes aplicables.</p>
 
             <div className="space-y-6 mt-8">

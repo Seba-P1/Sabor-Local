@@ -4,7 +4,11 @@ import { Info } from "lucide-react";
 
 export default function AcercaDePage() {
     return (
-        <LegalPageLayout title="Acerca de Nosotros: Conectando la Comunidad" icon={<Info className="h-8 w-8" />}>
+        <LegalPageLayout 
+            title="Acerca de Nosotros"
+            subtitle="Conectando la Comunidad"
+            icon={<Info className="h-8 w-8" />}
+        >
             <p className="lead">En SaborLocal-RC, somos un equipo apasionado por la gastronomía local y el desarrollo de nuestra comunidad.</p>
             <p>En base a ver tanta cantidad de gente vendiendo sus productos en grupos de Facebook y ver que la diversidad de ofertas no están unificadas en un único lugar, creímos viable encontrarles un lugar. Somos emprendedores, desarrolladores, amantes de la buena comida local con una visión clara: potenciar los sabores auténticos de Río Colorado y brindar una plataforma accesible para que productores y consumidores se encuentren.</p>
             <p>También así dar lugar a que las personas puedan trabajar tanto desde el punto de vista productor, y también como repartidor, que permite acceder a personas que tengan alguna movilidad y esten interesadas en generar ingresos extra a trabajar en esta función tan demandante.</p>

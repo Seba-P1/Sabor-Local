@@ -4,7 +4,11 @@ import { CreditCard } from "lucide-react";
 
 export default function PagosPage() {
     return (
-        <LegalPageLayout title="Gestión de Pagos y Cobros con Mercado Pago" icon={<CreditCard className="h-8 w-8" />}>
+        <LegalPageLayout 
+            title="Pagos y Cobros"
+            subtitle="Todo sobre Mercado Pago en la App"
+            icon={<CreditCard className="h-8 w-8" />}
+        >
             <p className="lead">En SaborLocal-RC, hemos elegido Mercado Pago como nuestro aliado exclusivo para la gestión de todos los pagos y cobros. Esta integración garantiza la seguridad, transparencia y eficiencia en cada transacción, ofreciéndote múltiples medios de pago y la confianza de una plataforma líder en la región.</p>
             
             <div className="space-y-6 mt-8">
