@@ -162,10 +162,8 @@ export default function DeliveryDashboardPage() {
       router.push('/login?redirect=/dashboard/repartidor');
       return;
     }
-    // Si el usuario está, pero su perfil aún no se carga, esperamos.
     if (!userProfile) return;
 
-    // Asegurarse de que el usuario tenga el rol de repartidor
     if (userProfile && !userProfile.roles.includes('delivery_person')) {
       addRoleToUser('delivery_person');
     }
@@ -401,57 +399,59 @@ export default function DeliveryDashboardPage() {
                     </CardHeader>
                     <CardContent className="space-y-6">
                         <div className="space-y-2">
-                                <Label>Foto de Perfil</Label>
-                                <div className="flex items-center gap-4">
-                                     {avatarPreview && (
-                                        <Avatar className="h-20 w-20">
-                                            <AvatarImage src={avatarPreview} className="object-cover" />
-                                            <AvatarFallback><UserIcon/></AvatarFallback>
-                                        </Avatar>
+                            <Label className="text-sm sm:text-base">Foto de Perfil</Label>
+                            <div className="flex items-center gap-4">
+                                    {avatarPreview && (
+                                    <Avatar className="h-16 w-16 sm:h-24 sm:w-24">
+                                        <AvatarImage src={avatarPreview} className="object-cover" />
+                                        <AvatarFallback><UserIcon/></AvatarFallback>
+                                    </Avatar>
+                                )}
+                                <Controller
+                                    name="avatar"
+                                    control={control}
+                                    render={({ field }) => (
+                                        <>
+                                            <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="sm"
+                                            className="text-xs sm:text-sm"
+                                            onClick={() => avatarInputRef.current?.click()}
+                                            >
+                                                <Upload className="w-3.5 h-3.5 mr-1.5" />
+                                                Cambiar foto
+                                            </Button>
+                                            <Input
+                                                type="file"
+                                                className="hidden"
+                                                ref={avatarInputRef}
+                                                onBlur={field.onBlur}
+                                                name={field.name}
+                                                onChange={(e) => {
+                                                    const files = e.target.files;
+                                                    if (files && files[0]) {
+                                                        const file = files[0];
+                                                        field.onChange([file]);
+                                                        const reader = new FileReader();
+                                                        reader.onload = (event) => {
+                                                            if (event.target?.result) {
+                                                                setAvatarPreview(event.target.result as string);
+                                                            }
+                                                        };
+                                                        reader.readAsDataURL(file);
+                                                    } else {
+                                                        field.onChange(null);
+                                                        setAvatarPreview(userProfile?.deliveryProfile?.avatar || userProfile?.avatar || null);
+                                                    }
+                                                }}
+                                                accept="image/png, image/jpeg, image/webp"
+                                            />
+                                        </>
                                     )}
-                                    <Controller
-                                        name="avatar"
-                                        control={control}
-                                        render={({ field }) => (
-                                            <>
-                                                <Button
-                                                type="button"
-                                                variant="outline"
-                                                onClick={() => avatarInputRef.current?.click()}
-                                                >
-                                                    <Upload className="mr-2"/>
-                                                    Cambiar foto
-                                                </Button>
-                                                <Input
-                                                    type="file"
-                                                    className="hidden"
-                                                    ref={avatarInputRef}
-                                                    onBlur={field.onBlur}
-                                                    name={field.name}
-                                                    onChange={(e) => {
-                                                        const files = e.target.files;
-                                                        if (files && files[0]) {
-                                                            const file = files[0];
-                                                            field.onChange([file]);
-                                                            const reader = new FileReader();
-                                                            reader.onload = (event) => {
-                                                                if (event.target?.result) {
-                                                                    setAvatarPreview(event.target.result as string);
-                                                                }
-                                                            };
-                                                            reader.readAsDataURL(file);
-                                                        } else {
-                                                           field.onChange(null);
-                                                           setAvatarPreview(userProfile?.deliveryProfile?.avatar || userProfile?.avatar || null);
-                                                        }
-                                                    }}
-                                                    accept="image/png, image/jpeg, image/webp"
-                                                />
-                                            </>
-                                        )}
-                                    />
-                                </div>
-                                {errors.avatar && <p className="text-sm text-destructive">{errors.avatar.message as string}</p>}
+                                />
+                            </div>
+                            {errors.avatar && <p className="text-sm text-destructive">{errors.avatar.message as string}</p>}
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                            <div className="space-y-2">
