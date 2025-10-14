@@ -160,11 +160,11 @@ export default function MisDireccionesPage() {
 
       <Dialog open={isAdding} onOpenChange={setIsAdding}>
         <DialogContent>
-            <DialogHeader>
+            <DialogHeader className="p-6 pb-0">
                 <DialogTitle>Nueva Dirección</DialogTitle>
             </DialogHeader>
             <form onSubmit={handleSubmit(handleAddAddress)} className="flex flex-col overflow-hidden">
-              <div className="overflow-y-auto p-6 space-y-4">
+              <div className="overflow-y-auto px-6 space-y-4">
                   <div className="space-y-2">
                       <Label htmlFor="label">Etiqueta</Label>
                       <Input id="label" {...register("label")} placeholder="Ej: Casa, Oficina"/>
@@ -191,7 +191,7 @@ export default function MisDireccionesPage() {
                         <Textarea id="observations" {...register("observations")} placeholder="Ej: Portón verde, tocar timbre dos veces."/>
                   </div>
               </div>
-                <DialogFooter className="border-t p-6">
+                <DialogFooter className="border-t p-6 mt-4">
                     <DialogClose asChild>
                         <Button type="button" variant="ghost">Cancelar</Button>
                     </DialogClose>
@@ -204,7 +204,7 @@ export default function MisDireccionesPage() {
         </DialogContent>
       </Dialog>
       
-      <div className="bg-card border rounded-2xl p-4 sm:p-6">
+      <div className="bg-transparent rounded-2xl">
         {addresses.length > 0 ? (
            <AddressList addresses={addresses} />
         ) : (
