@@ -7,8 +7,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { collection, query, where, onSnapshot, orderBy } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import { useAuthState } from '@/hooks/useAuthState';
-import { Header } from '@/components/header';
 import { useUser } from '@/hooks/use-user';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
@@ -135,8 +133,7 @@ function AcceptedAlertCard({ alert, onUpdate }: { alert: ShippingAlert, onUpdate
 
 
 export default function DeliveryDashboardPage() {
-  const { user, isAuthenticated, loading: authLoading } = useAuthState();
-  const { userProfile, updateUserProfile } = useUser();
+  const { user, userProfile, updateUserProfile, addRoleToUser, isLoaded, isLoading: isAuthLoading } = useUser();
   const router = useRouter();
   const [pendingAlerts, setPendingAlerts] = useState<ShippingAlert[]>([]);
   const [acceptedAlerts, setAcceptedAlerts] = useState<ShippingAlert[]>([]);
@@ -159,26 +156,38 @@ export default function DeliveryDashboardPage() {
     resolver: zodResolver(profileSchema)
   });
 
+  useEffect(() => {
+    if (!isLoaded) return;
+    if (!user) {
+      router.push('/login?redirect=/dashboard/repartidor');
+      return;
+    }
+    // Si el usuario está, pero su perfil aún no se carga, esperamos.
+    if (!userProfile) return;
+
+    // Asegurarse de que el usuario tenga el rol de repartidor
+    if (userProfile && !userProfile.roles.includes('delivery_person')) {
+      addRoleToUser('delivery_person');
+    }
+
+  }, [isLoaded, user, userProfile, router, addRoleToUser]);
+
    useEffect(() => {
     if (userProfile) {
-      setSelectedZones(userProfile.workZones || []);
-      setAvatarPreview(userProfile.avatar || null);
+      setSelectedZones(userProfile.deliveryProfile?.workZones || []);
+      setAvatarPreview(userProfile.deliveryProfile?.avatar || userProfile.avatar || null);
       reset({
         name: userProfile.name || '',
-        dni: userProfile.dni || '',
+        dni: userProfile.deliveryProfile?.dni || '',
         address: userProfile.address || '',
         phone: userProfile.phone || '',
-        avatar: userProfile.avatar || '',
+        avatar: userProfile.deliveryProfile?.avatar || userProfile.avatar || '',
       });
     }
   }, [userProfile, reset]);
 
   useEffect(() => {
-    if (authLoading) return;
-    if (!isAuthenticated || !user) {
-      router.push('/login?redirect=/dashboard/repartidor');
-      return;
-    }
+    if (isAuthLoading || !user) return;
 
     setLoadingAlerts(true);
     setError(null);
@@ -194,10 +203,10 @@ export default function DeliveryDashboardPage() {
         setLoadingAlerts(false);
     });
 
-    const qAccepted = query(collection(db, "alerts"), where("deliveryPersonId", "==", user.uid), orderBy("createdAt", "desc"));
+    const qAccepted = query(collection(db, "alerts"), where("deliveryPersonId", "==", user.uid), where('status', '==', 'accepted'), orderBy("createdAt", "desc"));
     const unsubscribeAccepted = onSnapshot(qAccepted, (snapshot) => {
         const alerts = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ShippingAlert));
-        setAcceptedAlerts(alerts.filter(a => a.status === 'accepted'));
+        setAcceptedAlerts(alerts);
     }, (err) => {
         console.error("Error fetching accepted alerts:", err);
         setError("No se pudieron cargar tus envíos aceptados.");
@@ -207,11 +216,11 @@ export default function DeliveryDashboardPage() {
       unsubscribePending();
       unsubscribeAccepted();
     };
-  }, [isAuthenticated, authLoading, user, router]);
+  }, [isAuthLoading, user]);
 
   const handleAvailabilityToggle = (isAvailable: boolean) => {
     if (userProfile) {
-      updateUserProfile({ isAvailable });
+      updateUserProfile({ deliveryProfile: { isAvailable: isAvailable }});
       toast({
         title: isAvailable ? "Estás disponible" : "Ya no estás disponible",
         description: isAvailable
@@ -244,7 +253,7 @@ export default function DeliveryDashboardPage() {
   };
   
   const onProfileSubmit: SubmitHandler<ProfileFormValues> = async (data) => {
-    let avatarUrl = userProfile?.avatar || '';
+    let avatarUrl = userProfile?.deliveryProfile?.avatar || userProfile?.avatar || '';
     if (data.avatar && typeof data.avatar !== 'string' && data.avatar[0]) {
         const avatarFile = data.avatar[0] as File;
         avatarUrl = await readFileAsDataURL(avatarFile);
@@ -252,11 +261,13 @@ export default function DeliveryDashboardPage() {
     
     const profileDataToSave: Partial<UserProfile> = {
         name: data.name,
-        dni: data.dni,
-        address: data.address,
         phone: data.phone,
-        workZones: selectedZones,
-        avatar: avatarUrl,
+        address: data.address,
+        deliveryProfile: {
+          dni: data.dni,
+          workZones: selectedZones,
+          avatar: avatarUrl,
+        }
     };
     await updateUserProfile(profileDataToSave);
     toast({ title: "Perfil actualizado", description: "Tu información se ha guardado correctamente." });
@@ -279,12 +290,12 @@ export default function DeliveryDashboardPage() {
     toast({ title: `Envío ${status === 'completed' ? 'completado' : 'cancelado'}`, description: "El estado del envío ha sido actualizado." });
   };
   
-  if (authLoading || (!userProfile && isAuthenticated)) {
+  if (isAuthLoading || !userProfile) {
     return <AuthLoader />;
   }
 
   const filteredPendingAlerts = pendingAlerts.filter(alert =>
-    userProfile?.isAvailable && (userProfile?.workZones?.length === 0 || userProfile?.workZones?.includes(alert.zone || 'Centro'))
+    userProfile?.deliveryProfile?.isAvailable && (userProfile?.deliveryProfile?.workZones?.length === 0 || userProfile?.deliveryProfile?.workZones?.includes(alert.zone || 'Centro'))
   );
 
   const deliveryTabs = [
@@ -313,7 +324,7 @@ export default function DeliveryDashboardPage() {
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
                 <div className="flex items-center gap-4 w-full">
                     <Avatar className="h-16 w-16 flex-shrink-0">
-                        <AvatarImage src={userProfile?.avatar || undefined} alt={userProfile?.name} />
+                        <AvatarImage src={userProfile?.deliveryProfile?.avatar || userProfile?.avatar || undefined} alt={userProfile?.name} />
                         <AvatarFallback><UserIcon /></AvatarFallback>
                     </Avatar>
                     <div className="flex-grow min-w-0">
@@ -325,7 +336,7 @@ export default function DeliveryDashboardPage() {
                     <Label htmlFor="availability-switch" className="font-medium text-base">Disponibilidad</Label>
                     <Switch
                         id="availability-switch"
-                        checked={userProfile?.isAvailable ?? false}
+                        checked={userProfile?.deliveryProfile?.isAvailable ?? false}
                         onCheckedChange={handleAvailabilityToggle}
                         disabled={!userProfile}
                     />
@@ -352,7 +363,7 @@ export default function DeliveryDashboardPage() {
                                 <Bell className="mx-auto h-12 w-12" />
                                 <h3 className="mt-4 text-lg font-semibold">No hay envíos disponibles</h3>
                                 <p className="mt-2 text-sm">
-                                     {userProfile?.isAvailable
+                                     {userProfile?.deliveryProfile?.isAvailable
                                         ? 'Cuando un vendedor solicite una entrega en tus zonas, aparecerá aquí.'
                                         : 'Activa tu disponibilidad para ver nuevos envíos.'
                                     }
@@ -431,7 +442,7 @@ export default function DeliveryDashboardPage() {
                                                             reader.readAsDataURL(file);
                                                         } else {
                                                            field.onChange(null);
-                                                           setAvatarPreview(userProfile?.avatar || null);
+                                                           setAvatarPreview(userProfile?.deliveryProfile?.avatar || userProfile?.avatar || null);
                                                         }
                                                     }}
                                                     accept="image/png, image/jpeg, image/webp"
