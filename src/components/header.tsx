@@ -67,7 +67,7 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
     }
     const logoClass = "object-contain max-w-[120px] sm:max-w-[150px]";
     if (theme === 'dark') {
-      return <Image src="/logo-dark1.png" alt="SaborLocalRC" width={150} height={40} className={logoClass} priority style={{height: 'auto'}} />;
+      return <Image src="/logo-dark.png" alt="SaborLocalRC" width={150} height={40} className={logoClass} priority style={{height: 'auto'}} />;
     }
     return <Image src="/logo-dark1.png" alt="SaborLocalRC" width={150} height={40} className={logoClass} priority style={{height: 'auto'}} />;
   }
@@ -77,45 +77,37 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
         label: "Mis Compras",
         icon: <ClipboardList />,
         action: () => router.push('/mis-compras'),
-        showIf: () => true
     },
     {
         label: "Mi Perfil",
         icon: <UserIcon />,
         action: () => router.push('/mi-perfil'),
-        showIf: () => true
     },
     {
         label: "Mis Direcciones",
         icon: <MapPin />,
         action: () => router.push('/mis-direcciones'),
-        showIf: () => true
     },
     {
         type: 'separator',
-        showIf: () => true
     },
     {
         label: "Panel de Vendedor",
         icon: <Store />,
         action: () => router.push('/dashboard/vendedor'),
-        showIf: () => true, // Siempre visible
     },
     {
         label: "Panel de Repartidor",
         icon: <Bike />,
         action: () => router.push('/dashboard/repartidor'),
-        showIf: () => true, // Siempre visible
     },
     {
       type: 'separator',
-      showIf: () => true
     },
     {
       label: "Centro de Ayuda",
       icon: <HelpCircle />,
       action: () => router.push('/legal'),
-      showIf: () => true
     },
     {
       label: mounted && theme === 'dark' ? 'Modo Claro' : 'Modo Oscuro',
@@ -125,13 +117,11 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
     },
      {
       type: 'separator',
-      showIf: () => true,
     },
     {
       label: "Cerrar sesión",
       icon: <LogOut />,
       action: handleLogout,
-      showIf: () => true,
       className: "text-red-500"
     }
   ];
@@ -226,7 +216,8 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
                 </DropdownMenuLabel>
                 
                 {menuOptions.map((option, index) => {
-                  if (!option.showIf()) return null;
+                  const showIfResult = typeof option.showIf === 'function' ? option.showIf() : option.showIf;
+                  if (showIfResult === false) return null;
                   
                   if (option.type === 'separator') return <DropdownMenuSeparator key={`separator-${index}`} />;
                   
