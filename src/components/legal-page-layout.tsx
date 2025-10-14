@@ -19,7 +19,7 @@ export function LegalPageLayout({ title, subtitle, icon, children }: LegalPageLa
                 </div>
                 <div>
                     <h1 className="text-lg sm:text-xl md:text-2xl font-bold font-headline text-foreground">{title}</h1>
-                    {subtitle && <p className="text-sm sm:text-base text-primary">{subtitle}</p>}
+                    {subtitle && <p className="text-sm text-primary">{subtitle}</p>}
                 </div>
             </header>
             <div className="prose prose-base sm:prose-lg max-w-none prose-p:text-muted-foreground prose-headings:text-foreground prose-strong:text-foreground prose-ul:text-muted-foreground prose-a:text-primary hover:prose-a:underline">
