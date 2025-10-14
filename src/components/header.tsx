@@ -30,16 +30,6 @@ interface HeaderProps {
   setSearchQuery?: (query: string) => void;
 }
 
-interface MenuOption {
-  label?: string;
-  icon?: JSX.Element;
-  action?: () => void;
-  href?: string;
-  showIf: boolean;
-  type?: 'separator';
-  className?: string;
-}
-
 export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
   const { user, userProfile, isLoading, logout } = useUser();
   const { cartCount, clearCart } = useCart();
@@ -77,71 +67,71 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
     }
     const logoClass = "object-contain max-w-[120px] sm:max-w-[150px]";
     if (theme === 'dark') {
-      return <Image src="/logo-dark.png" alt="SaborLocalRC" width={150} height={40} className={logoClass} priority style={{height: 'auto'}} />;
+      return <Image src="/logo-dark1.png" alt="SaborLocalRC" width={150} height={40} className={logoClass} priority style={{height: 'auto'}} />;
     }
     return <Image src="/logo.png" alt="SaborLocalRC" width={150} height={40} className={logoClass} priority style={{height: 'auto'}} />;
   }
 
-  const menuOptions: MenuOption[] = [
+  const menuOptions = [
     {
         label: "Mis Compras",
         icon: <ClipboardList />,
-        href: "/mis-compras",
-        showIf: true,
+        action: () => router.push('/mis-compras'),
+        showIf: () => true
     },
     {
         label: "Mi Perfil",
         icon: <UserIcon />,
-        href: "/mi-perfil",
-        showIf: true,
+        action: () => router.push('/mi-perfil'),
+        showIf: () => true
     },
     {
         label: "Mis Direcciones",
         icon: <MapPin />,
-        href: "/mis-direcciones",
-        showIf: true,
+        action: () => router.push('/mis-direcciones'),
+        showIf: () => true
     },
     {
         type: 'separator',
-        showIf: !!userProfile?.roles?.includes('seller') || !!userProfile?.roles?.includes('delivery_person'),
+        showIf: () => Array.isArray(userProfile?.roles) && (userProfile.roles.includes('seller') || userProfile.roles.includes('delivery_person')),
     },
     {
         label: "Panel de Vendedor",
         icon: <Store />,
-        href: "/dashboard/vendedor",
-        showIf: true,
+        action: () => router.push('/dashboard/vendedor'),
+        showIf: () => Array.isArray(userProfile?.roles) && userProfile.roles.includes('seller'),
     },
     {
         label: "Panel de Repartidor",
         icon: <Bike />,
-        href: "/dashboard/repartidor",
-        showIf: true,
+        action: () => router.push('/dashboard/repartidor'),
+        showIf: () => Array.isArray(userProfile?.roles) && userProfile.roles.includes('delivery_person'),
     },
     {
       type: 'separator',
-      showIf: true,
+      showIf: () => true
     },
     {
       label: "Centro de Ayuda",
       icon: <HelpCircle />,
-      href: "/legal",
-      showIf: true,
+      action: () => router.push('/legal'),
+      showIf: () => true
     },
     {
       label: mounted && theme === 'dark' ? 'Modo Claro' : 'Modo Oscuro',
       icon: mounted && theme === 'dark' ? <Sun /> : <Moon />,
       action: () => setTheme(theme === 'dark' ? 'light' : 'dark'),
-      showIf: mounted,
+      showIf: () => mounted,
     },
      {
       type: 'separator',
-      showIf: true,
+      showIf: () => true,
     },
     {
       label: "Cerrar sesión",
       icon: <LogOut />,
       action: handleLogout,
-      showIf: true,
+      showIf: () => true,
       className: "text-red-500"
     }
   ];
@@ -236,14 +226,12 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
                 </DropdownMenuLabel>
                 
                 {menuOptions.map((option, index) => {
-                  if (!option.showIf) return null;
+                  if (!option.showIf()) return null;
                   
                   if (option.type === 'separator') return <DropdownMenuSeparator key={`separator-${index}`} />;
                   
-                  const action = option.href ? () => router.push(option.href) : option.action;
-
                   return (
-                    <DropdownMenuItem key={option.label} onClick={action} className={cn("cursor-pointer", option.className)}>
+                    <DropdownMenuItem key={option.label} onClick={option.action} className={cn("cursor-pointer", option.className)}>
                       {option.icon}
                       <span>{option.label}</span>
                     </DropdownMenuItem>
