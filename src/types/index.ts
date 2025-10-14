@@ -12,12 +12,12 @@ export interface Reputation {
 export interface SavedAddress {
   id: string;
   label: string;
-  address: string; // compatibility
   street: string;
   streetNumber: string;
   floorApartment?: string;
   observations?: string;
   isDefault: boolean;
+  address: string; // compatibility
 }
 
 export interface SellerProfileData {
@@ -254,7 +254,7 @@ export interface UserContextType {
   logout: () => Promise<void>;
   updateUserProfile: (data: Partial<UserProfile>) => Promise<void>;
   addRoleToUser: (role: UserRole, profileData?: Partial<SellerProfileData> | Partial<DeliveryProfileData>) => Promise<void>;
-  addSavedAddress: (address: Omit<SavedAddress, 'id'>) => Promise<void>;
+  addSavedAddress: (address: Omit<SavedAddress, 'id' | 'isDefault' | 'address'> & { isDefault?: boolean }) => Promise<void>;
   removeSavedAddress: (addressId: string) => Promise<void>;
   setDefaultAddress: (addressId: string) => Promise<void>;
 }

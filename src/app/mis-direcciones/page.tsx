@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useUser } from '@/hooks/use-user';
@@ -126,12 +127,10 @@ export default function MisDireccionesPage() {
   const addresses = userProfile?.buyerProfile?.savedAddresses || [];
   
   const handleAddAddress = async (data: z.infer<typeof addressSchema>) => {
-    const newAddress = {
+    await addSavedAddress({
       ...data,
-      address: `${data.street} ${data.streetNumber}`, // Mantener address por retrocompatibilidad
-      isDefault: addresses.length === 0
-    };
-    await addSavedAddress(newAddress);
+      isDefault: addresses.length === 0,
+    });
     reset();
     setIsAdding(false);
   };
