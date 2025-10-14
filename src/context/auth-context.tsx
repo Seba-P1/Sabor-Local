@@ -248,12 +248,26 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
 
   const addSavedAddress = useCallback(async (address: Omit<SavedAddress, 'id'>) => {
     if (!user || !userProfile) return;
+    
     const userRef = doc(db, 'users', user.uid);
-    const newAddress: SavedAddress = { ...address, id: nanoid() };
+    
+    const newAddress: SavedAddress = { 
+      ...address, 
+      id: nanoid(),
+      address: `${address.street} ${address.streetNumber}` // Mantener por compatibilidad
+    };
+    
+    const currentBuyerProfile = userProfile.buyerProfile || { savedAddresses: [] };
+    
+    // Si esta es la primera dirección, la marcamos como predeterminada
+    if (currentBuyerProfile.savedAddresses.length === 0) {
+      newAddress.isDefault = true;
+    }
+    
+    const updatedAddresses = [...currentBuyerProfile.savedAddresses, newAddress];
+    
     await updateDoc(userRef, {
-        buyerProfile: {
-            savedAddresses: arrayUnion(newAddress)
-        }
+      'buyerProfile.savedAddresses': updatedAddresses
     });
   }, [user, userProfile]);
 

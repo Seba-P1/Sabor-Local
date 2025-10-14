@@ -12,7 +12,11 @@ export interface Reputation {
 export interface SavedAddress {
   id: string;
   label: string;
-  address: string;
+  address: string; // compatibility
+  street: string;
+  streetNumber: string;
+  floorApartment?: string;
+  observations?: string;
   isDefault: boolean;
 }
 

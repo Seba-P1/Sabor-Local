@@ -14,10 +14,14 @@ import * as z from 'zod';
 import { AuthLoader } from '@/components/auth-loader';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import type { SavedAddress } from '@/types';
+import { Textarea } from '@/components/ui/textarea';
 
 const addressSchema = z.object({
   label: z.string().min(1, "La etiqueta es requerida (ej: Casa, Trabajo)."),
-  address: z.string().min(5, "La dirección es requerida."),
+  street: z.string().min(3, "El nombre de la calle es requerido."),
+  streetNumber: z.string().min(1, "La altura es requerida."),
+  floorApartment: z.string().optional(),
+  observations: z.string().optional(),
 });
 
 function EmptyState() {
@@ -38,6 +42,15 @@ function EmptyState() {
 
 function AddressList({ addresses }: { addresses: SavedAddress[] }) {
   const { removeSavedAddress, setDefaultAddress } = useUser();
+
+  const formatFullAddress = (addr: SavedAddress) => {
+    let fullAddress = `${addr.street} ${addr.streetNumber}`;
+    if (addr.floorApartment) {
+      fullAddress += `, ${addr.floorApartment}`;
+    }
+    return fullAddress;
+  }
+
   return (
     <div className="grid gap-3 sm:gap-4">
       {addresses.map(addr => (
@@ -52,8 +65,13 @@ function AddressList({ addresses }: { addresses: SavedAddress[] }) {
                 {addr.label}
               </h3>
               <p className="text-xs sm:text-sm text-muted-foreground break-words">
-                {addr.address}
+                {formatFullAddress(addr)}
               </p>
+               {addr.observations && (
+                <p className="text-xs text-muted-foreground break-words mt-1">
+                  <span className="font-medium">Obs:</span> {addr.observations}
+                </p>
+              )}
               {addr.isDefault && (
                 <Badge variant="outline" className="mt-2 text-primary border-primary">
                   Predeterminada
@@ -108,7 +126,12 @@ export default function MisDireccionesPage() {
   const addresses = userProfile?.buyerProfile?.savedAddresses || [];
   
   const handleAddAddress = async (data: z.infer<typeof addressSchema>) => {
-    await addSavedAddress({ ...data, isDefault: addresses.length === 0 });
+    const newAddress = {
+      ...data,
+      address: `${data.street} ${data.streetNumber}`, // Mantener address por retrocompatibilidad
+      isDefault: addresses.length === 0
+    };
+    await addSavedAddress(newAddress);
     reset();
     setIsAdding(false);
   };
@@ -134,21 +157,38 @@ export default function MisDireccionesPage() {
 
       <Dialog open={isAdding} onOpenChange={setIsAdding}>
         <DialogContent>
-            <DialogHeader>
+            <DialogHeader className="p-6 pb-0">
                 <DialogTitle>Nueva Dirección</DialogTitle>
             </DialogHeader>
-            <form onSubmit={handleSubmit(handleAddAddress)} className="space-y-4">
-                <div className="space-y-2">
-                    <Label htmlFor="label">Etiqueta</Label>
-                    <Input id="label" {...register("label")} placeholder="Ej: Casa, Oficina"/>
-                    {errors.label && <p className="text-destructive text-sm mt-1">{errors.label.message as string}</p>}
-                </div>
-                <div className="space-y-2">
-                    <Label htmlFor="address">Dirección</Label>
-                    <Input id="address" {...register("address")} placeholder="Calle Falsa 123, Río Colorado"/>
-                    {errors.address && <p className="text-destructive text-sm mt-1">{errors.address.message as string}</p>}
-                </div>
-                <DialogFooter>
+            <form onSubmit={handleSubmit(handleAddAddress)} className="flex flex-col overflow-hidden">
+              <div className="overflow-y-auto px-6 py-4 space-y-4">
+                  <div className="space-y-2">
+                      <Label htmlFor="label">Etiqueta</Label>
+                      <Input id="label" {...register("label")} placeholder="Ej: Casa, Oficina"/>
+                      {errors.label && <p className="text-destructive text-sm mt-1">{errors.label.message as string}</p>}
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    <div className="space-y-2 col-span-2">
+                        <Label htmlFor="street">Calle</Label>
+                        <Input id="street" {...register("street")} placeholder="Ej: Av. San Martín"/>
+                        {errors.street && <p className="text-destructive text-sm mt-1">{errors.street.message as string}</p>}
+                    </div>
+                     <div className="space-y-2 col-span-1">
+                        <Label htmlFor="streetNumber">Altura</Label>
+                        <Input id="streetNumber" {...register("streetNumber")} placeholder="Ej: 1234"/>
+                        {errors.streetNumber && <p className="text-destructive text-sm mt-1">{errors.streetNumber.message as string}</p>}
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                        <Label htmlFor="floorApartment">Piso / Depto (Opcional)</Label>
+                        <Input id="floorApartment" {...register("floorApartment")} placeholder="Ej: Piso 3, Depto B"/>
+                  </div>
+                  <div className="space-y-2">
+                        <Label htmlFor="observations">Observaciones (Opcional)</Label>
+                        <Textarea id="observations" {...register("observations")} placeholder="Ej: Portón verde, tocar timbre dos veces."/>
+                  </div>
+              </div>
+                <DialogFooter className="border-t p-6">
                     <DialogClose asChild>
                         <Button type="button" variant="ghost">Cancelar</Button>
                     </DialogClose>
