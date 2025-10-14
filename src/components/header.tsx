@@ -85,26 +85,32 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
       action: () => router.push('/mi-perfil'),
       showIf: () => true
     },
-     {
+    {
       label: "Mis Direcciones",
       icon: <MapPin/>,
       action: () => router.push('/mis-direcciones'),
       showIf: () => true
     },
-    { type: 'separator', showIf: () => userProfile?.roles?.includes('seller') || userProfile?.roles?.includes('delivery_person') },
+    {
+      type: 'separator',
+      showIf: () => userProfile?.roles?.seller === true || userProfile?.roles?.delivery_person === true
+    },
     {
       label: "Panel de Vendedor",
       icon: <Store/>,
       action: () => router.push('/dashboard/vendedor'),
-      showIf: () => userProfile?.roles?.includes('seller')
+      showIf: () => userProfile?.roles?.seller === true
     },
     {
       label: "Panel de Repartidor",
       icon: <Bike/>,
       action: () => router.push('/dashboard/repartidor'),
-      showIf: () => userProfile?.roles?.includes('delivery_person')
+      showIf: () => userProfile?.roles?.delivery_person === true
     },
-    { type: 'separator', showIf: () => true },
+    {
+      type: 'separator',
+      showIf: () => true
+    },
     {
       label: "Centro de Ayuda",
       icon: <HelpCircle/>,
