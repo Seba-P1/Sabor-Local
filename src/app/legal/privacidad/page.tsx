@@ -5,7 +5,7 @@ import { ShieldCheck } from "lucide-react";
 export default function PrivacidadPage() {
     return (
         <LegalPageLayout 
-            title="Privacidad"
+            title="Política de Privacidad"
             subtitle="Cómo cuidamos tus datos"
             icon={<ShieldCheck className="h-8 w-8" />}
         >
