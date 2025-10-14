@@ -3,9 +3,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LogOut, Search, ShoppingCart, User as UserIcon, Store, ClipboardList, Bike, HelpCircle, Moon, Sun, X, MapPin } from "lucide-react";
-import { signOut } from "firebase/auth";
-import { auth } from "@/lib/firebase";
+import { LogOut, Search, ShoppingCart, User as UserIcon, Store, ClipboardList, Bike, HelpCircle, Moon, Sun, X, MapPin, CreditCard, Bell } from "lucide-react";
 import { useUser } from "@/hooks/use-user";
 import { useCart } from "@/hooks/use-cart";
 import { Button } from "@/components/ui/button";
