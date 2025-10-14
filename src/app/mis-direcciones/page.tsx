@@ -57,57 +57,62 @@ function AddressList({ addresses }: { addresses: SavedAddress[] }) {
       {addresses.map(addr => (
         <div
           key={addr.id}
-          className="bg-card border rounded-xl p-4 transition-colors flex items-start justify-between hover:border-primary/50"
+          className="bg-card border rounded-xl p-4 transition-colors"
         >
-          <div className="flex items-start gap-3 flex-1 min-w-0">
+          <div className="flex items-start gap-4">
             <MapPin className="w-5 h-5 text-primary mt-1 flex-shrink-0" />
             <div className="flex-1 min-w-0">
-              <h3 className="text-sm sm:text-base text-foreground font-medium mb-1">
-                {addr.label}
-              </h3>
-              <p className="text-xs sm:text-sm text-muted-foreground break-words">
-                {formatFullAddress(addr)}
-              </p>
-               {addr.observations && (
-                <p className="text-xs text-muted-foreground break-words mt-1">
-                  <span className="font-medium">Obs:</span> {addr.observations}
-                </p>
-              )}
-              {addr.isDefault && (
-                <Badge variant="outline" className="mt-2 text-primary border-primary">
-                  Predeterminada
-                </Badge>
-              )}
+                <div className="flex justify-between items-center mb-2">
+                    <h3 className="text-base text-foreground font-medium">
+                        {addr.label}
+                    </h3>
+                    <div className="flex items-center gap-1">
+                        {!addr.isDefault && (
+                        <Button variant="outline" size="sm" onClick={() => setDefaultAddress(addr.id)}>
+                            <Star className="w-3 h-3 mr-1.5"/>
+                            Principal
+                        </Button>
+                        )}
+                        <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                                <Button variant="ghost" size="icon" className="flex-shrink-0 text-muted-foreground hover:text-destructive">
+                                <Trash2 className="w-4 h-4" />
+                                </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                                <AlertDialogHeader>
+                                    <AlertDialogTitle>¿Eliminar dirección?</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                        Esta acción no se puede deshacer.
+                                    </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                    <AlertDialogAction onClick={() => removeSavedAddress(addr.id)}>
+                                        Sí, eliminar
+                                    </AlertDialogAction>
+                                </AlertDialogFooter>
+                            </AlertDialogContent>
+                        </AlertDialog>
+                    </div>
+                </div>
+
+                <div className="space-y-2">
+                    <p className="text-sm text-muted-foreground break-words">
+                        {formatFullAddress(addr)}
+                    </p>
+                    {addr.observations && (
+                        <p className="text-xs text-muted-foreground/80 break-words">
+                        <span className="font-medium">Obs:</span> {addr.observations}
+                        </p>
+                    )}
+                    {addr.isDefault && (
+                        <Badge variant="outline" className="mt-2 text-primary border-primary">
+                        Predeterminada
+                        </Badge>
+                    )}
+                </div>
             </div>
-          </div>
-           <div className="flex items-center gap-1 self-start sm:self-center">
-            {!addr.isDefault && (
-              <Button variant="outline" size="sm" onClick={() => setDefaultAddress(addr.id)}>
-                <Star className="w-3 h-3 mr-1.5"/>
-                Principal
-              </Button>
-            )}
-            <AlertDialog>
-                <AlertDialogTrigger asChild>
-                    <Button variant="ghost" size="icon" className="flex-shrink-0">
-                      <Trash2 className="w-4 h-4 text-destructive" />
-                    </Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                    <AlertDialogHeader>
-                        <AlertDialogTitle>¿Eliminar dirección?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                            Esta acción no se puede deshacer.
-                        </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                        <AlertDialogAction onClick={() => removeSavedAddress(addr.id)}>
-                            Sí, eliminar
-                        </AlertDialogAction>
-                    </AlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
           </div>
         </div>
       ))}
@@ -156,7 +161,7 @@ export default function MisDireccionesPage() {
 
       <Dialog open={isAdding} onOpenChange={setIsAdding}>
         <DialogContent>
-            <DialogHeader className="p-6 pb-0">
+            <DialogHeader>
                 <DialogTitle>Nueva Dirección</DialogTitle>
             </DialogHeader>
             <form onSubmit={handleSubmit(handleAddAddress)} className="flex flex-col overflow-hidden">
