@@ -295,7 +295,12 @@ export default function DeliveryDashboardPage() {
 
   return (
     <div className="container mx-auto px-4 py-4 md:px-6 md:py-8">
-      <h1 className="text-2xl sm:text-3xl font-bold font-headline mb-4 pt-10 md:pt-0">Panel de Repartidor</h1>
+      <div className="relative h-16 flex items-center justify-center md:hidden">
+        <h1 className="text-xl font-bold font-headline text-center w-full">
+          Panel de Repartidor
+        </h1>
+      </div>
+      <h1 className="text-2xl sm:text-3xl font-bold font-headline mb-4 hidden md:block">Panel de Repartidor</h1>
       
        {error && (
              <div className="p-4 bg-destructive/10 text-destructive border border-destructive/50 rounded-lg mb-4">
@@ -316,7 +321,7 @@ export default function DeliveryDashboardPage() {
                         <p className="text-sm text-muted-foreground truncate">{userProfile?.email}</p>
                     </div>
                 </div>
-                <div className="flex items-center justify-between w-full sm:w-auto mt-4 sm:mt-0 pt-4 sm:pt-0 border-t sm:border-none border-border">
+                <div className="flex items-center justify-between w-full sm:w-auto mt-4 sm:mt-0 pt-4 sm:pt-0 border-t sm:border-none border-border gap-4">
                     <Label htmlFor="availability-switch" className="font-medium text-base">Disponibilidad</Label>
                     <Switch
                         id="availability-switch"
@@ -508,3 +513,5 @@ export default function DeliveryDashboardPage() {
       </div>
   );
 }
+
+    

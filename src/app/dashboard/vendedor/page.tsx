@@ -326,7 +326,7 @@ export default function SellerDashboardPage() {
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const { toast } = useToast();
-  const [isEditingShipping, setIsEditingShipping] = useState(isFormOpen);
+  const [isEditingShipping, setIsEditingShipping] = useState(false);
   const [activeTab, setActiveTab] = useState("profile");
   const [sellerActiveAlerts, setSellerActiveAlerts] = useState<ShippingAlert[]>([]);
   
@@ -740,7 +740,7 @@ export default function SellerDashboardPage() {
             </div>
             
             {userProfile?.sellerProfile && (
-                <div className="flex items-center justify-between w-full sm:w-auto mt-4 sm:mt-0 pt-4 sm:pt-0 border-t sm:border-none border-border">
+                <div className="flex items-center justify-between w-full sm:w-auto mt-4 sm:mt-0 pt-4 sm:pt-0 border-t sm:border-none border-border gap-4">
                     <Label htmlFor="availability-switch" className="font-medium text-sm sm:text-base">Disponibilidad</Label>
                     <Switch
                         id="availability-switch"
@@ -1529,5 +1529,7 @@ function VariantOptions({ groupIndex, control }: { groupIndex: number, control: 
         </div>
     );
 }
+
+    
 
     
