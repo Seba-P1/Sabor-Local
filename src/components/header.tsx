@@ -77,45 +77,45 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
     }
     const logoClass = "object-contain max-w-[120px] sm:max-w-[150px]";
     if (theme === 'dark') {
-      return <Image src="/logo-dark.svg" alt="SaborLocalRC" width={150} height={40} className={logoClass} priority style={{height: 'auto'}} />;
+      return <Image src="/logo-dark.png" alt="SaborLocalRC" width={150} height={40} className={logoClass} priority style={{height: 'auto'}} />;
     }
     return <Image src="/logo.png" alt="SaborLocalRC" width={150} height={40} className={logoClass} priority style={{height: 'auto'}} />;
   }
 
   const menuOptions: MenuOption[] = [
     {
-      label: "Mis Compras",
-      icon: <ClipboardList />,
-      href: "/mis-compras",
-      showIf: true,
+        label: "Mis Compras",
+        icon: <ClipboardList />,
+        href: "/mis-compras",
+        showIf: true,
     },
     {
-      label: "Mi Perfil",
-      icon: <UserIcon />,
-      href: "/mi-perfil",
-      showIf: true,
+        label: "Mi Perfil",
+        icon: <UserIcon />,
+        href: "/mi-perfil",
+        showIf: true,
     },
     {
-      label: "Mis Direcciones",
-      icon: <MapPin />,
-      href: "/mis-direcciones",
-      showIf: true,
+        label: "Mis Direcciones",
+        icon: <MapPin />,
+        href: "/mis-direcciones",
+        showIf: true,
     },
     {
-      type: 'separator',
-      showIf: true,
+        type: 'separator',
+        showIf: !!userProfile?.roles?.includes('seller') || !!userProfile?.roles?.includes('delivery_person'),
     },
     {
-      label: "Panel de Vendedor",
-      icon: <Store />,
-      href: "/dashboard/vendedor",
-      showIf: true,
+        label: "Panel de Vendedor",
+        icon: <Store />,
+        href: "/dashboard/vendedor",
+        showIf: true,
     },
     {
-      label: "Panel de Repartidor",
-      icon: <Bike />,
-      href: "/dashboard/repartidor",
-      showIf: true,
+        label: "Panel de Repartidor",
+        icon: <Bike />,
+        href: "/dashboard/repartidor",
+        showIf: true,
     },
     {
       type: 'separator',
@@ -243,7 +243,7 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
                   const action = option.href ? () => router.push(option.href) : option.action;
 
                   return (
-                    <DropdownMenuItem key={option.label} onClick={action} className={cn(option.className)}>
+                    <DropdownMenuItem key={option.label} onClick={action} className={cn("cursor-pointer", option.className)}>
                       {option.icon}
                       <span>{option.label}</span>
                     </DropdownMenuItem>
