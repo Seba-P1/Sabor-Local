@@ -13,12 +13,12 @@ interface LegalPageLayoutProps {
 export function LegalPageLayout({ title, subtitle, icon, children }: LegalPageLayoutProps) {
     return (
         <div className="container mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 py-8">
-            <header className="flex items-center gap-4 mb-8 pt-8 md:pt-0">
+            <header className="flex flex-row items-center gap-4 mb-8 pt-8 md:pt-0">
                  <div className="bg-primary/10 p-3 rounded-full text-primary flex-shrink-0">
                     {icon}
                 </div>
                 <div>
-                    <h1 className="text-xl sm:text-2xl font-bold font-headline text-foreground">{title}</h1>
+                    <h1 className="text-lg sm:text-xl md:text-2xl font-bold font-headline text-foreground">{title}</h1>
                     {subtitle && <p className="text-sm sm:text-base text-primary">{subtitle}</p>}
                 </div>
             </header>
