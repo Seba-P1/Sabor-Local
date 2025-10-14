@@ -74,6 +74,24 @@ function OrderCard({ order, seller }: { order: Order, seller: PublicUserProfile 
     )
 }
 
+function EmptyState() {
+  return (
+    <div className="flex flex-col items-center justify-center py-12">
+      <div className="w-20 h-20 rounded-full bg-neutral-800 flex items-center justify-center mb-4">
+        <svg className="w-10 h-10 text-gray-500" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1c-1.3 0-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm2 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/>
+        </svg>
+      </div>
+      <h3 className="text-lg font-semibold text-gray-300 mb-2">
+        ¡No tienes pedidos!
+      </h3>
+      <p className="text-sm text-gray-500 text-center max-w-xs leading-relaxed">
+        Cuando realices una compra, aparecerá aquí. Explora los productos y haz tu primer pedido.
+      </p>
+    </div>
+  );
+}
+
 export default function MisComprasPage() {
     const { user, isLoaded: userLoaded } = useUser();
     const { orders, loadUserOrders, isLoaded: ordersLoaded } = useOrders();
@@ -114,8 +132,8 @@ export default function MisComprasPage() {
     }
 
     return (
-        <div className="container mx-auto px-4 py-6">
-            <h1 className="text-3xl font-bold text-white mb-6 pt-12 md:pt-0">
+        <div className="px-4 py-6 md:px-6 md:py-8 max-w-7xl mx-auto">
+            <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-white mb-6 pt-12 md:pt-0">
                 Mis Compras
             </h1>
 
@@ -134,17 +152,7 @@ export default function MisComprasPage() {
                         ))}
                     </div>
                 ) : (
-                    <div className="flex flex-col items-center justify-center py-12 text-center">
-                        <div className="w-20 h-20 rounded-full bg-neutral-800 flex items-center justify-center mb-4">
-                            <svg className="w-10 h-10 text-gray-500" fill="currentColor" viewBox="0 0 24 24">
-                                <path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1c-1.3 0-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm2 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/>
-                            </svg>
-                        </div>
-                        <h3 className="text-lg font-semibold text-gray-300 mb-2">¡No tienes pedidos!</h3>
-                        <p className="text-sm text-gray-500 max-w-xs leading-relaxed">
-                            Cuando realices una compra, aparecerá aquí. Explora los productos y haz tu primer pedido.
-                        </p>
-                    </div>
+                    <EmptyState />
                 )}
             </div>
         </div>

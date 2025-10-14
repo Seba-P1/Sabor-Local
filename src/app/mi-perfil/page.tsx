@@ -11,7 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useToast } from '@/hooks/use-toast';
 import { AuthLoader } from '@/components/auth-loader';
-import { User } from 'lucide-react';
+import { User as UserIcon } from 'lucide-react';
 import React from 'react';
 
 const profileSchema = z.object({
@@ -20,23 +20,29 @@ const profileSchema = z.object({
   avatar: z.any().optional(),
 });
 
+type ProfileFormValues = z.infer<typeof profileSchema>;
+
 export default function MiPerfilPage() {
   const { userProfile, updateUserProfile, isLoaded } = useUser();
   const { toast } = useToast();
   const avatarInputRef = React.useRef<HTMLInputElement>(null);
   const [avatarPreview, setAvatarPreview] = React.useState<string | null>(null);
 
-  const { register, handleSubmit, formState: { errors, isSubmitting }, reset, control } = useForm({
+  const { register, handleSubmit, formState: { errors, isSubmitting }, reset, control } = useForm<ProfileFormValues>({
     resolver: zodResolver(profileSchema),
+    defaultValues: {
+      name: '',
+      phone: ''
+    }
   });
 
   React.useEffect(() => {
     if (userProfile) {
       reset({
-        name: userProfile.name,
-        phone: userProfile.phone,
+        name: userProfile.name || '',
+        phone: userProfile.phone || '',
       });
-      setAvatarPreview(userProfile.avatar);
+      setAvatarPreview(userProfile.avatar || null);
     }
   }, [userProfile, reset]);
 
@@ -49,7 +55,7 @@ export default function MiPerfilPage() {
     });
   };
 
-  const onSubmit = async (data: z.infer<typeof profileSchema>) => {
+  const onSubmit = async (data: ProfileFormValues) => {
     let avatarUrl = userProfile?.avatar || '';
     if (data.avatar && data.avatar[0] instanceof File) {
         avatarUrl = await readFileAsDataURL(data.avatar[0]);
@@ -63,67 +69,99 @@ export default function MiPerfilPage() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-6 max-w-2xl">
-      <h1 className="text-3xl font-bold text-white mb-6 pt-12 md:pt-0">
+    <div className="px-4 py-6 md:px-6 md:py-8 max-w-2xl mx-auto">
+      <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-white mb-6 pt-12 md:pt-0">
         Mi Perfil
       </h1>
       
-      <div className="bg-neutral-900 rounded-2xl p-6">
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-            <div className="flex flex-col items-center mb-6">
-              <Avatar className="w-24 h-24 mb-4">
-                <AvatarImage src={avatarPreview || userProfile?.avatar} />
-                <AvatarFallback className="text-4xl"><User/></AvatarFallback>
-              </Avatar>
-              <Controller
-                  name="avatar"
-                  control={control}
-                  render={({ field }) => (
-                      <>
-                        <Button type="button" variant="outline" size="sm" onClick={() => avatarInputRef.current?.click()}>
-                            Cambiar foto
-                        </Button>
-                        <Input
-                            type="file"
-                            className="hidden"
-                            ref={avatarInputRef}
-                            onBlur={field.onBlur}
-                            name={field.name}
-                            onChange={(e) => {
-                                const files = e.target.files;
-                                if (files && files[0]) {
-                                    field.onChange(files);
-                                    setAvatarPreview(URL.createObjectURL(files[0]));
-                                }
-                            }}
-                            accept="image/png, image/jpeg, image/webp"
-                        />
-                      </>
-                  )}
-              />
+      <div className="bg-neutral-900 rounded-2xl p-4 sm:p-6">
+        <h2 className="text-xl sm:text-2xl font-bold text-white mb-3">
+          Información Personal
+        </h2>
+        <p className="text-sm sm:text-base text-gray-400 leading-relaxed mb-6">
+          Gestiona tu información personal y preferencias.
+        </p>
+
+        <div className="flex flex-col items-center mb-8">
+            <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-neutral-800 mb-4 flex items-center justify-center overflow-hidden">
+                {avatarPreview ? (
+                    <img src={avatarPreview} alt="Avatar" className="w-full h-full object-cover" />
+                ) : (
+                    <UserIcon className="w-12 h-12 sm:w-14 sm:h-14 text-gray-500"/>
+                )}
             </div>
-          
-            <div className="space-y-2">
-              <Label htmlFor="name">Nombre</Label>
-              <Input id="name" {...register('name')} />
-              {errors.name && <p className="text-red-500 text-sm mt-1">{errors.name.message}</p>}
-            </div>
-            
-            <div className="space-y-2">
-              <Label htmlFor="phone">Teléfono</Label>
-              <Input id="phone" {...register('phone')} />
-              {errors.phone && <p className="text-red-500 text-sm mt-1">{errors.phone.message}</p>}
-            </div>
-            
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input id="email" value={userProfile?.email} disabled />
-              <p className="text-xs text-gray-500">El email no se puede modificar.</p>
-            </div>
-            
-            <Button type="submit" className="w-full" disabled={isSubmitting}>
-              {isSubmitting ? 'Guardando...' : 'Guardar Cambios'}
-            </Button>
+            <Controller
+                name="avatar"
+                control={control}
+                render={({ field }) => (
+                    <>
+                    <Button type="button" variant="outline" size="sm" className="text-xs sm:text-sm" onClick={() => avatarInputRef.current?.click()}>
+                        Cambiar foto
+                    </Button>
+                    <Input
+                        type="file"
+                        className="hidden"
+                        ref={avatarInputRef}
+                        onBlur={field.onBlur}
+                        name={field.name}
+                        onChange={(e) => {
+                            const files = e.target.files;
+                            if (files && files[0]) {
+                                field.onChange(files);
+                                setAvatarPreview(URL.createObjectURL(files[0]));
+                            }
+                        }}
+                        accept="image/png, image/jpeg, image/webp"
+                    />
+                    </>
+                )}
+            />
+        </div>
+
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          <div className="space-y-2">
+            <label className="text-sm font-medium text-white">Nombre</label>
+            <Input
+              {...register('name')}
+              className="bg-neutral-800 border-neutral-700 text-white"
+              placeholder="Tu nombre completo"
+            />
+            {errors.name && (
+              <p className="text-xs text-red-500">{errors.name.message}</p>
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-sm font-medium text-white">Teléfono</label>
+            <Input
+              {...register('phone')}
+              className="bg-neutral-800 border-neutral-700 text-white"
+              placeholder="2931234567"
+            />
+            {errors.phone && (
+              <p className="text-xs text-red-500">{errors.phone.message}</p>
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-sm font-medium text-white">Email</label>
+            <Input
+              value={userProfile?.email || ''}
+              disabled
+              className="bg-neutral-800/50 border-neutral-700 text-gray-400"
+            />
+            <p className="text-xs text-gray-500">
+              El email no se puede modificar
+            </p>
+          </div>
+
+          <Button
+            type="submit"
+            className="w-full bg-orange-600 hover:bg-orange-700 text-white"
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? 'Guardando...' : 'Guardar Cambios'}
+          </Button>
         </form>
       </div>
     </div>

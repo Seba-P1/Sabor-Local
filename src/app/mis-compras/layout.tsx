@@ -1,25 +1,28 @@
 
 'use client';
 
-import { Header } from "@/components/header";
 import { BackButton } from "@/components/back-button";
+import { Header } from "@/components/header";
 
-export default function CompradorLayout({
+export default function MisComprasLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   return (
     <>
+      {/* Header oculto en móvil, visible en desktop */}
       <div className="hidden md:block">
         <Header />
       </div>
-      
+
+      {/* BackButton visible en móvil, oculto en desktop */}
       <div className="md:hidden">
         <BackButton />
       </div>
-      
-      <main className="min-h-screen bg-background">
+
+      {/* Contenido principal */}
+      <main className="min-h-screen bg-black">
         {children}
       </main>
     </>
