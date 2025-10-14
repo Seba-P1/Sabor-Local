@@ -37,6 +37,7 @@ interface MenuOption {
   href?: string;
   showIf: boolean;
   type?: 'separator';
+  className?: string;
 }
 
 export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
@@ -83,62 +84,67 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
 
   const menuOptions: MenuOption[] = [
     {
-      label: "Mis Compras",
-      icon: <ClipboardList className="mr-2 h-4 w-4" />,
-      action: () => router.push('/mis-compras'),
-      showIf: true
-    },
-     {
       label: "Mi Perfil",
-      icon: <UserIcon className="mr-2 h-4 w-4" />,
-      action: () => router.push('/mi-perfil'),
-      showIf: true
+      icon: <UserIcon />,
+      href: "/mi-perfil",
+      showIf: true,
+    },
+    {
+      label: "Mis Compras",
+      icon: <ClipboardList />,
+      href: "/mis-compras",
+      showIf: true,
     },
     {
       label: "Mis Direcciones",
-      icon: <MapPin className="mr-2 h-4 w-4" />,
-      action: () => router.push('/mis-direcciones'),
-      showIf: true
+      icon: <MapPin />,
+      href: "/mis-direcciones",
+      showIf: true,
     },
     {
       type: 'separator',
-      showIf: !!(userProfile?.roles?.seller || userProfile?.roles?.delivery_person)
+      showIf: Array.isArray(userProfile?.roles) && (userProfile.roles.includes('seller') || userProfile.roles.includes('delivery_person')),
     },
     {
       label: "Panel de Vendedor",
-      icon: <Store className="mr-2 h-4 w-4" />,
-      action: () => router.push('/dashboard/vendedor'),
-      showIf: !!userProfile?.roles?.seller
+      icon: <Store />,
+      href: "/dashboard/vendedor",
+      showIf: Array.isArray(userProfile?.roles) && userProfile.roles.includes('seller'),
     },
     {
       label: "Panel de Repartidor",
-      icon: <Bike className="mr-2 h-4 w-4" />,
-      action: () => router.push('/dashboard/repartidor'),
-      showIf: !!userProfile?.roles?.delivery_person
+      icon: <Bike />,
+      href: "/dashboard/repartidor",
+      showIf: Array.isArray(userProfile?.roles) && userProfile.roles.includes('delivery_person'),
     },
     {
       type: 'separator',
-      showIf: true
+      showIf: true,
     },
     {
       label: "Centro de Ayuda",
-      icon: <HelpCircle className="mr-2 h-4 w-4" />,
-      action: () => router.push('/legal'),
-      showIf: true
+      icon: <HelpCircle />,
+      href: "/legal",
+      showIf: true,
+    },
+    {
+      label: mounted && theme === 'dark' ? 'Modo Claro' : 'Modo Oscuro',
+      icon: mounted && theme === 'dark' ? <Sun /> : <Moon />,
+      action: () => setTheme(theme === 'dark' ? 'light' : 'dark'),
+      showIf: mounted,
+    },
+     {
+      type: 'separator',
+      showIf: true,
+    },
+    {
+      label: "Cerrar sesión",
+      icon: <LogOut />,
+      action: handleLogout,
+      showIf: true,
+      className: "text-red-500"
     }
   ];
-
-  useEffect(() => {
-    if (userProfile) {
-      console.log('=== DEBUG HEADER ===');
-      console.log('userProfile completo:', userProfile);
-      console.log('userProfile.roles:', userProfile.roles);
-      console.log('¿Es vendedor?:', userProfile?.roles?.seller);
-      console.log('¿Es repartidor?:', userProfile?.roles?.delivery_person);
-      console.log('Tipo de roles:', typeof userProfile.roles);
-      console.log('===================');
-    }
-  }, [userProfile]);
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background shadow-sm">
@@ -228,27 +234,21 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
                     </p>
                   </div>
                 </DropdownMenuLabel>
-                <DropdownMenuSeparator />
+                
                 {menuOptions.map((option, index) => {
                   if (!option.showIf) return null;
+                  
                   if (option.type === 'separator') return <DropdownMenuSeparator key={`separator-${index}`} />;
+                  
+                  const action = option.href ? () => router.push(option.href) : option.action;
+
                   return (
-                    <DropdownMenuItem key={option.label} onClick={option.action}>
+                    <DropdownMenuItem key={option.label} onClick={action} className={cn(option.className)}>
                       {option.icon}
                       <span>{option.label}</span>
                     </DropdownMenuItem>
                   )
                 })}
-                 <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
-                      {theme === 'dark' ? <Sun className="mr-2 h-4 w-4" /> : <Moon className="mr-2 h-4 w-4" />}
-                      <span>{theme === 'dark' ? 'Modo Claro' : 'Modo Oscuro'}</span>
-                  </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={handleLogout}>
-                  <LogOut className="mr-2 h-4 w-4" />
-                  Cerrar sesión
-                </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (
