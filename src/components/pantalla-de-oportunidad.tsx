@@ -3,7 +3,7 @@
 
 import { useRouter } from "next/navigation";
 import { Button } from "./ui/button";
-import { UtensilsCrossed, ShoppingBag, Bike, LogIn } from "lucide-react";
+import { Utensils, ShoppingBag, Bike, LogIn } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
@@ -16,7 +16,7 @@ function LoginButton() {
                 variant="ghost" 
                 size="sm"
                 onClick={() => router.push('/login')}
-                className="rounded-full bg-neutral-dark/50 text-white hover:bg-neutral-card/70 backdrop-blur-sm border border-neutral-border"
+                className="rounded-full bg-neutral-card/50 text-white hover:bg-neutral-card/70 backdrop-blur-sm border border-neutral-border"
             >
                 <LogIn className="w-4 h-4 mr-2" />
                 Ingresar
@@ -40,19 +40,6 @@ function ActionCard({ icon, title, description, buttonText, onClick }: { icon: R
         </div>
     );
 }
-
-function InfoCard({ icon, title, description }: { icon: React.ReactNode, title: string, description: string }) {
-    return (
-        <div className="bg-neutral-dark rounded-2xl p-6 sm:p-8">
-            <div className="flex items-center gap-4 mb-4">
-                <div className="text-brand-orange">{icon}</div>
-                <h3 className="font-bold text-lg sm:text-xl text-white">{title}</h3>
-            </div>
-            <p className="text-neutral-text text-sm sm:text-base leading-relaxed">{description}</p>
-        </div>
-    )
-}
-
 
 export function PantallaDeOportunidad() {
   const router = useRouter();
@@ -82,7 +69,7 @@ export function PantallaDeOportunidad() {
               />
             </div>
             
-            <h1 className="text-3xl md:text-5xl font-bold mb-6 px-4 leading-tight">
+            <h1 className="text-4xl md:text-5xl font-bold mb-6 px-4 leading-tight">
               <span className="text-white">Tu comida casera,</span>
               <br className="md:hidden" />
               <span className="text-brand-orange"> cerca tuyo</span>
@@ -103,7 +90,7 @@ export function PantallaDeOportunidad() {
                   onClick={() => handleNavigate('/')}
               />
               <ActionCard 
-                  icon={<UtensilsCrossed className="w-10 h-10" />}
+                  icon={<Utensils className="w-10 h-10" />}
                   title="Quiero Vender"
                   description="Publicá tus platos y gestioná tu tienda."
                   buttonText="Acceder al Panel"
@@ -119,24 +106,47 @@ export function PantallaDeOportunidad() {
           </div>
         </section>
 
-        <section className="w-full bg-neutral-dark border-t border-b border-neutral-border/30 py-12 md:py-24">
-            <div className="container mx-auto px-5 max-w-7xl">
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 md:gap-12">
-                    <InfoCard 
-                        icon={<ShoppingBag className="w-8 h-8" />}
-                        title="Para el Comprador"
-                        description="Descubre y apoya a los emprendedores locales. Explora una gran variedad de comidas, postres y productos auténticos. Compra de manera segura con Mercado Pago y elige la forma de entrega que prefieras."
-                    />
-                    <InfoCard 
-                        icon={<UtensilsCrossed className="w-8 h-8" />}
-                        title="Para el Vendedor"
-                        description="Convierte tu pasión en un negocio digital. Crea tu tienda online, sube fotos de tus platos y gestiona tu stock. Conecta tu cuenta de Mercado Pago y recibe tus ganancias de manera directa y segura."
-                    />
-                    <InfoCard 
-                        icon={<Bike className="w-8 h-8" />}
-                        title="Para el Repartidor"
-                        description="Si buscas una forma flexible de generar ingresos, SaborLocal te conecta con pedidos cerca de tu ubicación. Elige los envíos que mejor se adapten a vos y gestiona tus entregas de manera sencilla."
-                    />
+        <section className="py-20 px-6 bg-neutral-darkest">
+            <div className="max-w-5xl mx-auto">
+                <h2 className="text-2xl md:text-3xl font-bold text-center text-white mb-12">
+                    ¿Cómo funciona SaborLocal?
+                </h2>
+                <div className="space-y-10">
+                    <div className="flex gap-4 items-start">
+                        <div className="w-12 h-12 rounded-full bg-gradient-to-br from-brand-orange to-brand-orange-hover flex items-center justify-center flex-shrink-0">
+                            <ShoppingBag className="w-6 h-6 text-white" />
+                        </div>
+                        <div>
+                            <h3 className="text-xl font-bold text-white mb-2">Para el Comprador</h3>
+                            <p className="text-neutral-text leading-relaxed">
+                                Descubre y apoya a los emprendedores locales explorando una gran variedad de comidas caseras, postres y productos auténticos de tu ciudad. Compra de manera segura con Mercado Pago y elige la forma de entrega que prefieras.
+                            </p>
+                        </div>
+                    </div>
+                    <div className="h-px bg-gradient-to-r from-transparent via-neutral-border to-transparent" />
+                    <div className="flex gap-4 items-start">
+                        <div className="w-12 h-12 rounded-full bg-gradient-to-br from-brand-orange to-brand-orange-hover flex items-center justify-center flex-shrink-0">
+                            <Utensils className="w-6 h-6 text-white" />
+                        </div>
+                        <div>
+                            <h3 className="text-xl font-bold text-white mb-2">Para el Vendedor</h3>
+                            <p className="text-neutral-text leading-relaxed">
+                                Convierte tu pasión en un negocio digital sin complicaciones. Con SaborLocal-RC podés crear tu propia tienda online en minutos, subir fotos de tus platos, gestionar tu stock y mantener todo bajo control. Conecta tu cuenta de Mercado Pago y recibe tus ganancias de manera directa y segura.
+                            </p>
+                        </div>
+                    </div>
+                    <div className="h-px bg-gradient-to-r from-transparent via-neutral-border to-transparent" />
+                    <div className="flex gap-4 items-start">
+                        <div className="w-12 h-12 rounded-full bg-gradient-to-br from-brand-orange to-brand-orange-hover flex items-center justify-center flex-shrink-0">
+                            <Bike className="w-6 h-6 text-white" />
+                        </div>
+                        <div>
+                            <h3 className="text-xl font-bold text-white mb-2">Para el Repartidor</h3>
+                            <p className="text-neutral-text leading-relaxed">
+                                Si buscas una forma flexible de generar ingresos extra, SaborLocal te conecta con pedidos cerca de tu ubicación en tiempo real. Activa tu disponibilidad, elige los envíos que mejor se adapten a vos y gestiona tus entregas de manera sencilla desde la app.
+                            </p>
+                        </div>
+                    </div>
                 </div>
             </div>
         </section>
@@ -157,3 +167,5 @@ export function PantallaDeOportunidad() {
     </div>
   );
 }
+
+    
