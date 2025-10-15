@@ -73,8 +73,8 @@ export function PantallaDeOportunidad() {
 
         {/* Hero Section */}
         <section className="w-full min-h-[60vh] flex flex-col items-center justify-center text-center px-5 pt-28 pb-12">
-            <Image src="/logo.png" alt="SaborLocal Logo" width={64} height={64} className="h-10 w-auto mb-6 invert brightness-0" />
-            <h1 className="text-4xl md:text-5xl font-bold font-headline mb-5 max-w-2xl leading-tight">
+            <Image src="/logo-dark1.png" alt="SaborLocal Logo" width={64} height={64} className="h-10 w-auto mb-6" />
+            <h1 className="text-4xl md:text-5xl font-bold font-headline mb-5 max-w-2xl leading-tight text-slate-100">
                 Tu comida casera, <span className="text-orange-500">cerca tuyo</span>
             </h1>
             <p className="text-lg md:text-xl text-slate-400 max-w-3xl mx-auto">
@@ -110,7 +110,7 @@ export function PantallaDeOportunidad() {
         </section>
 
         {/* Informational Section */}
-        <section className="w-full bg-slate-800/30 border-t border-b border-slate-700 py-16 sm:py-24">
+        <section className="w-full bg-slate-900 border-t border-b border-slate-700/50 py-16 sm:py-24">
             <div className="container mx-auto px-5 max-w-7xl">
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 sm:gap-12">
                     <InfoCard 
@@ -133,7 +133,7 @@ export function PantallaDeOportunidad() {
         </section>
 
         {/* Footer */}
-        <footer className="w-full text-center p-8">
+        <footer className="w-full text-center p-8 bg-slate-900">
             <div className="container mx-auto text-sm text-slate-400">
                 <div className="flex justify-center items-center gap-4 mb-3">
                     <Link href="/legal/terminos" className="hover:text-orange-500 transition-colors">Términos y Condiciones</Link>
