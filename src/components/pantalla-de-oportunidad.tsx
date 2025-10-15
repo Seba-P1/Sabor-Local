@@ -16,7 +16,7 @@ function LoginButton() {
                 variant="ghost" 
                 size="sm"
                 onClick={() => router.push('/login')}
-                className="rounded-full bg-slate-800/50 text-slate-100 hover:bg-slate-700/70 backdrop-blur-sm border border-slate-700"
+                className="rounded-full bg-neutral-dark/50 text-white hover:bg-neutral-card/70 backdrop-blur-sm border border-neutral-border"
             >
                 <LogIn className="w-4 h-4 mr-2" />
                 Ingresar
@@ -27,25 +27,25 @@ function LoginButton() {
 
 function InfoCard({ icon, title, description }: { icon: React.ReactNode, title: string, description: string }) {
     return (
-        <div className="bg-surface rounded-2xl p-6 sm:p-8">
+        <div className="bg-neutral-dark rounded-2xl p-6 sm:p-8">
             <div className="flex items-center gap-4 mb-4">
-                <div className="text-primary">{icon}</div>
-                <h3 className="font-bold text-lg sm:text-xl text-textPrimary">{title}</h3>
+                <div className="text-brand-orange">{icon}</div>
+                <h3 className="font-bold text-lg sm:text-xl text-white">{title}</h3>
             </div>
-            <p className="text-textSecondary text-sm sm:text-base leading-relaxed">{description}</p>
+            <p className="text-neutral-text text-sm sm:text-base leading-relaxed">{description}</p>
         </div>
     )
 }
 
 function ActionCard({ icon, title, description, buttonText, onClick }: { icon: React.ReactNode, title: string, description: string, buttonText: string, onClick: () => void }) {
     return (
-        <div className="bg-surface rounded-2xl p-6 md:p-8 flex flex-col items-center text-center h-full min-h-[300px] md:min-h-[350px] transition-all duration-300 hover:scale-[1.02] hover:shadow-2xl hover:shadow-primary/10">
-            <div className="text-primary mb-5">{icon}</div>
-            <h3 className="text-2xl md:text-2xl font-bold text-textPrimary mb-3">{title}</h3>
-            <p className="text-base text-textSecondary leading-relaxed mb-6 flex-grow max-w-[280px]">{description}</p>
+        <div className="bg-neutral-dark rounded-2xl p-6 md:p-8 flex flex-col items-center text-center h-full min-h-[300px] md:min-h-[350px] transition-all duration-300 hover:scale-[1.02] hover:shadow-2xl hover:shadow-brand-orange/10">
+            <div className="text-brand-orange mb-5">{icon}</div>
+            <h3 className="text-2xl md:text-2xl font-bold text-white mb-3">{title}</h3>
+            <p className="text-base text-neutral-text leading-relaxed mb-6 flex-grow max-w-[280px]">{description}</p>
             <Button 
                 onClick={onClick} 
-                className="w-full max-w-[280px] h-[52px] text-base font-semibold bg-primary hover:bg-primaryHover rounded-xl shadow-[0_4px_12px_rgba(255,107,53,0.25)] transition-all duration-300 ease-in-out hover:shadow-lg hover:shadow-primary/40 hover:-translate-y-0.5 active:scale-98"
+                className="w-full max-w-[280px] h-[52px] text-base font-semibold bg-brand-orange hover:bg-brand-orange-hover rounded-xl shadow-[0_4px_12px_rgba(255,107,53,0.25)] transition-all duration-300 ease-in-out hover:shadow-lg hover:shadow-brand-orange/40 hover:-translate-y-0.5 active:scale-98"
             >
                 {buttonText}
             </Button>
@@ -61,21 +61,20 @@ export function PantallaDeOportunidad() {
   };
 
   return (
-    <div className="w-full bg-background text-textPrimary selection:bg-primary/30">
+    <div className="w-full bg-neutral-darkest text-white selection:bg-brand-orange/30">
       
-      <div className="absolute top-0 left-0 w-full h-screen bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(255,107,53,0.1),rgba(255,255,255,0))] -z-0"></div>
+      <div className="absolute top-0 left-0 w-full h-screen bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(255,107,53,0.05),rgba(0,0,0,0))] -z-0"></div>
 
       <div className="relative z-10">
 
         <LoginButton />
 
-        <section className="w-full min-h-[40vh] flex flex-col items-center justify-center text-center px-5 pt-12 pb-8">
-            <Image src="/logo.png" alt="SaborLocal Logo" width={200} height={50} className="dark:hidden max-w-[150px] h-auto mb-6" />
-            <Image src="/logo-dark1.png" alt="SaborLocal Logo" width={200} height={50} className="hidden dark:block max-w-[150px] h-auto mb-6" />
-            <h1 className="text-3xl md:text-5xl font-bold font-headline mb-4 max-w-[90%] leading-tight text-textPrimary">
-                Tu comida casera, <span className="text-primary">cerca tuyo</span>
+        <section className="w-full min-h-[40vh] flex flex-col items-center justify-center text-center px-5 pt-12 pb-8 md:pt-16">
+            <Image src="/logo-dark1.png" alt="SaborLocal Logo" width={200} height={50} className="max-w-[150px] h-auto mb-6" />
+            <h1 className="text-3xl md:text-5xl font-bold font-headline mb-4 max-w-[90%] leading-tight text-white">
+                Tu comida casera, <span className="text-brand-orange">cerca tuyo</span>
             </h1>
-            <p className="text-base md:text-xl text-textSecondary max-w-[90%] md:max-w-3xl mx-auto leading-relaxed">
+            <p className="text-base md:text-xl text-neutral-text max-w-[90%] md:max-w-3xl mx-auto leading-relaxed">
                 Conectamos a cocineros de tu barrio con quienes aman la buena comida.
             </p>
         </section>
@@ -106,7 +105,7 @@ export function PantallaDeOportunidad() {
             </div>
         </section>
 
-        <section className="w-full bg-surface border-t border-b border-surfaceLight/30 py-12 md:py-24">
+        <section className="w-full bg-neutral-dark border-t border-b border-neutral-border/30 py-12 md:py-24">
             <div className="container mx-auto px-5 max-w-7xl">
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 md:gap-12">
                     <InfoCard 
@@ -128,14 +127,14 @@ export function PantallaDeOportunidad() {
             </div>
         </section>
 
-        <footer className="w-full text-center p-8 bg-background">
-            <div className="container mx-auto text-sm text-textSecondary">
+        <footer className="w-full text-center p-8 bg-neutral-darkest">
+            <div className="container mx-auto text-sm text-neutral-text">
                 <div className="flex justify-center items-center gap-4 mb-3">
-                    <Link href="/legal/terminos" className="hover:text-primary transition-colors">Términos y Condiciones</Link>
+                    <Link href="/legal/terminos" className="hover:text-brand-orange transition-colors">Términos y Condiciones</Link>
                     <span className='text-textMuted'>•</span>
-                    <Link href="/legal/privacidad" className="hover:text-primary transition-colors">Política de Privacidad</Link>
+                    <Link href="/legal/privacidad" className="hover:text-brand-orange transition-colors">Política de Privacidad</Link>
                     <span className='text-textMuted'>•</span>
-                    <Link href="/legal" className="hover:text-primary transition-colors">Ayuda</Link>
+                    <Link href="/legal" className="hover:text-brand-orange transition-colors">Ayuda</Link>
                 </div>
                 <p>&copy; 2025 SaborLocal-RC. Todos los derechos reservados.</p>
             </div>
@@ -144,3 +143,5 @@ export function PantallaDeOportunidad() {
     </div>
   );
 }
+
+    

@@ -64,6 +64,16 @@ export default {
           '4': 'hsl(var(--chart-4))',
           '5': 'hsl(var(--chart-5))',
         },
+        // Paleta gris/negro neutra SIN tinte azul
+        'neutral-darkest': '#0a0a0a',
+        'neutral-darker': '#141414',
+        'neutral-dark': '#1a1a1a',
+        'neutral-card': '#1f1f1f',
+        'neutral-border': '#2a2a2a',
+        'neutral-text': '#a1a1a1',
+        // Mantener naranja
+        'brand-orange': '#ff6b35',
+        'brand-orange-hover': '#ff8555',
         surface: '#1e293b',
         surfaceLight: '#334155',
         textPrimary: '#f1f5f9',
@@ -101,7 +111,13 @@ export default {
         'accordion-down': 'accordion-down 0.2s ease-out',
         'accordion-up': 'accordion-up 0.2s ease-out',
       },
+       backgroundImage: {
+        'card-gradient': 'linear-gradient(135deg, #1f1f1f 0%, #141414 100%)',
+        'card-gradient-vertical': 'linear-gradient(180deg, #222222 0%, #1a1a1a 50%, #0f0f0f 100%)',
+      }
     },
   },
   plugins: [require('tailwindcss-animate')],
 } satisfies Config;
+
+    
