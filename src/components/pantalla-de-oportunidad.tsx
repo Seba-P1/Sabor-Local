@@ -70,7 +70,7 @@ export function PantallaDeOportunidad() {
         <LoginButton />
 
         <section className="w-full min-h-[40vh] flex flex-col items-center justify-center text-center px-5 pt-12 pb-8 md:pt-16">
-            <div className="relative inline-flex items-center justify-center p-8 mb-6">
+           <div className="relative inline-flex items-center justify-center p-8 mb-6">
               {/* Capa de difuminado 1 - Más cercana */}
               <div className="absolute inset-0 -m-12 bg-gradient-radial from-black via-black/90 to-transparent blur-3xl" />
               
@@ -89,10 +89,10 @@ export function PantallaDeOportunidad() {
                 }}
               />
             </div>
-            <h1 className="text-3xl md:text-5xl font-bold font-headline mb-4 max-w-[90%] leading-tight text-white">
+            <h1 className="text-3xl md:text-5xl font-bold font-headline mb-4 max-w-[90%] leading-tight text-textPrimary">
                 Tu comida casera, <span className="text-brand-orange">cerca tuyo</span>
             </h1>
-            <p className="text-base md:text-xl text-neutral-text max-w-[90%] md:max-w-3xl mx-auto leading-relaxed">
+            <p className="text-base md:text-xl text-textSecondary max-w-[90%] md:max-w-3xl mx-auto leading-relaxed">
                 Conectamos a cocineros de tu barrio con quienes aman la buena comida.
             </p>
         </section>
