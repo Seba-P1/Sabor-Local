@@ -64,12 +64,12 @@ export default {
           '4': 'hsl(var(--chart-4))',
           '5': 'hsl(var(--chart-5))',
         },
-        // Custom colors for the new landing page theme
         surface: '#1e293b',
         surfaceLight: '#334155',
         textPrimary: '#f1f5f9',
         textSecondary: '#94a3b8',
         textMuted: '#64748b',
+        primaryHover: '#ff8555',
       },
       borderRadius: {
         lg: 'var(--radius)',
@@ -105,5 +105,3 @@ export default {
   },
   plugins: [require('tailwindcss-animate')],
 } satisfies Config;
-
-    
