@@ -73,7 +73,7 @@ export function PantallaDeOportunidad() {
         <section className="w-full min-h-[40vh] flex flex-col items-center justify-center text-center px-4 pt-12 pb-8 md:pt-16">
             <div className="mb-10 flex justify-center">
               <Image 
-                src="/logo-dark1.png" 
+                src="/logo-dark.svg" 
                 alt="SaborLocal Logo"
                 width={192}
                 height={48}
@@ -93,8 +93,8 @@ export function PantallaDeOportunidad() {
             </p>
         </section>
 
-        <section className="py-12 px-4">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-6xl mx-auto px-6">
+        <section className="py-12 px-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-6xl mx-auto">
               <ActionCard 
                   icon={<ShoppingBag className="w-10 h-10" />}
                   title="Quiero Comprar"
