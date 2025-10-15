@@ -39,13 +39,13 @@ function InfoCard({ icon, title, description }: { icon: React.ReactNode, title: 
 
 function ActionCard({ icon, title, description, buttonText, onClick }: { icon: React.ReactNode, title: string, description: string, buttonText: string, onClick: () => void }) {
     return (
-        <div className="bg-neutral-dark rounded-2xl p-6 md:p-8 flex flex-col items-center text-center h-full min-h-[300px] md:min-h-[350px] transition-all duration-300 hover:scale-[1.02] hover:shadow-2xl hover:shadow-brand-orange/10">
-            <div className="text-brand-orange mb-5">{icon}</div>
-            <h3 className="text-2xl md:text-2xl font-bold text-white mb-3">{title}</h3>
-            <p className="text-base text-neutral-text leading-relaxed mb-6 flex-grow max-w-[280px]">{description}</p>
+        <div className="bg-[#1a1a1a] rounded-xl p-6 flex flex-col items-center text-center min-h-[280px] max-w-[360px] mx-auto transition-all duration-300 hover:scale-[1.02] hover:shadow-xl hover:shadow-orange-500/10">
+            <div className="text-brand-orange mb-4">{icon}</div>
+            <h3 className="text-xl font-bold text-white mb-2">{title}</h3>
+            <p className="text-sm text-[#a1a1a1] mb-4 flex-grow">{description}</p>
             <Button 
                 onClick={onClick} 
-                className="w-full max-w-[280px] h-[52px] text-base font-semibold bg-brand-orange hover:bg-brand-orange-hover rounded-xl shadow-[0_4px_12px_rgba(255,107,53,0.25)] transition-all duration-300 ease-in-out hover:shadow-lg hover:shadow-brand-orange/40 hover:-translate-y-0.5 active:scale-98"
+                className="w-full bg-[#ff6b35] hover:bg-[#ff8555] text-white font-semibold py-2.5 px-4 rounded-lg transition-all duration-300 text-sm"
             >
                 {buttonText}
             </Button>
@@ -71,13 +71,8 @@ export function PantallaDeOportunidad() {
 
         <section className="w-full min-h-[40vh] flex flex-col items-center justify-center text-center px-5 pt-12 pb-8 md:pt-16">
            <div className="relative inline-flex items-center justify-center p-8 mb-6">
-              {/* Capa de difuminado 1 - Más cercana */}
               <div className="absolute inset-0 -m-12 bg-gradient-radial from-black via-black/90 to-transparent blur-3xl" />
-              
-              {/* Capa de difuminado 2 - Más lejana */}
               <div className="absolute inset-0 -m-20 bg-gradient-radial from-black/50 via-black/30 to-transparent blur-[100px]" />
-              
-              {/* Logo */}
               <Image 
                 src="/logo-dark1.png" 
                 alt="SaborLocal Logo" 
@@ -98,23 +93,23 @@ export function PantallaDeOportunidad() {
         </section>
 
         <section className="px-4 md:px-8 lg:px-12 py-12">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6 max-w-7xl mx-auto">
+            <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-3 gap-6 max-w-6xl mx-auto px-6">
                 <ActionCard 
-                    icon={<ShoppingBag className="w-12 h-12" />}
+                    icon={<ShoppingBag className="w-10 h-10" />}
                     title="Quiero Comprar"
                     description="Descubrí sabores únicos cerca tuyo."
                     buttonText="Explorar Comidas"
                     onClick={() => handleNavigate('/')}
                 />
                 <ActionCard 
-                    icon={<UtensilsCrossed className="w-12 h-12" />}
+                    icon={<UtensilsCrossed className="w-10 h-10" />}
                     title="Quiero Vender"
                     description="Publicá tus platos y gestioná tu tienda."
                     buttonText="Acceder al Panel"
                     onClick={() => handleNavigate('/dashboard/vendedor')}
                 />
                 <ActionCard 
-                    icon={<Bike className="w-12 h-12" />}
+                    icon={<Bike className="w-10 h-10" />}
                     title="Quiero Repartir"
                     description="Generá ingresos en tu tiempo libre."
                     buttonText="Ver Envíos Disponibles"
