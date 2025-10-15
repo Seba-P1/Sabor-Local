@@ -27,7 +27,7 @@ function LoginButton() {
 
 function ActionCard({ icon, title, description, buttonText, onClick }: { icon: React.ReactNode, title: string, description: string, buttonText: string, onClick: () => void }) {
     return (
-        <div className="bg-neutral-dark rounded-xl p-6 flex flex-col items-center text-center min-h-[280px] max-w-[360px] mx-auto transition-all duration-300 hover:scale-[1.02] hover:shadow-xl hover:shadow-orange-500/10 h-full">
+        <div className="bg-neutral-dark rounded-xl p-6 flex flex-col items-center text-center min-h-[280px] max-w-[360px] mx-auto w-full transition-all duration-300 hover:scale-[1.02] hover:shadow-xl hover:shadow-orange-500/10">
             <div className="text-brand-orange mb-4">{icon}</div>
             <h3 className="text-xl font-bold text-white mb-2">{title}</h3>
             <p className="text-sm text-neutral-text mb-4 flex-grow">{description}</p>
@@ -69,10 +69,10 @@ export function PantallaDeOportunidad() {
               />
             </div>
             
-            <h1 className="text-4xl md:text-5xl font-bold mb-6 px-4 leading-tight">
-              <span className="text-white">Tu comida casera,</span>
-              <br className="md:hidden" />
-              <span className="text-brand-orange"> cerca tuyo</span>
+             <h1 className="text-4xl md:text-5xl font-bold mb-6 px-4 leading-tight">
+              <span className="text-white whitespace-nowrap">Tu comida casera,</span>
+              <br />
+              <span className="text-brand-orange">cerca tuyo</span>
             </h1>
 
             <p className="text-base md:text-lg text-neutral-text max-w-2xl mx-auto px-4 mb-12">
@@ -167,5 +167,3 @@ export function PantallaDeOportunidad() {
     </div>
   );
 }
-
-    
