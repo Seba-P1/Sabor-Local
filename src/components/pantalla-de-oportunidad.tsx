@@ -25,6 +25,22 @@ function LoginButton() {
     )
 }
 
+function ActionCard({ icon, title, description, buttonText, onClick }: { icon: React.ReactNode, title: string, description: string, buttonText: string, onClick: () => void }) {
+    return (
+        <div className="bg-neutral-dark rounded-xl p-6 flex flex-col items-center text-center min-h-[280px] max-w-[360px] mx-auto transition-all duration-300 hover:scale-[1.02] hover:shadow-xl hover:shadow-orange-500/10 h-full">
+            <div className="text-brand-orange mb-4">{icon}</div>
+            <h3 className="text-xl font-bold text-white mb-2">{title}</h3>
+            <p className="text-sm text-neutral-text mb-4 flex-grow">{description}</p>
+            <Button 
+                onClick={onClick} 
+                className="w-full bg-brand-orange hover:bg-brand-orange-hover text-white font-semibold py-2.5 px-4 rounded-lg transition-all duration-300 text-sm"
+            >
+                {buttonText}
+            </Button>
+        </div>
+    );
+}
+
 function InfoCard({ icon, title, description }: { icon: React.ReactNode, title: string, description: string }) {
     return (
         <div className="bg-neutral-dark rounded-2xl p-6 sm:p-8">
@@ -37,21 +53,6 @@ function InfoCard({ icon, title, description }: { icon: React.ReactNode, title: 
     )
 }
 
-function ActionCard({ icon, title, description, buttonText, onClick }: { icon: React.ReactNode, title: string, description: string, buttonText: string, onClick: () => void }) {
-    return (
-        <div className="bg-[#1a1a1a] rounded-xl p-6 flex flex-col items-center text-center min-h-[280px] max-w-[360px] mx-auto transition-all duration-300 hover:scale-[1.02] hover:shadow-xl hover:shadow-orange-500/10">
-            <div className="text-brand-orange mb-4">{icon}</div>
-            <h3 className="text-xl font-bold text-white mb-2">{title}</h3>
-            <p className="text-sm text-[#a1a1a1] mb-4 flex-grow">{description}</p>
-            <Button 
-                onClick={onClick} 
-                className="w-full bg-[#ff6b35] hover:bg-[#ff8555] text-white font-semibold py-2.5 px-4 rounded-lg transition-all duration-300 text-sm"
-            >
-                {buttonText}
-            </Button>
-        </div>
-    );
-}
 
 export function PantallaDeOportunidad() {
   const router = useRouter();
@@ -69,53 +70,53 @@ export function PantallaDeOportunidad() {
 
         <LoginButton />
 
-        <section className="w-full min-h-[40vh] flex flex-col items-center justify-center text-center px-5 pt-12 pb-8 md:pt-16">
-           <div className="relative inline-flex items-center justify-center p-8 mb-6">
-              <div className="absolute inset-0 -m-12 bg-gradient-radial from-black via-black/90 to-transparent blur-3xl" />
-              <div className="absolute inset-0 -m-20 bg-gradient-radial from-black/50 via-black/30 to-transparent blur-[100px]" />
+        <section className="w-full min-h-[40vh] flex flex-col items-center justify-center text-center px-4 pt-12 pb-8 md:pt-16">
+            <div className="mb-10 flex justify-center">
               <Image 
                 src="/logo-dark1.png" 
-                alt="SaborLocal Logo" 
-                width={200}
-                height={50}
-                className="relative z-10 h-auto max-w-[150px] md:max-w-[200px]"
-                style={{
-                  filter: 'drop-shadow(0 0 40px rgba(0, 0, 0, 0.8))',
-                }}
+                alt="SaborLocal Logo"
+                width={192}
+                height={48}
+                className="w-40 md:w-48 h-auto"
+                priority
               />
             </div>
-            <h1 className="text-3xl md:text-5xl font-bold font-headline mb-4 max-w-[90%] leading-tight text-textPrimary">
-                Tu comida casera, <span className="text-brand-orange">cerca tuyo</span>
+            
+            <h1 className="text-3xl md:text-5xl font-bold mb-6 px-4 leading-tight">
+              <span className="text-white">Tu comida casera,</span>
+              <br className="md:hidden" />
+              <span className="text-brand-orange"> cerca tuyo</span>
             </h1>
-            <p className="text-base md:text-xl text-textSecondary max-w-[90%] md:max-w-3xl mx-auto leading-relaxed">
-                Conectamos a cocineros de tu barrio con quienes aman la buena comida.
+
+            <p className="text-base md:text-lg text-neutral-text max-w-2xl mx-auto px-4 mb-12">
+              Conectamos a cocineros de tu barrio con quienes aman la buena comida.
             </p>
         </section>
 
-        <section className="px-4 md:px-8 lg:px-12 py-12">
-            <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-3 gap-6 max-w-6xl mx-auto px-6">
-                <ActionCard 
-                    icon={<ShoppingBag className="w-10 h-10" />}
-                    title="Quiero Comprar"
-                    description="Descubrí sabores únicos cerca tuyo."
-                    buttonText="Explorar Comidas"
-                    onClick={() => handleNavigate('/')}
-                />
-                <ActionCard 
-                    icon={<UtensilsCrossed className="w-10 h-10" />}
-                    title="Quiero Vender"
-                    description="Publicá tus platos y gestioná tu tienda."
-                    buttonText="Acceder al Panel"
-                    onClick={() => handleNavigate('/dashboard/vendedor')}
-                />
-                <ActionCard 
-                    icon={<Bike className="w-10 h-10" />}
-                    title="Quiero Repartir"
-                    description="Generá ingresos en tu tiempo libre."
-                    buttonText="Ver Envíos Disponibles"
-                    onClick={() => handleNavigate('/dashboard/repartidor')}
-                />
-            </div>
+        <section className="py-12 px-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-6xl mx-auto px-6">
+              <ActionCard 
+                  icon={<ShoppingBag className="w-10 h-10" />}
+                  title="Quiero Comprar"
+                  description="Descubrí sabores únicos cerca tuyo."
+                  buttonText="Explorar Comidas"
+                  onClick={() => handleNavigate('/')}
+              />
+              <ActionCard 
+                  icon={<UtensilsCrossed className="w-10 h-10" />}
+                  title="Quiero Vender"
+                  description="Publicá tus platos y gestioná tu tienda."
+                  buttonText="Acceder al Panel"
+                  onClick={() => handleNavigate('/dashboard/vendedor')}
+              />
+              <ActionCard 
+                  icon={<Bike className="w-10 h-10" />}
+                  title="Quiero Repartir"
+                  description="Generá ingresos en tu tiempo libre."
+                  buttonText="Ver Envíos Disponibles"
+                  onClick={() => handleNavigate('/dashboard/repartidor')}
+              />
+          </div>
         </section>
 
         <section className="w-full bg-neutral-dark border-t border-b border-neutral-border/30 py-12 md:py-24">
