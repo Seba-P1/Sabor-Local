@@ -1,4 +1,5 @@
 
+
 import type { User as FirebaseUser } from "firebase/auth";
 import type { Timestamp, DocumentReference } from "firebase/firestore";
 
@@ -25,7 +26,7 @@ export interface SellerProfileData {
     bio: string;
     address: string;
     avatar: string;
-    coverImage?: string; 
+    bannerImage?: string; 
     sellerType?: SellerType;
     shippingPrice?: number;
     reputation?: Reputation;
@@ -87,7 +88,7 @@ export interface PublicUserProfile {
         bio: string;
         reputation?: Reputation;
         avatar: string;
-        coverImage?: string; 
+        bannerImage?: string; 
         manualStatus?: 'open' | 'closed';
         temporaryCloseUntil?: Timestamp | null;
         workingDays?: DayOfWeek[];
@@ -326,3 +327,5 @@ export type SellerFormValues = Partial<Omit<Seller, 'id' | 'avatar'>> & {
     avatar?: FileList | string | null;
     sellerType?: SellerType;
 };
+
+    

@@ -155,18 +155,24 @@ export default function SellerProfilePage() {
   return (
     <div className="flex flex-col min-h-screen bg-muted/40 md:pt-20">
       <main className="flex-grow pt-12 md:pt-0">
-        <div className="relative h-48 sm:h-64 w-full bg-muted">
-            <Image 
-                src={sellerProfile?.coverImage || "https://picsum.photos/seed/restaurant/1200/400"}
-                alt={`Portada de ${sellerProfile?.storeName || seller.name}`}
+        <div className="relative w-full h-48 sm:h-64 bg-muted">
+            {seller.sellerProfile?.bannerImage ? (
+                <Image
+                src={seller.sellerProfile.bannerImage}
+                alt={`Banner de ${seller.sellerProfile.storeName}`}
                 fill
                 className="object-cover"
-                data-ai-hint="restaurant food"
-            />
+                priority
+                />
+            ) : (
+                <div className="w-full h-full bg-gradient-to-br from-orange-500/20 to-orange-600/10" />
+            )}
              <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
         </div>
         
-        <SellerInfoCard seller={seller} />
+        <div className="relative px-4 -mt-24 md:-mt-32">
+          <SellerInfoCard seller={seller} />
+        </div>
 
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
             <Tabs defaultValue="menu" className="w-full">

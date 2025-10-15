@@ -16,7 +16,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
-import { Header } from "@/components/header";
 import { AuthLoader } from "@/components/auth-loader";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import {
@@ -38,7 +37,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { PlusCircle, UtensilsCrossed, Upload, User as UserIcon, Trash2, Edit, ShoppingBag, Contact, Truck, Store, Package, Clock, CheckCircle, XCircle, CookingPot, Phone, Settings, Link as LinkIcon, CheckCircle2, Send, Bell, UserCheck, Star, MessageSquareQuote, Copy, Timer, Loader2 } from "lucide-react";
+import { PlusCircle, UtensilsCrossed, Upload, User as UserIcon, Trash2, Edit, ShoppingBag, Contact, Truck, Store, Package, Clock, CheckCircle, XCircle, CookingPot, Phone, Settings, Link as LinkIcon, CheckCircle2, Send, Bell, UserCheck, Star, MessageSquareQuote, Copy, Timer, Loader2, ImageIcon } from "lucide-react";
 import type { Product, Seller, Order, OrderStatus, SellerType, ShippingAlert, Rating, OrderItem, UserProfile, VariantGroup, VariantOption, Buyer, TimeShift, DayOfWeek } from "@/types";
 import { useProducts } from "@/hooks/use-products";
 import { useOrders } from "@/hooks/use-orders";
@@ -340,6 +339,85 @@ export default function SellerDashboardPage() {
   } = useForm<SellerFormValues>({
       resolver: zodResolver(sellerSchema),
   });
+
+  // Manejo del cambio de banner
+const handleBannerChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+
+  // Validar tamaño (máximo 5MB)
+  if (file.size > 5 * 1024 * 1024) {
+    toast({
+      title: "Error",
+      description: "La imagen no puede superar los 5MB",
+      variant: "destructive"
+    });
+    return;
+  }
+
+  // Validar tipo
+  if (!file.type.startsWith('image/')) {
+    toast({
+      title: "Error",
+      description: "Solo se permiten imágenes",
+      variant: "destructive"
+    });
+    return;
+  }
+
+  try {
+    // Convertir a base64
+    const reader = new FileReader();
+    reader.onloadend = async () => {
+      const base64String = reader.result as string;
+      
+      // Guardar en Firestore
+      await updateUserProfile({
+        sellerProfile: {
+          ...userProfile?.sellerProfile,
+          bannerImage: base64String
+        } as any
+      });
+
+      toast({
+        title: "Banner actualizado",
+        description: "La imagen de portada se actualizó correctamente"
+      });
+    };
+    reader.readAsDataURL(file);
+  } catch (error) {
+    console.error('Error al subir banner:', error);
+    toast({
+      title: "Error",
+      description: "No se pudo actualizar el banner",
+      variant: "destructive"
+    });
+  }
+};
+
+// Eliminar banner
+const handleRemoveBanner = async () => {
+  try {
+    await updateUserProfile({
+      sellerProfile: {
+        ...userProfile?.sellerProfile,
+        bannerImage: undefined
+      } as any
+    });
+
+    toast({
+      title: "Banner eliminado",
+      description: "Se eliminó la imagen de portada"
+    });
+  } catch (error) {
+    console.error('Error al eliminar banner:', error);
+    toast({
+      title: "Error",
+      description: "No se pudo eliminar el banner",
+      variant: "destructive"
+    });
+  }
+};
 
   useEffect(() => {
     if (user && !isAuthLoading) {
@@ -1091,6 +1169,62 @@ export default function SellerDashboardPage() {
                                 </div>
                                 {sellerErrors.avatar && <p className="text-sm text-destructive">{sellerErrors.avatar.message as string}</p>}
                         </div>
+                        {/* ===== NUEVA SECCIÓN: BANNER DE PORTADA ===== */}
+                        <div className="mb-8">
+                          <h3 className="text-lg font-semibold text-foreground mb-4">
+                            Banner de Portada
+                          </h3>
+                          <p className="text-sm text-muted-foreground mb-4">
+                            Esta imagen se mostrará en la parte superior de tu perfil público.
+                            Recomendamos una imagen horizontal de tus productos o local (mínimo 1200x400px).
+                          </p>
+                          
+                          {/* Preview del banner actual */}
+                          <div className="relative w-full h-48 bg-muted rounded-xl overflow-hidden mb-4 border-2 border-border">
+                            {userProfile?.sellerProfile?.bannerImage ? (
+                              <Image
+                                src={userProfile.sellerProfile.bannerImage}
+                                alt="Banner de portada"
+                                fill
+                                className="object-cover"
+                              />
+                            ) : (
+                              <div className="flex flex-col items-center justify-center h-full text-muted-foreground">
+                                <ImageIcon className="w-12 h-12 mb-2" />
+                                <span className="text-sm">Sin banner</span>
+                              </div>
+                            )}
+                          </div>
+                          
+                          {/* Botones de acción */}
+                          <div className="flex gap-3">
+                            <label className="cursor-pointer">
+                              <input
+                                type="file"
+                                accept="image/*"
+                                className="hidden"
+                                onChange={handleBannerChange}
+                              />
+                              <Button variant="outline" className="w-full sm:w-auto" asChild>
+                                <span>
+                                  <Upload className="w-4 h-4 mr-2" />
+                                  {userProfile?.sellerProfile?.bannerImage ? 'Cambiar banner' : 'Subir banner'}
+                                </span>
+                              </Button>
+                            </label>
+                            
+                            {userProfile?.sellerProfile?.bannerImage && (
+                              <Button
+                                variant="ghost"
+                                className="text-destructive hover:text-destructive"
+                                onClick={handleRemoveBanner}
+                              >
+                                <Trash2 className="w-4 h-4 mr-2" />
+                                Eliminar
+                              </Button>
+                            )}
+                          </div>
+                        </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div className="space-y-2">
                                 <Label className="text-sm sm:text-base" htmlFor="sellerName">Nombre de tu tienda o local</Label>
@@ -1529,7 +1663,5 @@ function VariantOptions({ groupIndex, control }: { groupIndex: number, control: 
         </div>
     );
 }
-
-    
 
     

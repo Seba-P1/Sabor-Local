@@ -30,12 +30,23 @@ service cloud.firestore {
     match /users/{userId} {
       allow read: if request.auth != null && request.auth.uid == userId;
       allow create: if request.auth != null && request.auth.uid == userId;
+      
+      // Permite actualizar el perfil pero protege campos críticos
+      // NUEVO: Ahora permite AGREGAR roles (pero no eliminarlos)
       allow update: if request.auth != null && 
         request.auth.uid == userId &&
         unchangedFields(['buyerReputation', 'sellerProfile.reputation', 
-                         'deliveryProfile.reputation', 'roles',
-                         'mp_access_token', 'mp_refresh_token', 'mp_user_id']);
+                         'deliveryProfile.reputation',
+                         'mp_access_token', 'mp_refresh_token', 'mp_user_id']) &&
+        // Permitir modificar roles SOLO si:
+        // 1. No se está tocando el campo roles, O
+        // 2. El nuevo array contiene TODOS los roles anteriores (solo se agregan, no se eliminan)
+        (
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny(['roles']) ||
+          resource.data.roles.toSet().difference(request.resource.data.roles.toSet()).size() == 0
+        );
 
+      // Subcolección de productos del vendedor
       match /products/{productId} {
         allow read, write: if request.auth != null && request.auth.uid == userId;
       }
@@ -56,6 +67,7 @@ service cloud.firestore {
     //  ÓRDENES (colección /orders)
     // ======================================================
     match /orders/{orderId} {
+      // Puede leer: comprador, vendedor o repartidor asignado
       allow read: if request.auth != null &&
         (request.auth.uid == resource.data.buyer.id ||
          request.auth.uid == resource.data.sellerId ||
@@ -63,10 +75,12 @@ service cloud.firestore {
           resource.data.deliveryPersonId != null && 
           request.auth.uid == resource.data.deliveryPersonId));
       
+      // Puede crear: cualquier usuario autenticado (excepto comprarse a sí mismo)
       allow create: if request.auth != null && 
         isNotSameUser(request.resource.data.sellerId) &&
         request.auth.uid == request.resource.data.buyer.id;
       
+      // Puede actualizar: vendedor o repartidor (sin modificar datos sensibles)
       allow update: if request.auth != null && (
         (request.auth.uid == resource.data.sellerId &&
          unchangedFields(['items', 'totalPrice', 'buyer', 'sellerId'])) ||
@@ -83,35 +97,41 @@ service cloud.firestore {
     // ======================================================
     match /ratings/{ratingId} {
       allow read: if true;
+      
+      // Solo se puede crear una calificación si:
+      // 1. El usuario autenticado es quien califica
+      // 2. No se califica a sí mismo
+      // 3. La orden existe y está en estado "entregado"
       allow create: if request.auth != null &&
         request.auth.uid == request.resource.data.ratedByUserId &&
         request.auth.uid != request.resource.data.ratedUserId &&
         exists(/databases/$(database)/documents/orders/$(request.resource.data.orderId)) &&
         get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.status == 'entregado';
       
+      // Las calificaciones NO se pueden editar ni eliminar
       allow update, delete: if false;
     }
 
     // ======================================================
     //  ALERTAS DE ENVÍO (colección /alerts)
-    //  VERSIÓN ULTRA-SIMPLIFICADA - MÁXIMA COMPATIBILIDAD
     // ======================================================
     match /alerts/{alertId} {
-      // LECTURA: Cualquier usuario autenticado puede leer alertas
-      // (Filtraremos en el cliente quién ve qué)
+      // Cualquier usuario autenticado puede leer alertas
+      // (El filtrado de qué alertas ver se hace en el cliente)
       allow read: if request.auth != null;
       
-      // CREACIÓN: Solo el vendedor puede crear alertas
+      // Solo el vendedor puede crear alertas
       allow create: if request.auth != null &&
         request.auth.uid == request.resource.data.sellerId;
       
-      // ACTUALIZACIÓN: Vendedor o repartidor asignado
+      // Puede actualizar: vendedor o repartidor asignado
       allow update: if request.auth != null && (
         request.auth.uid == resource.data.sellerId ||
         ('deliveryPersonId' in resource.data && 
          resource.data.deliveryPersonId == request.auth.uid)
       );
       
+      // Solo el vendedor puede eliminar
       allow delete: if request.auth != null && 
         request.auth.uid == resource.data.sellerId;
     }
@@ -120,6 +140,7 @@ service cloud.firestore {
     //  COLLECTION GROUP (productos públicos)
     // ======================================================
     match /{path=**}/products/{productId} {
+      // Cualquiera puede leer productos activos (para el feed público)
       allow read: if resource.data.isActive == true;
     }
   }
