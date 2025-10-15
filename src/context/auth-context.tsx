@@ -71,6 +71,7 @@ const syncPublicProfile = async (uid: string, data: Partial<UserProfile>) => {
             bio: data.sellerProfile.bio,
             reputation: data.sellerProfile.reputation || { average: 0, count: 0 },
             avatar: data.sellerProfile.avatar,
+            bannerImage: data.sellerProfile.bannerImage,
             manualStatus: data.sellerProfile.manualStatus,
             temporaryCloseUntil: data.sellerProfile.temporaryCloseUntil,
             workingDays: data.sellerProfile.workingDays,
@@ -185,28 +186,29 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
 
     const userRef = doc(db, 'users', user.uid);
     
-    const finalData: Partial<UserProfile> = { ...dataToUpdate };
-    
-    if (finalData.sellerProfile) {
-        finalData.sellerProfile = {
-            ...userProfile.sellerProfile,
-            ...finalData.sellerProfile,
+    // Create a deep copy to avoid modifying the original userProfile state directly
+    const updatedData = JSON.parse(JSON.stringify(dataToUpdate));
+
+    if (updatedData.sellerProfile) {
+        updatedData.sellerProfile = {
+            ...(userProfile.sellerProfile || {}),
+            ...updatedData.sellerProfile,
         };
     }
-    if (finalData.deliveryProfile) {
-         finalData.deliveryProfile = {
-            ...userProfile.deliveryProfile,
-            ...finalData.deliveryProfile
+    if (updatedData.deliveryProfile) {
+         updatedData.deliveryProfile = {
+            ...(userProfile.deliveryProfile || {}),
+            ...updatedData.deliveryProfile
          }
     }
-    if (finalData.buyerProfile) {
-        finalData.buyerProfile = {
-            ...userProfile.buyerProfile,
-            ...finalData.buyerProfile
+    if (updatedData.buyerProfile) {
+        updatedData.buyerProfile = {
+            ...(userProfile.buyerProfile || {}),
+            ...updatedData.buyerProfile
         }
     }
 
-    const updatedDataWithTimestamp = { ...finalData, updatedAt: serverTimestamp() };
+    const updatedDataWithTimestamp = { ...updatedData, updatedAt: serverTimestamp() };
 
     await updateDoc(userRef, sanitizeForFirestore(updatedDataWithTimestamp));
     
@@ -378,3 +380,5 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     </UserContext.Provider>
   );
 };
+
+    

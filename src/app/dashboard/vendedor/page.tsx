@@ -185,8 +185,8 @@ function GeneralRating({ order, roleToRate, onRated }: { order: Order, roleToRat
     return (
         <Card className="bg-accent/10 border-accent/20 p-4 mt-4">
             <CardHeader className="p-0 pb-2">
-                <CardTitle className="text-base">¡Valora al {ratedRole}!</CardTitle>
-                <CardDescription className="text-sm">Califica tu experiencia con {ratedUser?.name || `el ${ratedRole}`}.</CardDescription>
+                <CardTitle className="text-base">¡Valora al ${ratedRole}!</CardTitle>
+                <CardDescription className="text-sm">Califica tu experiencia con ${ratedUser?.name || `el ${ratedRole}`}.</CardDescription>
             </CardHeader>
             <CardContent className="p-0 flex flex-col gap-4">
                 <div className="flex items-center gap-1 my-2 self-center">
@@ -288,8 +288,8 @@ function ActiveShippingAlertCard({ alert }: { alert: ShippingAlert }) {
 
   return (
     <Card className="p-4">
-      <p className="font-semibold">Destino: {alert.deliveryAddress}</p>
-      <p className="text-sm text-muted-foreground">Total: {formatPrice(alert.total)}</p>
+      <p className="font-semibold">Destino: ${alert.deliveryAddress}</p>
+      <p className="text-sm text-muted-foreground">Total: ${formatPrice(alert.total)}</p>
       <Separator className="my-2" />
       {alert.status === 'pending' && (
         <Badge variant="secondary" className="flex items-center gap-2"><Bell/>Buscando repartidor...</Badge>
@@ -298,8 +298,8 @@ function ActiveShippingAlertCard({ alert }: { alert: ShippingAlert }) {
         <div className="flex items-center gap-2">
           <UserCheck />
           <div>
-            <p className="font-semibold">Repartidor asignado: {deliveryPerson.name}</p>
-            <p className="text-sm">Teléfono: {deliveryPerson.phone}</p>
+            <p className="font-semibold">Repartidor asignado: ${deliveryPerson.name}</p>
+            <p className="text-sm">Teléfono: ${deliveryPerson.phone}</p>
           </div>
         </div>
       )}
@@ -340,84 +340,80 @@ export default function SellerDashboardPage() {
       resolver: zodResolver(sellerSchema),
   });
 
-  // Manejo del cambio de banner
-const handleBannerChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-  const file = e.target.files?.[0];
-  if (!file) return;
-
-  // Validar tamaño (máximo 5MB)
-  if (file.size > 5 * 1024 * 1024) {
-    toast({
-      title: "Error",
-      description: "La imagen no puede superar los 5MB",
-      variant: "destructive"
+  const readFileAsDataURL = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      // In a real app, this would return a Firebase Storage URL after upload.
+      // For now, we return a placeholder to avoid storing large strings.
+      resolve(`https://storage.googleapis.com/your-bucket/${file.name}`);
     });
-    return;
-  }
+  };
 
-  // Validar tipo
-  if (!file.type.startsWith('image/')) {
-    toast({
-      title: "Error",
-      description: "Solo se permiten imágenes",
-      variant: "destructive"
-    });
-    return;
-  }
-
-  try {
-    // Convertir a base64
-    const reader = new FileReader();
-    reader.onloadend = async () => {
-      const base64String = reader.result as string;
+  const handleBannerChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+  
+    if (file.size > MAX_FILE_SIZE) {
+      toast({
+        title: "Error",
+        description: "La imagen no puede superar los 5MB",
+        variant: "destructive"
+      });
+      return;
+    }
+  
+    if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
+      toast({
+        title: "Error",
+        description: "Solo se permiten imágenes",
+        variant: "destructive"
+      });
+      return;
+    }
+  
+    try {
+      const imageUrl = await readFileAsDataURL(file);
       
-      // Guardar en Firestore
       await updateUserProfile({
         sellerProfile: {
-          ...userProfile?.sellerProfile,
-          bannerImage: base64String
-        } as any
+          bannerImage: imageUrl
+        }
       });
-
+  
       toast({
         title: "Banner actualizado",
         description: "La imagen de portada se actualizó correctamente"
       });
-    };
-    reader.readAsDataURL(file);
-  } catch (error) {
-    console.error('Error al subir banner:', error);
-    toast({
-      title: "Error",
-      description: "No se pudo actualizar el banner",
-      variant: "destructive"
-    });
-  }
-};
+    } catch (error) {
+      console.error('Error al subir banner:', error);
+      toast({
+        title: "Error",
+        description: "No se pudo actualizar el banner",
+        variant: "destructive"
+      });
+    }
+  };
 
-// Eliminar banner
-const handleRemoveBanner = async () => {
-  try {
-    await updateUserProfile({
-      sellerProfile: {
-        ...userProfile?.sellerProfile,
-        bannerImage: undefined
-      } as any
-    });
-
-    toast({
-      title: "Banner eliminado",
-      description: "Se eliminó la imagen de portada"
-    });
-  } catch (error) {
-    console.error('Error al eliminar banner:', error);
-    toast({
-      title: "Error",
-      description: "No se pudo eliminar el banner",
-      variant: "destructive"
-    });
-  }
-};
+  const handleRemoveBanner = async () => {
+    try {
+      await updateUserProfile({
+        sellerProfile: {
+          bannerImage: undefined
+        }
+      });
+  
+      toast({
+        title: "Banner eliminado",
+        description: "Se eliminó la imagen de portada"
+      });
+    } catch (error) {
+      console.error('Error al eliminar banner:', error);
+      toast({
+        title: "Error",
+        description: "No se pudo eliminar el banner",
+        variant: "destructive"
+      });
+    }
+  };
 
   useEffect(() => {
     if (user && !isAuthLoading) {
@@ -574,25 +570,6 @@ const handleRemoveBanner = async () => {
     const oauthUrl = `https://auth.mercadopago.com.ar/authorization?client_id=${clientId}&response_type=code&platform_id=mp&state=${state}&redirect_uri=${redirectUri}`;
     router.push(oauthUrl);
   }, [user, userProfile, router, toast]);
-
-  const readFileAsDataURL = (file: File): Promise<string> => {
-    return new Promise((resolve, reject) => {
-      // In a real app, this would return a Firebase Storage URL after upload.
-      // For now, we return a placeholder to avoid storing large strings.
-      resolve(`https://storage.googleapis.com/your-bucket/${file.name}`);
-      // const reader = new FileReader();
-      // reader.onloadend = () => {
-      //   if (typeof reader.result === 'string') {
-      //     // WARNING: Storing large base64 strings in Firestore is not recommended.
-      //     resolve(reader.result);
-      //   } else {
-      //     reject(new Error('Error al leer el archivo.'));
-      //   }
-      // };
-      // reader.onerror = reject;
-      // reader.readAsDataURL(file);
-    });
-  };
 
   const onProductSubmit: SubmitHandler<ProductFormValues> = useCallback(async (data) => {
     if(!user) return;
@@ -809,10 +786,10 @@ const handleRemoveBanner = async () => {
                 </Avatar>
                 <div className="flex-grow min-w-0">
                     <h1 className="text-base sm:text-lg font-bold truncate">
-                      {displaySeller.storeName}
+                      ${displaySeller.storeName}
                     </h1>
                     <p className="text-xs sm:text-sm text-muted-foreground truncate">
-                      {user?.email}
+                      ${user?.email}
                     </p>
                 </div>
             </div>
@@ -1305,7 +1282,7 @@ const handleRemoveBanner = async () => {
                                                 <Star key={i} className={cn("h-4 w-4", i < rating.score ? "text-yellow-500 fill-yellow-500" : "text-gray-300")} />
                                             ))}
                                         </div>
-                                        <blockquote className="italic text-sm text-foreground">"{rating.comment}"</blockquote>
+                                        <blockquote className="italic text-sm text-foreground">"${rating.comment}"</blockquote>
                                     </Card>
                                 ))}
                             </div>
@@ -1346,8 +1323,8 @@ const handleRemoveBanner = async () => {
                                         <Card key={order.id} className="p-4">
                                             <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
                                                 <div>
-                                                    <p className="font-semibold text-lg">{formatPrice(order.totalPrice)}</p>
-                                                    <p className="text-sm text-muted-foreground">{formatDate(order.createdAt)}</p>
+                                                    <p className="font-semibold text-lg">${formatPrice(order.totalPrice)}</p>
+                                                    <p className="text-sm text-muted-foreground">${formatDate(order.createdAt)}</p>
                                                 </div>
                                                 <div className="flex flex-col gap-2 items-start sm:items-end w-full sm:w-auto">
                                                     <div className={cn("flex items-center gap-2 text-sm font-medium py-1 px-3 rounded-full text-white", statusColor)}>
@@ -1368,7 +1345,7 @@ const handleRemoveBanner = async () => {
                                                     {order.items.map((item: OrderItem) => {
                                                          return (
                                                             <li key={item.id}>
-                                                                {item.quantity}x {item.name} ({formatPrice(item.price)} c/u)
+                                                                {item.quantity}x {item.name} (${formatPrice(item.price)} c/u)
                                                                 {item.variants && item.variants.length > 0 && (
                                                                     <ul className="list-[circle] pl-5 text-xs">
                                                                         {item.variants.flatMap(v => v.selectedOptions).map(opt => <li key={opt.id}>{opt.quantity}x {opt.label}</li>)}
@@ -1384,16 +1361,16 @@ const handleRemoveBanner = async () => {
                                             
                                             <div>
                                                 <h4 className="font-semibold flex items-center gap-2 mb-2"><Contact/>Info Cliente</h4>
-                                                <p className="text-sm"><strong>Nombre:</strong> {order.buyer.name}</p>
-                                                <p className="text-sm"><strong>Email:</strong> {order.buyer.email}</p>
+                                                <p className="text-sm"><strong>Nombre:</strong> ${order.buyer.name}</p>
+                                                <p className="text-sm"><strong>Email:</strong> ${order.buyer.email}</p>
                                                  {order.buyer.phone && (
                                                     <p className="text-sm flex items-center gap-1">
                                                         <Phone className="h-3 w-3" />
-                                                        <strong>Teléfono:</strong> {order.buyer.phone}
+                                                        <strong>Teléfono:</strong> ${order.buyer.phone}
                                                     </p>
                                                 )}
                                                 {order.shippingOption === 'delivery' && (
-                                                    <p className="text-sm"><strong>Dirección:</strong> {order.deliveryAddress}</p>
+                                                    <p className="text-sm"><strong>Dirección:</strong> ${order.deliveryAddress}</p>
                                                 )}
                                             </div>
                                             
@@ -1461,9 +1438,9 @@ const handleRemoveBanner = async () => {
                                 {ordersReadyForShipping.map(order => (
                                     <Card key={order.id} className="p-4 flex flex-col sm:flex-row justify-between items-start gap-4">
                                         <div>
-                                            <p className="font-semibold">Pedido para: {order.buyer.name}</p>
-                                            <p className="text-sm text-muted-foreground">Dirección: {order.deliveryAddress}</p>
-                                            <p className="text-sm text-muted-foreground">Total: {formatPrice(order.totalPrice)}</p>
+                                            <p className="font-semibold">Pedido para: ${order.buyer.name}</p>
+                                            <p className="text-sm text-muted-foreground">Dirección: ${order.deliveryAddress}</p>
+                                            <p className="text-sm text-muted-foreground">Total: ${formatPrice(order.totalPrice)}</p>
                                         </div>
                                         <Button size="sm" onClick={() => handleCreateAlert(order)}>
                                             <Send className="mr-2"/>
@@ -1515,7 +1492,7 @@ const handleRemoveBanner = async () => {
                                     <Truck className="text-muted-foreground" />
                                     <div>
                                         <p className="text-sm font-medium">Costo de Envío</p>
-                                        <p className="text-sm text-muted-foreground">{formatPrice(userProfile?.sellerProfile?.shippingPrice || 0)}</p>
+                                        <p className="text-sm text-muted-foreground">${formatPrice(userProfile?.sellerProfile?.shippingPrice || 0)}</p>
                                     </div>
                                 </div>
                                 <Button variant="ghost" size="sm" onClick={() => setIsEditingShipping(true)} disabled={!userProfile?.sellerProfile}>
@@ -1557,8 +1534,8 @@ const handleRemoveBanner = async () => {
                             </CardHeader>
                             <CardContent className="p-3 pt-0">
                                 <div className="flex justify-between items-center">
-                                    <p className="text-base font-bold">{formatPrice(product.basePrice)}</p>
-                                    <p className="text-xs font-medium text-muted-foreground">Stock: {product.stock}</p>
+                                    <p className="text-base font-bold">${formatPrice(product.basePrice)}</p>
+                                    <p className="text-xs font-medium text-muted-foreground">Stock: ${product.stock}</p>
                                 </div>
                             </CardContent>
                             <CardFooter className="grid grid-cols-2 gap-2 p-3 pt-0">
@@ -1664,4 +1641,5 @@ function VariantOptions({ groupIndex, control }: { groupIndex: number, control: 
     );
 }
 
+    
     
