@@ -55,6 +55,7 @@ import { useRatings } from "@/hooks/use-ratings";
 import { Timestamp, collection, getDocs, query, onSnapshot, where, doc, getDoc, serverTimestamp } from "firebase/firestore";
 import { WorkingHoursManager } from "@/components/working-hours-manager";
 import { db } from "@/lib/firebase";
+import { uploadImage, deleteImage } from "@/lib/storage";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
@@ -185,8 +186,8 @@ function GeneralRating({ order, roleToRate, onRated }: { order: Order, roleToRat
     return (
         <Card className="bg-accent/10 border-accent/20 p-4 mt-4">
             <CardHeader className="p-0 pb-2">
-                <CardTitle className="text-base">¡Valora al ${ratedRole}!</CardTitle>
-                <CardDescription className="text-sm">Califica tu experiencia con ${ratedUser?.name || `el ${ratedRole}`}.</CardDescription>
+                <CardTitle className="text-base">¡Valora al ${"ratedRole"}!</CardTitle>
+                <CardDescription className="text-sm">Califica tu experiencia con ${ratedUser?.name || `el ${"ratedRole"}`}.</CardDescription>
             </CardHeader>
             <CardContent className="p-0 flex flex-col gap-4">
                 <div className="flex items-center gap-1 my-2 self-center">
@@ -328,6 +329,7 @@ export default function SellerDashboardPage() {
   const [isEditingShipping, setIsEditingShipping] = useState(false);
   const [activeTab, setActiveTab] = useState("profile");
   const [sellerActiveAlerts, setSellerActiveAlerts] = useState<ShippingAlert[]>([]);
+  const [isUploading, setIsUploading] = useState(false);
   
   const {
     register: registerSeller,
@@ -340,22 +342,15 @@ export default function SellerDashboardPage() {
       resolver: zodResolver(sellerSchema),
   });
 
-  const readFileAsDataURL = (file: File): Promise<string> => {
-    return new Promise((resolve, reject) => {
-      // In a real app, this would return a Firebase Storage URL after upload.
-      // For now, we return a placeholder to avoid storing large strings.
-      resolve(`https://storage.googleapis.com/your-bucket/${file.name}`);
-    });
-  };
-
   const handleBannerChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!user) return;
     const file = e.target.files?.[0];
     if (!file) return;
   
     if (file.size > MAX_FILE_SIZE) {
       toast({
         title: "Error",
-        description: "La imagen no puede superar los 5MB",
+        description: "La imagen no puede superar los 5MB.",
         variant: "destructive"
       });
       return;
@@ -364,54 +359,69 @@ export default function SellerDashboardPage() {
     if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
       toast({
         title: "Error",
-        description: "Solo se permiten imágenes",
+        description: "Solo se admiten archivos de imagen (JPG, PNG, WebP).",
         variant: "destructive"
       });
       return;
     }
   
+    setIsUploading(true);
     try {
-      const imageUrl = await readFileAsDataURL(file);
+      // Si ya existe un banner, lo eliminamos primero
+      if (userProfile?.sellerProfile?.bannerUrl) {
+        await deleteImage(userProfile.sellerProfile.bannerUrl);
+      }
+      
+      const bannerUrl = await uploadImage(file, `banners/${user.uid}`);
       
       await updateUserProfile({
         sellerProfile: {
-          bannerImage: imageUrl
+          bannerUrl: bannerUrl
         }
       });
   
       toast({
         title: "Banner actualizado",
-        description: "La imagen de portada se actualizó correctamente"
+        description: "La imagen de portada se actualizó correctamente."
       });
     } catch (error) {
       console.error('Error al subir banner:', error);
       toast({
         title: "Error",
-        description: "No se pudo actualizar el banner",
+        description: "No se pudo actualizar el banner.",
         variant: "destructive"
       });
+    } finally {
+      setIsUploading(false);
     }
   };
 
   const handleRemoveBanner = async () => {
+    if (!user || !userProfile?.sellerProfile?.bannerUrl) return;
+
+    setIsUploading(true);
     try {
+      await deleteImage(userProfile.sellerProfile.bannerUrl);
+      
       await updateUserProfile({
         sellerProfile: {
-          bannerImage: undefined
+          bannerUrl: undefined
         }
       });
   
       toast({
         title: "Banner eliminado",
-        description: "Se eliminó la imagen de portada"
+        description: "Se eliminó la imagen de portada."
       });
     } catch (error) {
       console.error('Error al eliminar banner:', error);
       toast({
         title: "Error",
-        description: "No se pudo eliminar el banner",
+        description: "No se pudo eliminar el banner.",
         variant: "destructive"
       });
+    } finally {
+        setIsUploading(false);
     }
   };
 
@@ -571,15 +581,20 @@ export default function SellerDashboardPage() {
     router.push(oauthUrl);
   }, [user, userProfile, router, toast]);
 
+   const readFileAsDataURL = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      // In a real app, this would return a Firebase Storage URL after upload.
+      // For now, we return a placeholder to avoid storing large strings.
+      resolve(`https://storage.googleapis.com/your-bucket/${file.name}`);
+    });
+  };
+
   const onProductSubmit: SubmitHandler<ProductFormValues> = useCallback(async (data) => {
     if(!user) return;
     try {
-        // REFACTOR: Handle image uploads securely.
-        // This is a simplified flow. A robust implementation would upload to Firebase Storage
-        // and get back URLs.
         const imagePromises = (data.images as (string | File)[]).map(image => {
-            if (typeof image === 'string') return Promise.resolve(image); // It's already a URL
-            if (image instanceof File) return readFileAsDataURL(image); // Simulates upload
+            if (typeof image === 'string') return Promise.resolve(image);
+            if (image instanceof File) return uploadImage(image, `products/${user.uid}`);
             return Promise.resolve(null);
         });
         
@@ -639,15 +654,11 @@ export default function SellerDashboardPage() {
     };
 
     try {
+        await updateUserProfile({ sellerProfile: sellerDataToSave, phone: data.phone });
         if (userProfile?.sellerProfile) {
-            await updateUserProfile({ sellerProfile: sellerDataToSave, phone: data.phone });
             toast({ title: "Perfil actualizado", description: "Tu información de vendedor se ha guardado." });
         } else {
-            await addRoleToUser('seller', {
-                ...sellerDataToSave,
-                reputation: { average: 0, count: 0 },
-            });
-            await updateUserProfile({ phone: data.phone });
+            await addRoleToUser('seller');
             toast({ title: "¡Perfil Creado!", description: "Tu perfil de vendedor ha sido creado exitosamente." });
         }
     } catch (error) {
@@ -1147,60 +1158,65 @@ export default function SellerDashboardPage() {
                                 {sellerErrors.avatar && <p className="text-sm text-destructive">{sellerErrors.avatar.message as string}</p>}
                         </div>
                         {/* ===== NUEVA SECCIÓN: BANNER DE PORTADA ===== */}
-                        <div className="mb-8">
-                          <h3 className="text-lg font-semibold text-foreground mb-4">
-                            Banner de Portada
-                          </h3>
-                          <p className="text-sm text-muted-foreground mb-4">
-                            Esta imagen se mostrará en la parte superior de tu perfil público.
-                            Recomendamos una imagen horizontal de tus productos o local (mínimo 1200x400px).
-                          </p>
-                          
-                          {/* Preview del banner actual */}
-                          <div className="relative w-full h-48 bg-muted rounded-xl overflow-hidden mb-4 border-2 border-border">
-                            {userProfile?.sellerProfile?.bannerImage ? (
-                              <Image
-                                src={userProfile.sellerProfile.bannerImage}
-                                alt="Banner de portada"
-                                fill
-                                className="object-cover"
-                              />
-                            ) : (
-                              <div className="flex flex-col items-center justify-center h-full text-muted-foreground">
-                                <ImageIcon className="w-12 h-12 mb-2" />
-                                <span className="text-sm">Sin banner</span>
-                              </div>
-                            )}
-                          </div>
-                          
-                          {/* Botones de acción */}
-                          <div className="flex gap-3">
-                            <label className="cursor-pointer">
-                              <input
-                                type="file"
-                                accept="image/*"
-                                className="hidden"
-                                onChange={handleBannerChange}
-                              />
-                              <Button variant="outline" className="w-full sm:w-auto" asChild>
-                                <span>
-                                  <Upload className="w-4 h-4 mr-2" />
-                                  {userProfile?.sellerProfile?.bannerImage ? 'Cambiar banner' : 'Subir banner'}
-                                </span>
-                              </Button>
-                            </label>
+                        <div className="space-y-4">
+                            <h3 className="text-lg font-semibold text-foreground">
+                                Banner de Portada
+                            </h3>
+                            <p className="text-sm text-muted-foreground">
+                                Esta imagen se mostrará en la parte superior de tu perfil público.
+                                Recomendamos una imagen horizontal (mínimo 1200x400px).
+                            </p>
                             
-                            {userProfile?.sellerProfile?.bannerImage && (
-                              <Button
-                                variant="ghost"
-                                className="text-destructive hover:text-destructive"
-                                onClick={handleRemoveBanner}
-                              >
-                                <Trash2 className="w-4 h-4 mr-2" />
-                                Eliminar
-                              </Button>
-                            )}
-                          </div>
+                            <div className="relative w-full h-48 bg-muted rounded-xl overflow-hidden border-2 border-border">
+                                {isUploading ? (
+                                    <div className="flex flex-col items-center justify-center h-full text-muted-foreground">
+                                        <Loader2 className="w-12 h-12 animate-spin mb-2" />
+                                        <span className="text-sm">Subiendo...</span>
+                                    </div>
+                                ) : userProfile?.sellerProfile?.bannerUrl ? (
+                                <Image
+                                    src={userProfile.sellerProfile.bannerUrl}
+                                    alt="Banner de portada"
+                                    fill
+                                    className="object-cover"
+                                />
+                                ) : (
+                                <div className="flex flex-col items-center justify-center h-full text-muted-foreground">
+                                    <ImageIcon className="w-12 h-12 mb-2" />
+                                    <span className="text-sm">Sin banner</span>
+                                </div>
+                                )}
+                            </div>
+                            
+                            <div className="flex gap-3">
+                                <label className="cursor-pointer">
+                                <input
+                                    type="file"
+                                    accept="image/jpeg,image/png,image/webp,image/gif"
+                                    className="hidden"
+                                    onChange={handleBannerChange}
+                                    disabled={isUploading}
+                                />
+                                <Button variant="outline" className="w-full sm:w-auto" asChild disabled={isUploading}>
+                                    <span>
+                                    <Upload className="w-4 h-4 mr-2" />
+                                    {userProfile?.sellerProfile?.bannerUrl ? 'Cambiar banner' : 'Subir banner'}
+                                    </span>
+                                </Button>
+                                </label>
+                                
+                                {userProfile?.sellerProfile?.bannerUrl && (
+                                <Button
+                                    variant="ghost"
+                                    className="text-destructive hover:text-destructive"
+                                    onClick={handleRemoveBanner}
+                                    disabled={isUploading}
+                                >
+                                    <Trash2 className="w-4 h-4 mr-2" />
+                                    Eliminar
+                                </Button>
+                                )}
+                            </div>
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div className="space-y-2">
@@ -1640,6 +1656,3 @@ function VariantOptions({ groupIndex, control }: { groupIndex: number, control: 
         </div>
     );
 }
-
-    
-    

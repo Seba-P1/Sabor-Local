@@ -26,7 +26,7 @@ export interface SellerProfileData {
     bio: string;
     address: string;
     avatar: string;
-    bannerImage?: string; 
+    bannerUrl?: string; 
     sellerType?: SellerType;
     shippingPrice?: number;
     reputation?: Reputation;
@@ -88,7 +88,7 @@ export interface PublicUserProfile {
         bio: string;
         reputation?: Reputation;
         avatar: string;
-        bannerImage?: string; 
+        bannerUrl?: string; 
         manualStatus?: 'open' | 'closed';
         temporaryCloseUntil?: Timestamp | null;
         workingDays?: DayOfWeek[];
@@ -327,5 +327,3 @@ export type SellerFormValues = Partial<Omit<Seller, 'id' | 'avatar'>> & {
     avatar?: FileList | string | null;
     sellerType?: SellerType;
 };
-
-    

@@ -71,7 +71,7 @@ const syncPublicProfile = async (uid: string, data: Partial<UserProfile>) => {
             bio: data.sellerProfile.bio,
             reputation: data.sellerProfile.reputation || { average: 0, count: 0 },
             avatar: data.sellerProfile.avatar,
-            bannerImage: data.sellerProfile.bannerImage,
+            bannerUrl: data.sellerProfile.bannerUrl,
             manualStatus: data.sellerProfile.manualStatus,
             temporaryCloseUntil: data.sellerProfile.temporaryCloseUntil,
             workingDays: data.sellerProfile.workingDays,
@@ -182,28 +182,34 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
 
 
   const updateUserProfile = useCallback(async (dataToUpdate: Partial<UserProfile>) => {
-    if (!user || !userProfile) return;
+    if (!user) {
+        console.error("No hay usuario autenticado para actualizar el perfil.");
+        return;
+    }
+    
+    // Obtener el perfil actual del estado o de la base de datos si es necesario.
+    const baseProfile = userProfile ? JSON.parse(JSON.stringify(userProfile)) : {};
 
     const userRef = doc(db, 'users', user.uid);
     
-    // Create a deep copy to avoid modifying the original userProfile state directly
-    const updatedData = JSON.parse(JSON.stringify(dataToUpdate));
+    const updatedData = { ...dataToUpdate };
 
+    // Fusionar perfiles anidados de forma segura.
     if (updatedData.sellerProfile) {
         updatedData.sellerProfile = {
-            ...(userProfile.sellerProfile || {}),
+            ...baseProfile.sellerProfile,
             ...updatedData.sellerProfile,
         };
     }
     if (updatedData.deliveryProfile) {
          updatedData.deliveryProfile = {
-            ...(userProfile.deliveryProfile || {}),
+            ...baseProfile.deliveryProfile,
             ...updatedData.deliveryProfile
          }
     }
     if (updatedData.buyerProfile) {
         updatedData.buyerProfile = {
-            ...(userProfile.buyerProfile || {}),
+            ...baseProfile.buyerProfile,
             ...updatedData.buyerProfile
         }
     }
@@ -228,7 +234,6 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
 
       if (role === 'seller') {
           dataToUpdate.sellerProfile = {
-              ...(userProfile.sellerProfile || {}),
               ...(profileData as Partial<SellerProfileData>)
           };
            if (!dataToUpdate.sellerProfile.reputation) {
@@ -236,7 +241,6 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
            }
       } else if (role === 'delivery_person') {
           dataToUpdate.deliveryProfile = {
-              ...(userProfile.deliveryProfile || {}),
               ...(profileData as Partial<DeliveryProfileData>)
           }
            if (!dataToUpdate.deliveryProfile.reputation) {
@@ -380,5 +384,3 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     </UserContext.Provider>
   );
 };
-
-    

@@ -156,9 +156,9 @@ export default function SellerProfilePage() {
     <div className="flex flex-col min-h-screen bg-muted/40 md:pt-20">
       <main className="flex-grow pt-12 md:pt-0">
         <div className="relative w-full h-48 sm:h-64 bg-muted">
-            {seller.sellerProfile?.bannerImage ? (
+            {seller.sellerProfile?.bannerUrl ? (
                 <Image
-                src={seller.sellerProfile.bannerImage}
+                src={seller.sellerProfile.bannerUrl}
                 alt={`Banner de ${seller.sellerProfile.storeName}`}
                 fill
                 className="object-cover"
@@ -255,5 +255,3 @@ export default function SellerProfilePage() {
     </div>
   );
 }
-
-    
