@@ -112,6 +112,7 @@ export default {
         'accordion-up': 'accordion-up 0.2s ease-out',
       },
        backgroundImage: {
+        'gradient-radial': 'radial-gradient(circle, var(--tw-gradient-stops))',
         'card-gradient': 'linear-gradient(135deg, #1f1f1f 0%, #141414 100%)',
         'card-gradient-vertical': 'linear-gradient(180deg, #222222 0%, #1a1a1a 50%, #0f0f0f 100%)',
       }
@@ -119,5 +120,3 @@ export default {
   },
   plugins: [require('tailwindcss-animate')],
 } satisfies Config;
-
-    

@@ -63,14 +63,32 @@ export function PantallaDeOportunidad() {
   return (
     <div className="w-full bg-neutral-darkest text-white selection:bg-brand-orange/30">
       
-      <div className="absolute top-0 left-0 w-full h-screen bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(255,107,53,0.05),rgba(0,0,0,0))] -z-0"></div>
+      <div className="absolute top-0 left-0 w-full h-screen bg-gradient-radial from-brand-orange/5 via-neutral-darkest to-neutral-darkest -z-0"></div>
 
       <div className="relative z-10">
 
         <LoginButton />
 
         <section className="w-full min-h-[40vh] flex flex-col items-center justify-center text-center px-5 pt-12 pb-8 md:pt-16">
-            <Image src="/logo-dark1.png" alt="SaborLocal Logo" width={200} height={50} className="max-w-[150px] h-auto mb-6" />
+            <div className="relative inline-flex items-center justify-center p-8 mb-6">
+              {/* Capa de difuminado 1 - Más cercana */}
+              <div className="absolute inset-0 -m-12 bg-gradient-radial from-black via-black/90 to-transparent blur-3xl" />
+              
+              {/* Capa de difuminado 2 - Más lejana */}
+              <div className="absolute inset-0 -m-20 bg-gradient-radial from-black/50 via-black/30 to-transparent blur-[100px]" />
+              
+              {/* Logo */}
+              <Image 
+                src="/logo-dark1.png" 
+                alt="SaborLocal Logo" 
+                width={200}
+                height={50}
+                className="relative z-10 h-auto max-w-[150px] md:max-w-[200px]"
+                style={{
+                  filter: 'drop-shadow(0 0 40px rgba(0, 0, 0, 0.8))',
+                }}
+              />
+            </div>
             <h1 className="text-3xl md:text-5xl font-bold font-headline mb-4 max-w-[90%] leading-tight text-white">
                 Tu comida casera, <span className="text-brand-orange">cerca tuyo</span>
             </h1>
@@ -143,5 +161,3 @@ export function PantallaDeOportunidad() {
     </div>
   );
 }
-
-    
