@@ -149,3 +149,5 @@ export function PantallaDeOportunidad() {
     </div>
   );
 }
+
+    

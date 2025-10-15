@@ -1,3 +1,4 @@
+
 import type {Config} from 'tailwindcss';
 
 export default {
@@ -34,6 +35,8 @@ export default {
         primary: {
           DEFAULT: 'hsl(var(--primary))',
           foreground: 'hsl(var(--primary-foreground))',
+          hover: '#ff8555',
+          dark: '#e65a2e',
         },
         secondary: {
           DEFAULT: 'hsl(var(--secondary))',
@@ -61,12 +64,20 @@ export default {
           '4': 'hsl(var(--chart-4))',
           '5': 'hsl(var(--chart-5))',
         },
+        // Custom colors for the new landing page theme
+        surface: '#1e293b',
+        surfaceLight: '#334155',
+        textPrimary: '#f1f5f9',
+        textSecondary: '#94a3b8',
+        textMuted: '#64748b',
       },
       borderRadius: {
         lg: 'var(--radius)',
         md: 'calc(var(--radius) - 4px)', /* 8px */
         sm: 'calc(var(--radius) - 8px)', /* 4px */
         full: '9999px',
+        xl: '1rem', // 16px
+        '2xl': '1.5rem', // 24px
       },
       keyframes: {
         'accordion-down': {
@@ -94,3 +105,5 @@ export default {
   },
   plugins: [require('tailwindcss-animate')],
 } satisfies Config;
+
+    
