@@ -8,7 +8,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter }
 import { Switch } from "./ui/switch";
 import { Label } from "./ui/label";
 import { Separator } from "./ui/separator";
-import { Clock, PlusCircle, Trash2 } from "lucide-react";
+import { Clock, Plus, PlusCircle, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   Select,
@@ -50,7 +50,6 @@ export function WorkingHoursManager({ seller, onSave }: WorkingHoursManagerProps
   const [shifts, setShifts] = useState<TimeShift[]>(seller.shifts || []);
 
   useEffect(() => {
-    // If a temporary closure has expired, clear it.
     if (temporaryCloseUntil && temporaryCloseUntil.toMillis() < Date.now()) {
       setTemporaryCloseUntil(null);
     }
@@ -81,7 +80,6 @@ export function WorkingHoursManager({ seller, onSave }: WorkingHoursManagerProps
   const handleTemporaryClose = (hours: number) => {
     const newCloseUntil = Timestamp.fromMillis(Date.now() + hours * 60 * 60 * 1000);
     setTemporaryCloseUntil(newCloseUntil);
-    onSave({ sellerProfile: { temporaryCloseUntil: newCloseUntil }});
   };
   
   const handleCustomTemporaryClose = (time: string) => {
@@ -89,12 +87,11 @@ export function WorkingHoursManager({ seller, onSave }: WorkingHoursManagerProps
     const now = new Date();
     const closeDate = new Date(now);
     closeDate.setHours(hours, minutes, 0, 0);
-    if(closeDate < now) { // If time is for the next day
+    if(closeDate < now) { 
       closeDate.setDate(closeDate.getDate() + 1);
     }
     const newTimestamp = Timestamp.fromDate(closeDate);
     setTemporaryCloseUntil(newTimestamp);
-    onSave({ sellerProfile: { temporaryCloseUntil: newTimestamp } });
   };
 
   const handleSaveAll = () => {
@@ -110,20 +107,20 @@ export function WorkingHoursManager({ seller, onSave }: WorkingHoursManagerProps
 
   return (
     <div className="space-y-6">
-      <Card>
-        <CardHeader className="p-4 sm:p-6">
-          <CardTitle className="text-lg sm:text-xl">Estado del Local</CardTitle>
-          <CardDescription className="text-xs sm:text-sm">
-            Controla si tu local está abierto o cerrado para recibir pedidos.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4 p-4 sm:p-6 pt-0">
-          <div className="bg-muted/30 rounded-lg p-3">
+       <Card className="p-4">
+          <h2 className="text-lg font-bold text-foreground mb-1">
+            Estado del Local
+          </h2>
+          <p className="text-xs text-muted-foreground mb-4">
+            Controlá si tu local está abierto o cerrado
+          </p>
+
+          <div className="bg-muted/30 rounded-lg p-3 mb-3">
              <div className="flex items-center justify-between mb-2">
-               <Label htmlFor="manual-status-switch" className="text-sm font-semibold text-foreground">
+               <h3 className="text-sm font-semibold text-foreground">
                 Local Abierto Manualmente
-              </Label>
-              <Switch
+              </h3>
+               <Switch
                 id="manual-status-switch"
                 checked={manualStatus === 'open'}
                 onCheckedChange={(checked) => setManualStatus(checked ? 'open' : 'closed')}
@@ -158,7 +155,7 @@ export function WorkingHoursManager({ seller, onSave }: WorkingHoursManagerProps
                   <div className="flex items-center gap-2 mt-3">
                     <Label htmlFor="custom-close-time" className="text-xs text-muted-foreground whitespace-nowrap">Reabrir a las:</Label>
                       <Select onValueChange={handleCustomTemporaryClose}>
-                          <SelectTrigger className="w-full h-8 text-xs">
+                          <SelectTrigger className="h-8 text-xs py-1.5 px-2">
                               <SelectValue placeholder="Hora" />
                           </SelectTrigger>
                           <SelectContent>
@@ -170,68 +167,60 @@ export function WorkingHoursManager({ seller, onSave }: WorkingHoursManagerProps
                 )}
             </div>
           )}
-        </CardContent>
-      </Card>
+        </Card>
 
-      <Card>
-        <CardHeader className="p-4 sm:p-6">
-          <CardTitle className="text-lg sm:text-xl">Horario Semanal</CardTitle>
-          <CardDescription className="text-xs sm:text-sm">
-            Define los días y turnos de atención de tu local.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-6 p-4 sm:p-6 pt-0">
-            <div>
-                 <Label className="text-sm sm:text-base font-medium">Días Laborables</Label>
-                 <div className="grid grid-cols-4 sm:grid-cols-7 gap-2 mt-2">
-                    {dayOrder.map(day => (
-                        <Button
-                            key={day}
-                            variant={workingDays.includes(day) ? "default" : "outline"}
-                            onClick={() => handleDayToggle(day)}
-                            className="text-xs h-auto py-2"
-                        >
-                            {dayTranslations[day].substring(0,3)}
-                        </Button>
-                    ))}
-                 </div>
-            </div>
+      <Card className="p-4">
+        <h2 className="text-lg font-bold text-foreground mb-3">
+          Horario de Atención Semanal
+        </h2>
             
-            {workingDays.length > 0 && <Separator />}
+        <div className="mb-4">
+             <Label className="text-sm font-semibold text-foreground mb-2 block">Días Laborables</Label>
+             <div className="grid grid-cols-4 gap-2">
+                {dayOrder.map(day => (
+                    <Button
+                        key={day}
+                        variant={workingDays.includes(day) ? "default" : "outline"}
+                        onClick={() => handleDayToggle(day)}
+                        className="text-xs h-auto py-2 px-1 font-semibold"
+                    >
+                        {dayTranslations[day].substring(0,3)}
+                    </Button>
+                ))}
+             </div>
+        </div>
 
-            <div className="space-y-4">
-            {dayOrder.filter(day => workingDays.includes(day)).map(day => (
-                <div key={day}>
-                    <h4 className="font-semibold mb-2">{dayTranslations[day]}</h4>
-                    <div className="space-y-3 pl-2 sm:pl-4 border-l-2 border-border">
-                        {shifts.map((shift, index) => shift.day === day && (
-                            <div key={index} className="flex items-center gap-2 p-2 bg-muted/30 rounded-md">
-                                <Select value={shift.opening} onValueChange={(val) => handleShiftChange(index, 'opening', val)}>
-                                    <SelectTrigger className="w-[90px] h-8 text-xs"><SelectValue /></SelectTrigger>
-                                    <SelectContent>{timeOptions.map(time => <SelectItem key={time} value={time} className="text-xs">{time}</SelectItem>)}</SelectContent>
-                                </Select>
-                                <span>-</span>
-                                 <Select value={shift.closing} onValueChange={(val) => handleShiftChange(index, 'closing', val)}>
-                                    <SelectTrigger className="w-[90px] h-8 text-xs"><SelectValue /></SelectTrigger>
-                                    <SelectContent>{timeOptions.map(time => <SelectItem key={time} value={time} className="text-xs">{time}</SelectItem>)}</SelectContent>
-                                </Select>
-                                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleRemoveShift(index)}>
-                                    <Trash2 className="h-4 w-4 text-destructive" />
-                                </Button>
-                            </div>
-                        ))}
-                         <Button variant="outline" size="sm" className="h-auto py-1.5 px-2 text-xs" onClick={() => handleAddShift(day)}>
-                            <PlusCircle className="mr-1.5 h-3.5 w-3.5" />
-                            Añadir Turno
-                        </Button>
-                    </div>
+        <div className="space-y-3">
+        {dayOrder.filter(day => workingDays.includes(day)).map(day => (
+            <div key={day}>
+                <h3 className="text-sm font-semibold text-foreground mb-2">{dayTranslations[day]}</h3>
+                <div className="space-y-2">
+                    {shifts.map((shift, index) => shift.day === day && (
+                        <div key={index} className="flex items-center gap-2">
+                            <Select value={shift.opening} onValueChange={(val) => handleShiftChange(index, 'opening', val)}>
+                                <SelectTrigger className="h-8 text-xs py-1.5 px-2 flex-1 min-w-0"><SelectValue /></SelectTrigger>
+                                <SelectContent>{timeOptions.map(time => <SelectItem key={time} value={time} className="text-xs">{time}</SelectItem>)}</SelectContent>
+                            </Select>
+                            <span className="text-muted-foreground text-xs">-</span>
+                             <Select value={shift.closing} onValueChange={(val) => handleShiftChange(index, 'closing', val)}>
+                                <SelectTrigger className="h-8 text-xs py-1.5 px-2 flex-1 min-w-0"><SelectValue /></SelectTrigger>
+                                <SelectContent>{timeOptions.map(time => <SelectItem key={time} value={time} className="text-xs">{time}</SelectItem>)}</SelectContent>
+                            </Select>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-destructive/10" onClick={() => handleRemoveShift(index)}>
+                                <Trash2 className="h-4 w-4" />
+                            </Button>
+                        </div>
+                    ))}
+                     <Button variant="link" size="sm" className="h-auto p-0 text-xs text-primary gap-1.5 hover:text-primary/90" onClick={() => handleAddShift(day)}>
+                        <Plus className="h-3.5 w-3.5" />
+                        Añadir Turno
+                    </Button>
                 </div>
-            ))}
             </div>
-        </CardContent>
-        <CardFooter className="p-4 sm:p-6 border-t">
-            <Button onClick={handleSaveAll} className="w-full sm:w-auto">Guardar Horarios</Button>
-        </CardFooter>
+        ))}
+        </div>
+        
+        <Button onClick={handleSaveAll} className="w-full mt-4 text-sm py-2.5">Guardar Horarios</Button>
       </Card>
     </div>
   );
