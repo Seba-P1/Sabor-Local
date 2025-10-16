@@ -1339,8 +1339,8 @@ export default function SellerDashboardPage() {
                                         <Card key={order.id} className="p-4">
                                             <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
                                                 <div>
-                                                    <p className="font-semibold text-lg">${formatPrice(order.totalPrice)}</p>
-                                                    <p className="text-sm text-muted-foreground">${formatDate(order.createdAt)}</p>
+                                                    <p className="font-semibold text-lg">{formatPrice(order.totalPrice)}</p>
+                                                    <p className="text-sm text-muted-foreground">{formatDate(order.createdAt)}</p>
                                                 </div>
                                                 <div className="flex flex-col gap-2 items-start sm:items-end w-full sm:w-auto">
                                                     <div className={cn("flex items-center gap-2 text-sm font-medium py-1 px-3 rounded-full text-white", statusColor)}>
@@ -1361,7 +1361,7 @@ export default function SellerDashboardPage() {
                                                     {order.items.map((item: OrderItem) => {
                                                          return (
                                                             <li key={item.id}>
-                                                                {item.quantity}x {item.name} (${formatPrice(item.price)} c/u)
+                                                                {item.quantity}x {item.name} ({formatPrice(item.price)} c/u)
                                                                 {item.variants && item.variants.length > 0 && (
                                                                     <ul className="list-[circle] pl-5 text-xs">
                                                                         {item.variants.flatMap(v => v.selectedOptions).map(opt => <li key={opt.id}>{opt.quantity}x {opt.label}</li>)}
@@ -1377,16 +1377,16 @@ export default function SellerDashboardPage() {
                                             
                                             <div>
                                                 <h4 className="font-semibold flex items-center gap-2 mb-2"><Contact/>Info Cliente</h4>
-                                                <p className="text-sm"><strong>Nombre:</strong> ${order.buyer.name}</p>
-                                                <p className="text-sm"><strong>Email:</strong> ${order.buyer.email}</p>
+                                                <p className="text-sm"><strong>Nombre:</strong> {order.buyer.name}</p>
+                                                <p className="text-sm"><strong>Email:</strong> {order.buyer.email}</p>
                                                  {order.buyer.phone && (
                                                     <p className="text-sm flex items-center gap-1">
                                                         <Phone className="h-3 w-3" />
-                                                        <strong>Teléfono:</strong> ${order.buyer.phone}
+                                                        <strong>Teléfono:</strong> {order.buyer.phone}
                                                     </p>
                                                 )}
                                                 {order.shippingOption === 'delivery' && (
-                                                    <p className="text-sm"><strong>Dirección:</strong> ${order.deliveryAddress}</p>
+                                                    <p className="text-sm"><strong>Dirección:</strong> {order.deliveryAddress}</p>
                                                 )}
                                             </div>
                                             
@@ -1454,9 +1454,9 @@ export default function SellerDashboardPage() {
                                 {ordersReadyForShipping.map(order => (
                                     <Card key={order.id} className="p-4 flex flex-col sm:flex-row justify-between items-start gap-4">
                                         <div>
-                                            <p className="font-semibold">Pedido para: ${order.buyer.name}</p>
-                                            <p className="text-sm text-muted-foreground">Dirección: ${order.deliveryAddress}</p>
-                                            <p className="text-sm text-muted-foreground">Total: ${formatPrice(order.totalPrice)}</p>
+                                            <p className="font-semibold">Pedido para: {order.buyer.name}</p>
+                                            <p className="text-sm text-muted-foreground">Dirección: {order.deliveryAddress}</p>
+                                            <p className="text-sm text-muted-foreground">Total: {formatPrice(order.totalPrice)}</p>
                                         </div>
                                         <Button size="sm" onClick={() => handleCreateAlert(order)}>
                                             <Send className="mr-2"/>
@@ -1508,7 +1508,7 @@ export default function SellerDashboardPage() {
                                     <Truck className="text-muted-foreground" />
                                     <div>
                                         <p className="text-sm font-medium">Costo de Envío</p>
-                                        <p className="text-sm text-muted-foreground">${formatPrice(userProfile?.sellerProfile?.shippingPrice || 0)}</p>
+                                        <p className="text-sm text-muted-foreground">{formatPrice(userProfile?.sellerProfile?.shippingPrice || 0)}</p>
                                     </div>
                                 </div>
                                 <Button variant="ghost" size="sm" onClick={() => setIsEditingShipping(true)} disabled={!userProfile?.sellerProfile}>
@@ -1550,8 +1550,8 @@ export default function SellerDashboardPage() {
                             </CardHeader>
                             <CardContent className="p-3 pt-0">
                                 <div className="flex justify-between items-center">
-                                    <p className="text-base font-bold">${formatPrice(product.basePrice)}</p>
-                                    <p className="text-xs font-medium text-muted-foreground">Stock: ${product.stock}</p>
+                                    <p className="text-base font-bold">{formatPrice(product.basePrice)}</p>
+                                    <p className="text-xs font-medium text-muted-foreground">Stock: {product.stock}</p>
                                 </div>
                             </CardContent>
                             <CardFooter className="grid grid-cols-2 gap-2 p-3 pt-0">
