@@ -108,7 +108,7 @@ export function WorkingHoursManager({ seller, onSave }: WorkingHoursManagerProps
   return (
     <div className="space-y-4">
        <Card className="p-4">
-          <h2 className="text-base font-bold text-foreground mb-1">
+          <h2 className="text-lg font-bold text-foreground mb-1">
             Estado del Local
           </h2>
           <p className="text-xs text-muted-foreground mb-3">
@@ -170,7 +170,7 @@ export function WorkingHoursManager({ seller, onSave }: WorkingHoursManagerProps
         </Card>
 
       <Card className="p-4">
-        <h2 className="text-base font-bold text-foreground mb-3">
+        <h2 className="text-lg font-bold text-foreground mb-3">
           Horario de Atención Semanal
         </h2>
             
@@ -212,7 +212,7 @@ export function WorkingHoursManager({ seller, onSave }: WorkingHoursManagerProps
                         </div>
                     ))}
                      <Button variant="link" size="sm" className="h-auto p-0 text-xs text-primary gap-1.5 hover:text-primary/90" onClick={() => handleAddShift(day)}>
-                        <Plus className="h-3.5 w-3.5" />
+                        <Plus className="h-3 w-3" />
                         Añadir Turno
                     </Button>
                 </div>
