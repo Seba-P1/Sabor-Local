@@ -37,7 +37,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { PlusCircle, UtensilsCrossed, Upload, User as UserIcon, Trash2, Edit, ShoppingBag, Contact, Truck, Store, Package, Clock, CheckCircle, XCircle, CookingPot, Phone, Settings, Link as LinkIcon, CheckCircle2, Send, Bell, UserCheck, Star, MessageSquareQuote, Copy, Timer, Loader2, ImageIcon } from "lucide-react";
+import { PlusCircle, UtensilsCrossed, Upload, User as UserIcon, Trash2, Edit, ShoppingBag, Contact, Truck, Store, Package, Clock, CheckCircle, XCircle, CookingPot, Phone, Settings, Link as LinkIcon, CheckCircle2, Send, Bell, UserCheck, Star, MessageSquareQuote, Copy, Timer, Loader2, ImageIcon, Pencil } from "lucide-react";
 import type { Product, Seller, Order, OrderStatus, SellerType, ShippingAlert, Rating, OrderItem, UserProfile, VariantGroup, VariantOption, Buyer, TimeShift, DayOfWeek } from "@/types";
 import { useProducts } from "@/hooks/use-products";
 import { useOrders } from "@/hooks/use-orders";
@@ -288,7 +288,7 @@ function ActiveShippingAlertCard({ alert }: { alert: ShippingAlert }) {
   };
 
   return (
-    <Card className="p-4">
+    <Card className="p-3 sm:p-4">
       <p className="font-semibold text-sm sm:text-base">Destino: {alert.deliveryAddress}</p>
       <p className="text-xs sm:text-sm text-muted-foreground">Total: {formatPrice(alert.total)}</p>
       <Separator className="my-2" />
@@ -1532,58 +1532,83 @@ export default function SellerDashboardPage() {
                         <Loader2 className="h-8 w-8 animate-spin text-primary" />
                     </div>
                 ) : sellerProducts.length > 0 ? (
-                    <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4 mt-4">
+                    <div className="space-y-3 mt-4">
                     {sellerProducts.map((product) => (
-                        <Card key={product.id} className="overflow-hidden flex flex-col">
-                             <div className="relative aspect-video w-full">
-                                <Image src={product.images[0]} alt={product.name} fill className="object-cover" />
-                                <Badge className={cn("absolute top-2 right-2 text-xs", product.isActive ? "bg-primary" : "bg-muted text-muted-foreground")}>
-                                    {product.isActive ? "Activo" : "Inactivo"}
-                                </Badge>
-                                {product.stock <= 0 && (
-                                    <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
-                                        <Badge variant="destructive" className="text-xs">AGOTADO</Badge>
+                        <div key={product.id} className="bg-card rounded-xl p-4 border border-border hover:border-primary/30 transition-all">
+                            <div className="flex gap-4">
+                                <div className="relative flex-shrink-0">
+                                    <div className="w-24 h-24 rounded-lg overflow-hidden bg-muted">
+                                        <Image 
+                                            src={product.images[0]} 
+                                            alt={product.name}
+                                            width={96}
+                                            height={96}
+                                            className="w-full h-full object-cover"
+                                        />
                                     </div>
-                                )}
-                            </div>
-                            <CardHeader className="flex-grow p-2 sm:p-3">
-                                <CardTitle className="truncate text-xs sm:text-sm font-bold">{product.name}</CardTitle>
-                            </CardHeader>
-                            <CardContent className="p-2 sm:p-3 pt-0">
-                                <div className="flex justify-between items-center">
-                                    <p className="text-sm sm:text-base font-bold">{formatPrice(product.basePrice)}</p>
-                                    <p className="text-xs font-medium text-muted-foreground">Stock: {product.stock}</p>
+                                    <div className={cn(
+                                        "absolute -top-2 -right-2 px-2 py-0.5 rounded-full text-xs font-semibold",
+                                        product.isActive ? 'bg-primary text-primary-foreground' : 'bg-muted-foreground text-background'
+                                    )}>
+                                        {product.isActive ? 'Activo' : 'Inactivo'}
+                                    </div>
                                 </div>
-                            </CardContent>
-                            <CardFooter className="grid grid-cols-2 gap-2 p-2 sm:p-3 pt-0">
-                                <Button variant="outline" size="sm" onClick={() => handleEditProduct(product)}>
-                                    <Edit className="mr-1 h-3 w-3" />
-                                    Editar
-                                </Button>
-                                <AlertDialog>
-                                    <AlertDialogTrigger asChild>
-                                        <Button variant="destructive" size="sm">
-                                            <Trash2 className="mr-1 h-3 w-3" />
-                                            Eliminar
+                                <div className="flex-1 min-w-0 flex flex-col justify-between">
+                                    <div>
+                                        <h3 className="text-foreground font-semibold text-base leading-snug mb-1 line-clamp-2">
+                                            {product.name}
+                                        </h3>
+                                        <div className="flex items-center gap-3 text-sm">
+                                            <span className="text-primary font-bold text-lg">
+                                                {formatPrice(product.basePrice)}
+                                            </span>
+                                            <span className="text-muted-foreground text-xs">
+                                                Stock: <span className={product.stock > 0 ? 'text-green-500' : 'text-red-500'}>
+                                                {product.stock}
+                                                </span>
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div className="flex gap-2 mt-2">
+                                        <Button 
+                                            onClick={() => handleEditProduct(product)}
+                                            variant="outline"
+                                            size="sm"
+                                            className="flex-1 py-2 text-xs"
+                                        >
+                                            <Pencil className="w-3.5 h-3.5" />
+                                            Editar
                                         </Button>
-                                    </AlertDialogTrigger>
-                                    <AlertDialogContent>
-                                        <AlertDialogHeader>
-                                        <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
-                                        <AlertDialogDescription>
-                                            Esta acción eliminará permanentemente tu producto.
-                                        </AlertDialogDescription>
-                                        </AlertDialogHeader>
-                                        <AlertDialogFooter>
-                                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                        <AlertDialogAction onClick={() => removeProduct(userProfile!.id, product.id)}>
-                                            Sí, eliminar
-                                        </AlertDialogAction>
-                                        </AlertDialogFooter>
-                                    </AlertDialogContent>
-                                </AlertDialog>
-                            </CardFooter>
-                        </Card>
+                                        <AlertDialog>
+                                            <AlertDialogTrigger asChild>
+                                                <Button 
+                                                    variant="destructive"
+                                                    size="sm"
+                                                    className="flex-1 py-2 text-xs bg-red-600/20 hover:bg-red-600/30 text-red-400 border-none"
+                                                >
+                                                    <Trash2 className="w-3.5 h-3.5" />
+                                                    Eliminar
+                                                </Button>
+                                            </AlertDialogTrigger>
+                                            <AlertDialogContent>
+                                                <AlertDialogHeader>
+                                                    <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
+                                                    <AlertDialogDescription>
+                                                        Esta acción eliminará permanentemente tu producto.
+                                                    </AlertDialogDescription>
+                                                </AlertDialogHeader>
+                                                <AlertDialogFooter>
+                                                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                                    <AlertDialogAction onClick={() => removeProduct(userProfile!.id, product.id)}>
+                                                        Sí, eliminar
+                                                    </AlertDialogAction>
+                                                </AlertDialogFooter>
+                                            </AlertDialogContent>
+                                        </AlertDialog>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     ))}
                     </div>
                 ) : (
