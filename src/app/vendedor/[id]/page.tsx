@@ -153,8 +153,8 @@ export default function SellerProfilePage() {
   const shifts = sellerProfile?.shifts || [];
 
   return (
-    <div className="flex flex-col min-h-screen bg-muted/40 md:pt-20">
-      <main className="flex-grow pt-12 md:pt-0">
+    <div className="flex flex-col min-h-screen bg-background">
+      <main className="flex-grow">
         <div className="relative w-full h-48 sm:h-64 bg-muted">
             {seller.sellerProfile?.bannerUrl ? (
                 <Image
@@ -165,12 +165,12 @@ export default function SellerProfilePage() {
                 priority
                 />
             ) : (
-                <div className="w-full h-full bg-gradient-to-br from-orange-500/20 to-orange-600/10" />
+                <div className="w-full h-full bg-gradient-to-br from-primary/20 to-primary/10" />
             )}
              <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
         </div>
         
-        <div className="relative px-4 -mt-24 md:-mt-32">
+        <div className="relative px-4">
           <SellerInfoCard seller={seller} />
         </div>
 
