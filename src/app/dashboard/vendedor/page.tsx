@@ -1037,8 +1037,8 @@ export default function SellerDashboardPage() {
                                   
                                   <VariantOptions control={productControl} groupIndex={groupIndex} />
 
-                              </Card>
-                          ))}
+                                </Card>
+                            ))}
                            <Button type="button" variant="outline" size="sm" onClick={() => appendVariantGroup({ variantGroup: '', type: 'multi', selectionCount: 1, options: [{id: crypto.randomUUID(), label: '', stock: 0, extraUnitPrice: 0}] })}>
                               <PlusCircle className="mr-2"/>
                               Agregar Grupo de Variantes
@@ -1540,82 +1540,82 @@ export default function SellerDashboardPage() {
                         <Loader2 className="h-8 w-8 animate-spin text-primary" />
                     </div>
                 ) : sellerProducts.length > 0 ? (
-                    <div className="space-y-3 mt-4">
-                    {sellerProducts.map((product) => (
-                        <div key={product.id} className="bg-card rounded-xl p-4 border border-border hover:border-primary/30 transition-all">
-                            <div className="flex gap-4">
-                                <div className="relative flex-shrink-0">
-                                    <div className="w-28 h-28 rounded-xl overflow-hidden bg-muted ring-2 ring-border">
-                                        <Image 
-                                            src={product.images[0]} 
-                                            alt={product.name}
-                                            width={112}
-                                            height={112}
-                                            className="w-full h-full object-cover"
-                                        />
-                                    </div>
-                                     <div className={cn(
-                                        "absolute -top-2 -right-2 px-2.5 py-1 rounded-full text-xs font-bold shadow-lg",
-                                        product.isActive ? 'bg-gradient-to-r from-primary to-orange-400 text-white' : 'bg-gray-700 text-gray-300'
-                                    )}>
-                                        {product.isActive ? '✓ Activo' : '○ Inactivo'}
-                                    </div>
-                                </div>
-                                <div className="flex-1 min-w-0 flex flex-col justify-between">
-                                    <div>
-                                        <div className="flex items-start justify-between gap-2 mb-1">
-                                            <h3 className="text-foreground font-bold text-base leading-tight line-clamp-2 flex-1">
-                                                {product.name}
-                                            </h3>
-                                            <DropdownMenu>
-                                                <DropdownMenuTrigger asChild>
-                                                    <Button variant="ghost" size="icon" className="flex-shrink-0 p-1.5 h-auto w-auto hover:bg-muted rounded-lg transition-colors">
-                                                        <MoreVertical className="w-5 h-5 text-muted-foreground" />
-                                                    </Button>
-                                                </DropdownMenuTrigger>
-                                                <DropdownMenuContent align="end">
-                                                    <DropdownMenuItem onClick={() => handleEditProduct(product)}><Pencil className="mr-2 text-primary" />Editar producto</DropdownMenuItem>
-                                                    <DropdownMenuItem><Eye className="mr-2 text-blue-400"/>Ver en tienda</DropdownMenuItem>
-                                                    <DropdownMenuItem><Copy className="mr-2 text-green-400"/>Duplicar</DropdownMenuItem>
-                                                    <DropdownMenuSeparator />
-                                                    <AlertDialog>
-                                                        <AlertDialogTrigger asChild>
-                                                            <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-red-400 focus:text-red-400 focus:bg-red-500/10">
-                                                                <Trash2 className="mr-2" />Eliminar
-                                                            </DropdownMenuItem>
-                                                        </AlertDialogTrigger>
-                                                        <AlertDialogContent>
-                                                            <AlertDialogHeader>
-                                                                <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
-                                                                <AlertDialogDescription>
-                                                                    Esta acción eliminará permanentemente tu producto.
-                                                                </AlertDialogDescription>
-                                                            </AlertDialogHeader>
-                                                            <AlertDialogFooter>
-                                                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                                                <AlertDialogAction onClick={() => removeProduct(userProfile!.id, product.id)}>
-                                                                    Sí, eliminar
-                                                                </AlertDialogAction>
-                                                            </AlertDialogFooter>
-                                                        </AlertDialogContent>
-                                                    </AlertDialog>
-                                                </DropdownMenuContent>
-                                            </DropdownMenu>
+                    <div className="space-y-3 mt-4 md:grid md:grid-cols-2 md:gap-4 md:space-y-0">
+                        {sellerProducts.map((product) => (
+                            <div key={product.id} className="bg-card rounded-xl p-3 border border-border hover:border-primary/30 transition-all md:p-4 group">
+                                <div className="flex gap-3 md:flex-col md:gap-3">
+                                    <div className="relative flex-shrink-0">
+                                        <div className="w-28 h-28 rounded-xl overflow-hidden bg-muted ring-2 ring-border md:w-full md:h-auto md:aspect-square">
+                                            <Image 
+                                                src={product.images[0]} 
+                                                alt={product.name}
+                                                width={112}
+                                                height={112}
+                                                className="w-full h-full object-cover md:group-hover:scale-105 transition-transform duration-300"
+                                            />
                                         </div>
-                                        <div className="text-primary font-bold text-xl mb-1">
-                                            {formatPrice(product.basePrice)}
+                                        <div className={cn(
+                                            "absolute -top-2 -right-2 px-2.5 py-1 rounded-full text-xs font-bold shadow-lg md:top-2 md:right-2 md:backdrop-blur-sm",
+                                            product.isActive ? 'bg-gradient-to-r from-primary to-orange-400 text-white md:bg-primary/90' : 'bg-gray-700 text-gray-300 md:bg-gray-800/90'
+                                        )}>
+                                            {product.isActive ? '✓ Activo' : '○ Inactivo'}
                                         </div>
-                                         <div className="flex items-center gap-2">
-                                            <div className={cn("w-2 h-2 rounded-full", product.stock > 0 ? 'bg-green-500' : 'bg-red-500')} />
-                                            <span className="text-xs text-muted-foreground">
-                                                {product.stock > 0 ? `${product.stock} disponibles` : 'Sin stock'}
-                                            </span>
+                                    </div>
+                                    <div className="flex-1 min-w-0 flex flex-col justify-between md:space-y-2">
+                                        <div>
+                                            <div className="flex items-start justify-between gap-2 mb-1">
+                                                <h3 className="text-foreground font-bold text-sm leading-tight line-clamp-2 flex-1 md:text-base md:min-h-[2.5rem]">
+                                                    {product.name}
+                                                </h3>
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger asChild>
+                                                        <Button variant="ghost" size="icon" className="flex-shrink-0 p-1.5 h-auto w-auto hover:bg-muted rounded-lg transition-colors">
+                                                            <MoreVertical className="w-5 h-5 text-muted-foreground" />
+                                                        </Button>
+                                                    </DropdownMenuTrigger>
+                                                    <DropdownMenuContent align="end">
+                                                        <DropdownMenuItem onClick={() => handleEditProduct(product)}><Pencil className="mr-2 text-primary" />Editar producto</DropdownMenuItem>
+                                                        <DropdownMenuItem><Eye className="mr-2 text-blue-400"/>Ver en tienda</DropdownMenuItem>
+                                                        <DropdownMenuItem><Copy className="mr-2 text-green-400"/>Duplicar</DropdownMenuItem>
+                                                        <DropdownMenuSeparator />
+                                                        <AlertDialog>
+                                                            <AlertDialogTrigger asChild>
+                                                                <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-red-400 focus:text-red-400 focus:bg-red-500/10">
+                                                                    <Trash2 className="mr-2" />Eliminar
+                                                                </DropdownMenuItem>
+                                                            </AlertDialogTrigger>
+                                                            <AlertDialogContent>
+                                                                <AlertDialogHeader>
+                                                                    <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
+                                                                    <AlertDialogDescription>
+                                                                        Esta acción eliminará permanentemente tu producto.
+                                                                    </AlertDialogDescription>
+                                                                </AlertDialogHeader>
+                                                                <AlertDialogFooter>
+                                                                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                                                    <AlertDialogAction onClick={() => removeProduct(userProfile!.id, product.id)}>
+                                                                        Sí, eliminar
+                                                                    </AlertDialogAction>
+                                                                </AlertDialogFooter>
+                                                            </AlertDialogContent>
+                                                        </AlertDialog>
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>
+                                            </div>
+                                            <div className="text-primary font-bold text-lg mb-1 md:text-xl">
+                                                {formatPrice(product.basePrice)}
+                                            </div>
+                                            <div className="flex items-center gap-2">
+                                                <div className={cn("w-2 h-2 rounded-full", product.stock > 0 ? 'bg-green-500' : 'bg-red-500')} />
+                                                <span className="text-xs text-muted-foreground">
+                                                    {product.stock > 0 ? `${product.stock} disponibles` : 'Sin stock'}
+                                                </span>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
                             </div>
-                        </div>
-                    ))}
+                        ))}
                     </div>
                 ) : (
                     userProfile?.sellerProfile && (
