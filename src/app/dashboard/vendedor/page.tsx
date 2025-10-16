@@ -37,7 +37,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { PlusCircle, UtensilsCrossed, Upload, User as UserIcon, Trash2, Edit, ShoppingBag, Contact, Truck, Store, Package, Clock, CheckCircle, XCircle, CookingPot, Phone, Settings, Link as LinkIcon, CheckCircle2, Send, Bell, UserCheck, Star, MessageSquareQuote, Copy, Timer, Loader2, ImageIcon, Pencil, MoreVertical, Eye, Plus } from "lucide-react";
+import { PlusCircle, UtensilsCrossed, Upload, User as UserIcon, Trash2, Edit, ShoppingBag, Contact, Truck, Store, Package, Clock, CheckCircle, XCircle, CookingPot, Phone, Settings, Link as LinkIcon, CheckCircle2, Send, Bell, UserCheck, Star, MessageSquareQuote, Copy, Timer, Loader2, ImageIcon, Pencil, MoreVertical, Eye, Plus, AlertCircle } from "lucide-react";
 import type { Product, Seller, Order, OrderStatus, SellerType, ShippingAlert, Rating, OrderItem, UserProfile, VariantGroup, VariantOption, Buyer, TimeShift, DayOfWeek } from "@/types";
 import { useProducts } from "@/hooks/use-products";
 import { useOrders } from "@/hooks/use-orders";
@@ -234,44 +234,33 @@ function GeneralRating({ order, roleToRate, onRated }: { order: Order, roleToRat
 }
 
 function MercadoPagoConnectCard({ seller, onConnect }: { seller: UserProfile | null, onConnect: () => void }) {
-  if (seller?.sellerProfile?.mp_access_token) {
-    return (
-      <Card className="border-green-500 bg-green-50 dark:bg-green-950/50 dark:border-green-700/50">
-        <CardHeader className="p-4 sm:p-6">
-          <CardTitle className="flex items-center gap-2 text-base sm:text-xl text-green-700 dark:text-green-400">
-            <CheckCircle2 />
-            ¡Cuenta de Mercado Pago Conectada!
-          </CardTitle>
-          <CardDescription className="text-xs sm:text-sm text-green-600 dark:text-green-400/80">
-            Estás listo para recibir pagos de forma segura a través de nuestra plataforma.
-          </CardDescription>
-        </CardHeader>
-      </Card>
-    );
-  }
+    if (seller?.sellerProfile?.mp_access_token) return null;
 
-  return (
-    <Card className="border-primary/50 bg-primary/5 dark:bg-primary/10 dark:border-primary/40 p-4 sm:p-6">
-      <div className="space-y-3 sm:space-y-4">
-        <h3 className="text-base sm:text-xl font-bold text-primary flex items-center gap-2">
-          <LinkIcon className="w-4 h-4 sm:w-5 sm:h-5" />
-          Conecta tu cuenta de Mercado Pago
-        </h3>
-        
-        <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-          Es el último paso para poder vender tus productos. Conectar tu cuenta te permite recibir los pagos de tus ventas de forma automática y segura.
-        </p>
-        
-        <Button 
-          onClick={onConnect}
-          className="w-full bg-primary hover:bg-primary/90 text-primary-foreground text-sm sm:text-base py-2.5 sm:py-3"
-          disabled={!seller?.sellerProfile}
-        >
-          {seller?.sellerProfile ? 'Conectar con Mercado Pago' : 'Guarda tu perfil para conectar'}
-        </Button>
-      </div>
-    </Card>
-  );
+    return (
+        <div className="bg-gradient-to-r from-primary/20 to-orange-400/20 border border-primary/30 rounded-xl p-4">
+            <div className="flex items-start gap-3">
+                <div className="flex-shrink-0 w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center">
+                    <AlertCircle className="w-5 h-5 text-primary" />
+                </div>
+                <div className="flex-1 min-w-0">
+                    <h3 className="text-foreground font-bold text-sm mb-1">
+                        Mercado Pago
+                    </h3>
+                    <p className="text-xs text-muted-foreground leading-relaxed mb-3">
+                        Conectá tu cuenta para recibir pagos de forma automática y segura.
+                    </p>
+                    <Button 
+                        size="sm"
+                        onClick={onConnect} 
+                        className="text-xs font-semibold py-2 px-4 h-auto"
+                        disabled={!seller?.sellerProfile}
+                    >
+                        {seller?.sellerProfile ? 'Conectar con Mercado Pago' : 'Guarda tu perfil para conectar'}
+                    </Button>
+                </div>
+            </div>
+        </div>
+    );
 }
 
 
@@ -1496,7 +1485,11 @@ export default function SellerDashboardPage() {
             </TabsContent>
             <TabsContent value="products" className="mt-0">
                  
-                 <div className="space-y-3 mb-4">
+                <div className="space-y-3 mb-4">
+                    {!isMpConnected && (
+                        <MercadoPagoConnectCard seller={userProfile} onConnect={handleMercadoPagoConnect} />
+                    )}
+
                     <Card className="border-border">
                         {isEditingShipping ? (
                             <form onSubmit={handleSellerSubmit(onShippingSubmit)}>
@@ -1504,9 +1497,9 @@ export default function SellerDashboardPage() {
                                     <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
                                         <div className="flex-grow w-full">
                                             <Label htmlFor="shippingPrice" className="sr-only">Tarifa de envío (ARS)</Label>
-                                            <Input id="shippingPrice" type="number" step="1" {...registerSeller("shippingPrice")} placeholder="Costo de envío (ARS)" className="text-xs h-9" />
+                                            <Input id="shippingPrice" type="number" step="1" {...registerSeller("shippingPrice")} placeholder="Costo de envío (ARS)" className="h-9 text-xs sm:text-sm" />
                                         </div>
-                                        <Button type="submit" size="sm" className="w-full sm:w-auto h-9">Guardar</Button>
+                                        <Button type="submit" size="sm" className="w-full sm:w-auto h-9 text-xs sm:text-sm">Guardar</Button>
                                     </div>
                                     {sellerErrors.shippingPrice && <p className="text-sm text-destructive mt-1">{sellerErrors.shippingPrice.message}</p>}
                                 </CardContent>
@@ -1522,7 +1515,7 @@ export default function SellerDashboardPage() {
                                         <p className="text-foreground font-bold text-sm sm:text-base">{formatPrice(userProfile?.sellerProfile?.shippingPrice || 0)}</p>
                                     </div>
                                 </div>
-                                <Button variant="ghost" size="sm" onClick={() => setIsEditingShipping(true)} disabled={!userProfile?.sellerProfile} className="text-primary hover:text-primary gap-1.5 text-xs">
+                                <Button variant="ghost" size="sm" onClick={() => setIsEditingShipping(true)} disabled={!userProfile?.sellerProfile} className="text-primary hover:text-primary gap-1.5 text-xs h-9">
                                     <Pencil className="w-3.5 h-3.5" />
                                     Editar
                                 </Button>
@@ -1688,3 +1681,4 @@ function VariantOptions({ groupIndex, control }: { groupIndex: number, control: 
         </div>
     );
 }
+
