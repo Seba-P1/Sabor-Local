@@ -107,88 +107,89 @@ export function WorkingHoursManager({ seller, onSave }: WorkingHoursManagerProps
   };
 
   const isTemporarilyClosed = temporaryCloseUntil && temporaryCloseUntil.toMillis() > Date.now();
-  const storeStatus = manualStatus === 'open' && !isTemporarilyClosed ? 'Abierto' : 'Cerrado';
 
   return (
     <div className="space-y-6">
       <Card>
-        <CardHeader>
-          <CardTitle>Estado Actual del Local</CardTitle>
-          <CardDescription>
+        <CardHeader className="p-4 sm:p-6">
+          <CardTitle className="text-lg sm:text-xl">Estado del Local</CardTitle>
+          <CardDescription className="text-xs sm:text-sm">
             Controla si tu local está abierto o cerrado para recibir pedidos.
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex items-center justify-between rounded-lg border p-4">
-            <div className="space-y-0.5">
-              <Label htmlFor="manual-status-switch" className="text-base">
-                {manualStatus === 'open' ? 'Local Abierto Manualmente' : 'Local Cerrado Manualmente'}
+        <CardContent className="space-y-4 p-4 sm:p-6 pt-0">
+          <div className="bg-muted/30 rounded-lg p-3">
+             <div className="flex items-center justify-between mb-2">
+               <Label htmlFor="manual-status-switch" className="text-sm font-semibold text-foreground">
+                Local Abierto Manualmente
               </Label>
-              <p className="text-sm text-muted-foreground">
-                Usa este interruptor para abrir o cerrar tu tienda al instante, ignorando los horarios.
-              </p>
+              <Switch
+                id="manual-status-switch"
+                checked={manualStatus === 'open'}
+                onCheckedChange={(checked) => setManualStatus(checked ? 'open' : 'closed')}
+              />
             </div>
-            <Switch
-              id="manual-status-switch"
-              checked={manualStatus === 'open'}
-              onCheckedChange={(checked) => setManualStatus(checked ? 'open' : 'closed')}
-            />
+             <p className="text-xs text-muted-foreground leading-relaxed">
+              Abrí o cerrá tu tienda al instante, ignorando los horarios.
+            </p>
           </div>
+          
           {manualStatus === 'open' && (
-            <Card className="bg-muted/30">
-                 <CardHeader>
-                    <CardTitle className="text-md">Cierre Temporal</CardTitle>
-                    <CardDescription className="text-sm">
-                        {isTemporarilyClosed 
-                            ? `Tu local está cerrado temporalmente y reabrirá a las ${temporaryCloseUntil.toDate().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}`
-                            : '¿Necesitas tomarte un descanso? Cierra tu local por un tiempo determinado.'
-                        }
-                    </CardDescription>
-                 </CardHeader>
-                 <CardContent>
-                    {isTemporarilyClosed ? (
-                         <Button variant="destructive" onClick={() => setTemporaryCloseUntil(null)}>Reabrir ahora</Button>
-                    ) : (
-                    <div className="flex flex-wrap items-center gap-2">
-                        <Button size="sm" variant="outline" onClick={() => handleTemporaryClose(1)}>Cerrar 1h</Button>
-                        <Button size="sm" variant="outline" onClick={() => handleTemporaryClose(3)}>Cerrar 3h</Button>
-                        <Button size="sm" variant="outline" onClick={() => handleTemporaryClose(6)}>Cerrar 6h</Button>
-                        <div className="flex items-center gap-2">
-                           <Label htmlFor="custom-close-time" className="text-sm">Reabrir a las:</Label>
-                            <Select onValueChange={handleCustomTemporaryClose}>
-                                <SelectTrigger className="w-[120px]">
-                                    <SelectValue placeholder="Hora" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {timeOptions.map(time => <SelectItem key={time} value={time}>{time}</SelectItem>)}
-                                </SelectContent>
-                            </Select>
-                        </div>
-                    </div>
-                    )}
-                 </CardContent>
-            </Card>
+            <div className="bg-muted/30 rounded-lg p-3">
+                 <h3 className="text-sm font-semibold text-foreground mb-1">
+                    Cierre Temporal
+                  </h3>
+                 <p className="text-xs text-muted-foreground mb-3 leading-relaxed">
+                    {isTemporarilyClosed 
+                        ? `Cerrado hasta las ${temporaryCloseUntil.toDate().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}.`
+                        : '¿Necesitás un descanso? Cerrá tu local temporalmente.'
+                    }
+                </p>
+                
+                {isTemporarilyClosed ? (
+                     <Button size="sm" variant="destructive" className="w-full text-xs" onClick={() => setTemporaryCloseUntil(null)}>Reabrir ahora</Button>
+                ) : (
+                <>
+                  <div className="grid grid-cols-3 gap-2">
+                      <Button size="sm" variant="outline" className="text-xs py-2 px-3 h-auto" onClick={() => handleTemporaryClose(1)}>Cerrar 1h</Button>
+                      <Button size="sm" variant="outline" className="text-xs py-2 px-3 h-auto" onClick={() => handleTemporaryClose(3)}>Cerrar 3h</Button>
+                      <Button size="sm" variant="outline" className="text-xs py-2 px-3 h-auto" onClick={() => handleTemporaryClose(6)}>Cerrar 6h</Button>
+                  </div>
+                  <div className="flex items-center gap-2 mt-3">
+                    <Label htmlFor="custom-close-time" className="text-xs text-muted-foreground whitespace-nowrap">Reabrir a las:</Label>
+                      <Select onValueChange={handleCustomTemporaryClose}>
+                          <SelectTrigger className="w-full h-8 text-xs">
+                              <SelectValue placeholder="Hora" />
+                          </SelectTrigger>
+                          <SelectContent>
+                              {timeOptions.map(time => <SelectItem key={time} value={time} className="text-xs">{time}</SelectItem>)}
+                          </SelectContent>
+                      </Select>
+                  </div>
+                </>
+                )}
+            </div>
           )}
         </CardContent>
       </Card>
 
       <Card>
-        <CardHeader>
-          <CardTitle>Horario de Atención Semanal</CardTitle>
-          <CardDescription>
-            Define los días y turnos en que tu local está abierto para recibir pedidos. Si no defines horarios, tu local solo abrirá o cerrará con el interruptor manual.
+        <CardHeader className="p-4 sm:p-6">
+          <CardTitle className="text-lg sm:text-xl">Horario Semanal</CardTitle>
+          <CardDescription className="text-xs sm:text-sm">
+            Define los días y turnos de atención de tu local.
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-6">
+        <CardContent className="space-y-6 p-4 sm:p-6 pt-0">
             <div>
-                 <Label className="text-base font-medium">Días Laborables</Label>
-                 <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-7 gap-2 mt-2">
+                 <Label className="text-sm sm:text-base font-medium">Días Laborables</Label>
+                 <div className="grid grid-cols-4 sm:grid-cols-7 gap-2 mt-2">
                     {dayOrder.map(day => (
                         <Button
                             key={day}
                             variant={workingDays.includes(day) ? "default" : "outline"}
                             onClick={() => handleDayToggle(day)}
-                            className="text-xs sm:text-sm"
+                            className="text-xs h-auto py-2"
                         >
                             {dayTranslations[day].substring(0,3)}
                         </Button>
@@ -202,25 +203,25 @@ export function WorkingHoursManager({ seller, onSave }: WorkingHoursManagerProps
             {dayOrder.filter(day => workingDays.includes(day)).map(day => (
                 <div key={day}>
                     <h4 className="font-semibold mb-2">{dayTranslations[day]}</h4>
-                    <div className="space-y-3 pl-4 border-l-2 border-border">
+                    <div className="space-y-3 pl-2 sm:pl-4 border-l-2 border-border">
                         {shifts.map((shift, index) => shift.day === day && (
-                            <div key={index} className="flex items-center gap-2 p-2 bg-muted rounded-md">
+                            <div key={index} className="flex items-center gap-2 p-2 bg-muted/30 rounded-md">
                                 <Select value={shift.opening} onValueChange={(val) => handleShiftChange(index, 'opening', val)}>
-                                    <SelectTrigger className="w-[100px]"><SelectValue /></SelectTrigger>
-                                    <SelectContent>{timeOptions.map(time => <SelectItem key={time} value={time}>{time}</SelectItem>)}</SelectContent>
+                                    <SelectTrigger className="w-[90px] h-8 text-xs"><SelectValue /></SelectTrigger>
+                                    <SelectContent>{timeOptions.map(time => <SelectItem key={time} value={time} className="text-xs">{time}</SelectItem>)}</SelectContent>
                                 </Select>
                                 <span>-</span>
                                  <Select value={shift.closing} onValueChange={(val) => handleShiftChange(index, 'closing', val)}>
-                                    <SelectTrigger className="w-[100px]"><SelectValue /></SelectTrigger>
-                                    <SelectContent>{timeOptions.map(time => <SelectItem key={time} value={time}>{time}</SelectItem>)}</SelectContent>
+                                    <SelectTrigger className="w-[90px] h-8 text-xs"><SelectValue /></SelectTrigger>
+                                    <SelectContent>{timeOptions.map(time => <SelectItem key={time} value={time} className="text-xs">{time}</SelectItem>)}</SelectContent>
                                 </Select>
-                                <Button variant="ghost" size="icon" onClick={() => handleRemoveShift(index)}>
+                                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleRemoveShift(index)}>
                                     <Trash2 className="h-4 w-4 text-destructive" />
                                 </Button>
                             </div>
                         ))}
-                         <Button variant="outline" size="sm" onClick={() => handleAddShift(day)}>
-                            <PlusCircle className="mr-2 h-4 w-4" />
+                         <Button variant="outline" size="sm" className="h-auto py-1.5 px-2 text-xs" onClick={() => handleAddShift(day)}>
+                            <PlusCircle className="mr-1.5 h-3.5 w-3.5" />
                             Añadir Turno
                         </Button>
                     </div>
@@ -228,8 +229,8 @@ export function WorkingHoursManager({ seller, onSave }: WorkingHoursManagerProps
             ))}
             </div>
         </CardContent>
-        <CardFooter>
-            <Button onClick={handleSaveAll} className="w-full sm:w-auto bg-orange-500 hover:bg-orange-600">Guardar Horarios</Button>
+        <CardFooter className="p-4 sm:p-6 border-t">
+            <Button onClick={handleSaveAll} className="w-full sm:w-auto">Guardar Horarios</Button>
         </CardFooter>
       </Card>
     </div>
