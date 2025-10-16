@@ -289,18 +289,18 @@ function ActiveShippingAlertCard({ alert }: { alert: ShippingAlert }) {
 
   return (
     <Card className="p-4">
-      <p className="font-semibold">Destino: ${alert.deliveryAddress}</p>
-      <p className="text-sm text-muted-foreground">Total: ${formatPrice(alert.total)}</p>
+      <p className="font-semibold text-sm sm:text-base">Destino: ${alert.deliveryAddress}</p>
+      <p className="text-xs sm:text-sm text-muted-foreground">Total: ${formatPrice(alert.total)}</p>
       <Separator className="my-2" />
       {alert.status === 'pending' && (
         <Badge variant="secondary" className="flex items-center gap-2"><Bell/>Buscando repartidor...</Badge>
       )}
       {alert.status === 'accepted' && deliveryPerson && (
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 text-sm">
           <UserCheck />
           <div>
             <p className="font-semibold">Repartidor asignado: ${deliveryPerson.name}</p>
-            <p className="text-sm">Teléfono: ${deliveryPerson.phone}</p>
+            <p className="text-xs sm:text-sm">Teléfono: ${deliveryPerson.phone}</p>
           </div>
         </div>
       )}
@@ -326,10 +326,10 @@ export default function SellerDashboardPage() {
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const { toast } = useToast();
-  const [isEditingShipping, setIsEditingShipping] = useState(false);
+  const [isEditingShipping, setIsEditingShipping] = useState(isFalse);
   const [activeTab, setActiveTab] = useState("profile");
   const [sellerActiveAlerts, setSellerActiveAlerts] = useState<ShippingAlert[]>([]);
-  const [isUploading, setIsUploading] = useState(false);
+  const [isUploading, setIsUploading] = useState(isFalse);
   
   const {
     register: registerSeller,
@@ -392,7 +392,7 @@ export default function SellerDashboardPage() {
         variant: "destructive"
       });
     } finally {
-      setIsUploading(false);
+      setIsUploading(isFalse);
     }
   };
 
@@ -421,7 +421,7 @@ export default function SellerDashboardPage() {
         variant: "destructive"
       });
     } finally {
-        setIsUploading(false);
+        setIsUploading(isFalse);
     }
   };
 
@@ -472,16 +472,16 @@ export default function SellerDashboardPage() {
             setProductsLoading(true);
             const prods = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
             setSellerProducts(prods);
-            setProductsLoading(false);
+            setProductsLoading(isFalse);
         }, (error) => {
              console.error("Error fetching seller products:", error);
              toast({ variant: 'destructive', title: 'Error de Carga', description: 'No se pudieron cargar tus productos en tiempo real.'});
-             setProductsLoading(false);
+             setProductsLoading(isFalse);
         });
         return () => unsubscribe();
     } else {
         setSellerProducts([]);
-        setProductsLoading(false);
+        setProductsLoading(isFalse);
     }
   }, [userProfile, toast]);
   
@@ -627,7 +627,7 @@ export default function SellerDashboardPage() {
       
         resetProductForm({isActive: true, images: [], variants: []});
         setEditingProduct(null);
-        setIsFormOpen(false);
+        setIsFormOpen(isFalse);
 
     } catch (error) {
       console.error("Error al procesar el formulario de producto:", error);
@@ -678,7 +678,7 @@ export default function SellerDashboardPage() {
      if (userProfile?.sellerProfile) {
         await updateUserProfile({ sellerProfile: { shippingPrice: data.shippingPrice || 0 }});
         setSellerValue("shippingPrice", data.shippingPrice);
-        setIsEditingShipping(false);
+        setIsEditingShipping(isFalse);
         toast({ title: "Configuración guardada", description: "El costo de envío ha sido actualizado." });
     }
   }, [userProfile, updateUserProfile, setSellerValue, toast]);
@@ -711,7 +711,7 @@ export default function SellerDashboardPage() {
   }, [resetProductForm]);
 
   const handleCloseDialog = useCallback(() => {
-    setIsFormOpen(false);
+    setIsFormOpen(isFalse);
     setTimeout(() => {
       setEditingProduct(null);
       resetProductForm({isActive: true, images: [], variants: []});
@@ -1280,7 +1280,7 @@ export default function SellerDashboardPage() {
 
                 <Card className="mt-6">
                     <CardHeader>
-                        <CardTitle>Mi Reputación</CardTitle>
+                        <CardTitle className="text-base sm:text-xl">Mi Reputación</CardTitle>
                     </CardHeader>
                     <CardContent>
                         <div className="flex items-center gap-2 text-muted-foreground mt-2">
@@ -1288,7 +1288,7 @@ export default function SellerDashboardPage() {
                             <span className="font-bold text-lg">{displaySeller.reputation?.average.toFixed(1) ?? 'N/A'}</span>
                             <span className="text-sm">({displaySeller.reputation?.count ?? 0} calificaciones)</span>
                         </div>
-                        <h4 className="font-semibold mt-4 mb-2">Comentarios Recibidos:</h4>
+                        <h4 className="font-semibold mt-4 mb-2 text-sm sm:text-base">Comentarios Recibidos:</h4>
                         {sellerRatings.length > 0 ? (
                             <div className="space-y-4 max-h-60 overflow-y-auto pr-2">
                                 {sellerRatings.map(rating => (
@@ -1325,8 +1325,8 @@ export default function SellerDashboardPage() {
             <TabsContent value="sales" className="mt-0">
                 <Card>
                     <CardHeader>
-                        <CardTitle>Historial de Ventas</CardTitle>
-                        <CardDescription>Gestiona todos los pedidos que has recibido.</CardDescription>
+                        <CardTitle className="text-base sm:text-xl">Historial de Ventas</CardTitle>
+                        <CardDescription className="text-xs sm:text-sm">Gestiona todos los pedidos que has recibido.</CardDescription>
                     </CardHeader>
                     <CardContent>
                         {sellerOrders.length > 0 ? (
@@ -1339,15 +1339,15 @@ export default function SellerDashboardPage() {
                                         <Card key={order.id} className="p-4">
                                             <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
                                                 <div>
-                                                    <p className="font-semibold text-lg">{formatPrice(order.totalPrice)}</p>
-                                                    <p className="text-sm text-muted-foreground">{formatDate(order.createdAt)}</p>
+                                                    <p className="font-semibold text-base sm:text-lg">{formatPrice(order.totalPrice)}</p>
+                                                    <p className="text-xs sm:text-sm text-muted-foreground">{formatDate(order.createdAt)}</p>
                                                 </div>
                                                 <div className="flex flex-col gap-2 items-start sm:items-end w-full sm:w-auto">
-                                                    <div className={cn("flex items-center gap-2 text-sm font-medium py-1 px-3 rounded-full text-white", statusColor)}>
+                                                    <div className={cn("flex items-center gap-2 text-xs sm:text-sm font-medium py-1 px-2 sm:px-3 rounded-full text-white", statusColor)}>
                                                         <StatusIcon className="h-4 w-4" />
                                                         <span>{statusLabel}</span>
                                                     </div>
-                                                    <div className={`flex items-center gap-2 text-sm font-medium p-2 rounded-md bg-secondary text-secondary-foreground`}>
+                                                    <div className={`flex items-center gap-2 text-xs sm:text-sm font-medium p-2 rounded-md bg-secondary text-secondary-foreground`}>
                                                         {order.shippingOption === 'delivery' ? <Truck /> : <Store />}
                                                         <span>{order.shippingOption === 'delivery' ? 'Envío a domicilio' : 'Retira en local'}</span>
                                                     </div>
@@ -1356,8 +1356,8 @@ export default function SellerDashboardPage() {
                                             <Separator className="my-4" />
                                             
                                             <div className="mb-4">
-                                                <h4 className="font-semibold flex items-center gap-2 mb-2"><Package/>Productos</h4>
-                                                <ul className="space-y-1 text-sm list-disc pl-5 text-muted-foreground">
+                                                <h4 className="font-semibold flex items-center gap-2 mb-2 text-sm sm:text-base"><Package/>Productos</h4>
+                                                <ul className="space-y-1 text-xs sm:text-sm list-disc pl-5 text-muted-foreground">
                                                     {order.items.map((item: OrderItem) => {
                                                          return (
                                                             <li key={item.id}>
@@ -1376,17 +1376,17 @@ export default function SellerDashboardPage() {
                                             <Separator className="my-4" />
                                             
                                             <div>
-                                                <h4 className="font-semibold flex items-center gap-2 mb-2"><Contact/>Info Cliente</h4>
-                                                <p className="text-sm"><strong>Nombre:</strong> {order.buyer.name}</p>
-                                                <p className="text-sm"><strong>Email:</strong> {order.buyer.email}</p>
+                                                <h4 className="font-semibold flex items-center gap-2 mb-2 text-sm sm:text-base"><Contact/>Info Cliente</h4>
+                                                <p className="text-xs sm:text-sm"><strong>Nombre:</strong> {order.buyer.name}</p>
+                                                <p className="text-xs sm:text-sm"><strong>Email:</strong> {order.buyer.email}</p>
                                                  {order.buyer.phone && (
-                                                    <p className="text-sm flex items-center gap-1">
+                                                    <p className="text-xs sm:text-sm flex items-center gap-1">
                                                         <Phone className="h-3 w-3" />
                                                         <strong>Teléfono:</strong> {order.buyer.phone}
                                                     </p>
                                                 )}
                                                 {order.shippingOption === 'delivery' && (
-                                                    <p className="text-sm"><strong>Dirección:</strong> {order.deliveryAddress}</p>
+                                                    <p className="text-xs sm:text-sm"><strong>Dirección:</strong> {order.deliveryAddress}</p>
                                                 )}
                                             </div>
                                             
@@ -1443,20 +1443,20 @@ export default function SellerDashboardPage() {
             <TabsContent value="shipping" className="mt-0">
                 <Card>
                     <CardHeader>
-                        <CardTitle>Gestión de Envíos</CardTitle>
-                        <CardDescription>Crea alertas para los pedidos listos para enviar y gestiona los envíos en curso.</CardDescription>
+                        <CardTitle className="text-base sm:text-xl">Gestión de Envíos</CardTitle>
+                        <CardDescription className="text-xs sm:text-sm">Crea alertas para los pedidos listos para enviar y gestiona los envíos en curso.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-6">
                         <div>
-                            <h3 className="font-semibold mb-2">Pedidos Listos para Enviar</h3>
+                            <h3 className="font-semibold mb-2 text-sm sm:text-base">Pedidos Listos para Enviar</h3>
                             {ordersReadyForShipping.length > 0 ? (
                                 <div className="space-y-4">
                                 {ordersReadyForShipping.map(order => (
                                     <Card key={order.id} className="p-4 flex flex-col sm:flex-row justify-between items-start gap-4">
                                         <div>
-                                            <p className="font-semibold">Pedido para: {order.buyer.name}</p>
-                                            <p className="text-sm text-muted-foreground">Dirección: {order.deliveryAddress}</p>
-                                            <p className="text-sm text-muted-foreground">Total: {formatPrice(order.totalPrice)}</p>
+                                            <p className="font-semibold text-sm sm:text-base">Pedido para: {order.buyer.name}</p>
+                                            <p className="text-xs sm:text-sm text-muted-foreground">Dirección: {order.deliveryAddress}</p>
+                                            <p className="text-xs sm:text-sm text-muted-foreground">Total: {formatPrice(order.totalPrice)}</p>
                                         </div>
                                         <Button size="sm" onClick={() => handleCreateAlert(order)}>
                                             <Send className="mr-2"/>
@@ -1471,7 +1471,7 @@ export default function SellerDashboardPage() {
                         </div>
                         <Separator />
                         <div>
-                            <h3 className="font-semibold mb-2">Alertas de Envío Activas</h3>
+                            <h3 className="font-semibold mb-2 text-sm sm:text-base">Alertas de Envío Activas</h3>
                             {sellerActiveAlerts.length > 0 ? (
                                 <div className="space-y-4">
                                     {sellerActiveAlerts.map(alert => (
@@ -1656,3 +1656,5 @@ function VariantOptions({ groupIndex, control }: { groupIndex: number, control: 
         </div>
     );
 }
+
+    
