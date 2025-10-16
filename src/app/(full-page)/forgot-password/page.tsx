@@ -102,7 +102,7 @@ export default function ForgotPasswordPage() {
                 </div>
               )}
 
-              <Button type="submit" disabled={isLoading} className="mt-2 bg-orange-500 hover:bg-orange-600">
+              <Button type="submit" disabled={isLoading} className="mt-2 bg-primary hover:bg-primary/90">
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Enviar enlace
               </Button>
@@ -119,5 +119,3 @@ export default function ForgotPasswordPage() {
     </div>
   );
 }
-
-    
