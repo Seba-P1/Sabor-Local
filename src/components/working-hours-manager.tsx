@@ -25,13 +25,13 @@ interface WorkingHoursManagerProps {
 }
 
 const dayTranslations: Record<DayOfWeek, string> = {
-  monday: "Lunes",
-  tuesday: "Martes",
-  wednesday: "Miércoles",
-  thursday: "Jueves",
-  friday: "Viernes",
-  saturday: "Sábado",
-  sunday: "Domingo",
+  monday: "Lun",
+  tuesday: "Mar",
+  wednesday: "Mié",
+  thursday: "Jue",
+  friday: "Vie",
+  saturday: "Sáb",
+  sunday: "Dom",
 };
 
 const dayOrder: DayOfWeek[] = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
@@ -106,12 +106,12 @@ export function WorkingHoursManager({ seller, onSave }: WorkingHoursManagerProps
   const isTemporarilyClosed = temporaryCloseUntil && temporaryCloseUntil.toMillis() > Date.now();
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
        <Card className="p-4">
-          <h2 className="text-lg font-bold text-foreground mb-1">
+          <h2 className="text-base font-bold text-foreground mb-1">
             Estado del Local
           </h2>
-          <p className="text-xs text-muted-foreground mb-4">
+          <p className="text-xs text-muted-foreground mb-3">
             Controlá si tu local está abierto o cerrado
           </p>
 
@@ -170,7 +170,7 @@ export function WorkingHoursManager({ seller, onSave }: WorkingHoursManagerProps
         </Card>
 
       <Card className="p-4">
-        <h2 className="text-lg font-bold text-foreground mb-3">
+        <h2 className="text-base font-bold text-foreground mb-3">
           Horario de Atención Semanal
         </h2>
             
@@ -184,7 +184,7 @@ export function WorkingHoursManager({ seller, onSave }: WorkingHoursManagerProps
                         onClick={() => handleDayToggle(day)}
                         className="text-xs h-auto py-2 px-1 font-semibold"
                     >
-                        {dayTranslations[day].substring(0,3)}
+                        {dayTranslations[day]}
                     </Button>
                 ))}
              </div>

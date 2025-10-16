@@ -788,7 +788,7 @@ export default function SellerDashboardPage() {
       </div>
       <h1 className="text-2xl sm:text-3xl font-bold font-headline mb-4 hidden md:block">Panel de Vendedor</h1>
       
-      <Card className="mb-6 p-4 sm:p-6">
+      <Card className="mb-4 sm:mb-6 p-4">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-4 w-full">
                 <Avatar className="h-14 w-14 sm:h-16 sm:w-16 flex-shrink-0">
@@ -796,9 +796,9 @@ export default function SellerDashboardPage() {
                     <AvatarFallback><UserIcon /></AvatarFallback>
                 </Avatar>
                 <div className="flex-grow min-w-0">
-                    <h1 className="text-base sm:text-lg font-bold truncate">
+                    <h2 className="text-base sm:text-lg font-bold truncate">
                       {displaySeller.storeName}
-                    </h1>
+                    </h2>
                     <p className="text-xs sm:text-sm text-muted-foreground truncate">
                       {user?.email}
                     </p>
@@ -806,8 +806,8 @@ export default function SellerDashboardPage() {
             </div>
             
             {userProfile?.sellerProfile && (
-                <div className="flex items-center justify-between w-full sm:w-auto mt-4 sm:mt-0 pt-4 sm:pt-0 border-t sm:border-none border-border gap-4">
-                    <Label htmlFor="availability-switch" className="font-medium text-sm sm:text-base">Disponibilidad</Label>
+                <div className="flex items-center justify-between w-full sm:w-auto mt-4 sm:mt-0 pt-4 sm:pt-0 border-t sm:border-none border-border gap-2">
+                    <Label htmlFor="availability-switch" className="font-medium text-xs sm:text-sm">Disponibilidad</Label>
                     <Switch
                         id="availability-switch"
                         checked={isManuallyOpen}
@@ -820,14 +820,14 @@ export default function SellerDashboardPage() {
       </Card>
 
       {!userProfile?.sellerProfile && (
-        <div className="mb-6">
+        <div className="mb-4 sm:mb-6">
             <Card className="bg-yellow-400/20 border border-yellow-400/30">
-                <CardHeader className="p-4 sm:p-6">
-                    <CardTitle className="flex items-center gap-3 text-yellow-100">
-                        <div className="h-3 w-3 rounded-full bg-yellow-400 animate-pulse"></div>
+                <CardHeader className="p-4">
+                    <CardTitle className="flex items-center gap-2 text-yellow-100 text-sm sm:text-base">
+                        <div className="h-2 w-2 rounded-full bg-yellow-400 animate-pulse"></div>
                         Primeros Pasos: ¡Completá tu perfil!
                     </CardTitle>
-                    <CardDescription className="text-yellow-100/90 text-xs sm:text-sm">
+                    <CardDescription className="text-yellow-100/90 text-xs">
                         Para empezar a vender, primero necesitamos que completes la información de tu perfil y guardes los cambios. Una vez guardado, podrás conectar tu cuenta de Mercado Pago.
                     </CardDescription>
                 </CardHeader>
@@ -836,7 +836,7 @@ export default function SellerDashboardPage() {
       )}
       
       {userProfile?.sellerProfile && !isMpConnected && (
-         <div className="mb-6">
+         <div className="mb-4 sm:mb-6">
            <MercadoPagoConnectCard seller={userProfile} onConnect={handleMercadoPagoConnect} />
          </div>
       )}
@@ -850,7 +850,7 @@ export default function SellerDashboardPage() {
                           {editingProduct ? 'Modifica los datos de tu producto.' : 'Completa los datos para agregar un nuevo producto a tu tienda.'}
                       </DialogDescription>
                   </DialogHeader>
-                  <div className="flex-grow overflow-y-auto p-6 space-y-4">
+                  <div className="flex-grow overflow-y-auto p-4 sm:p-6 space-y-4">
                       {!editingProduct && sellerProducts.length > 0 && (
                         <div className="space-y-2">
                             <Label htmlFor="template">Usar plantilla (opcional)</Label>
@@ -1070,16 +1070,16 @@ export default function SellerDashboardPage() {
       <Tabs defaultValue="profile" className="w-full">
         <div className="border-b border-border bg-background sticky top-0 z-10">
           <TabsList className="w-full h-auto p-0 bg-transparent flex overflow-x-auto scrollbar-hide gap-0 justify-start">
-            <TabsTrigger value="profile" className="flex-shrink-0 text-xs sm:text-sm px-3 py-2.5 sm:px-4 sm:py-3 whitespace-nowrap bg-transparent shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors rounded-none">
+            <TabsTrigger value="profile" className="flex-shrink-0 text-xs sm:text-sm px-2 py-2 sm:px-4 sm:py-3 whitespace-nowrap bg-transparent shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors rounded-none">
               Perfil
             </TabsTrigger>
-            <TabsTrigger value="schedule" className="flex-shrink-0 text-xs sm:text-sm px-3 py-2.5 sm:px-4 sm:py-3 whitespace-nowrap bg-transparent shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors rounded-none">
+            <TabsTrigger value="schedule" className="flex-shrink-0 text-xs sm:text-sm px-2 py-2 sm:px-4 sm:py-3 whitespace-nowrap bg-transparent shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors rounded-none">
               Horarios
             </TabsTrigger>
-            <TabsTrigger value="products" className="flex-shrink-0 text-xs sm:text-sm px-3 py-2.5 sm:px-4 sm:py-3 whitespace-nowrap bg-transparent shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors rounded-none">
+            <TabsTrigger value="products" className="flex-shrink-0 text-xs sm:text-sm px-2 py-2 sm:px-4 sm:py-3 whitespace-nowrap bg-transparent shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors rounded-none">
               Productos
             </TabsTrigger>
-            <TabsTrigger value="sales" className="flex-shrink-0 text-xs sm:text-sm px-3 py-2.5 sm:px-4 sm:py-3 whitespace-nowrap bg-transparent shadow-none relative data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors rounded-none">
+            <TabsTrigger value="sales" className="flex-shrink-0 text-xs sm:text-sm px-2 py-2 sm:px-4 sm:py-3 whitespace-nowrap bg-transparent shadow-none relative data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors rounded-none">
               Ventas
               {pendingOrdersCount > 0 && (
                 <Badge variant="destructive" className="absolute -top-1 -right-1 h-4 w-4 rounded-full flex items-center justify-center p-0 text-[10px]">
@@ -1087,7 +1087,7 @@ export default function SellerDashboardPage() {
                 </Badge>
               )}
             </TabsTrigger>
-            <TabsTrigger value="shipping" className="flex-shrink-0 text-xs sm:text-sm px-3 py-2.5 sm:px-4 sm:py-3 whitespace-nowrap bg-transparent shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors rounded-none">
+            <TabsTrigger value="shipping" className="flex-shrink-0 text-xs sm:text-sm px-2 py-2 sm:px-4 sm:py-3 whitespace-nowrap bg-transparent shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors rounded-none">
               Envíos
             </TabsTrigger>
           </TabsList>
@@ -1158,20 +1158,20 @@ export default function SellerDashboardPage() {
                                 {sellerErrors.avatar && <p className="text-sm text-destructive">{sellerErrors.avatar.message as string}</p>}
                         </div>
                         {/* ===== NUEVA SECCIÓN: BANNER DE PORTADA ===== */}
-                        <div className="space-y-4">
-                            <h3 className="text-lg font-semibold text-foreground">
+                        <div className="space-y-3">
+                            <h3 className="text-base font-semibold text-foreground">
                                 Banner de Portada
                             </h3>
-                            <p className="text-sm text-muted-foreground">
+                            <p className="text-xs text-muted-foreground">
                                 Esta imagen se mostrará en la parte superior de tu perfil público.
                                 Recomendamos una imagen horizontal (mínimo 1200x400px).
                             </p>
                             
-                            <div className="relative w-full h-48 bg-muted rounded-xl overflow-hidden border-2 border-border">
+                            <div className="relative w-full h-48 bg-muted rounded-xl overflow-hidden border">
                                 {isUploading ? (
                                     <div className="flex flex-col items-center justify-center h-full text-muted-foreground">
-                                        <Loader2 className="w-12 h-12 animate-spin mb-2" />
-                                        <span className="text-sm">Subiendo...</span>
+                                        <Loader2 className="w-8 h-8 animate-spin mb-2" />
+                                        <span className="text-xs">Subiendo...</span>
                                     </div>
                                 ) : userProfile?.sellerProfile?.bannerUrl ? (
                                 <Image
@@ -1182,13 +1182,13 @@ export default function SellerDashboardPage() {
                                 />
                                 ) : (
                                 <div className="flex flex-col items-center justify-center h-full text-muted-foreground">
-                                    <ImageIcon className="w-12 h-12 mb-2" />
-                                    <span className="text-sm">Sin banner</span>
+                                    <ImageIcon className="w-10 h-10 mb-2" />
+                                    <span className="text-xs">Sin banner</span>
                                 </div>
                                 )}
                             </div>
                             
-                            <div className="flex gap-3">
+                            <div className="flex gap-2">
                                 <label className="cursor-pointer">
                                 <input
                                     type="file"
@@ -1197,8 +1197,8 @@ export default function SellerDashboardPage() {
                                     onChange={handleBannerChange}
                                     disabled={isUploading}
                                 />
-                                <Button variant="outline" className="w-full sm:w-auto" asChild disabled={isUploading}>
-                                    <span>
+                                <Button size="sm" variant="outline" className="w-full sm:w-auto" asChild disabled={isUploading}>
+                                    <span className="text-xs sm:text-sm">
                                     <Upload className="w-4 h-4 mr-2" />
                                     {userProfile?.sellerProfile?.bannerUrl ? 'Cambiar banner' : 'Subir banner'}
                                     </span>
@@ -1207,6 +1207,7 @@ export default function SellerDashboardPage() {
                                 
                                 {userProfile?.sellerProfile?.bannerUrl && (
                                 <Button
+                                    size="sm"
                                     variant="ghost"
                                     className="text-destructive hover:text-destructive"
                                     onClick={handleRemoveBanner}
@@ -1221,7 +1222,7 @@ export default function SellerDashboardPage() {
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div className="space-y-2">
                                 <Label className="text-sm sm:text-base" htmlFor="sellerName">Nombre de tu tienda o local</Label>
-                                <Input id="sellerName" {...registerSeller("name")} className="text-base sm:text-sm"/>
+                                <Input id="sellerName" {...registerSeller("name")} className="text-sm"/>
                                 {sellerErrors.name && <p className="text-sm text-destructive">{sellerErrors.name.message}</p>}
                             </div>
                             <div className="space-y-2">
@@ -1231,7 +1232,7 @@ export default function SellerDashboardPage() {
                                     control={sellerControl}
                                     render={({ field }) => (
                                         <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                            <SelectTrigger className="text-base sm:text-sm">
+                                            <SelectTrigger className="text-sm">
                                                 <SelectValue placeholder="Define tu perfil" />
                                             </SelectTrigger>
                                             <SelectContent>
@@ -1247,28 +1248,28 @@ export default function SellerDashboardPage() {
                         </div>
                         <div className="space-y-2">
                             <Label className="text-sm sm:text-base" htmlFor="sellerBio">Describe lo que vendes (ej: Comida casera)</Label>
-                            <Textarea id="sellerBio" {...registerSeller("bio")} className="text-base sm:text-sm"/>
+                            <Textarea id="sellerBio" {...registerSeller("bio")} className="text-sm"/>
                             {sellerErrors.bio && <p className="text-sm text-destructive">{sellerErrors.bio.message}</p>}
                         </div>
 
                         <Separator />
                         <h3 className="text-md font-medium">Información de Contacto y Horarios</h3>
-                        <p className="text-sm text-muted-foreground -mt-2">Estos datos solo se comparten con el cliente después de una compra.</p>
+                        <p className="text-xs text-muted-foreground -mt-2">Estos datos solo se comparten con el cliente después de una compra.</p>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div className="space-y-2">
                                 <Label className="text-sm sm:text-base" htmlFor="sellerPhone">Teléfono de contacto (privado)</Label>
-                                <Input id="sellerPhone" {...registerSeller("phone")} className="text-base sm:text-sm"/>
+                                <Input id="sellerPhone" {...registerSeller("phone")} className="text-sm"/>
                                 {sellerErrors.phone && <p className="text-sm text-destructive">{sellerErrors.phone.message}</p>}
                             </div>
                             <div className="space-y-2">
                                 <Label className="text-sm sm:text-base" htmlFor="sellerAddress">Dirección de retiro (privada)</Label>
-                                <Input id="sellerAddress" {...registerSeller("address")} className="text-base sm:text-sm"/>
+                                <Input id="sellerAddress" {...registerSeller("address")} className="text-sm"/>
                                 {sellerErrors.address && <p className="text-sm text-destructive">{sellerErrors.address.message}</p>}
                             </div>
                         </div>
                     </CardContent>
-                    <CardFooter className="border-t px-4 sm:px-6 py-4">
-                        <Button type="submit" className="w-full sm:w-auto text-sm sm:text-base py-2.5 sm:py-3">Guardar Cambios de Perfil</Button>
+                    <CardFooter className="border-t px-4 sm:px-6 py-3">
+                        <Button type="submit" className="w-full sm:w-auto text-sm py-2 sm:py-2.5">Guardar Cambios de Perfil</Button>
                     </CardFooter>
                 </Card>
 
@@ -1279,10 +1280,10 @@ export default function SellerDashboardPage() {
                 )}
 
                 <Card className="mt-4">
-                    <CardHeader>
+                    <CardHeader className="p-4 sm:p-6">
                         <CardTitle className="text-base sm:text-xl">Mi Reputación</CardTitle>
                     </CardHeader>
-                    <CardContent>
+                    <CardContent className="p-4 sm:p-6 pt-0">
                         <div className="flex items-center gap-2 text-muted-foreground mt-2">
                             <Star className="h-5 w-5 text-yellow-500 fill-yellow-500" />
                             <span className="font-bold text-lg">{displaySeller.reputation?.average.toFixed(1) ?? 'N/A'}</span>
@@ -1290,7 +1291,7 @@ export default function SellerDashboardPage() {
                         </div>
                         <h4 className="font-semibold mt-4 mb-2 text-sm sm:text-base">Comentarios Recibidos:</h4>
                         {sellerRatings.length > 0 ? (
-                            <div className="space-y-4 max-h-60 overflow-y-auto pr-2">
+                            <div className="space-y-3 max-h-60 overflow-y-auto pr-2">
                                 {sellerRatings.map(rating => (
                                     <Card key={rating.id} className="p-3 bg-muted/50">
                                         <div className="flex items-center gap-2 mb-1">
@@ -1298,7 +1299,7 @@ export default function SellerDashboardPage() {
                                                 <Star key={i} className={cn("h-4 w-4", i < rating.score ? "text-yellow-500 fill-yellow-500" : "text-gray-300")} />
                                             ))}
                                         </div>
-                                        <blockquote className="italic text-sm text-foreground">"{rating.comment}"</blockquote>
+                                        <blockquote className="italic text-xs sm:text-sm text-foreground">"{rating.comment}"</blockquote>
                                     </Card>
                                 ))}
                             </div>
@@ -1324,11 +1325,11 @@ export default function SellerDashboardPage() {
             </TabsContent>
             <TabsContent value="sales" className="mt-0">
                 <Card>
-                    <CardHeader>
+                    <CardHeader className="p-4 sm:p-6">
                         <CardTitle className="text-base sm:text-xl">Historial de Ventas</CardTitle>
                         <CardDescription className="text-xs sm:text-sm">Gestiona todos los pedidos que has recibido.</CardDescription>
                     </CardHeader>
-                    <CardContent>
+                    <CardContent className="p-4 sm:p-6 pt-0">
                         {sellerOrders.length > 0 ? (
                             <div className="space-y-4">
                                 {sellerOrders.map(order => {
@@ -1336,28 +1337,28 @@ export default function SellerDashboardPage() {
                                     const { icon: StatusIcon, label: statusLabel, color: statusColor } = statusConfig[order.status];
                                     const isPaid = order.paymentStatus === 'approved';
                                     return (
-                                        <Card key={order.id} className="p-4">
-                                            <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
+                                        <Card key={order.id} className="p-3 sm:p-4">
+                                            <div className="flex flex-col sm:flex-row justify-between items-start gap-3">
                                                 <div>
-                                                    <p className="font-semibold text-base sm:text-lg">{formatPrice(order.totalPrice)}</p>
-                                                    <p className="text-xs sm:text-sm text-muted-foreground">{formatDate(order.createdAt)}</p>
+                                                    <p className="font-semibold text-sm sm:text-base">{formatPrice(order.totalPrice)}</p>
+                                                    <p className="text-xs text-muted-foreground">{formatDate(order.createdAt)}</p>
                                                 </div>
                                                 <div className="flex flex-col gap-2 items-start sm:items-end w-full sm:w-auto">
-                                                    <div className={cn("flex items-center gap-2 text-xs sm:text-sm font-medium py-1 px-2 sm:px-3 rounded-full text-white", statusColor)}>
-                                                        <StatusIcon className="h-4 w-4" />
+                                                    <div className={cn("flex items-center gap-2 text-xs font-medium py-1 px-2 rounded-full text-white", statusColor)}>
+                                                        <StatusIcon className="h-3 w-3" />
                                                         <span>{statusLabel}</span>
                                                     </div>
-                                                    <div className={`flex items-center gap-2 text-xs sm:text-sm font-medium p-2 rounded-md bg-secondary text-secondary-foreground`}>
-                                                        {order.shippingOption === 'delivery' ? <Truck /> : <Store />}
+                                                    <div className={`flex items-center gap-2 text-xs font-medium p-1.5 rounded-md bg-secondary text-secondary-foreground`}>
+                                                        {order.shippingOption === 'delivery' ? <Truck className="w-3 h-3" /> : <Store className="w-3 h-3" />}
                                                         <span>{order.shippingOption === 'delivery' ? 'Envío a domicilio' : 'Retira en local'}</span>
                                                     </div>
                                                 </div>
                                             </div>
-                                            <Separator className="my-4" />
+                                            <Separator className="my-3" />
                                             
-                                            <div className="mb-4">
-                                                <h4 className="font-semibold flex items-center gap-2 mb-2 text-sm sm:text-base"><Package/>Productos</h4>
-                                                <ul className="space-y-1 text-xs sm:text-sm list-disc pl-5 text-muted-foreground">
+                                            <div className="mb-3">
+                                                <h4 className="font-semibold flex items-center gap-2 mb-2 text-sm"><Package className="w-4 h-4"/>Productos</h4>
+                                                <ul className="space-y-1 text-xs list-disc pl-5 text-muted-foreground">
                                                     {order.items.map((item: OrderItem) => {
                                                          return (
                                                             <li key={item.id}>
@@ -1373,26 +1374,26 @@ export default function SellerDashboardPage() {
                                                 </ul>
                                             </div>
 
-                                            <Separator className="my-4" />
+                                            <Separator className="my-3" />
                                             
                                             <div>
-                                                <h4 className="font-semibold flex items-center gap-2 mb-2 text-sm sm:text-base"><Contact/>Info Cliente</h4>
-                                                <p className="text-xs sm:text-sm"><strong>Nombre:</strong> {order.buyer.name}</p>
-                                                <p className="text-xs sm:text-sm"><strong>Email:</strong> {order.buyer.email}</p>
+                                                <h4 className="font-semibold flex items-center gap-2 mb-2 text-sm"><Contact className="w-4 h-4"/>Info Cliente</h4>
+                                                <p className="text-xs"><strong>Nombre:</strong> {order.buyer.name}</p>
+                                                <p className="text-xs"><strong>Email:</strong> {order.buyer.email}</p>
                                                  {order.buyer.phone && (
-                                                    <p className="text-xs sm:text-sm flex items-center gap-1">
+                                                    <p className="text-xs flex items-center gap-1">
                                                         <Phone className="h-3 w-3" />
                                                         <strong>Teléfono:</strong> {order.buyer.phone}
                                                     </p>
                                                 )}
                                                 {order.shippingOption === 'delivery' && (
-                                                    <p className="text-xs sm:text-sm"><strong>Dirección:</strong> {order.deliveryAddress}</p>
+                                                    <p className="text-xs"><strong>Dirección:</strong> {order.deliveryAddress}</p>
                                                 )}
                                             </div>
                                             
                                             {order.status !== 'entregado' && order.status !== 'cancelado' && (
                                             <>
-                                            <Separator className="my-4"/>
+                                            <Separator className="my-3"/>
                                             <div className="flex flex-col sm:flex-row justify-end gap-2">
                                                 {order.status === 'pendiente' && isPaid && (
                                                     <Button onClick={() => updateOrderStatus(order.id, 'aceptado')} size="sm" className="w-full sm:w-auto">
@@ -1442,25 +1443,25 @@ export default function SellerDashboardPage() {
             </TabsContent>
             <TabsContent value="shipping" className="mt-0">
                 <Card>
-                    <CardHeader>
+                    <CardHeader className="p-4 sm:p-6">
                         <CardTitle className="text-base sm:text-xl">Gestión de Envíos</CardTitle>
                         <CardDescription className="text-xs sm:text-sm">Crea alertas para los pedidos listos para enviar y gestiona los envíos en curso.</CardDescription>
                     </CardHeader>
-                    <CardContent className="space-y-4">
+                    <CardContent className="p-4 sm:p-6 pt-0 space-y-4">
                         <div>
                             <h3 className="font-semibold mb-2 text-sm sm:text-base">Pedidos Listos para Enviar</h3>
                             {ordersReadyForShipping.length > 0 ? (
                                 <div className="space-y-4">
                                 {ordersReadyForShipping.map(order => (
-                                    <Card key={order.id} className="p-4 flex flex-col sm:flex-row justify-between items-start gap-4">
+                                    <Card key={order.id} className="p-3 sm:p-4 flex flex-col sm:flex-row justify-between items-start gap-3">
                                         <div>
-                                            <p className="font-semibold text-sm sm:text-base">Pedido para: {order.buyer.name}</p>
-                                            <p className="text-xs sm:text-sm text-muted-foreground">Dirección: {order.deliveryAddress}</p>
-                                            <p className="text-xs sm:text-sm text-muted-foreground">Total: {formatPrice(order.totalPrice)}</p>
+                                            <p className="font-semibold text-sm">Pedido para: {order.buyer.name}</p>
+                                            <p className="text-xs text-muted-foreground">Dirección: {order.deliveryAddress}</p>
+                                            <p className="text-xs text-muted-foreground">Total: {formatPrice(order.totalPrice)}</p>
                                         </div>
                                         <Button size="sm" onClick={() => handleCreateAlert(order)}>
                                             <Send className="mr-2"/>
-                                            Crear Alerta de Envío
+                                            Crear Alerta
                                         </Button>
                                     </Card>
                                 ))}
@@ -1488,38 +1489,38 @@ export default function SellerDashboardPage() {
             <TabsContent value="products" className="mt-0">
                  
                 <div className="space-y-4">
-                    <Card className="flex-grow w-full sm:w-auto">
+                    <Card>
                         {isEditingShipping ? (
                             <form onSubmit={handleSellerSubmit(onShippingSubmit)}>
                                 <CardContent className="p-3">
                                     <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
                                         <div className="flex-grow w-full">
                                             <Label htmlFor="shippingPrice" className="sr-only">Tarifa de envío (ARS)</Label>
-                                            <Input id="shippingPrice" type="number" step="1" {...registerSeller("shippingPrice")} placeholder="Costo de envío (ARS)"/>
-                                            {sellerErrors.shippingPrice && <p className="text-sm text-destructive mt-1">{sellerErrors.shippingPrice.message}</p>}
+                                            <Input id="shippingPrice" type="number" step="1" {...registerSeller("shippingPrice")} placeholder="Costo de envío (ARS)" className="text-xs"/>
                                         </div>
                                         <Button type="submit" size="sm" className="w-full sm:w-auto">Guardar</Button>
                                     </div>
+                                    {sellerErrors.shippingPrice && <p className="text-sm text-destructive mt-1">{sellerErrors.shippingPrice.message}</p>}
                                 </CardContent>
                             </form>
                         ) : (
                             <div className="flex items-center justify-between p-3">
                                 <div className="flex items-center gap-3">
-                                    <Truck className="text-muted-foreground" />
+                                    <Truck className="text-muted-foreground w-5 h-5" />
                                     <div>
-                                        <p className="text-sm font-medium">Costo de Envío</p>
-                                        <p className="text-sm text-muted-foreground">{formatPrice(userProfile?.sellerProfile?.shippingPrice || 0)}</p>
+                                        <p className="text-xs font-medium">Costo de Envío</p>
+                                        <p className="text-xs text-muted-foreground">{formatPrice(userProfile?.sellerProfile?.shippingPrice || 0)}</p>
                                     </div>
                                 </div>
                                 <Button variant="ghost" size="sm" onClick={() => setIsEditingShipping(true)} disabled={!userProfile?.sellerProfile}>
-                                    <Edit className="mr-2 h-4 w-4" />
+                                    <Edit className="mr-2 h-3 w-3" />
                                     Editar
                                 </Button>
                             </div>
                         )}
                     </Card>
-                    <div className="flex-shrink-0 w-full sm:w-auto">
-                        <Button onClick={handleNewProductClick} className="w-full text-sm sm:text-base py-2.5 sm:py-3 font-medium" disabled={!userProfile?.sellerProfile}>
+                    <div className="flex-shrink-0 w-full">
+                        <Button onClick={handleNewProductClick} className="w-full text-sm py-2 sm:py-2.5 font-medium" disabled={!userProfile?.sellerProfile}>
                             <PlusCircle className="mr-2"/>
                             Agregar Producto
                         </Button>
@@ -1531,38 +1532,38 @@ export default function SellerDashboardPage() {
                         <Loader2 className="h-8 w-8 animate-spin text-primary" />
                     </div>
                 ) : sellerProducts.length > 0 ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-6 mt-6">
+                    <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4 mt-4">
                     {sellerProducts.map((product) => (
                         <Card key={product.id} className="overflow-hidden flex flex-col">
                              <div className="relative aspect-video w-full">
                                 <Image src={product.images[0]} alt={product.name} fill className="object-cover" />
-                                <Badge className={cn("absolute top-2 right-2", product.isActive ? "bg-primary" : "bg-muted text-muted-foreground")}>
+                                <Badge className={cn("absolute top-2 right-2 text-xs", product.isActive ? "bg-primary" : "bg-muted text-muted-foreground")}>
                                     {product.isActive ? "Activo" : "Inactivo"}
                                 </Badge>
                                 {product.stock <= 0 && (
                                     <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
-                                        <Badge variant="destructive" className="text-sm">AGOTADO</Badge>
+                                        <Badge variant="destructive" className="text-xs">AGOTADO</Badge>
                                     </div>
                                 )}
                             </div>
-                            <CardHeader className="flex-grow p-3">
-                                <CardTitle className="truncate text-sm font-bold">{product.name}</CardTitle>
+                            <CardHeader className="flex-grow p-2 sm:p-3">
+                                <CardTitle className="truncate text-xs sm:text-sm font-bold">{product.name}</CardTitle>
                             </CardHeader>
-                            <CardContent className="p-3 pt-0">
+                            <CardContent className="p-2 sm:p-3 pt-0">
                                 <div className="flex justify-between items-center">
-                                    <p className="text-base font-bold">{formatPrice(product.basePrice)}</p>
+                                    <p className="text-sm sm:text-base font-bold">{formatPrice(product.basePrice)}</p>
                                     <p className="text-xs font-medium text-muted-foreground">Stock: {product.stock}</p>
                                 </div>
                             </CardContent>
-                            <CardFooter className="grid grid-cols-2 gap-2 p-3 pt-0">
+                            <CardFooter className="grid grid-cols-2 gap-2 p-2 sm:p-3 pt-0">
                                 <Button variant="outline" size="sm" onClick={() => handleEditProduct(product)}>
-                                    <Edit className="mr-2 h-3 w-3" />
+                                    <Edit className="mr-1 h-3 w-3" />
                                     Editar
                                 </Button>
                                 <AlertDialog>
                                     <AlertDialogTrigger asChild>
                                         <Button variant="destructive" size="sm">
-                                            <Trash2 className="mr-2 h-3 w-3" />
+                                            <Trash2 className="mr-1 h-3 w-3" />
                                             Eliminar
                                         </Button>
                                     </AlertDialogTrigger>
@@ -1650,11 +1651,9 @@ function VariantOptions({ groupIndex, control }: { groupIndex: number, control: 
                 className="mt-2"
                 onClick={() => append({ id: crypto.randomUUID(), label: '', stock: 0, extraUnitPrice: 0 })}
             >
-                <PlusCircle className="mr-2" />
+                <PlusCircle className="mr-2"/>
                 Agregar Opción
             </Button>
         </div>
     );
 }
-
-    
