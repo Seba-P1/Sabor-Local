@@ -638,7 +638,7 @@ export default function SellerDashboardPage() {
   const onSellerSubmit: SubmitHandler<SellerFormValues> = useCallback(async (data) => {
     if (!user) return;
 
-    let avatarUrl = userProfile?.sellerProfile?.avatar || '';
+    let avatarUrl = userProfile?.sellerProfile?.avatar || userProfile?.avatar || '';
     if (data.avatar && typeof data.avatar !== 'string' && data.avatar[0]) {
         const avatarFile = data.avatar[0] as File;
         avatarUrl = await readFileAsDataURL(avatarFile);
@@ -797,10 +797,10 @@ export default function SellerDashboardPage() {
                 </Avatar>
                 <div className="flex-grow min-w-0">
                     <h1 className="text-base sm:text-lg font-bold truncate">
-                      ${displaySeller.storeName}
+                      {displaySeller.storeName}
                     </h1>
                     <p className="text-xs sm:text-sm text-muted-foreground truncate">
-                      ${user?.email}
+                      {user?.email}
                     </p>
                 </div>
             </div>
