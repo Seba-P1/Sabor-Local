@@ -186,8 +186,8 @@ function GeneralRating({ order, roleToRate, onRated }: { order: Order, roleToRat
     return (
         <Card className="bg-accent/10 border-accent/20 p-4 mt-4">
             <CardHeader className="p-0 pb-2">
-                <CardTitle className="text-base">¡Valora al ${"ratedRole"}!</CardTitle>
-                <CardDescription className="text-sm">Califica tu experiencia con ${ratedUser?.name || `el ${"ratedRole"}`}.</CardDescription>
+                <CardTitle className="text-base">¡Valora al {ratedRole}!</CardTitle>
+                <CardDescription className="text-sm">Califica tu experiencia con {ratedUser?.name || `el ${ratedRole}`}.</CardDescription>
             </CardHeader>
             <CardContent className="p-0 flex flex-col gap-4">
                 <div className="flex items-center gap-1 my-2 self-center">
@@ -289,8 +289,8 @@ function ActiveShippingAlertCard({ alert }: { alert: ShippingAlert }) {
 
   return (
     <Card className="p-4">
-      <p className="font-semibold text-sm sm:text-base">Destino: ${alert.deliveryAddress}</p>
-      <p className="text-xs sm:text-sm text-muted-foreground">Total: ${formatPrice(alert.total)}</p>
+      <p className="font-semibold text-sm sm:text-base">Destino: {alert.deliveryAddress}</p>
+      <p className="text-xs sm:text-sm text-muted-foreground">Total: {formatPrice(alert.total)}</p>
       <Separator className="my-2" />
       {alert.status === 'pending' && (
         <Badge variant="secondary" className="flex items-center gap-2"><Bell/>Buscando repartidor...</Badge>
@@ -299,8 +299,8 @@ function ActiveShippingAlertCard({ alert }: { alert: ShippingAlert }) {
         <div className="flex items-center gap-2 text-sm">
           <UserCheck />
           <div>
-            <p className="font-semibold">Repartidor asignado: ${deliveryPerson.name}</p>
-            <p className="text-xs sm:text-sm">Teléfono: ${deliveryPerson.phone}</p>
+            <p className="font-semibold">Repartidor asignado: {deliveryPerson.name}</p>
+            <p className="text-xs sm:text-sm">Teléfono: {deliveryPerson.phone}</p>
           </div>
         </div>
       )}
@@ -326,10 +326,10 @@ export default function SellerDashboardPage() {
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const { toast } = useToast();
-  const [isEditingShipping, setIsEditingShipping] = useState(isFalse);
+  const [isEditingShipping, setIsEditingShipping] = useState(false);
   const [activeTab, setActiveTab] = useState("profile");
   const [sellerActiveAlerts, setSellerActiveAlerts] = useState<ShippingAlert[]>([]);
-  const [isUploading, setIsUploading] = useState(isFalse);
+  const [isUploading, setIsUploading] = useState(false);
   
   const {
     register: registerSeller,
@@ -392,7 +392,7 @@ export default function SellerDashboardPage() {
         variant: "destructive"
       });
     } finally {
-      setIsUploading(isFalse);
+      setIsUploading(false);
     }
   };
 
@@ -421,7 +421,7 @@ export default function SellerDashboardPage() {
         variant: "destructive"
       });
     } finally {
-        setIsUploading(isFalse);
+        setIsUploading(false);
     }
   };
 
@@ -472,16 +472,16 @@ export default function SellerDashboardPage() {
             setProductsLoading(true);
             const prods = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
             setSellerProducts(prods);
-            setProductsLoading(isFalse);
+            setProductsLoading(false);
         }, (error) => {
              console.error("Error fetching seller products:", error);
              toast({ variant: 'destructive', title: 'Error de Carga', description: 'No se pudieron cargar tus productos en tiempo real.'});
-             setProductsLoading(isFalse);
+             setProductsLoading(false);
         });
         return () => unsubscribe();
     } else {
         setSellerProducts([]);
-        setProductsLoading(isFalse);
+        setProductsLoading(false);
     }
   }, [userProfile, toast]);
   
@@ -627,7 +627,7 @@ export default function SellerDashboardPage() {
       
         resetProductForm({isActive: true, images: [], variants: []});
         setEditingProduct(null);
-        setIsFormOpen(isFalse);
+        setIsFormOpen(false);
 
     } catch (error) {
       console.error("Error al procesar el formulario de producto:", error);
@@ -678,7 +678,7 @@ export default function SellerDashboardPage() {
      if (userProfile?.sellerProfile) {
         await updateUserProfile({ sellerProfile: { shippingPrice: data.shippingPrice || 0 }});
         setSellerValue("shippingPrice", data.shippingPrice);
-        setIsEditingShipping(isFalse);
+        setIsEditingShipping(false);
         toast({ title: "Configuración guardada", description: "El costo de envío ha sido actualizado." });
     }
   }, [userProfile, updateUserProfile, setSellerValue, toast]);
@@ -711,7 +711,7 @@ export default function SellerDashboardPage() {
   }, [resetProductForm]);
 
   const handleCloseDialog = useCallback(() => {
-    setIsFormOpen(isFalse);
+    setIsFormOpen(false);
     setTimeout(() => {
       setEditingProduct(null);
       resetProductForm({isActive: true, images: [], variants: []});
@@ -1070,16 +1070,16 @@ export default function SellerDashboardPage() {
       <Tabs defaultValue="profile" className="w-full">
         <div className="border-b border-border bg-background sticky top-0 z-10">
           <TabsList className="w-full h-auto p-0 bg-transparent flex overflow-x-auto scrollbar-hide gap-0 justify-start">
-            <TabsTrigger value="profile" className="flex-shrink-0 text-xs sm:text-sm px-4 py-3 whitespace-nowrap bg-transparent shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors rounded-none">
+            <TabsTrigger value="profile" className="flex-shrink-0 text-xs sm:text-sm px-3 py-2.5 sm:px-4 sm:py-3 whitespace-nowrap bg-transparent shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors rounded-none">
               Perfil
             </TabsTrigger>
-            <TabsTrigger value="schedule" className="flex-shrink-0 text-xs sm:text-sm px-4 py-3 whitespace-nowrap bg-transparent shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors rounded-none">
+            <TabsTrigger value="schedule" className="flex-shrink-0 text-xs sm:text-sm px-3 py-2.5 sm:px-4 sm:py-3 whitespace-nowrap bg-transparent shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors rounded-none">
               Horarios
             </TabsTrigger>
-            <TabsTrigger value="products" className="flex-shrink-0 text-xs sm:text-sm px-4 py-3 whitespace-nowrap bg-transparent shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors rounded-none">
+            <TabsTrigger value="products" className="flex-shrink-0 text-xs sm:text-sm px-3 py-2.5 sm:px-4 sm:py-3 whitespace-nowrap bg-transparent shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors rounded-none">
               Productos
             </TabsTrigger>
-            <TabsTrigger value="sales" className="flex-shrink-0 text-xs sm:text-sm px-4 py-3 whitespace-nowrap bg-transparent shadow-none relative data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors rounded-none">
+            <TabsTrigger value="sales" className="flex-shrink-0 text-xs sm:text-sm px-3 py-2.5 sm:px-4 sm:py-3 whitespace-nowrap bg-transparent shadow-none relative data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors rounded-none">
               Ventas
               {pendingOrdersCount > 0 && (
                 <Badge variant="destructive" className="absolute -top-1 -right-1 h-4 w-4 rounded-full flex items-center justify-center p-0 text-[10px]">
@@ -1087,13 +1087,13 @@ export default function SellerDashboardPage() {
                 </Badge>
               )}
             </TabsTrigger>
-            <TabsTrigger value="shipping" className="flex-shrink-0 text-xs sm:text-sm px-4 py-3 whitespace-nowrap bg-transparent shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors rounded-none">
+            <TabsTrigger value="shipping" className="flex-shrink-0 text-xs sm:text-sm px-3 py-2.5 sm:px-4 sm:py-3 whitespace-nowrap bg-transparent shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors rounded-none">
               Envíos
             </TabsTrigger>
           </TabsList>
         </div>
           
-          <div className="pt-6 space-y-6">
+          <div className="pt-4 space-y-4">
             <TabsContent value="profile" className="mt-0">
                 <form onSubmit={handleSellerSubmit(onSellerSubmit)}>
                 <Card>
@@ -1101,7 +1101,7 @@ export default function SellerDashboardPage() {
                         <CardTitle className="text-base sm:text-xl">Perfil de Vendedor</CardTitle>
                         <CardDescription className="text-xs sm:text-sm">Esta información será pública para tus clientes.</CardDescription>
                     </CardHeader>
-                    <CardContent className="space-y-6 p-4 sm:p-6 pt-0">
+                    <CardContent className="space-y-4 p-4 sm:p-6 pt-0">
                         <div className="space-y-2">
                                 <Label className="text-sm sm:text-base">Foto de Perfil de la Tienda</Label>
                                 <div className="flex items-center gap-4">
@@ -1218,7 +1218,7 @@ export default function SellerDashboardPage() {
                                 )}
                             </div>
                         </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div className="space-y-2">
                                 <Label className="text-sm sm:text-base" htmlFor="sellerName">Nombre de tu tienda o local</Label>
                                 <Input id="sellerName" {...registerSeller("name")} className="text-base sm:text-sm"/>
@@ -1254,7 +1254,7 @@ export default function SellerDashboardPage() {
                         <Separator />
                         <h3 className="text-md font-medium">Información de Contacto y Horarios</h3>
                         <p className="text-sm text-muted-foreground -mt-2">Estos datos solo se comparten con el cliente después de una compra.</p>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div className="space-y-2">
                                 <Label className="text-sm sm:text-base" htmlFor="sellerPhone">Teléfono de contacto (privado)</Label>
                                 <Input id="sellerPhone" {...registerSeller("phone")} className="text-base sm:text-sm"/>
@@ -1273,12 +1273,12 @@ export default function SellerDashboardPage() {
                 </Card>
 
                 {userProfile?.sellerProfile && (
-                    <div className="mt-6">
+                    <div className="mt-4">
                         <MercadoPagoConnectCard seller={userProfile} onConnect={handleMercadoPagoConnect} />
                     </div>
                 )}
 
-                <Card className="mt-6">
+                <Card className="mt-4">
                     <CardHeader>
                         <CardTitle className="text-base sm:text-xl">Mi Reputación</CardTitle>
                     </CardHeader>
@@ -1298,7 +1298,7 @@ export default function SellerDashboardPage() {
                                                 <Star key={i} className={cn("h-4 w-4", i < rating.score ? "text-yellow-500 fill-yellow-500" : "text-gray-300")} />
                                             ))}
                                         </div>
-                                        <blockquote className="italic text-sm text-foreground">"${rating.comment}"</blockquote>
+                                        <blockquote className="italic text-sm text-foreground">"{rating.comment}"</blockquote>
                                     </Card>
                                 ))}
                             </div>
@@ -1330,7 +1330,7 @@ export default function SellerDashboardPage() {
                     </CardHeader>
                     <CardContent>
                         {sellerOrders.length > 0 ? (
-                            <div className="space-y-6">
+                            <div className="space-y-4">
                                 {sellerOrders.map(order => {
                                     if (!order.status || !statusConfig[order.status]) return null;
                                     const { icon: StatusIcon, label: statusLabel, color: statusColor } = statusConfig[order.status];
@@ -1446,7 +1446,7 @@ export default function SellerDashboardPage() {
                         <CardTitle className="text-base sm:text-xl">Gestión de Envíos</CardTitle>
                         <CardDescription className="text-xs sm:text-sm">Crea alertas para los pedidos listos para enviar y gestiona los envíos en curso.</CardDescription>
                     </CardHeader>
-                    <CardContent className="space-y-6">
+                    <CardContent className="space-y-4">
                         <div>
                             <h3 className="font-semibold mb-2 text-sm sm:text-base">Pedidos Listos para Enviar</h3>
                             {ordersReadyForShipping.length > 0 ? (
@@ -1487,7 +1487,7 @@ export default function SellerDashboardPage() {
             </TabsContent>
             <TabsContent value="products" className="mt-0">
                  
-                <div className="space-y-6">
+                <div className="space-y-4">
                     <Card className="flex-grow w-full sm:w-auto">
                         {isEditingShipping ? (
                             <form onSubmit={handleSellerSubmit(onShippingSubmit)}>
