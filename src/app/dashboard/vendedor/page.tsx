@@ -1533,20 +1533,23 @@ export default function SellerDashboardPage() {
                         <Loader2 className="h-8 w-8 animate-spin text-primary" />
                     </div>
                 ) : sellerProducts.length > 0 ? (
-                    <div className="space-y-3">
+                    <div className="space-y-3 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-4 sm:space-y-0">
                         {sellerProducts.map((product) => (
-                             <div key={product.id} className="bg-card rounded-xl p-3 border border-border hover:border-primary/30 transition-all">
-                                <div className="flex gap-3">
-                                    <div className="relative flex-shrink-0">
-                                        <div className="w-28 h-28 rounded-xl overflow-hidden bg-muted ring-2 ring-border">
+                             <div key={product.id} className="bg-card rounded-xl p-3 border border-border hover:border-primary/30 transition-all group">
+                                <div className="flex gap-3 sm:flex-col sm:gap-0">
+                                    {/* --- MOBILE (HORIZONTAL) & DESKTOP (VERTICAL) LAYOUT --- */}
+                                    <div className="relative flex-shrink-0 sm:w-full">
+                                        {/* Contenedor de la imagen */}
+                                        <div className="w-24 h-24 sm:w-full sm:aspect-square rounded-xl overflow-hidden bg-muted ring-2 ring-border">
                                             <Image 
                                                 src={product.images[0]} 
                                                 alt={product.name}
                                                 width={112}
                                                 height={112}
-                                                className="w-full h-full object-cover"
+                                                className="w-full h-full object-cover sm:group-hover:scale-105 transition-transform duration-300"
                                             />
                                         </div>
+                                        {/* Badge de estado */}
                                         <div className={cn(
                                             "absolute -top-2 -right-2 px-2.5 py-1 rounded-full text-xs font-bold shadow-lg",
                                             product.isActive ? 'bg-gradient-to-r from-primary to-orange-400 text-white' : 'bg-gray-700 text-gray-300'
@@ -1554,7 +1557,7 @@ export default function SellerDashboardPage() {
                                             {product.isActive ? '✓ Activo' : '○ Inactivo'}
                                         </div>
                                     </div>
-                                    <div className="flex-1 min-w-0 flex flex-col justify-between">
+                                    <div className="flex-1 min-w-0 flex flex-col justify-between sm:mt-3">
                                         <div>
                                             <div className="flex items-start justify-between gap-2 mb-1">
                                                 <h3 className="text-foreground font-bold text-base leading-tight line-clamp-2 flex-1">
