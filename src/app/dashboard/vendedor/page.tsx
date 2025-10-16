@@ -37,7 +37,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { PlusCircle, UtensilsCrossed, Upload, User as UserIcon, Trash2, Edit, ShoppingBag, Contact, Truck, Store, Package, Clock, CheckCircle, XCircle, CookingPot, Phone, Settings, Link as LinkIcon, CheckCircle2, Send, Bell, UserCheck, Star, MessageSquareQuote, Copy, Timer, Loader2, ImageIcon, Pencil, MoreVertical, Eye } from "lucide-react";
+import { PlusCircle, UtensilsCrossed, Upload, User as UserIcon, Trash2, Edit, ShoppingBag, Contact, Truck, Store, Package, Clock, CheckCircle, XCircle, CookingPot, Phone, Settings, Link as LinkIcon, CheckCircle2, Send, Bell, UserCheck, Star, MessageSquareQuote, Copy, Timer, Loader2, ImageIcon, Pencil, MoreVertical, Eye, Plus } from "lucide-react";
 import type { Product, Seller, Order, OrderStatus, SellerType, ShippingAlert, Rating, OrderItem, UserProfile, VariantGroup, VariantOption, Buyer, TimeShift, DayOfWeek } from "@/types";
 import { useProducts } from "@/hooks/use-products";
 import { useOrders } from "@/hooks/use-orders";
@@ -1496,17 +1496,17 @@ export default function SellerDashboardPage() {
             </TabsContent>
             <TabsContent value="products" className="mt-0">
                  
-                <div className="space-y-4">
-                    <Card>
+                 <div className="space-y-3 mb-4">
+                    <Card className="border-border">
                         {isEditingShipping ? (
                             <form onSubmit={handleSellerSubmit(onShippingSubmit)}>
                                 <CardContent className="p-3">
                                     <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
                                         <div className="flex-grow w-full">
                                             <Label htmlFor="shippingPrice" className="sr-only">Tarifa de envío (ARS)</Label>
-                                            <Input id="shippingPrice" type="number" step="1" {...registerSeller("shippingPrice")} placeholder="Costo de envío (ARS)" className="text-xs"/>
+                                            <Input id="shippingPrice" type="number" step="1" {...registerSeller("shippingPrice")} placeholder="Costo de envío (ARS)" className="text-xs h-9" />
                                         </div>
-                                        <Button type="submit" size="sm" className="w-full sm:w-auto">Guardar</Button>
+                                        <Button type="submit" size="sm" className="w-full sm:w-auto h-9">Guardar</Button>
                                     </div>
                                     {sellerErrors.shippingPrice && <p className="text-sm text-destructive mt-1">{sellerErrors.shippingPrice.message}</p>}
                                 </CardContent>
@@ -1514,25 +1514,25 @@ export default function SellerDashboardPage() {
                         ) : (
                             <div className="flex items-center justify-between p-3">
                                 <div className="flex items-center gap-3">
-                                    <Truck className="text-muted-foreground w-5 h-5" />
+                                    <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center flex-shrink-0">
+                                        <Truck className="w-5 h-5 text-primary" />
+                                    </div>
                                     <div>
-                                        <p className="text-xs font-medium">Costo de Envío</p>
-                                        <p className="text-xs text-muted-foreground">{formatPrice(userProfile?.sellerProfile?.shippingPrice || 0)}</p>
+                                        <p className="text-xs text-muted-foreground">Costo de Envío</p>
+                                        <p className="text-foreground font-bold text-sm sm:text-base">{formatPrice(userProfile?.sellerProfile?.shippingPrice || 0)}</p>
                                     </div>
                                 </div>
-                                <Button variant="ghost" size="sm" onClick={() => setIsEditingShipping(true)} disabled={!userProfile?.sellerProfile}>
-                                    <Edit className="mr-2 h-3 w-3" />
+                                <Button variant="ghost" size="sm" onClick={() => setIsEditingShipping(true)} disabled={!userProfile?.sellerProfile} className="text-primary hover:text-primary gap-1.5 text-xs">
+                                    <Pencil className="w-3.5 h-3.5" />
                                     Editar
                                 </Button>
                             </div>
                         )}
                     </Card>
-                    <div className="flex-shrink-0 w-full">
-                        <Button onClick={handleNewProductClick} className="w-full text-sm py-2 sm:py-2.5 font-medium" disabled={!userProfile?.sellerProfile}>
-                            <PlusCircle className="mr-2"/>
-                            Agregar Producto
-                        </Button>
-                    </div>
+                    <Button onClick={handleNewProductClick} className="w-full font-bold py-3 text-sm active:scale-95 shadow-lg shadow-primary/20" disabled={!userProfile?.sellerProfile}>
+                        <Plus className="w-5 h-5" />
+                        Agregar Producto
+                    </Button>
                 </div>
 
                 {productsLoading ? (
@@ -1540,9 +1540,9 @@ export default function SellerDashboardPage() {
                         <Loader2 className="h-8 w-8 animate-spin text-primary" />
                     </div>
                 ) : sellerProducts.length > 0 ? (
-                    <div className="space-y-3 mt-4 md:grid md:grid-cols-2 md:gap-4 md:space-y-0">
+                    <div className="space-y-3 md:grid md:grid-cols-2 md:gap-4 md:space-y-0">
                         {sellerProducts.map((product) => (
-                            <div key={product.id} className="bg-card rounded-xl p-3 border border-border hover:border-primary/30 transition-all md:p-4 group">
+                             <div key={product.id} className="bg-card rounded-xl p-3 border border-border hover:border-primary/30 transition-all md:p-4 group">
                                 <div className="flex gap-3 md:flex-col md:gap-3">
                                     <div className="relative flex-shrink-0">
                                         <div className="w-28 h-28 rounded-xl overflow-hidden bg-muted ring-2 ring-border md:w-full md:h-auto md:aspect-square">
