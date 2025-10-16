@@ -79,7 +79,7 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
     }
     const logoClass = "object-contain max-w-[120px] sm:max-w-[150px]";
     if (theme === 'dark') {
-      return <Image src="/logo-dark1.png" alt="SaborLocalRC" width={150} height={40} className={logoClass} priority style={{height: 'auto'}} />;
+      return <Image src="/logo-dark.svg" alt="SaborLocalRC" width={150} height={40} className={logoClass} priority style={{height: 'auto'}} />;
     }
     return <Image src="/logo.png" alt="SaborLocalRC" width={150} height={40} className={logoClass} priority style={{height: 'auto'}} />;
   }
