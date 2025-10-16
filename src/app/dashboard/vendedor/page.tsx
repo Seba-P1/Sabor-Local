@@ -1077,8 +1077,8 @@ export default function SellerDashboardPage() {
 
       <Tabs defaultValue="profile" className="w-full">
         <div className="border-b border-border bg-background sticky top-0 z-10">
-          <div className="flex justify-center">
-            <TabsList className="h-auto p-0 bg-transparent flex-wrap">
+           <div className="flex justify-center">
+            <TabsList className="h-auto p-0 bg-transparent flex-wrap justify-center">
               <TabsTrigger value="profile" className="flex-shrink-0 text-xs sm:text-sm px-2 py-2 sm:px-4 sm:py-3 whitespace-nowrap bg-transparent shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors rounded-none">
                 Perfil
               </TabsTrigger>
@@ -1580,7 +1580,7 @@ export default function SellerDashboardPage() {
                                                        </Button>
                                                    </DropdownMenuTrigger>
                                                    <DropdownMenuContent align="end">
-                                                       <DropdownMenuItem onClick={() => handleEditProduct(product)}><Pencil className="mr-2 text-primary" />Editar producto</DropdownMenuItem>
+                                                        <DropdownMenuItem onClick={() => handleEditProduct(product)}><Pencil className="mr-2 text-primary" />Editar producto</DropdownMenuItem>
                                                        <DropdownMenuItem asChild><Link href={`/vendedor/${user?.uid}`}><Eye className="mr-2 text-blue-400"/>Ver en tienda</Link></DropdownMenuItem>
                                                        <DropdownMenuItem onClick={() => handleDuplicateProduct(product)}><Copy className="mr-2 text-green-400"/>Duplicar</DropdownMenuItem>
                                                        <DropdownMenuSeparator />
@@ -1622,7 +1622,7 @@ export default function SellerDashboardPage() {
                                </div>
 
                                <div className="hidden sm:block">
-                                   <div className="relative w-full aspect-square">
+                                    <div className="relative w-full aspect-square">
                                      <Image 
                                          src={product.images[0]} 
                                          alt={product.name}
@@ -1763,3 +1763,5 @@ function VariantOptions({ groupIndex, control }: { groupIndex: number, control: 
         </div>
     );
 }
+
+    
