@@ -55,16 +55,16 @@ function BannerConPattern() {
     <div className="relative w-full h-48 sm:h-64 overflow-hidden">
       
       {/* Gradiente base */}
-      <div className="absolute inset-0 bg-gradient-to-br from-[#1a1a1a] via-[#0f0f0f] to-[#1a1a1a]" />
+      <div className="absolute inset-0 bg-gradient-to-br from-neutral-dark to-neutral-darker" />
       
       {/* Patrón SVG personalizado */}
       <svg className="absolute inset-0 w-full h-full opacity-10">
         <defs>
           <pattern id="food-pattern" x="0" y="0" width="100" height="100" patternUnits="userSpaceOnUse">
-            <circle cx="25" cy="25" r="2" fill="#ff6b35" />
-            <circle cx="75" cy="75" r="2" fill="#ff6b35" />
-            <path d="M 40 40 L 45 50 L 40 60 L 35 50 Z" fill="#ff6b35" opacity="0.5" />
-            <circle cx="60" cy="40" r="3" fill="#ff6b35" opacity="0.6" />
+            <circle cx="25" cy="25" r="2" fill="hsl(var(--primary))" />
+            <circle cx="75" cy="75" r="2" fill="hsl(var(--primary))" />
+            <path d="M 40 40 L 45 50 L 40 60 L 35 50 Z" fill="hsl(var(--primary))" opacity="0.5" />
+            <circle cx="60" cy="40" r="3" fill="hsl(var(--primary))" opacity="0.6" />
           </pattern>
         </defs>
         <rect width="100%" height="100%" fill="url(#food-pattern)" />
@@ -72,14 +72,14 @@ function BannerConPattern() {
       
       {/* Iconos flotantes estratégicos (pocos, grandes) */}
       <div className="absolute inset-0">
-        <Pizza className="absolute top-10 left-10 w-16 h-16 text-[#ff6b35] opacity-15 animate-pulse" style={{ animationDuration: '4s' }} />
-        <UtensilsCrossed className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-20 h-20 text-[#ff6b35] opacity-10" />
-        <Cake className="absolute bottom-12 right-12 w-14 h-14 text-[#ff6b35] opacity-20 animate-pulse" style={{ animationDuration: '5s' }} />
-        <Coffee className="absolute top-16 right-20 w-12 h-12 text-[#ff6b35] opacity-12" />
+        <Pizza className="absolute top-10 left-10 w-16 h-16 text-primary opacity-15 animate-pulse" style={{ animationDuration: '4s' }} />
+        <UtensilsCrossed className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-20 h-20 text-primary opacity-10" />
+        <Cake className="absolute bottom-12 right-12 w-14 h-14 text-primary opacity-20 animate-pulse" style={{ animationDuration: '5s' }} />
+        <Coffee className="absolute top-16 right-20 w-12 h-12 text-primary opacity-12" />
       </div>
       
       {/* Gradiente overlay superior para fade out */}
-      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-black/50" />
+      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-background" />
       
     </div>
   );
@@ -291,5 +291,3 @@ export default function SellerProfilePage() {
     </div>
   );
 }
-
-    

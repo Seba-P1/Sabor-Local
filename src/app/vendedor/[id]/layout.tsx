@@ -11,16 +11,15 @@ export default function VendedorLayout({
 }) {
   return (
     <>
-      {/* Ocultar header en móvil (<768px), mostrar en desktop */}
       <div className="hidden md:block">
         <Header />
       </div>
       
-      {/* Botón de retorno solo en móvil (<768px) */}
       <div className="md:hidden">
         <BackButton />
       </div>
       
+      {/* El padding top ha sido eliminado del main y del div contenedor en la página */}
       <main className="min-h-screen">
         {children}
       </main>
