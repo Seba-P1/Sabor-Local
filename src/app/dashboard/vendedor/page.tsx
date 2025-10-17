@@ -909,7 +909,7 @@ export default function SellerDashboardPage() {
                       </div>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                           <div className="space-y-2">
-                              <Label htmlFor="basePrice">Precio Base</Label>
+                              <Label htmlFor="basePrice">Precio</Label>
                               <Input id="basePrice" type="number" step="1" {...registerProduct("basePrice")} />
                               {productErrors.basePrice && <p className="text-sm text-destructive">{productErrors.basePrice.message}</p>}
                           </div>
@@ -1560,11 +1560,6 @@ export default function SellerDashboardPage() {
                                         <Badge className={cn("absolute top-1 right-1 px-2 py-0.5 text-[10px] whitespace-nowrap", product.isActive ? 'bg-primary' : 'bg-gray-500')}>
                                             {product.isActive ? 'Activo' : 'Inactivo'}
                                         </Badge>
-                                        {userProfile?.id === product.sellerId && (
-                                            <Badge variant="secondary" className="absolute top-1 left-1 text-[9px] px-1.5 py-0.5 leading-none whitespace-nowrap">
-                                                Es tu producto
-                                            </Badge>
-                                        )}
                                     </div>
                                     <div className="flex-1 min-w-0 flex flex-col justify-between">
                                         <div>
