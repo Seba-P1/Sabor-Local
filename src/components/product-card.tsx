@@ -351,85 +351,72 @@ export function ProductCard({ product }: ProductCardProps) {
 
   return (
     <Card className="bg-card border-border p-3 hover:border-primary/50 transition-colors">
-        <div className="flex gap-3">
-            <Link href={`/vendedor/${product.sellerId}/producto/${product.id}`} className="relative flex-shrink-0">
-                <Image
-                    src={product.images[0] || "/placeholder-food.jpg"}
-                    alt={product.name}
-                    width={96}
-                    height={96}
-                    className="w-20 h-20 sm:w-24 sm:h-24 rounded-lg object-cover"
-                />
-                 <div className="absolute inset-0 bg-black/20 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity rounded-lg">
-                    <Eye className="w-6 h-6 text-white" />
+        <div className="flex gap-4 items-center">
+            {/* --- Quantity Controls --- */}
+            {canPurchase ? (
+                <div className="flex flex-col items-center gap-1">
+                    <Button 
+                    onClick={handleIncrement}
+                    disabled={quantity >= product.stock}
+                    variant="outline"
+                    size="icon"
+                    className="w-8 h-8 rounded-full"
+                    aria-label="Aumentar cantidad"
+                    >
+                    <Plus className="w-4 h-4" />
+                    </Button>
+
+                    <span className="w-8 text-center text-sm font-bold tabular-nums">
+                    {quantity}
+                    </span>
+                    
+                    <Button 
+                    onClick={handleDecrement}
+                    disabled={quantity === 0}
+                    variant="outline"
+                    size="icon"
+                    className="w-8 h-8 rounded-full"
+                    aria-label="Disminuir cantidad"
+                    >
+                    <Minus className="w-4 h-4" />
+                    </Button>
                 </div>
-            </Link>
+            ) : (
+                <div className="w-8 flex-shrink-0" />
+            )}
             
-            <div className="flex-1 min-w-0 flex flex-col justify-between">
+            {/* --- Product Info --- */}
+            <div className="flex-1 min-w-0">
                 <div className="space-y-0.5">
                     <Link href={`/vendedor/${product.sellerId}/producto/${product.id}`}>
                         <h3 className="text-sm sm:text-base font-semibold text-foreground line-clamp-1 leading-tight hover:underline">
                         {product.name}
                         </h3>
                     </Link>
-                    <p className="text-xs text-muted-foreground line-clamp-1">
-                    {product.description}
-                    </p>
                     <div className="flex items-center gap-1">
                         <Store className="w-3 h-3 text-muted-foreground" />
                         <Link href={`/vendedor/${product.seller.id}`} className="text-xs text-primary hover:underline truncate">
                         {product.seller.sellerProfile?.storeName || product.seller.name}
                         </Link>
                     </div>
-                </div>
-
-                <div className="flex items-center justify-between gap-2 mt-2">
-                    <span className="text-base sm:text-lg font-bold text-foreground whitespace-nowrap">
-                    {formatPrice(product.basePrice)}
+                     <span className="text-base sm:text-lg font-bold text-foreground whitespace-nowrap">
+                        {formatPrice(product.basePrice)}
                     </span>
-
-                    {canPurchase ? (
-                    <div className="flex items-center gap-0.5">
-                        <Button 
-                        onClick={handleDecrement}
-                        disabled={quantity === 0}
-                        variant="outline"
-                        size="icon"
-                        className="w-6 h-6 sm:w-8 sm:h-8 rounded-full"
-                        aria-label="Disminuir cantidad"
-                        >
-                        <Minus className="w-3 h-3 sm:w-4 sm:h-4" />
-                        </Button>
-
-                        <span className="w-5 sm:w-7 text-center text-xs sm:text-sm font-medium tabular-nums">
-                        {quantity}
-                        </span>
-
-                        <Button 
-                        onClick={handleIncrement}
-                        disabled={quantity >= product.stock}
-                        variant="outline"
-                        size="icon"
-                        className="w-6 h-6 sm:w-8 sm:h-8 rounded-full"
-                        aria-label="Aumentar cantidad"
-                        >
-                        <Plus className="w-3 h-3 sm:w-4 sm:h-4" />
-                        </Button>
-                    </div>
-                    ) : (
-                        <div className="flex-1" />
-                    )}
-                    {isOwnProduct && <Badge variant="outline">Es tu producto</Badge>}
+                </div>
+                 <div className="mt-2">
+                     {isOwnProduct && <Badge variant="outline">Es tu producto</Badge>}
                     {!hasStock && <Badge variant="destructive">Agotado</Badge>}
                     {hasStock && !isStoreOpen && !isOwnProduct && <Badge variant="secondary">Cerrado</Badge>}
                 </div>
             </div>
-             <div className="flex flex-col justify-end">
+
+            {/* --- Add to Cart Button --- */}
+             <div className="flex flex-col justify-center">
                 <button 
                     onClick={() => hasVariants ? {} : handleAddToCart()}
                     disabled={!canPurchase}
                     className={cn(
-                        "w-10 h-10 flex items-center justify-center rounded-full bg-primary hover:bg-primary/90 active:scale-95 transition-all duration-200 shadow-lg z-10 disabled:opacity-50 disabled:cursor-not-allowed",
+                        "w-12 h-12 flex items-center justify-center rounded-full bg-primary hover:bg-primary/90 active:scale-95 transition-all duration-200 shadow-lg z-10 disabled:opacity-50 disabled:cursor-not-allowed",
                         hasVariants && "cursor-pointer"
                     )}
                     aria-label="Agregar al carrito"
@@ -439,10 +426,10 @@ export function ProductCard({ product }: ProductCardProps) {
                             product={product}
                             baseQuantity={quantity || 1}
                             onConfirm={handleAddToCart}
-                            trigger={<Settings2 className="w-5 h-5 text-primary-foreground" />}
+                            trigger={<Settings2 className="w-6 h-6 text-primary-foreground" />}
                         />
                     ) : (
-                        <ShoppingCart className="w-5 h-5 text-primary-foreground" />
+                        <ShoppingCart className="w-6 h-6 text-primary-foreground" />
                     )}
                 </button>
             </div>
