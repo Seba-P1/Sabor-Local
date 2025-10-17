@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
@@ -253,7 +254,7 @@ function MercadoPagoConnectCard({ seller, onConnect }: { seller: UserProfile | n
                     <Button 
                         size="sm"
                         onClick={onConnect} 
-                        className="text-xs font-semibold py-2 px-4 h-auto"
+                        className="text-xs font-semibold py-1.5 px-3 h-auto"
                         disabled={!seller?.sellerProfile}
                     >
                         {seller?.sellerProfile ? 'Conectar con Mercado Pago' : 'Guarda tu perfil para conectar'}
@@ -1505,8 +1506,8 @@ export default function SellerDashboardPage() {
                                 <CardContent className="p-3">
                                     <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
                                         <div className="flex-grow w-full">
-                                            <Label htmlFor="shippingPrice" className="sr-only">Tarifa de envío (ARS)</Label>
-                                            <Input id="shippingPrice" type="number" step="1" {...registerSeller("shippingPrice")} placeholder="Costo de envío (ARS)" className="h-9 text-xs sm:text-sm" />
+                                            <Label htmlFor="shippingPrice" className="sr-only">Tarifa de envío</Label>
+                                            <Input id="shippingPrice" type="number" step="1" {...registerSeller("shippingPrice")} placeholder="Costo de envío" className="h-9 text-xs sm:text-sm" />
                                         </div>
                                         <Button type="submit" size="sm" className="w-full sm:w-auto h-9 text-xs sm:text-sm">Guardar</Button>
                                     </div>
