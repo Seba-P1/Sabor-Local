@@ -178,12 +178,6 @@ export function ProductCard({ product }: ProductCardProps) {
                     className="w-full h-full object-cover rounded-lg"
                 />
                 
-                <div className="absolute bottom-1 left-1 w-6 h-6 bg-black/80 rounded flex items-center justify-center">
-                    <span className="text-xs font-bold text-white">
-                    {product.name.charAt(0).toUpperCase()}
-                    </span>
-                </div>
-                
                 {canPurchase && (
                     <button
                         onClick={hasVariants ? undefined : handleIncrement}
@@ -231,7 +225,7 @@ export function ProductCard({ product }: ProductCardProps) {
                     
                     {canPurchase ? (
                         hasVariants ? null : ( // No mostrar controles si hay variantes, el botón de config lo maneja
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex items-center gap-1">
                               <Button
                                   onClick={handleDecrement}
                                   disabled={quantity === 0}
