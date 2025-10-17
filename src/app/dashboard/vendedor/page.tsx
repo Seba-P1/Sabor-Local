@@ -1080,7 +1080,7 @@ export default function SellerDashboardPage() {
       <Tabs defaultValue="profile" className="w-full">
       <div className="border-b border-border bg-background sticky top-0 z-10 -mx-4 px-4 sm:mx-0 sm:px-0">
             <div className="overflow-x-auto whitespace-nowrap scrollbar-hide">
-                <TabsList className="h-auto p-0 bg-transparent flex justify-start w-full min-w-max">
+                <TabsList className="h-auto p-0 bg-transparent flex justify-start sm:justify-center w-full min-w-max">
                   <TabsTrigger value="profile" className="flex-shrink-0 text-xs sm:text-sm px-2 py-2 xs:px-3 xs:py-2.5 sm:px-4 sm:py-3 bg-transparent shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors rounded-none">
                     Perfil
                   </TabsTrigger>
@@ -1543,11 +1543,11 @@ export default function SellerDashboardPage() {
                         <Loader2 className="h-8 w-8 animate-spin text-primary" />
                     </div>
                 ) : sellerProducts.length > 0 ? (
-                    <div className="space-y-3 sm:grid sm:grid-cols-2 sm:gap-4 sm:space-y-0 sm:grid-cols-3">
+                    <div className="space-y-3 sm:space-y-0 sm:grid sm:grid-cols-2 sm:gap-4 md:grid-cols-3 md:gap-3 lg:gap-4">
                         {sellerProducts.map((product) => (
                            <div key={product.id} className="bg-card rounded-xl border border-border transition-all group overflow-hidden sm:flex sm:flex-col">
                                {/* Vista MOBILE - Layout Horizontal */}
-                               <div className="flex gap-3 p-3 sm:hidden">
+                               <div className="flex xs:gap-3 p-3 items-center sm:hidden">
                                     <div className="relative w-20 h-20 flex-shrink-0">
                                         <div className="w-full h-full rounded-lg overflow-hidden bg-muted ring-1 ring-border/50">
                                             <Image 
@@ -1566,57 +1566,57 @@ export default function SellerDashboardPage() {
                                             Activo
                                         </Badge>
                                     </div>
-                                    <div className="flex-1 min-w-0 flex flex-col justify-between gap-1">
-                                        <div>
-                                            <div className="flex items-start justify-between gap-2">
-                                                <h3 className="text-sm font-semibold leading-tight line-clamp-2 flex-1">
+                                    <div className="flex-1 min-w-0 flex flex-col justify-between gap-1 xs:gap-2">
+                                        <div className="flex items-start justify-between gap-2">
+                                            <div className="flex-1 min-w-0">
+                                                <h3 className="text-sm xs:text-base font-semibold leading-tight line-clamp-2">
                                                     {product.name}
                                                 </h3>
-                                                 <DropdownMenu>
-                                                    <DropdownMenuTrigger asChild>
-                                                        <Button variant="ghost" size="icon" className="flex-shrink-0 p-1.5 h-auto w-auto hover:bg-muted rounded-lg transition-colors -mr-2">
-                                                            <MoreVertical className="w-5 h-5 text-muted-foreground" />
-                                                        </Button>
-                                                    </DropdownMenuTrigger>
-                                                    <DropdownMenuContent align="end">
-                                                         <DropdownMenuItem onClick={() => handleEditProduct(product)}><Pencil className="mr-2 text-primary" />Editar producto</DropdownMenuItem>
-                                                        <DropdownMenuItem asChild><Link href={`/vendedor/${user?.uid}/producto/${product.id}`}><Eye className="mr-2 text-blue-400"/>Ver en tienda</Link></DropdownMenuItem>
-                                                        <DropdownMenuItem onClick={() => handleDuplicateProduct(product)}><Copy className="mr-2 text-green-400"/>Duplicar</DropdownMenuItem>
-                                                        <DropdownMenuSeparator />
-                                                        <AlertDialog>
-                                                            <AlertDialogTrigger asChild>
-                                                                <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-red-400 focus:text-red-400 focus:bg-red-500/10">
-                                                                    <Trash2 className="mr-2" />Eliminar
-                                                                </DropdownMenuItem>
-                                                            </AlertDialogTrigger>
-                                                            <AlertDialogContent>
-                                                                <AlertDialogHeader>
-                                                                    <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
-                                                                    <AlertDialogDescription>
-                                                                        Esta acción eliminará permanentemente tu producto.
-                                                                    </AlertDialogDescription>
-                                                                </AlertDialogHeader>
-                                                                <AlertDialogFooter>
-                                                                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                                                    <AlertDialogAction onClick={() => removeProduct(userProfile!.id, product.id)}>
-                                                                        Sí, eliminar
-                                                                    </AlertDialogAction>
-                                                                </AlertDialogFooter>
-                                                            </AlertDialogContent>
-                                                        </AlertDialog>
-                                                    </DropdownMenuContent>
-                                                </DropdownMenu>
+                                                <div className="flex items-center gap-1 mt-1 text-xs text-muted-foreground">
+                                                    <div className={cn("w-2 h-2 rounded-full", product.stock > 0 ? 'bg-green-500' : 'bg-red-500')} />
+                                                    <span>
+                                                        {product.stock > 0 ? `${product.stock} disp.` : 'Agotado'}
+                                                    </span>
+                                                </div>
                                             </div>
+                                             <DropdownMenu>
+                                                <DropdownMenuTrigger asChild>
+                                                    <Button variant="ghost" size="icon" className="flex-shrink-0 p-1.5 h-auto w-auto hover:bg-muted rounded-lg transition-colors -mr-2">
+                                                        <MoreVertical className="w-5 h-5 text-muted-foreground" />
+                                                    </Button>
+                                                </DropdownMenuTrigger>
+                                                <DropdownMenuContent align="end">
+                                                     <DropdownMenuItem onClick={() => handleEditProduct(product)}><Pencil className="mr-2 text-primary" />Editar producto</DropdownMenuItem>
+                                                    <DropdownMenuItem asChild><Link href={`/vendedor/${user?.uid}/producto/${product.id}`}><Eye className="mr-2 text-blue-400"/>Ver en tienda</Link></DropdownMenuItem>
+                                                    <DropdownMenuItem onClick={() => handleDuplicateProduct(product)}><Copy className="mr-2 text-green-400"/>Duplicar</DropdownMenuItem>
+                                                    <DropdownMenuSeparator />
+                                                    <AlertDialog>
+                                                        <AlertDialogTrigger asChild>
+                                                            <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-red-400 focus:text-red-400 focus:bg-red-500/10">
+                                                                <Trash2 className="mr-2" />Eliminar
+                                                            </DropdownMenuItem>
+                                                        </AlertDialogTrigger>
+                                                        <AlertDialogContent>
+                                                            <AlertDialogHeader>
+                                                                <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
+                                                                <AlertDialogDescription>
+                                                                    Esta acción eliminará permanentemente tu producto.
+                                                                </AlertDialogDescription>
+                                                            </AlertDialogHeader>
+                                                            <AlertDialogFooter>
+                                                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                                                <AlertDialogAction onClick={() => removeProduct(userProfile!.id, product.id)}>
+                                                                    Sí, eliminar
+                                                                </AlertDialogAction>
+                                                            </AlertDialogFooter>
+                                                        </AlertDialogContent>
+                                                    </AlertDialog>
+                                                </DropdownMenuContent>
+                                            </DropdownMenu>
                                         </div>
-                                       <div className="flex flex-col items-start gap-1">
-                                            <div className="text-primary font-bold text-lg">
+                                       <div className="flex items-center justify-between gap-2">
+                                            <div className="text-primary font-bold text-lg xs:text-xl">
                                                 {formatPrice(product.basePrice)}
-                                            </div>
-                                            <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                                                <div className={cn("w-2 h-2 rounded-full", product.stock > 0 ? 'bg-green-500' : 'bg-red-500')} />
-                                                <span>
-                                                    {product.stock > 0 ? `${product.stock} disp.` : 'Agotado'}
-                                                </span>
                                             </div>
                                         </div>
                                     </div>
@@ -1630,12 +1630,13 @@ export default function SellerDashboardPage() {
                                          fill
                                          className="object-cover group-hover:scale-105 transition-transform duration-300"
                                      />
-                                     <div className={cn(
+                                     <Badge className={cn(
                                          "absolute top-2 left-2 px-3 py-1 rounded-full text-xs font-bold backdrop-blur-sm shadow-lg",
                                          product.isActive ? 'bg-primary/90 text-white' : 'bg-gray-800/90 text-gray-300'
                                      )}>
+                                         <Check className="w-3 h-3 mr-1" />
                                          {product.isActive ? 'Activo' : 'Inactivo'}
-                                     </div>
+                                     </Badge>
                                    </div>
                                    <div className="p-3">
                                      <div className="flex items-start justify-between gap-2 mb-2">
