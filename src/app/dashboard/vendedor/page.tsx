@@ -1543,11 +1543,11 @@ export default function SellerDashboardPage() {
                         <Loader2 className="h-8 w-8 animate-spin text-primary" />
                     </div>
                 ) : sellerProducts.length > 0 ? (
-                    <div className="space-y-3 sm:grid sm:grid-cols-2 md:grid-cols-3 sm:gap-4 sm:space-y-0">
+                    <div className="space-y-3 sm:grid sm:grid-cols-2 sm:gap-4 sm:space-y-0 sm:grid-cols-3">
                         {sellerProducts.map((product) => (
                            <div key={product.id} className="bg-card rounded-xl border border-border transition-all group overflow-hidden sm:flex sm:flex-col">
                                {/* Vista MOBILE - Layout Horizontal */}
-                               <div className="flex xs:gap-3 p-3 sm:hidden">
+                               <div className="flex gap-3 p-3 sm:hidden">
                                     <div className="relative w-20 h-20 flex-shrink-0">
                                         <div className="w-full h-full rounded-lg overflow-hidden bg-muted ring-1 ring-border/50">
                                             <Image 
@@ -1569,7 +1569,7 @@ export default function SellerDashboardPage() {
                                     <div className="flex-1 min-w-0 flex flex-col justify-between gap-1">
                                         <div>
                                             <div className="flex items-start justify-between gap-2">
-                                                <h3 className="text-base font-semibold leading-tight line-clamp-2 flex-1">
+                                                <h3 className="text-sm font-semibold leading-tight line-clamp-2 flex-1">
                                                     {product.name}
                                                 </h3>
                                                  <DropdownMenu>
@@ -1608,14 +1608,14 @@ export default function SellerDashboardPage() {
                                                 </DropdownMenu>
                                             </div>
                                         </div>
-                                        <div className="flex items-center justify-between">
-                                            <div className="text-primary font-bold text-xl">
+                                       <div className="flex flex-col items-start gap-1">
+                                            <div className="text-primary font-bold text-lg">
                                                 {formatPrice(product.basePrice)}
                                             </div>
-                                            <div className="flex items-center gap-2">
+                                            <div className="flex items-center gap-1 text-sm text-muted-foreground">
                                                 <div className={cn("w-2 h-2 rounded-full", product.stock > 0 ? 'bg-green-500' : 'bg-red-500')} />
-                                                <span className="text-sm text-muted-foreground">
-                                                    {product.stock > 0 ? `${product.stock}` : 'Agotado'}
+                                                <span>
+                                                    {product.stock > 0 ? `${product.stock} disp.` : 'Agotado'}
                                                 </span>
                                             </div>
                                         </div>
