@@ -72,36 +72,6 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         return;
     }
 
-    const product = await getProductById(itemToAdd.sellerId, itemToAdd.productId);
-    
-    if (!product) {
-        toast({ variant: 'destructive', title: "Producto no encontrado" });
-        return;
-    }
-    
-    if (!product.isActive) {
-        toast({ variant: 'destructive', title: "Producto no disponible", description: "Este producto ya no está a la venta." });
-        return;
-    }
-
-    if (itemToAdd.selected_variants) {
-      for (const group of itemToAdd.selected_variants) {
-          for (const selectedOpt of group.selectedOptions) {
-              const variantGroup = product.variants.find(vg => vg.variantGroup === group.variantGroup);
-              const variantOption = variantGroup?.options.find(vo => vo.id === selectedOpt.id);
-              if (!variantOption || (selectedOpt.quantity + (selectedOpt.extraQuantity || 0)) > variantOption.stock) {
-                  toast({ 
-                      variant: 'destructive', 
-                      title: "Stock insuficiente",
-                      description: `No hay suficiente stock para la opción "${selectedOpt.label}".`
-                  });
-                  return;
-              }
-          }
-      }
-    }
-
-
     setCartItems((prevItems) => {
         const mustClearCart = prevItems.length > 0 && prevItems[0].sellerId !== itemToAdd.sellerId;
         if (mustClearCart) {
@@ -123,7 +93,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         }
         return [...currentItems, itemToAdd];
     });
-  }, [getProductById, toast]);
+  }, [toast]);
 
   const removeFromCart = useCallback((itemIdentifier: string) => {
     setCartItems((prevItems) =>
@@ -201,5 +171,3 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     </CartContext.Provider>
   );
 };
-
-    
