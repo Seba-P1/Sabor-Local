@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
@@ -1078,7 +1077,7 @@ export default function SellerDashboardPage() {
 
       <Tabs defaultValue="profile" className="w-full">
         <div className="border-b border-border bg-background sticky top-0 z-10 -mx-4 px-4 sm:mx-0 sm:px-0">
-          <div className="overflow-x-auto whitespace-nowrap scrollbar-hide">
+          <div className="overflow-x-auto whitespace-nowrap scrollbar-hide sm:flex sm:justify-center">
             <TabsList className="h-auto p-0 bg-transparent flex justify-start sm:justify-center w-full min-w-max">
               <TabsTrigger value="profile" className="flex-shrink-0 text-xs sm:text-sm px-2 py-2 xs:px-3 xs:py-2.5 sm:px-4 sm:py-3 bg-transparent shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors rounded-none">
                 Perfil
@@ -1376,7 +1375,7 @@ export default function SellerDashboardPage() {
                                                                 {item.quantity}x {item.name} ({formatPrice(item.price)} c/u)
                                                                 {item.variants && item.variants.length > 0 && (
                                                                     <ul className="list-[circle] pl-5 text-xs">
-                                                                        {item.variants.flatMap(v => v.selectedOptions).map(opt => <li key={opt.id}>{opt.quantity}x {opt.label}</li>)}
+                                                                        {item.variants.flatMap(v => v.selectedOptions).map(opt => <li key={opt.id}>{opt.label}</li>)}
                                                                     </ul>
                                                                 )}
                                                             </li>
@@ -1546,7 +1545,7 @@ export default function SellerDashboardPage() {
                         {sellerProducts.map((product) => (
                            <div key={product.id} className="bg-card rounded-xl border border-border transition-all group overflow-hidden sm:flex sm:flex-col">
                                {/* Vista MOBILE - Layout Horizontal */}
-                               <div className="flex xs:gap-3 p-3 items-center sm:hidden">
+                               <div className="flex p-3 gap-3 sm:hidden">
                                     <div className="relative w-20 h-20 flex-shrink-0">
                                         <div className="w-full h-full rounded-lg overflow-hidden bg-muted ring-1 ring-border/50">
                                             <Image 
@@ -1558,20 +1557,20 @@ export default function SellerDashboardPage() {
                                             />
                                         </div>
                                          <Badge className={cn(
-                                            "absolute top-1 left-1 px-2 py-0.5 text-[11px] leading-none font-bold backdrop-blur-sm shadow-md flex items-center gap-1",
+                                            "absolute top-1 left-1 px-1.5 py-0.5 text-[11px] leading-none font-bold backdrop-blur-sm shadow-md flex items-center gap-1",
                                             product.isActive ? 'bg-primary/90 text-white' : 'bg-gray-800/90 text-gray-300'
                                         )}>
                                             <Check className="w-3 h-3"/>
                                             Activo
                                         </Badge>
                                     </div>
-                                    <div className="flex-1 min-w-0 flex flex-col justify-between gap-1 xs:gap-2">
+                                    <div className="flex-1 min-w-0 flex flex-col justify-between">
                                         <div className="flex items-start justify-between gap-2">
                                             <div className="flex-1 min-w-0">
-                                                <h3 className="text-sm xs:text-base font-semibold leading-tight line-clamp-2">
+                                                <h3 className="text-base font-semibold leading-tight line-clamp-2">
                                                     {product.name}
                                                 </h3>
-                                                <div className="flex items-center gap-1 mt-1 text-xs text-muted-foreground">
+                                                 <div className="flex items-center gap-1.5 mt-1 text-xs text-muted-foreground">
                                                     <div className={cn("w-2 h-2 rounded-full", product.stock > 0 ? 'bg-green-500' : 'bg-red-500')} />
                                                     <span>
                                                         {product.stock > 0 ? `${product.stock} disp.` : 'Agotado'}
@@ -1613,8 +1612,8 @@ export default function SellerDashboardPage() {
                                                 </DropdownMenuContent>
                                             </DropdownMenu>
                                         </div>
-                                       <div className="flex items-center justify-between gap-2">
-                                            <div className="text-primary font-bold text-lg xs:text-xl">
+                                       <div className="flex items-center justify-between gap-2 mt-auto">
+                                            <div className="text-primary font-bold text-lg">
                                                 {formatPrice(product.basePrice)}
                                             </div>
                                         </div>
@@ -1763,5 +1762,3 @@ function VariantOptions({ groupIndex, control }: { groupIndex: number, control: 
         </div>
     );
 }
-
-    
