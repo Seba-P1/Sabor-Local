@@ -38,7 +38,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { PlusCircle, UtensilsCrossed, Upload, User as UserIcon, Trash2, Edit, ShoppingBag, Contact, Truck, Store, Package, Clock, CheckCircle, XCircle, CookingPot, Phone, Settings, Link as LinkIcon, CheckCircle2, Send, Bell, UserCheck, Star, MessageSquareQuote, Copy, Timer, Loader2, ImageIcon, Pencil, MoreVertical, Eye, Plus, AlertCircle } from "lucide-react";
+import { PlusCircle, UtensilsCrossed, Upload, User as UserIcon, Trash2, Edit, ShoppingBag, Contact, Truck, Store, Package, Clock, CheckCircle, XCircle, CookingPot, Phone, Settings, Link as LinkIcon, CheckCircle2, Send, Bell, UserCheck, Star, MessageSquareQuote, Copy, Timer, Loader2, ImageIcon, Pencil, MoreVertical, Eye, Plus, AlertCircle, Check } from "lucide-react";
 import type { Product, Seller, Order, OrderStatus, SellerType, ShippingAlert, Rating, OrderItem, UserProfile, VariantGroup, VariantOption, Buyer, TimeShift, DayOfWeek } from "@/types";
 import { useProducts } from "@/hooks/use-products";
 import { useOrders } from "@/hooks/use-orders";
@@ -1543,7 +1543,7 @@ export default function SellerDashboardPage() {
                         <Loader2 className="h-8 w-8 animate-spin text-primary" />
                     </div>
                 ) : sellerProducts.length > 0 ? (
-                    <div className="space-y-3 sm:grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-3 sm:gap-4 sm:space-y-0">
+                    <div className="space-y-3 sm:grid sm:grid-cols-2 md:grid-cols-3 sm:gap-4 sm:space-y-0">
                         {sellerProducts.map((product) => (
                            <div key={product.id} className="bg-card rounded-xl border border-border transition-all group overflow-hidden sm:flex sm:flex-col">
                                {/* Vista MOBILE - Layout Horizontal */}
@@ -1558,14 +1558,18 @@ export default function SellerDashboardPage() {
                                                 className="w-full h-full object-cover"
                                             />
                                         </div>
-                                        <Badge className={cn("absolute top-1 right-1 px-2 py-0.5 text-[10px] whitespace-nowrap", product.isActive ? 'bg-primary' : 'bg-gray-500')}>
-                                            {product.isActive ? 'Activo' : 'Inactivo'}
+                                         <Badge className={cn(
+                                            "absolute top-1 left-1 px-2 py-0.5 text-[11px] leading-none font-bold backdrop-blur-sm shadow-md flex items-center gap-1",
+                                            product.isActive ? 'bg-primary/90 text-white' : 'bg-gray-800/90 text-gray-300'
+                                        )}>
+                                            <Check className="w-3 h-3"/>
+                                            Activo
                                         </Badge>
                                     </div>
                                     <div className="flex-1 min-w-0 flex flex-col justify-between gap-1">
                                         <div>
                                             <div className="flex items-start justify-between gap-2">
-                                                <h3 className="text-foreground font-semibold text-sm xs:text-base leading-tight line-clamp-2 flex-1">
+                                                <h3 className="text-base font-semibold leading-tight line-clamp-2 flex-1">
                                                     {product.name}
                                                 </h3>
                                                  <DropdownMenu>
@@ -1605,13 +1609,13 @@ export default function SellerDashboardPage() {
                                             </div>
                                         </div>
                                         <div className="flex items-center justify-between">
-                                            <div className="text-primary font-bold text-lg xs:text-xl">
+                                            <div className="text-primary font-bold text-xl">
                                                 {formatPrice(product.basePrice)}
                                             </div>
                                             <div className="flex items-center gap-2">
                                                 <div className={cn("w-2 h-2 rounded-full", product.stock > 0 ? 'bg-green-500' : 'bg-red-500')} />
-                                                <span className="text-xs text-muted-foreground">
-                                                    {product.stock > 0 ? `${product.stock} disponibles` : 'Sin stock'}
+                                                <span className="text-sm text-muted-foreground">
+                                                    {product.stock > 0 ? `${product.stock}` : 'Agotado'}
                                                 </span>
                                             </div>
                                         </div>
@@ -1627,7 +1631,7 @@ export default function SellerDashboardPage() {
                                          className="object-cover group-hover:scale-105 transition-transform duration-300"
                                      />
                                      <div className={cn(
-                                         "absolute top-2 right-2 px-3 py-1 rounded-full text-xs font-bold backdrop-blur-sm shadow-lg",
+                                         "absolute top-2 left-2 px-3 py-1 rounded-full text-xs font-bold backdrop-blur-sm shadow-lg",
                                          product.isActive ? 'bg-primary/90 text-white' : 'bg-gray-800/90 text-gray-300'
                                      )}>
                                          {product.isActive ? 'Activo' : 'Inactivo'}
@@ -1766,4 +1770,3 @@ function VariantOptions({ groupIndex, control }: { groupIndex: number, control: 
     
 
     
-
