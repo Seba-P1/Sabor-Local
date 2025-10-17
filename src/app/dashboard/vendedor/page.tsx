@@ -287,8 +287,8 @@ function ActiveShippingAlertCard({ alert }: { alert: ShippingAlert }) {
 
   return (
     <Card className="p-3 sm:p-4">
-      <p className="font-semibold text-sm sm:text-base">Destino: ${alert.deliveryAddress}</p>
-      <p className="text-xs sm:text-sm text-muted-foreground">Total: ${formatPrice(alert.total)}</p>
+      <p className="font-semibold text-sm sm:text-base">Destino: {alert.deliveryAddress}</p>
+      <p className="text-xs sm:text-sm text-muted-foreground">Total: {formatPrice(alert.total)}</p>
       <Separator className="my-2" />
       {alert.status === 'pending' && (
         <Badge variant="secondary" className="flex items-center gap-2"><Bell/>Buscando repartidor...</Badge>
@@ -297,8 +297,8 @@ function ActiveShippingAlertCard({ alert }: { alert: ShippingAlert }) {
         <div className="flex items-center gap-2 text-sm">
           <UserCheck />
           <div>
-            <p className="font-semibold">Repartidor asignado: ${deliveryPerson.name}</p>
-            <p className="text-xs sm:text-sm">Teléfono: ${deliveryPerson.phone}</p>
+            <p className="font-semibold">Repartidor asignado: {deliveryPerson.name}</p>
+            <p className="text-xs sm:text-sm">Teléfono: {deliveryPerson.phone}</p>
           </div>
         </div>
       )}
@@ -806,10 +806,10 @@ export default function SellerDashboardPage() {
                 </Avatar>
                 <div className="flex-grow min-w-0">
                     <h2 className="text-base sm:text-lg font-bold truncate">
-                      ${displaySeller.storeName}
+                      {displaySeller.storeName}
                     </h2>
                     <p className="text-xs sm:text-sm text-muted-foreground truncate">
-                      ${user?.email}
+                      {user?.email}
                     </p>
                 </div>
             </div>
@@ -869,7 +869,7 @@ export default function SellerDashboardPage() {
                                 </SelectTrigger>
                                 <SelectContent>
                                     {sellerProducts.map(prod => (
-                                        <SelectItem key={prod.id} value={prod.id}>${prod.name}</SelectItem>
+                                        <SelectItem key={prod.id} value={prod.id}>{prod.name}</SelectItem>
                                     ))}
                                 </SelectContent>
                             </Select>
@@ -879,7 +879,7 @@ export default function SellerDashboardPage() {
                           <div className="space-y-2">
                                   <Label htmlFor="name">Nombre del Producto</Label>
                                   <Input id="name" {...registerProduct("name")} />
-                                  {productErrors.name && <p className="text-sm text-destructive">${productErrors.name.message}</p>}
+                                  {productErrors.name && <p className="text-sm text-destructive">{productErrors.name.message}</p>}
                           </div>
                            <div className="space-y-2">
                               <Label htmlFor="category">Categoría</Label>
@@ -893,31 +893,31 @@ export default function SellerDashboardPage() {
                                           </SelectTrigger>
                                           <SelectContent>
                                               {PREDEFINED_CATEGORIES.sort().map(cat => (
-                                                  <SelectItem key={cat} value={cat}>${cat}</SelectItem>
+                                                  <SelectItem key={cat} value={cat}>{cat}</SelectItem>
                                               ))}
                                           </SelectContent>
                                       </Select>
                                   )}
                               />
-                              {productErrors.category && <p className="text-sm text-destructive">${productErrors.category.message}</p>}
+                              {productErrors.category && <p className="text-sm text-destructive">{productErrors.category.message}</p>}
                           </div>
                       </div>
                       <div className="space-y-2">
                           <Label htmlFor="description">Descripción</Label>
                           <Textarea id="description" {...registerProduct("description")} />
-                          {productErrors.description && <p className="text-sm text-destructive">${productErrors.description.message}</p>}
+                          {productErrors.description && <p className="text-sm text-destructive">{productErrors.description.message}</p>}
                       </div>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                           <div className="space-y-2">
                               <Label htmlFor="basePrice">Precio Base</Label>
                               <Input id="basePrice" type="number" step="1" {...registerProduct("basePrice")} />
-                              {productErrors.basePrice && <p className="text-sm text-destructive">${productErrors.basePrice.message}</p>}
+                              {productErrors.basePrice && <p className="text-sm text-destructive">{productErrors.basePrice.message}</p>}
                           </div>
                          
                           <div className="space-y-2">
                               <Label htmlFor="stock">Stock General</Label>
                               <Input id="stock" type="number" step="1" {...registerProduct("stock")} />
-                              {productErrors.stock && <p className="text-sm text-destructive">${productErrors.stock.message}</p>}
+                              {productErrors.stock && <p className="text-sm text-destructive">{productErrors.stock.message}</p>}
                           </div>
                       </div>
                       
@@ -953,7 +953,7 @@ export default function SellerDashboardPage() {
                               }}
                               accept="image/png, image/jpeg, image/webp"
                           />
-                          {productErrors.images && <p className="text-sm text-destructive">${productErrors.images.message as string}</p>}
+                          {productErrors.images && <p className="text-sm text-destructive">{productErrors.images.message as string}</p>}
                       </div>
                       
                       {imageFields.length > 0 && (
@@ -1092,7 +1092,7 @@ export default function SellerDashboardPage() {
                 Ventas
                 {pendingOrdersCount > 0 && (
                   <Badge variant="destructive" className="absolute -top-1 -right-1 h-4 w-4 rounded-full flex items-center justify-center p-0 text-[10px]">
-                    ${pendingOrdersCount}
+                    {pendingOrdersCount}
                   </Badge>
                 )}
               </TabsTrigger>
@@ -1164,7 +1164,7 @@ export default function SellerDashboardPage() {
                                         )}
                                     />
                                 </div>
-                                {sellerErrors.avatar && <p className="text-sm text-destructive">${sellerErrors.avatar.message as string}</p>}
+                                {sellerErrors.avatar && <p className="text-sm text-destructive">{sellerErrors.avatar.message as string}</p>}
                         </div>
                         {/* ===== NUEVA SECCIÓN: BANNER DE PORTADA ===== */}
                         <div className="space-y-3">
@@ -1232,7 +1232,7 @@ export default function SellerDashboardPage() {
                             <div className="space-y-2">
                                 <Label className="text-sm sm:text-base" htmlFor="sellerName">Nombre de tu tienda o local</Label>
                                 <Input id="sellerName" {...registerSeller("name")} className="text-sm"/>
-                                {sellerErrors.name && <p className="text-sm text-destructive">${sellerErrors.name.message}</p>}
+                                {sellerErrors.name && <p className="text-sm text-destructive">{sellerErrors.name.message}</p>}
                             </div>
                             <div className="space-y-2">
                                 <Label className="text-sm sm:text-base" htmlFor="sellerType">Tipo de perfil</Label>
@@ -1246,19 +1246,19 @@ export default function SellerDashboardPage() {
                                             </SelectTrigger>
                                             <SelectContent>
                                                 {SELLER_TYPES.map(type => (
-                                                    <SelectItem key={type.value} value={type.value}>${type.label}</SelectItem>
+                                                    <SelectItem key={type.value} value={type.value}>{type.label}</SelectItem>
                                                 ))}
                                             </SelectContent>
                                         </Select>
                                     )}
                                 />
-                                {sellerErrors.sellerType && <p className="text-sm text-destructive">${sellerErrors.sellerType.message}</p>}
+                                {sellerErrors.sellerType && <p className="text-sm text-destructive">{sellerErrors.sellerType.message}</p>}
                             </div>
                         </div>
                         <div className="space-y-2">
                             <Label className="text-sm sm:text-base" htmlFor="sellerBio">Describe lo que vendes (ej: Comida casera)</Label>
                             <Textarea id="sellerBio" {...registerSeller("bio")} className="text-sm"/>
-                            {sellerErrors.bio && <p className="text-sm text-destructive">${sellerErrors.bio.message}</p>}
+                            {sellerErrors.bio && <p className="text-sm text-destructive">{sellerErrors.bio.message}</p>}
                         </div>
 
                         <Separator />
@@ -1268,12 +1268,12 @@ export default function SellerDashboardPage() {
                             <div className="space-y-2">
                                 <Label className="text-sm sm:text-base" htmlFor="sellerPhone">Teléfono de contacto (privado)</Label>
                                 <Input id="sellerPhone" {...registerSeller("phone")} className="text-sm"/>
-                                {sellerErrors.phone && <p className="text-sm text-destructive">${sellerErrors.phone.message}</p>}
+                                {sellerErrors.phone && <p className="text-sm text-destructive">{sellerErrors.phone.message}</p>}
                             </div>
                             <div className="space-y-2">
                                 <Label className="text-sm sm:text-base" htmlFor="sellerAddress">Dirección de retiro (privada)</Label>
                                 <Input id="sellerAddress" {...registerSeller("address")} className="text-sm"/>
-                                {sellerErrors.address && <p className="text-sm text-destructive">${sellerErrors.address.message}</p>}
+                                {sellerErrors.address && <p className="text-sm text-destructive">{sellerErrors.address.message}</p>}
                             </div>
                         </div>
                     </CardContent>
@@ -1295,8 +1295,8 @@ export default function SellerDashboardPage() {
                     <CardContent className="p-4 sm:p-6 pt-0">
                         <div className="flex items-center gap-2 text-muted-foreground mt-2">
                             <Star className="h-5 w-5 text-yellow-500 fill-yellow-500" />
-                            <span className="font-bold text-lg">${displaySeller.reputation?.average.toFixed(1) ?? 'N/A'}</span>
-                            <span className="text-sm">(${displaySeller.reputation?.count ?? 0} calificaciones)</span>
+                            <span className="font-bold text-lg">{displaySeller.reputation?.average.toFixed(1) ?? 'N/A'}</span>
+                            <span className="text-sm">({displaySeller.reputation?.count ?? 0} calificaciones)</span>
                         </div>
                         <h4 className="font-semibold mt-4 mb-2 text-sm sm:text-base">Comentarios Recibidos:</h4>
                         {sellerRatings.length > 0 ? (
@@ -1308,7 +1308,7 @@ export default function SellerDashboardPage() {
                                                 <Star key={i} className={cn("h-4 w-4", i < rating.score ? "text-yellow-500 fill-yellow-500" : "text-gray-300")} />
                                             ))}
                                         </div>
-                                        <blockquote className="italic text-xs sm:text-sm text-foreground">"${rating.comment}"</blockquote>
+                                        <blockquote className="italic text-xs sm:text-sm text-foreground">"{rating.comment}"</blockquote>
                                     </Card>
                                 ))}
                             </div>
@@ -1349,17 +1349,17 @@ export default function SellerDashboardPage() {
                                         <Card key={order.id} className="p-3 sm:p-4">
                                             <div className="flex flex-col sm:flex-row justify-between items-start gap-3">
                                                 <div>
-                                                    <p className="font-semibold text-sm sm:text-base">${formatPrice(order.totalPrice)}</p>
-                                                    <p className="text-xs text-muted-foreground">${formatDate(order.createdAt)}</p>
+                                                    <p className="font-semibold text-sm sm:text-base">{formatPrice(order.totalPrice)}</p>
+                                                    <p className="text-xs text-muted-foreground">{formatDate(order.createdAt)}</p>
                                                 </div>
                                                 <div className="flex flex-col gap-2 items-start sm:items-end w-full sm:w-auto">
                                                     <div className={cn("flex items-center gap-2 text-xs font-medium py-1 px-2 rounded-full text-white", statusColor)}>
                                                         <StatusIcon className="h-3 w-3" />
-                                                        <span>${statusLabel}</span>
+                                                        <span>{statusLabel}</span>
                                                     </div>
                                                     <div className={`flex items-center gap-2 text-xs font-medium p-1.5 rounded-md bg-secondary text-secondary-foreground`}>
                                                         {order.shippingOption === 'delivery' ? <Truck className="w-3 h-3" /> : <Store className="w-3 h-3" />}
-                                                        <span>${order.shippingOption === 'delivery' ? 'Envío a domicilio' : 'Retira en local'}</span>
+                                                        <span>{order.shippingOption === 'delivery' ? 'Envío a domicilio' : 'Retira en local'}</span>
                                                     </div>
                                                 </div>
                                             </div>
@@ -1371,10 +1371,10 @@ export default function SellerDashboardPage() {
                                                     {order.items.map((item: OrderItem) => {
                                                          return (
                                                             <li key={item.id}>
-                                                                ${item.quantity}x ${item.name} (${formatPrice(item.price)} c/u)
+                                                                {item.quantity}x {item.name} ({formatPrice(item.price)} c/u)
                                                                 {item.variants && item.variants.length > 0 && (
                                                                     <ul className="list-[circle] pl-5 text-xs">
-                                                                        {item.variants.flatMap(v => v.selectedOptions).map(opt => <li key={opt.id}>${opt.quantity}x ${opt.label}</li>)}
+                                                                        {item.variants.flatMap(v => v.selectedOptions).map(opt => <li key={opt.id}>{opt.quantity}x {opt.label}</li>)}
                                                                     </ul>
                                                                 )}
                                                             </li>
@@ -1387,16 +1387,16 @@ export default function SellerDashboardPage() {
                                             
                                             <div>
                                                 <h4 className="font-semibold flex items-center gap-2 mb-2 text-sm"><Contact className="w-4 h-4"/>Info Cliente</h4>
-                                                <p className="text-xs"><strong>Nombre:</strong> ${order.buyer.name}</p>
-                                                <p className="text-xs"><strong>Email:</strong> ${order.buyer.email}</p>
+                                                <p className="text-xs"><strong>Nombre:</strong> {order.buyer.name}</p>
+                                                <p className="text-xs"><strong>Email:</strong> {order.buyer.email}</p>
                                                  {order.buyer.phone && (
                                                     <p className="text-xs flex items-center gap-1">
                                                         <Phone className="h-3 w-3" />
-                                                        <strong>Teléfono:</strong> ${order.buyer.phone}
+                                                        <strong>Teléfono:</strong> {order.buyer.phone}
                                                     </p>
                                                 )}
                                                 {order.shippingOption === 'delivery' && (
-                                                    <p className="text-xs"><strong>Dirección:</strong> ${order.deliveryAddress}</p>
+                                                    <p className="text-xs"><strong>Dirección:</strong> {order.deliveryAddress}</p>
                                                 )}
                                             </div>
                                             
@@ -1464,9 +1464,9 @@ export default function SellerDashboardPage() {
                                 {ordersReadyForShipping.map(order => (
                                     <Card key={order.id} className="p-3 sm:p-4 flex flex-col sm:flex-row justify-between items-start gap-3">
                                         <div>
-                                            <p className="font-semibold text-sm">Pedido para: ${order.buyer.name}</p>
-                                            <p className="text-xs text-muted-foreground">Dirección: ${order.deliveryAddress}</p>
-                                            <p className="text-xs text-muted-foreground">Total: ${formatPrice(order.totalPrice)}</p>
+                                            <p className="font-semibold text-sm">Pedido para: {order.buyer.name}</p>
+                                            <p className="text-xs text-muted-foreground">Dirección: {order.deliveryAddress}</p>
+                                            <p className="text-xs text-muted-foreground">Total: {formatPrice(order.totalPrice)}</p>
                                         </div>
                                         <Button size="sm" onClick={() => handleCreateAlert(order)}>
                                             <Send className="mr-2"/>
@@ -1508,7 +1508,7 @@ export default function SellerDashboardPage() {
                                         </div>
                                         <Button type="submit" size="sm" className="w-full sm:w-auto h-9 text-xs sm:text-sm">Guardar</Button>
                                     </div>
-                                    {sellerErrors.shippingPrice && <p className="text-sm text-destructive mt-1">${sellerErrors.shippingPrice.message}</p>}
+                                    {sellerErrors.shippingPrice && <p className="text-sm text-destructive mt-1">{sellerErrors.shippingPrice.message}</p>}
                                 </CardContent>
                             </form>
                         ) : (
@@ -1519,7 +1519,7 @@ export default function SellerDashboardPage() {
                                     </div>
                                     <div>
                                         <p className="text-xs text-muted-foreground">Costo de Envío</p>
-                                        <p className="text-foreground font-bold text-sm sm:text-base">${formatPrice(userProfile?.sellerProfile?.shippingPrice || 0)}</p>
+                                        <p className="text-foreground font-bold text-sm sm:text-base">{formatPrice(userProfile?.sellerProfile?.shippingPrice || 0)}</p>
                                     </div>
                                 </div>
                                 <Button variant="ghost" size="sm" onClick={() => setIsEditingShipping(true)} disabled={!userProfile?.sellerProfile} className="text-primary hover:text-primary gap-1.5 text-xs h-9">
@@ -1555,11 +1555,6 @@ export default function SellerDashboardPage() {
                                                 className="w-full h-full object-cover"
                                             />
                                         </div>
-                                        {userProfile?.id === product.sellerId && (
-                                            <Badge variant="secondary" className="absolute top-1 left-1 text-[9px] px-1.5 py-0.5 leading-none whitespace-nowrap">
-                                                Es tu producto
-                                            </Badge>
-                                        )}
                                         <Badge className={cn("absolute top-1 right-1 px-2 py-0.5 text-[10px] whitespace-nowrap", product.isActive ? 'bg-primary' : 'bg-gray-500')}>
                                             {product.isActive ? 'Activo' : 'Inactivo'}
                                         </Badge>
@@ -1568,7 +1563,7 @@ export default function SellerDashboardPage() {
                                         <div>
                                             <div className="flex items-start justify-between gap-2 mb-1">
                                                 <h3 className="text-foreground font-semibold text-base leading-tight line-clamp-2 flex-1">
-                                                    ${product.name}
+                                                    {product.name}
                                                 </h3>
                                                  <DropdownMenu>
                                                     <DropdownMenuTrigger asChild>
@@ -1606,12 +1601,12 @@ export default function SellerDashboardPage() {
                                                 </DropdownMenu>
                                             </div>
                                             <div className="text-primary font-bold text-xl mb-1">
-                                                ${formatPrice(product.basePrice)}
+                                                {formatPrice(product.basePrice)}
                                             </div>
                                             <div className="flex items-center gap-2">
                                                 <div className={cn("w-2 h-2 rounded-full", product.stock > 0 ? 'bg-green-500' : 'bg-red-500')} />
                                                 <span className="text-xs text-muted-foreground">
-                                                    ${product.stock > 0 ? `${product.stock} disponibles` : 'Sin stock'}
+                                                    {product.stock > 0 ? `${product.stock} disponibles` : 'Sin stock'}
                                                 </span>
                                             </div>
                                         </div>
@@ -1630,13 +1625,13 @@ export default function SellerDashboardPage() {
                                          "absolute top-2 right-2 px-3 py-1 rounded-full text-xs font-bold backdrop-blur-sm shadow-lg",
                                          product.isActive ? 'bg-primary/90 text-white' : 'bg-gray-800/90 text-gray-300'
                                      )}>
-                                         ${product.isActive ? 'Activo' : 'Inactivo'}
+                                         {product.isActive ? 'Activo' : 'Inactivo'}
                                      </div>
                                    </div>
                                    <div className="p-3">
                                      <div className="flex items-start justify-between gap-2 mb-2">
                                        <h3 className="text-foreground font-bold text-base leading-tight line-clamp-2 min-h-[2.5rem]">
-                                           ${product.name}
+                                           {product.name}
                                        </h3>
                                        <DropdownMenu>
                                            <DropdownMenuTrigger asChild>
@@ -1675,12 +1670,12 @@ export default function SellerDashboardPage() {
                                      </div>
                                      <div className="flex items-center justify-between">
                                          <span className="text-primary font-bold text-xl">
-                                             ${formatPrice(product.basePrice)}
+                                             {formatPrice(product.basePrice)}
                                          </span>
                                          <div className="flex items-center gap-2">
                                                <div className={cn("w-2 h-2 rounded-full", product.stock > 0 ? 'bg-green-500' : 'bg-red-500')} />
                                                <span className="text-xs text-muted-foreground">
-                                                   ${product.stock > 0 ? `${product.stock} disp.` : 'Sin stock'}
+                                                   {product.stock > 0 ? `${product.stock} disp.` : 'Sin stock'}
                                                </span>
                                            </div>
                                      </div>
