@@ -70,6 +70,7 @@ const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/web
 
 // REFACTOR: Images should not be validated as Files on the server-side schema.
 // This schema is now primarily for client-side form validation.
+// This schema is now primarily for client-side form validation.
 const imageSchema = z.union([
   z.string().url("URL inválida"),
   z.any().refine(
@@ -1546,7 +1547,7 @@ export default function SellerDashboardPage() {
                         <Loader2 className="h-8 w-8 animate-spin text-primary" />
                     </div>
                 ) : sellerProducts.length > 0 ? (
-                    <div className="space-y-3 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-4 sm:space-y-0">
+                    <div className="space-y-3 md:grid md:grid-cols-3 md:gap-4 md:space-y-0">
                         {sellerProducts.map((product) => (
                            <div key={product.id} className="bg-card rounded-xl border border-border transition-all group overflow-hidden sm:flex sm:flex-col">
                                <div className="flex gap-3 p-3 sm:hidden">
@@ -1763,5 +1764,5 @@ function VariantOptions({ groupIndex, control }: { groupIndex: number, control: 
         </div>
     );
 }
-
+    
     
