@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
@@ -196,8 +195,8 @@ function GeneralRating({ order, roleToRate, onRated }: { order: Order, roleToRat
     return (
         <Card className="bg-accent/10 border-accent/20 p-4 mt-4">
             <CardHeader className="p-0 pb-2">
-                <CardTitle className="text-base">¡Valora al ${ratedRole}!</CardTitle>
-                <CardDescription className="text-sm">Califica tu experiencia con ${ratedUser?.name || `el ${ratedRole}`}.</CardDescription>
+                <CardTitle className="text-base">¡Valora al ${"$"}{ratedRole}!</CardTitle>
+                <CardDescription className="text-sm">Califica tu experiencia con ${"$"}{ratedUser?.name || `el ${ratedRole}`}.</CardDescription>
             </CardHeader>
             <CardContent className="p-0 flex flex-col gap-4">
                 <div className="flex items-center gap-1 my-2 self-center">
@@ -1078,31 +1077,31 @@ export default function SellerDashboardPage() {
 
 
       <Tabs defaultValue="profile" className="w-full">
-      <div className="border-b border-border bg-background sticky top-0 z-10 -mx-4 px-4 sm:mx-0 sm:px-0">
-            <div className="overflow-x-auto whitespace-nowrap scrollbar-hide">
-                <TabsList className="h-auto p-0 bg-transparent flex justify-start sm:justify-center w-full min-w-max">
-                  <TabsTrigger value="profile" className="flex-shrink-0 text-xs sm:text-sm px-2 py-2 xs:px-3 xs:py-2.5 sm:px-4 sm:py-3 bg-transparent shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors rounded-none">
-                    Perfil
-                  </TabsTrigger>
-                  <TabsTrigger value="schedule" className="flex-shrink-0 text-xs sm:text-sm px-2 py-2 xs:px-3 xs:py-2.5 sm:px-4 sm:py-3 bg-transparent shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors rounded-none">
-                    Horarios
-                  </TabsTrigger>
-                  <TabsTrigger value="products" className="flex-shrink-0 text-xs sm:text-sm px-2 py-2 xs:px-3 xs:py-2.5 sm:px-4 sm:py-3 bg-transparent shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors rounded-none">
-                    Productos
-                  </TabsTrigger>
-                  <TabsTrigger value="sales" className="flex-shrink-0 text-xs sm:text-sm px-2 py-2 xs:px-3 xs:py-2.5 sm:px-4 sm:py-3 relative bg-transparent shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors rounded-none">
-                    Ventas
-                    {pendingOrdersCount > 0 && (
-                      <Badge variant="destructive" className="absolute -top-1 -right-1 h-4 w-4 rounded-full flex items-center justify-center p-0 text-[10px]">
-                        {pendingOrdersCount}
-                      </Badge>
-                    )}
-                  </TabsTrigger>
-                  <TabsTrigger value="shipping" className="flex-shrink-0 text-xs sm:text-sm px-2 py-2 xs:px-3 xs:py-2.5 sm:px-4 sm:py-3 bg-transparent shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors rounded-none">
-                    Envíos
-                  </TabsTrigger>
-                </TabsList>
-            </div>
+        <div className="border-b border-border bg-background sticky top-0 z-10 -mx-4 px-4 sm:mx-0 sm:px-0">
+          <div className="overflow-x-auto whitespace-nowrap scrollbar-hide">
+            <TabsList className="h-auto p-0 bg-transparent flex justify-start sm:justify-center w-full min-w-max">
+              <TabsTrigger value="profile" className="flex-shrink-0 text-xs sm:text-sm px-2 py-2 xs:px-3 xs:py-2.5 sm:px-4 sm:py-3 bg-transparent shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors rounded-none">
+                Perfil
+              </TabsTrigger>
+              <TabsTrigger value="schedule" className="flex-shrink-0 text-xs sm:text-sm px-2 py-2 xs:px-3 xs:py-2.5 sm:px-4 sm:py-3 bg-transparent shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors rounded-none">
+                Horarios
+              </TabsTrigger>
+              <TabsTrigger value="products" className="flex-shrink-0 text-xs sm:text-sm px-2 py-2 xs:px-3 xs:py-2.5 sm:px-4 sm:py-3 bg-transparent shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors rounded-none">
+                Productos
+              </TabsTrigger>
+              <TabsTrigger value="sales" className="flex-shrink-0 text-xs sm:text-sm px-2 py-2 xs:px-3 xs:py-2.5 sm:px-4 sm:py-3 relative bg-transparent shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors rounded-none">
+                Ventas
+                {pendingOrdersCount > 0 && (
+                  <Badge variant="destructive" className="absolute -top-1 -right-1 h-4 w-4 rounded-full flex items-center justify-center p-0 text-[10px]">
+                    {pendingOrdersCount}
+                  </Badge>
+                )}
+              </TabsTrigger>
+              <TabsTrigger value="shipping" className="flex-shrink-0 text-xs sm:text-sm px-2 py-2 xs:px-3 xs:py-2.5 sm:px-4 sm:py-3 bg-transparent shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors rounded-none">
+                Envíos
+              </TabsTrigger>
+            </TabsList>
+          </div>
         </div>
           
           <div className="pt-4 space-y-4">
@@ -1543,7 +1542,7 @@ export default function SellerDashboardPage() {
                         <Loader2 className="h-8 w-8 animate-spin text-primary" />
                     </div>
                 ) : sellerProducts.length > 0 ? (
-                    <div className="space-y-3 sm:space-y-0 sm:grid sm:grid-cols-2 sm:gap-4 md:grid-cols-3 md:gap-3 lg:gap-4">
+                    <div className="space-y-3 sm:space-y-0 sm:grid sm:grid-cols-3 sm:gap-4 md:grid-cols-3 md:gap-3 lg:gap-4">
                         {sellerProducts.map((product) => (
                            <div key={product.id} className="bg-card rounded-xl border border-border transition-all group overflow-hidden sm:flex sm:flex-col">
                                {/* Vista MOBILE - Layout Horizontal */}
@@ -1706,8 +1705,7 @@ export default function SellerDashboardPage() {
                     )
                 )}
             </TabsContent>
-          </div>
-      </Tabs>
+        </Tabs>
     </div>
   );
 }
@@ -1765,9 +1763,5 @@ function VariantOptions({ groupIndex, control }: { groupIndex: number, control: 
         </div>
     );
 }
-    
-    
-
-    
 
     
