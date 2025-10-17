@@ -1547,7 +1547,7 @@ export default function SellerDashboardPage() {
                         <Loader2 className="h-8 w-8 animate-spin text-primary" />
                     </div>
                 ) : sellerProducts.length > 0 ? (
-                    <div className="space-y-3 md:grid md:grid-cols-3 md:gap-4 md:space-y-0">
+                    <div className="space-y-3 sm:grid sm:grid-cols-2 md:grid-cols-3 sm:gap-4 sm:space-y-0">
                         {sellerProducts.map((product) => (
                            <div key={product.id} className="bg-card rounded-xl border border-border transition-all group overflow-hidden sm:flex sm:flex-col">
                                <div className="flex gap-3 p-3 sm:hidden">
@@ -1623,7 +1623,7 @@ export default function SellerDashboardPage() {
                                </div>
 
                                <div className="hidden sm:block">
-                                    <div className="relative w-full aspect-square">
+                                    <div className="relative w-full aspect-video">
                                      <Image 
                                          src={product.images[0]} 
                                          alt={product.name}
@@ -1765,4 +1765,6 @@ function VariantOptions({ groupIndex, control }: { groupIndex: number, control: 
     );
 }
     
+    
+
     
