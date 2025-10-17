@@ -1500,10 +1500,6 @@ export default function SellerDashboardPage() {
             <TabsContent value="products" className="mt-0">
                  
                 <div className="space-y-3 mb-4">
-                    {!isMpConnected && (
-                        <MercadoPagoConnectCard seller={userProfile} onConnect={handleMercadoPagoConnect} />
-                    )}
-
                     <Card className="border-border">
                         {isEditingShipping ? (
                             <form onSubmit={handleSellerSubmit(onShippingSubmit)}>
@@ -1547,7 +1543,7 @@ export default function SellerDashboardPage() {
                         <Loader2 className="h-8 w-8 animate-spin text-primary" />
                     </div>
                 ) : sellerProducts.length > 0 ? (
-                    <div className="space-y-3 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-4 sm:space-y-0">
+                    <div className="space-y-3 sm:grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 sm:gap-4 sm:space-y-0">
                         {sellerProducts.map((product) => (
                            <div key={product.id} className="bg-card rounded-xl border border-border transition-all group overflow-hidden sm:flex sm:flex-col">
                                <div className="flex gap-3 p-3 sm:hidden">
@@ -1561,12 +1557,14 @@ export default function SellerDashboardPage() {
                                                className="w-full h-full object-cover"
                                            />
                                        </div>
-                                       <div className={cn(
-                                           "absolute -top-2 -right-2 px-2 py-0.5 rounded-full text-xs font-semibold shadow-lg",
-                                           product.isActive ? 'bg-gradient-to-r from-primary to-orange-400 text-white' : 'bg-gray-700 text-gray-300'
-                                       )}>
-                                           {product.isActive ? '✓ Activo' : '○ Inactivo'}
-                                       </div>
+                                       <Badge className={cn("absolute -top-2 -right-2 px-2 py-0.5 text-xs", product.isActive ? 'bg-primary' : 'bg-gray-500')}>
+                                           {product.isActive ? 'Activo' : 'Inactivo'}
+                                       </Badge>
+                                       {userProfile?.id === product.sellerId && (
+                                            <Badge variant="secondary" className="absolute top-0 left-0 text-[10px] p-1 leading-none">
+                                              Es tu producto
+                                            </Badge>
+                                        )}
                                    </div>
                                    <div className="flex-1 min-w-0 flex flex-col justify-between">
                                        <div>
@@ -1765,6 +1763,8 @@ function VariantOptions({ groupIndex, control }: { groupIndex: number, control: 
     );
 }
     
+    
+
     
 
     
