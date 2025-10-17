@@ -1563,8 +1563,8 @@ export default function SellerDashboardPage() {
                                     </div>
                                     <div className="flex-1 min-w-0 flex flex-col justify-between">
                                         <div>
-                                            <div className="flex items-start justify-between gap-2 mb-1">
-                                                <h3 className="text-foreground font-semibold text-base leading-tight line-clamp-2 flex-1">
+                                            <div className="flex items-start justify-between gap-2 xs:mb-1">
+                                                <h3 className="text-foreground font-semibold text-sm xs:text-base leading-tight line-clamp-2 flex-1">
                                                     {product.name}
                                                 </h3>
                                                  <DropdownMenu>
@@ -1602,7 +1602,7 @@ export default function SellerDashboardPage() {
                                                     </DropdownMenuContent>
                                                 </DropdownMenu>
                                             </div>
-                                            <div className="text-primary font-bold text-xl mb-1">
+                                            <div className="text-primary font-bold text-lg xs:text-xl mb-1">
                                                 {formatPrice(product.basePrice)}
                                             </div>
                                             <div className="flex items-center gap-2">
