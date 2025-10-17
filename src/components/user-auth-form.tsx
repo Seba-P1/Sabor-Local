@@ -81,41 +81,41 @@ export function UserAuthForm() {
 
   return (
     <div className="grid gap-6">
-       <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
-        <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="login">Ingresar</TabsTrigger>
-          <TabsTrigger value="register">Registrarse</TabsTrigger>
-        </TabsList>
-        
-        <form onSubmit={handleSubmit(onSubmit)} className="mt-4">
-            <div className="grid gap-4">
-              <div className="grid gap-2">
-                <Label htmlFor="email">Email</Label>
-                <Input id="email" placeholder="nombre@ejemplo.com" type="email" autoComplete="email" disabled={isFormDisabled} {...register("email")} />
-                {errors.email && <p className="text-sm text-destructive">{errors.email.message}</p>}
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="password">Contraseña</Label>
-                <Input id="password" type="password" disabled={isFormDisabled} {...register("password")} />
-                {errors.password && <p className="text-sm text-destructive">{errors.password.message}</p>}
-                 {activeTab === 'login' && (
-                  <div className="flex justify-end">
-                    <Link
-                      href="/forgot-password"
-                      className="text-sm text-blue-500 hover:text-blue-600 underline-offset-4 hover:underline"
-                    >
-                      ¿Olvidaste tu contraseña?
-                    </Link>
-                  </div>
-                )}
-              </div>
-              <Button disabled={isFormDisabled} className="mt-2">
-                {isFormDisabled && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                {activeTab === 'login' ? 'Ingresar' : 'Crear cuenta'}
-              </Button>
+      <form onSubmit={handleSubmit(onSubmit)}>
+        <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="login">Ingresar</TabsTrigger>
+            <TabsTrigger value="register">Registrarse</TabsTrigger>
+          </TabsList>
+          
+          <div className="mt-4 grid gap-4">
+            <div className="grid gap-2">
+              <Label htmlFor="email">Email</Label>
+              <Input id="email" placeholder="nombre@ejemplo.com" type="email" autoComplete="email" disabled={isFormDisabled} {...register("email")} />
+              {errors.email && <p className="text-sm text-destructive">{errors.email.message}</p>}
             </div>
-          </form>
-      </Tabs>
+            <div className="grid gap-2">
+              <Label htmlFor="password">Contraseña</Label>
+              <Input id="password" type="password" disabled={isFormDisabled} {...register("password")} />
+              {errors.password && <p className="text-sm text-destructive">{errors.password.message}</p>}
+              {activeTab === 'login' && (
+                <div className="flex justify-end">
+                  <Link
+                    href="/forgot-password"
+                    className="text-sm text-blue-500 hover:text-blue-600 underline-offset-4 hover:underline"
+                  >
+                    ¿Olvidaste tu contraseña?
+                  </Link>
+                </div>
+              )}
+            </div>
+            <Button type="submit" disabled={isFormDisabled} className="mt-2">
+              {isFormDisabled && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {activeTab === 'login' ? 'Ingresar' : 'Crear cuenta'}
+            </Button>
+          </div>
+        </Tabs>
+      </form>
       
       {authError && (
         <Alert variant="destructive" className="mt-4">
@@ -151,5 +151,3 @@ export function UserAuthForm() {
     </div>
   );
 }
-
-    
