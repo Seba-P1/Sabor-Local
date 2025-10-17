@@ -1077,8 +1077,7 @@ export default function SellerDashboardPage() {
 
 
       <Tabs defaultValue="profile" className="w-full">
-        <div className="border-b border-border bg-background sticky top-0 z-10">
-           <div className="flex justify-center">
+        <div className="border-b border-border bg-background sticky top-0 z-10 flex justify-center">
             <TabsList className="h-auto p-0 bg-transparent flex-wrap justify-center">
               <TabsTrigger value="profile" className="flex-shrink-0 text-xs sm:text-sm px-2 py-2 sm:px-4 sm:py-3 whitespace-nowrap bg-transparent shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors rounded-none">
                 Perfil
@@ -1101,7 +1100,6 @@ export default function SellerDashboardPage() {
                 Envíos
               </TabsTrigger>
             </TabsList>
-          </div>
         </div>
           
           <div className="pt-4 space-y-4">
@@ -1542,7 +1540,7 @@ export default function SellerDashboardPage() {
                         <Loader2 className="h-8 w-8 animate-spin text-primary" />
                     </div>
                 ) : sellerProducts.length > 0 ? (
-                    <div className="space-y-3 sm:grid sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 sm:gap-4 sm:space-y-0">
+                    <div className="space-y-3 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-4 sm:space-y-0">
                         {sellerProducts.map((product) => (
                            <div key={product.id} className="bg-card rounded-xl border border-border transition-all group overflow-hidden sm:flex sm:flex-col">
                                {/* Vista MOBILE - Layout Horizontal */}
@@ -1558,7 +1556,7 @@ export default function SellerDashboardPage() {
                                             />
                                         </div>
                                         {userProfile?.id === product.sellerId && (
-                                            <Badge variant="secondary" className="absolute top-1 left-1 text-[10px] px-1.5 py-0.5 leading-none whitespace-nowrap">
+                                            <Badge variant="secondary" className="absolute top-1 left-1 text-[9px] px-1.5 py-0.5 leading-none whitespace-nowrap">
                                                 Es tu producto
                                             </Badge>
                                         )}
@@ -1621,12 +1619,12 @@ export default function SellerDashboardPage() {
                                 </div>
                                {/* Vista TABLET/DESKTOP - Layout Vertical */}
                                <div className="hidden sm:block">
-                                    <div className="relative w-full aspect-video">
+                                    <div className="relative w-full aspect-video rounded-t-xl overflow-hidden">
                                      <Image 
                                          src={product.images[0]} 
                                          alt={product.name}
                                          fill
-                                         className="object-cover group-hover:scale-105 transition-transform duration-300 rounded-t-xl"
+                                         className="object-cover group-hover:scale-105 transition-transform duration-300"
                                      />
                                      <div className={cn(
                                          "absolute top-2 right-2 px-3 py-1 rounded-full text-xs font-bold backdrop-blur-sm shadow-lg",
@@ -1763,6 +1761,8 @@ function VariantOptions({ groupIndex, control }: { groupIndex: number, control: 
     );
 }
     
+    
+
     
 
     
