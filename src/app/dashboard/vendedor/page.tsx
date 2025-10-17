@@ -1080,17 +1080,17 @@ export default function SellerDashboardPage() {
       <Tabs defaultValue="profile" className="w-full">
         <div className="border-b border-border bg-background sticky top-0 z-10 -mx-4 px-4 sm:mx-0 sm:px-0">
             <div className="overflow-x-auto whitespace-nowrap scrollbar-hide">
-                <TabsList className="h-auto p-0 bg-transparent flex justify-center w-full min-w-max">
-                  <TabsTrigger value="profile" className="flex-shrink-0 text-xs sm:text-sm px-2 py-2 sm:px-4 sm:py-3 bg-transparent shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors rounded-none">
+                <TabsList className="h-auto p-0 bg-transparent flex justify-start w-full min-w-max">
+                  <TabsTrigger value="profile" className="flex-shrink-0 text-xs sm:text-sm px-2 py-2 xs:px-3 xs:py-2.5 sm:px-4 sm:py-3 bg-transparent shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors rounded-none">
                     Perfil
                   </TabsTrigger>
-                  <TabsTrigger value="schedule" className="flex-shrink-0 text-xs sm:text-sm px-2 py-2 sm:px-4 sm:py-3 bg-transparent shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors rounded-none">
+                  <TabsTrigger value="schedule" className="flex-shrink-0 text-xs sm:text-sm px-2 py-2 xs:px-3 xs:py-2.5 sm:px-4 sm:py-3 bg-transparent shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors rounded-none">
                     Horarios
                   </TabsTrigger>
-                  <TabsTrigger value="products" className="flex-shrink-0 text-xs sm:text-sm px-2 py-2 sm:px-4 sm:py-3 bg-transparent shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors rounded-none">
+                  <TabsTrigger value="products" className="flex-shrink-0 text-xs sm:text-sm px-2 py-2 xs:px-3 xs:py-2.5 sm:px-4 sm:py-3 bg-transparent shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors rounded-none">
                     Productos
                   </TabsTrigger>
-                  <TabsTrigger value="sales" className="flex-shrink-0 text-xs sm:text-sm px-2 py-2 sm:px-4 sm:py-3 relative bg-transparent shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors rounded-none">
+                  <TabsTrigger value="sales" className="flex-shrink-0 text-xs sm:text-sm px-2 py-2 xs:px-3 xs:py-2.5 sm:px-4 sm:py-3 relative bg-transparent shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors rounded-none">
                     Ventas
                     {pendingOrdersCount > 0 && (
                       <Badge variant="destructive" className="absolute -top-1 -right-1 h-4 w-4 rounded-full flex items-center justify-center p-0 text-[10px]">
@@ -1098,7 +1098,7 @@ export default function SellerDashboardPage() {
                       </Badge>
                     )}
                   </TabsTrigger>
-                  <TabsTrigger value="shipping" className="flex-shrink-0 text-xs sm:text-sm px-2 py-2 sm:px-4 sm:py-3 bg-transparent shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors rounded-none">
+                  <TabsTrigger value="shipping" className="flex-shrink-0 text-xs sm:text-sm px-2 py-2 xs:px-3 xs:py-2.5 sm:px-4 sm:py-3 bg-transparent shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors rounded-none">
                     Envíos
                   </TabsTrigger>
                 </TabsList>
@@ -1543,11 +1543,11 @@ export default function SellerDashboardPage() {
                         <Loader2 className="h-8 w-8 animate-spin text-primary" />
                     </div>
                 ) : sellerProducts.length > 0 ? (
-                    <div className="space-y-3 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-4 sm:space-y-0">
+                    <div className="space-y-3 sm:grid sm:grid-cols-3 sm:gap-4 sm:space-y-0">
                         {sellerProducts.map((product) => (
                            <div key={product.id} className="bg-card rounded-xl border border-border transition-all group overflow-hidden sm:flex sm:flex-col">
                                {/* Vista MOBILE - Layout Horizontal */}
-                                <div className="flex gap-3 p-3 sm:hidden">
+                                <div className="flex xs:gap-3 p-3 sm:hidden">
                                     <div className="relative w-24 h-24 flex-shrink-0">
                                         <div className="w-full h-full rounded-lg overflow-hidden bg-muted ring-1 ring-border/50">
                                             <Image 
@@ -1564,7 +1564,7 @@ export default function SellerDashboardPage() {
                                     </div>
                                     <div className="flex-1 min-w-0 flex flex-col justify-between">
                                         <div>
-                                            <div className="flex items-start justify-between gap-2 xs:mb-1">
+                                            <div className="flex items-start justify-between gap-2 mb-1">
                                                 <h3 className="text-foreground font-semibold text-sm xs:text-base leading-tight line-clamp-2 flex-1">
                                                     {product.name}
                                                 </h3>
