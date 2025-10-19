@@ -612,10 +612,10 @@ export default function SellerDashboardPage() {
         
         if (editingProduct) {
             await updateProduct(user.uid, editingProduct.id, productData);
-             toast({ title: "¡Producto actualizado!", description: `${productData.name} se ha modificado correctamente.` });
+             toast({ title: "¡Producto actualizado!", description: `${data.name} se ha modificado correctamente.` });
         } else {
             await addProduct(user.uid, { ...productData, sellerId: user.uid });
-             toast({ title: "¡Producto agregado!", description: `${productData.name} ya está a la venta.` });
+             toast({ title: "¡Producto agregado!", description: `${data.name} ya está a la venta.` });
         }
       
         resetProductForm({isActive: true, images: [], variants: []});
