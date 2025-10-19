@@ -67,9 +67,6 @@ import {
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
 
-// REFACTOR: Images should not be validated as Files on the server-side schema.
-// This schema is now primarily for client-side form validation.
-// This schema is now primarily for client-side form validation.
 const imageSchema = z.union([
   z.string().url("URL inválida"),
   z.any().refine(
@@ -155,14 +152,12 @@ function GeneralRating({ order, roleToRate, onRated }: { order: Order, roleToRat
         const fetchRatedUser = async () => {
             let userToRate: UserProfile | null = null;
             if (roleToRate === 'seller') {
-                // Seller is rating the buyer
                 const buyerProfileRef = doc(db, 'users', order.buyer.id);
                 const docSnap = await getDoc(buyerProfileRef);
                 if(docSnap.exists()){
                     userToRate = docSnap.data() as UserProfile;
                 }
             } else {
-                 // Buyer is rating the seller (this component is on seller dash, so this is for buyer)
                  const buyerProfileRef = doc(db, 'users', order.buyer.id);
                  const docSnap = await getDoc(buyerProfileRef);
                  if(docSnap.exists()){
@@ -194,8 +189,8 @@ function GeneralRating({ order, roleToRate, onRated }: { order: Order, roleToRat
     return (
         <Card className="bg-accent/10 border-accent/20 p-4 mt-4">
             <CardHeader className="p-0 pb-2">
-                <CardTitle className="text-base">¡Valora al ${"$"}{ratedRole}!</CardTitle>
-                <CardDescription className="text-sm">Califica tu experiencia con ${"$"}{ratedUser?.name || `el ${ratedRole}`}.</CardDescription>
+                <CardTitle className="text-base">¡Valora al {ratedRole}!</CardTitle>
+                <CardDescription className="text-sm">Califica tu experiencia con {ratedUser?.name || `el ${ratedRole}`}.</CardDescription>
             </CardHeader>
             <CardContent className="p-0 flex flex-col gap-4">
                 <div className="flex items-center gap-1 my-2 self-center">
@@ -364,7 +359,6 @@ export default function SellerDashboardPage() {
   
     setIsUploading(true);
     try {
-      // Si ya existe un banner, lo eliminamos primero
       if (userProfile?.sellerProfile?.bannerUrl) {
         await deleteImage(userProfile.sellerProfile.bannerUrl);
       }
@@ -653,11 +647,11 @@ export default function SellerDashboardPage() {
 
     try {
         await updateUserProfile({ sellerProfile: sellerDataToSave, phone: data.phone });
-        if (userProfile?.sellerProfile) {
-            toast({ title: "Perfil actualizado", description: "Tu información de vendedor se ha guardado." });
-        } else {
+        if (!userProfile?.roles.includes('seller')) {
             await addRoleToUser('seller');
             toast({ title: "¡Perfil Creado!", description: "Tu perfil de vendedor ha sido creado exitosamente." });
+        } else {
+            toast({ title: "Perfil actualizado", description: "Tu información de vendedor se ha guardado." });
         }
     } catch (error) {
         console.error("Error saving seller profile:", error);
@@ -695,11 +689,11 @@ export default function SellerDashboardPage() {
   }, [user, getProductById, resetProductForm]);
 
   const handleDuplicateProduct = useCallback((product: Product) => {
-    setEditingProduct(null); // Asegurarse que estamos en modo "crear"
+    setEditingProduct(null);
     resetProductForm({
       ...product,
       name: `${product.name} (Copia)`,
-      isActive: false, // El duplicado empieza inactivo
+      isActive: false,
     });
     setIsFormOpen(true);
     toast({ title: "Producto Duplicado", description: "Revisa los datos y guarda el nuevo producto." });
@@ -1078,8 +1072,8 @@ export default function SellerDashboardPage() {
 
       <Tabs defaultValue="profile" className="w-full">
         <div className="border-b border-border bg-background sticky top-0 z-10 -mx-4 px-4 sm:mx-0 sm:px-0">
-          <div className="overflow-x-auto whitespace-nowrap scrollbar-hide sm:flex sm:justify-center">
-            <TabsList className="h-auto p-0 bg-transparent flex justify-start sm:justify-center w-full min-w-max">
+          <div className="overflow-x-auto whitespace-nowrap scrollbar-hide flex justify-start sm:justify-center">
+            <TabsList className="h-auto p-0 bg-transparent w-full min-w-max">
               <TabsTrigger value="profile" className="flex-shrink-0 text-xs sm:text-sm px-2 py-2 xs:px-3 xs:py-2.5 sm:px-4 sm:py-3 bg-transparent shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors rounded-none">
                 Perfil
               </TabsTrigger>
@@ -1168,7 +1162,6 @@ export default function SellerDashboardPage() {
                                 </div>
                                 {sellerErrors.avatar && <p className="text-sm text-destructive">{sellerErrors.avatar.message as string}</p>}
                         </div>
-                        {/* ===== NUEVA SECCIÓN: BANNER DE PORTADA ===== */}
                         <div className="space-y-3">
                             <h3 className="text-base font-semibold text-foreground">
                                 Banner de Portada
@@ -1542,42 +1535,101 @@ export default function SellerDashboardPage() {
                         <Loader2 className="h-8 w-8 animate-spin text-primary" />
                     </div>
                 ) : sellerProducts.length > 0 ? (
-                    <div className="space-y-3 sm:space-y-0 sm:grid sm:grid-cols-3 sm:gap-4 md:grid-cols-3 md:gap-3 lg:gap-4">
+                    <div className="space-y-3 sm:space-y-0 sm:grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                         {sellerProducts.map((product) => (
                            <div key={product.id} className="bg-card rounded-xl border border-border transition-all group overflow-hidden sm:flex sm:flex-col">
-                                <div className="flex p-3 gap-3">
-                                    <div className="relative w-20 h-20 sm:w-24 sm:h-24 flex-shrink-0">
-                                        <div className="w-full h-full rounded-lg overflow-hidden bg-muted ring-1 ring-border/50">
+                                <div className="hidden sm:block">
+                                    <div className="relative w-full h-32">
+                                         <Image 
+                                            src={product.images[0]} 
+                                            alt={product.name}
+                                            fill
+                                            className="w-full h-full object-cover"
+                                        />
+                                         <Badge className={cn(
+                                            "absolute top-2 right-2 px-1.5 py-0.5 text-[11px] leading-none font-bold",
+                                            product.isActive ? 'bg-primary text-white' : 'bg-gray-500 text-white'
+                                        )}>
+                                            {product.isActive ? 'Activo' : 'Inactivo'}
+                                        </Badge>
+                                    </div>
+                                     <div className="p-3 flex flex-col flex-grow">
+                                        <h3 className="text-base font-semibold leading-tight line-clamp-2 flex-grow">
+                                            {product.name}
+                                        </h3>
+                                        <div className="flex items-center justify-between gap-2 mt-2">
+                                            <div className="text-primary font-bold text-lg">
+                                                {formatPrice(product.basePrice)}
+                                            </div>
+                                             <div className="flex items-center gap-1.5">
+                                                <div className={cn("w-2 h-2 rounded-full", product.stock > 0 ? 'bg-green-500' : 'bg-red-500')} />
+                                                <span className="text-xs text-muted-foreground">
+                                                    {product.stock > 0 ? `${product.stock} disp.` : 'Agotado'}
+                                                </span>
+                                            </div>
+                                        </div>
+                                         <div className="mt-3 border-t pt-3">
+                                            <DropdownMenu>
+                                                <DropdownMenuTrigger asChild>
+                                                    <Button variant="outline" size="sm" className="w-full">
+                                                        Opciones <MoreVertical className="ml-auto"/>
+                                                    </Button>
+                                                </DropdownMenuTrigger>
+                                                <DropdownMenuContent align="end">
+                                                     <DropdownMenuItem onClick={() => handleEditProduct(product)}><Pencil className="mr-2"/>Editar producto</DropdownMenuItem>
+                                                    <DropdownMenuItem asChild><Link href={`/vendedor/${user?.uid}/producto/${product.id}`}><Eye className="mr-2"/>Ver en tienda</Link></DropdownMenuItem>
+                                                    <DropdownMenuItem onClick={() => handleDuplicateProduct(product)}><Copy className="mr-2"/>Duplicar</DropdownMenuItem>
+                                                    <DropdownMenuSeparator />
+                                                    <AlertDialog>
+                                                        <AlertDialogTrigger asChild>
+                                                            <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-destructive focus:text-destructive focus:bg-destructive/10">
+                                                                <Trash2 className="mr-2" />Eliminar
+                                                            </DropdownMenuItem>
+                                                        </AlertDialogTrigger>
+                                                        <AlertDialogContent>
+                                                            <AlertDialogHeader>
+                                                                <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
+                                                                <AlertDialogDescription>
+                                                                    Esta acción eliminará permanentemente tu producto.
+                                                                </AlertDialogDescription>
+                                                            </AlertDialogHeader>
+                                                            <AlertDialogFooter>
+                                                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                                                <AlertDialogAction onClick={() => removeProduct(userProfile!.id, product.id)}>
+                                                                    Sí, eliminar
+                                                                </AlertDialogAction>
+                                                            </AlertDialogFooter>
+                                                        </AlertDialogContent>
+                                                    </AlertDialog>
+                                                </DropdownMenuContent>
+                                            </DropdownMenu>
+                                        </div>
+                                    </div>
+                                </div>
+                                 <div className="flex p-3 gap-3 sm:hidden">
+                                    <div className="relative w-20 h-20 flex-shrink-0">
+                                        <div className="w-full h-full rounded-lg overflow-hidden bg-muted">
                                             <Image 
                                                 src={product.images[0]} 
                                                 alt={product.name}
-                                                width={96}
-                                                height={96}
+                                                width={80}
+                                                height={80}
                                                 className="w-full h-full object-cover"
                                             />
                                         </div>
                                          <Badge className={cn(
-                                            "absolute top-1 left-1 px-1.5 py-0.5 text-[11px] leading-none font-bold backdrop-blur-sm shadow-md flex items-center gap-1",
+                                            "absolute top-1 right-1 px-1.5 py-0.5 text-[10px] leading-none font-bold backdrop-blur-sm shadow-md flex items-center gap-1",
                                             product.isActive ? 'bg-primary/90 text-white' : 'bg-gray-800/90 text-gray-300'
                                         )}>
-                                            <Check className="w-3 h-3"/>
-                                            Activo
+                                            {product.isActive ? <><Check className="w-2.5 h-2.5" />Activo</> : 'Inactivo'}
                                         </Badge>
                                     </div>
-                                    <div className="flex-1 min-w-0 flex flex-col justify-between">
-                                        <div className="flex items-start justify-between gap-2">
-                                            <div className="flex-1 min-w-0">
-                                                <h3 className="text-base font-semibold leading-tight line-clamp-2">
-                                                    {product.name}
-                                                </h3>
-                                                <div className="flex items-center gap-1 mt-1">
-                                                    <div className={cn("w-2 h-2 rounded-full", product.stock > 0 ? 'bg-green-500' : 'bg-red-500')} />
-                                                    <span className="text-xs text-muted-foreground">
-                                                        {product.stock > 0 ? `${product.stock} disp.` : 'Agotado'}
-                                                    </span>
-                                                </div>
-                                            </div>
-                                             <DropdownMenu>
+                                    <div className="flex-1 min-w-0 flex flex-col">
+                                        <div className="flex items-start justify-between gap-2 mb-1">
+                                            <h3 className="text-sm font-semibold line-clamp-2 flex-1">
+                                                {product.name}
+                                            </h3>
+                                            <DropdownMenu>
                                                 <DropdownMenuTrigger asChild>
                                                     <Button variant="ghost" size="icon" className="flex-shrink-0 p-1.5 h-auto w-auto hover:bg-muted rounded-lg transition-colors -mr-2">
                                                         <MoreVertical className="w-5 h-5 text-muted-foreground" />
@@ -1612,9 +1664,15 @@ export default function SellerDashboardPage() {
                                                 </DropdownMenuContent>
                                             </DropdownMenu>
                                         </div>
-                                       <div className="flex items-center justify-between gap-2 mt-auto">
-                                            <div className="text-primary font-bold text-xl">
+                                       <div className="flex flex-col items-start justify-between gap-1 mt-auto">
+                                            <div className="text-primary font-bold text-lg">
                                                 {formatPrice(product.basePrice)}
+                                            </div>
+                                            <div className="flex items-center gap-1.5">
+                                                <div className={cn("w-2 h-2 rounded-full", product.stock > 0 ? 'bg-green-500' : 'bg-red-500')} />
+                                                <span className="text-xs text-muted-foreground">
+                                                    {product.stock > 0 ? `${product.stock} disponibles` : 'Agotado'}
+                                                </span>
                                             </div>
                                         </div>
                                     </div>
