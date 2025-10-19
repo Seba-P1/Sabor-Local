@@ -580,9 +580,10 @@ export default function SellerDashboardPage() {
 
    const readFileAsDataURL = (file: File): Promise<string> => {
     return new Promise((resolve, reject) => {
-      // In a real app, this would return a Firebase Storage URL after upload.
-      // For now, we return a placeholder to avoid storing large strings.
-      resolve(`https://storage.googleapis.com/your-bucket/${file.name}`);
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(reader.result as string);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
     });
   };
 
@@ -1544,15 +1545,14 @@ export default function SellerDashboardPage() {
                     <div className="space-y-3 sm:space-y-0 sm:grid sm:grid-cols-3 sm:gap-4 md:grid-cols-3 md:gap-3 lg:gap-4">
                         {sellerProducts.map((product) => (
                            <div key={product.id} className="bg-card rounded-xl border border-border transition-all group overflow-hidden sm:flex sm:flex-col">
-                               {/* Vista MOBILE - Layout Horizontal */}
-                               <div className="flex p-3 gap-3 sm:hidden">
-                                    <div className="relative w-20 h-20 flex-shrink-0">
+                                <div className="flex p-3 gap-3">
+                                    <div className="relative w-20 h-20 sm:w-24 sm:h-24 flex-shrink-0">
                                         <div className="w-full h-full rounded-lg overflow-hidden bg-muted ring-1 ring-border/50">
                                             <Image 
                                                 src={product.images[0]} 
                                                 alt={product.name}
-                                                width={80}
-                                                height={80}
+                                                width={96}
+                                                height={96}
                                                 className="w-full h-full object-cover"
                                             />
                                         </div>
@@ -1570,9 +1570,9 @@ export default function SellerDashboardPage() {
                                                 <h3 className="text-base font-semibold leading-tight line-clamp-2">
                                                     {product.name}
                                                 </h3>
-                                                 <div className="flex items-center gap-1.5 mt-1 text-xs text-muted-foreground">
+                                                <div className="flex items-center gap-1 mt-1">
                                                     <div className={cn("w-2 h-2 rounded-full", product.stock > 0 ? 'bg-green-500' : 'bg-red-500')} />
-                                                    <span>
+                                                    <span className="text-xs text-muted-foreground">
                                                         {product.stock > 0 ? `${product.stock} disp.` : 'Agotado'}
                                                     </span>
                                                 </div>
@@ -1613,82 +1613,12 @@ export default function SellerDashboardPage() {
                                             </DropdownMenu>
                                         </div>
                                        <div className="flex items-center justify-between gap-2 mt-auto">
-                                            <div className="text-primary font-bold text-lg">
+                                            <div className="text-primary font-bold text-xl">
                                                 {formatPrice(product.basePrice)}
                                             </div>
                                         </div>
                                     </div>
                                 </div>
-                               {/* Vista TABLET/DESKTOP - Layout Vertical */}
-                               <div className="hidden sm:block">
-                                    <div className="relative w-full aspect-video rounded-t-xl overflow-hidden">
-                                     <Image 
-                                         src={product.images[0]} 
-                                         alt={product.name}
-                                         fill
-                                         className="object-cover group-hover:scale-105 transition-transform duration-300"
-                                     />
-                                     <Badge className={cn(
-                                         "absolute top-2 left-2 px-3 py-1 rounded-full text-xs font-bold backdrop-blur-sm shadow-lg",
-                                         product.isActive ? 'bg-primary/90 text-white' : 'bg-gray-800/90 text-gray-300'
-                                     )}>
-                                         <Check className="w-3 h-3 mr-1" />
-                                         {product.isActive ? 'Activo' : 'Inactivo'}
-                                     </Badge>
-                                   </div>
-                                   <div className="p-3">
-                                     <div className="flex items-start justify-between gap-2 mb-2">
-                                       <h3 className="text-foreground font-bold text-base leading-tight line-clamp-2 min-h-[2.5rem]">
-                                           {product.name}
-                                       </h3>
-                                       <DropdownMenu>
-                                           <DropdownMenuTrigger asChild>
-                                               <Button variant="ghost" size="icon" className="flex-shrink-0 p-1.5 h-auto w-auto hover:bg-muted rounded-lg transition-colors -mr-2">
-                                                   <MoreVertical className="w-5 h-5 text-muted-foreground" />
-                                               </Button>
-                                           </DropdownMenuTrigger>
-                                            <DropdownMenuContent align="end">
-                                               <DropdownMenuItem onClick={() => handleEditProduct(product)}><Pencil className="mr-2 text-primary" />Editar producto</DropdownMenuItem>
-                                               <DropdownMenuItem asChild><Link href={`/vendedor/${user?.uid}/producto/${product.id}`}><Eye className="mr-2 text-blue-400"/>Ver en tienda</Link></DropdownMenuItem>
-                                               <DropdownMenuItem onClick={() => handleDuplicateProduct(product)}><Copy className="mr-2 text-green-400"/>Duplicar</DropdownMenuItem>
-                                               <DropdownMenuSeparator />
-                                               <AlertDialog>
-                                                   <AlertDialogTrigger asChild>
-                                                       <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-red-400 focus:text-red-400 focus:bg-red-500/10">
-                                                           <Trash2 className="mr-2" />Eliminar
-                                                       </DropdownMenuItem>
-                                                   </AlertDialogTrigger>
-                                                   <AlertDialogContent>
-                                                       <AlertDialogHeader>
-                                                           <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
-                                                           <AlertDialogDescription>
-                                                               Esta acción eliminará permanentemente tu producto.
-                                                           </AlertDialogDescription>
-                                                       </AlertDialogHeader>
-                                                       <AlertDialogFooter>
-                                                           <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                                           <AlertDialogAction onClick={() => removeProduct(userProfile!.id, product.id)}>
-                                                               Sí, eliminar
-                                                           </AlertDialogAction>
-                                                       </AlertDialogFooter>
-                                                   </AlertDialogContent>
-                                               </AlertDialog>
-                                           </DropdownMenuContent>
-                                       </DropdownMenu>
-                                     </div>
-                                     <div className="flex items-center justify-between">
-                                         <span className="text-primary font-bold text-xl">
-                                             {formatPrice(product.basePrice)}
-                                         </span>
-                                         <div className="flex items-center gap-2">
-                                               <div className={cn("w-2 h-2 rounded-full", product.stock > 0 ? 'bg-green-500' : 'bg-red-500')} />
-                                               <span className="text-xs text-muted-foreground">
-                                                   {product.stock > 0 ? `${product.stock} disp.` : 'Sin stock'}
-                                               </span>
-                                           </div>
-                                     </div>
-                                   </div>
-                               </div>
                            </div>
                         ))}
                     </div>
