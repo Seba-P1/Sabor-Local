@@ -301,23 +301,25 @@ export default function SellerProfilePage() {
         </div>
       </header>
       <main className="pt-14">
-        <div className="relative w-full h-48 sm:h-64 bg-muted">
-            {seller.sellerProfile?.bannerUrl ? (
-              <Image
-                src={seller.sellerProfile.bannerUrl}
-                alt={`Banner de ${seller.sellerProfile.storeName}`}
-                fill
-                className="object-cover"
-                priority
-              />
-            ) : (
-               <BannerConPattern />
-            )}
-             <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
-        </div>
-        
-        <div className="relative px-4">
-          <SellerInfoCard seller={seller} />
+        <div>
+            <div className="relative w-full h-48 sm:h-64 bg-muted">
+                {seller.sellerProfile?.bannerUrl ? (
+                <Image
+                    src={seller.sellerProfile.bannerUrl}
+                    alt={`Banner de ${seller.sellerProfile.storeName}`}
+                    fill
+                    className="object-cover"
+                    priority
+                />
+                ) : (
+                <BannerConPattern />
+                )}
+                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
+            </div>
+            
+            <div className="relative px-4">
+            <SellerInfoCard seller={seller} />
+            </div>
         </div>
 
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
