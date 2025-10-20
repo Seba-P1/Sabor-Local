@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
@@ -10,13 +9,15 @@ import { useCart } from '@/hooks/use-cart';
 import type { Product } from '@/types';
 import { AuthLoader } from '@/components/auth-loader';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ArrowLeft, ShoppingCart, Share2, Plus, Minus, Store, MapPin, Clock, Heart } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { collection, query, where, limit, getDocs } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useToast } from '@/hooks/use-toast';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { User as UserIcon } from 'lucide-react';
+
 
 function ProductDetailPageSkeleton() {
   return (
@@ -88,6 +89,7 @@ export default function ProductDetailPage() {
   const [error, setError] = useState<string | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [isFavorite, setIsFavorite] = useState(false);
+  const [showToast, setShowToast] = useState(false);
   
   const vendedorId = params.id as string;
   const productoId = params.productoId as string;
@@ -131,6 +133,13 @@ export default function ProductDetailPage() {
 
     fetchProduct();
   }, [vendedorId, productoId, getProductById]);
+
+  const nombreProducto = product?.name || 'Producto sin nombre';
+  const precioProducto = product?.basePrice || 0;
+  const stockProducto = product?.stock || 0;
+  const imagenProducto = product?.images?.[0] || '/placeholder.jpg';
+  const descripcionProducto = product?.description || 'Sin descripción disponible';
+  const nombreVendedor = product?.seller?.sellerProfile?.storeName || 'Vendedor';
   
   const formatPrice = (price: number) => {
     return price.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0 });
@@ -139,8 +148,8 @@ export default function ProductDetailPage() {
   const handleShare = async () => {
       if (!product) return;
       const shareData = {
-          title: product.name,
-          text: `Mira este producto en SaborLocalRC: ${product.description}`,
+          title: nombreProducto,
+          text: descripcionProducto,
           url: window.location.href,
       };
 
@@ -169,7 +178,7 @@ export default function ProductDetailPage() {
   };
 
   const handleAddToCart = () => {
-      if(!product) return;
+      if(!product || stockProducto === 0) return;
       addToCart({
           productId: product.id,
           productName: product.name,
@@ -179,14 +188,12 @@ export default function ProductDetailPage() {
           totalPrice: product.basePrice * quantity,
           selected_variants: [],
       });
-      toast({
-        title: "¡Agregado!",
-        description: `${quantity}x ${product.name} se ha(n) agregado a tu carrito.`,
-      });
+      setShowToast(true);
+      setTimeout(() => setShowToast(false), 2000);
   }
   
   const incrementQuantity = () => {
-    if (product && quantity < product.stock) setQuantity(quantity + 1);
+    if (quantity < stockProducto) setQuantity(quantity + 1);
   };
 
   const decrementQuantity = () => {
@@ -201,179 +208,192 @@ export default function ProductDetailPage() {
     return (
       <div className="bg-background text-foreground min-h-screen flex flex-col items-center justify-center p-4">
         <h2 className="text-xl font-bold text-destructive mb-4">{error || "Producto no disponible"}</h2>
-        <Button onClick={() => router.back()}>Volver</Button>
+        <button onClick={() => router.back()} className="bg-primary text-primary-foreground px-4 py-2 rounded-md">Volver</button>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <header className="fixed top-0 left-0 right-0 z-30 bg-background/80 dark:bg-[#0a0a0a]/80 backdrop-blur-lg border-b border-border">
-        <div className="flex items-center justify-between px-4 py-3 h-16">
-          <Button 
+    <div className="min-h-screen bg-white dark:bg-[#0a0a0a] pb-24">
+      
+      <header className="fixed top-0 left-0 right-0 z-50 bg-white/80 dark:bg-[#0a0a0a]/80 backdrop-blur-lg border-b border-gray-200 dark:border-[#1f1f1f]">
+        <div className="flex items-center justify-between px-4 py-3">
+          
+          <button 
             onClick={() => router.back()}
-            variant="ghost"
-            size="icon"
-            className="p-2 hover:bg-muted/50 rounded-full transition-colors"
+            className="p-2 hover:bg-gray-100 dark:hover:bg-[#1f1f1f] rounded-full transition-colors"
           >
-            <ArrowLeft className="w-5 h-5 text-foreground" />
-          </Button>
+            <ArrowLeft className="w-5 h-5 text-gray-900 dark:text-white" />
+          </button>
 
           <div className="flex items-center gap-2">
-            <Button 
+            
+            <button 
               onClick={() => setIsFavorite(!isFavorite)}
-              variant="ghost"
-              size="icon"
-              className="p-2 hover:bg-muted/50 rounded-full transition-colors"
+              className="p-2 hover:bg-gray-100 dark:hover:bg-[#1f1f1f] rounded-full transition-colors"
             >
               <Heart 
-                className={cn('w-5 h-5 transition-all', isFavorite ? 'fill-red-500 text-red-500' : 'text-foreground')} 
+                className={cn('w-5 h-5 transition-all', isFavorite ? 'fill-red-500 text-red-500' : 'text-gray-900 dark:text-white')} 
               />
-            </Button>
-            <Button onClick={handleShare} variant="ghost" size="icon" className="p-2 hover:bg-muted/50 rounded-full transition-colors">
-              <Share2 className="w-5 h-5 text-foreground" />
-            </Button>
-            <Button onClick={() => router.push('/mi-carrito')} variant="ghost" size="icon" className="relative p-2 hover:bg-muted/50 rounded-full transition-colors">
-              <ShoppingCart className="w-5 h-5 text-foreground" />
+            </button>
+
+            <button onClick={handleShare} className="p-2 hover:bg-gray-100 dark:hover:bg-[#1f1f1f] rounded-full transition-colors">
+              <Share2 className="w-5 h-5 text-gray-900 dark:text-white" />
+            </button>
+
+            <button onClick={() => router.push('/mi-carrito')} className="relative p-2 hover:bg-gray-100 dark:hover:bg-[#1f1f1f] rounded-full transition-colors">
+              <ShoppingCart className="w-5 h-5 text-gray-900 dark:text-white" />
               {cartCount > 0 && (
-                <span className="absolute -top-1 -right-1 w-5 h-5 bg-primary text-white text-xs font-bold rounded-full flex items-center justify-center">
+                <span className="absolute -top-1 -right-1 w-5 h-5 bg-[#ff6b35] text-white text-xs font-bold rounded-full flex items-center justify-center">
                   {cartCount}
                 </span>
               )}
-            </Button>
+            </button>
+
           </div>
         </div>
       </header>
 
-      <main className="pt-16 pb-28">
-        <div className="relative w-full aspect-square bg-muted">
+      <main className="pt-14">
+        
+        <div className="relative w-full aspect-square bg-gray-100 dark:bg-[#1a1a1a]">
           <Image 
-            src={product.images[0]} 
-            alt={product.name}
+            src={imagenProducto} 
+            alt={nombreProducto}
             fill
             className="w-full h-full object-cover"
             priority
           />
           {product.category && (
-            <div className="absolute top-4 left-4 px-3 py-1 bg-background/90 backdrop-blur-sm rounded-full border border-border">
-              <span className="text-xs font-semibold text-foreground">
+            <div className="absolute top-4 left-4 px-3 py-1 bg-white/90 dark:bg-black/90 backdrop-blur-sm rounded-full border border-border">
+              <span className="text-xs font-semibold text-gray-900 dark:text-white">
                 {product.category}
               </span>
             </div>
           )}
         </div>
 
-        <div className="px-4 py-5 space-y-5">
+        <div className="px-4 py-5 space-y-4">
+          
           <Link href={`/vendedor/${product.seller.id}`} className="block">
-            <div className="flex items-center gap-3 pb-4 border-b border-border">
-                <Avatar className="h-10 w-10">
-                    <AvatarImage src={product.seller?.sellerProfile?.avatar} alt={product.seller.name} />
-                    <AvatarFallback>{product.seller.name[0]}</AvatarFallback>
-                </Avatar>
+            <div className="flex items-center gap-3 pb-4 border-b border-gray-200 dark:border-[#1f1f1f]">
+                 <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#ff6b35] to-[#ff8555] flex items-center justify-center text-white font-bold text-sm overflow-hidden flex-shrink-0">
+                    {product.seller.avatar ? (
+                        <img 
+                        src={product.seller.avatar} 
+                        alt={nombreVendedor}
+                        className="w-full h-full object-cover"
+                        />
+                    ) : (
+                        nombreVendedor.charAt(0).toUpperCase()
+                    )}
+                </div>
                 <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                        <Store className="w-3.5 h-3.5 text-primary" />
-                        <p className="text-sm font-semibold text-foreground truncate">
-                            {product.seller.sellerProfile?.storeName}
+                        <Store className="w-3.5 h-3.5 text-[#ff6b35]" />
+                        <p className="text-sm font-semibold text-gray-900 dark:text-white truncate">
+                            {nombreVendedor}
                         </p>
                     </div>
                 </div>
-                <Button variant="link" size="sm" className="text-xs text-primary">Ver tienda</Button>
+                <button className="text-xs font-medium text-[#ff6b35] hover:text-[#ff8555] transition-colors flex-shrink-0">Ver tienda</button>
             </div>
           </Link>
 
           <div>
-            <h1 className="text-2xl font-bold text-foreground leading-tight mb-2">
-              {product.name}
+            <h1 className="text-2xl font-bold text-gray-900 dark:text-white leading-tight mb-2">
+              {nombreProducto}
             </h1>
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-3xl font-bold text-primary">
-                  {formatPrice(product.basePrice)}
+                <p className="text-3xl font-bold text-[#ff6b35]">
+                  {formatPrice(precioProducto)}
                 </p>
-                <p className="text-xs text-muted-foreground mt-0.5">
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                   Precio por unidad
                 </p>
               </div>
                <div className={cn('px-3 py-1.5 rounded-full flex items-center gap-1.5',
-                product.stock > 10 ? 'bg-green-100 dark:bg-green-900/20' : product.stock > 0 ? 'bg-yellow-100 dark:bg-yellow-900/20' : 'bg-red-100 dark:bg-red-900/20'
+                stockProducto > 10 ? 'bg-green-100 dark:bg-green-900/20' : stockProducto > 0 ? 'bg-yellow-100 dark:bg-yellow-900/20' : 'bg-red-100 dark:bg-red-900/20'
               )}>
                 <div className={cn('w-2 h-2 rounded-full',
-                  product.stock > 10 ? 'bg-green-500' : product.stock > 0 ? 'bg-yellow-500' : 'bg-red-500'
+                  stockProducto > 10 ? 'bg-green-500' : stockProducto > 0 ? 'bg-yellow-500' : 'bg-red-500'
                 )} />
                 <span className={cn('text-xs font-semibold',
-                  product.stock > 10 ? 'text-green-700 dark:text-green-400' : product.stock > 0 ? 'text-yellow-700 dark:text-yellow-400' : 'text-red-700 dark:text-red-400'
+                  stockProducto > 10 ? 'text-green-700 dark:text-green-400' : stockProducto > 0 ? 'text-yellow-700 dark:text-yellow-400' : 'text-red-700 dark:text-red-400'
                 )}>
-                  {product.stock > 0 ? `${product.stock} disponibles` : 'Sin stock'}
+                  {stockProducto > 0 ? `${stockProducto} disponibles` : 'Sin stock'}
                 </span>
               </div>
             </div>
           </div>
 
           <div className="pt-2">
-            <h2 className="text-base font-bold text-foreground mb-2">
+            <h2 className="text-base font-bold text-gray-900 dark:text-white mb-2">
               Descripción
             </h2>
-            <p className="text-sm text-muted-foreground leading-relaxed">
-              {product.description || 'Este delicioso producto está elaborado con ingredientes de primera calidad.'}
+            <p className="text-sm text-gray-600 dark:text-gray-300 leading-relaxed">
+              {descripcionProducto}
             </p>
           </div>
 
-          <div className="flex items-center gap-2 p-3 bg-muted/50 rounded-lg">
-            <Clock className="w-4 h-4 text-primary" />
+          <div className="flex items-center gap-2 p-3 bg-gray-50 dark:bg-[#1a1a1a] rounded-lg">
+            <Clock className="w-4 h-4 text-[#ff6b35]" />
             <div className="flex-1">
-              <p className="text-xs font-semibold text-foreground">
+              <p className="text-xs font-semibold text-gray-900 dark:text-white">
                 Tiempo de preparación
               </p>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs text-gray-500 dark:text-gray-400">
                 30-45 minutos aproximadamente
               </p>
             </div>
           </div>
 
           <div className="pt-2">
-            <label className="block text-sm font-semibold text-foreground mb-3">
+            <label className="block text-sm font-semibold text-gray-900 dark:text-white mb-3">
               Cantidad
             </label>
             <div className="flex items-center gap-4">
-              <div className="flex items-center bg-muted/50 rounded-xl border border-border">
-                <Button 
+              <div className="flex items-center bg-gray-100 dark:bg-[#1a1a1a] rounded-xl border border-gray-200 dark:border-[#2a2a2a]">
+                
+                <button 
                   onClick={decrementQuantity}
                   disabled={quantity <= 1}
-                  variant="ghost"
-                  className="p-3 rounded-r-none transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="p-3 hover:bg-gray-200 dark:hover:bg-[#2a2a2a] rounded-l-xl transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                 >
-                  <Minus className="w-5 h-5 text-foreground" />
-                </Button>
+                  <Minus className="w-5 h-5 text-gray-900 dark:text-white" />
+                </button>
+
                 <div className="px-6 py-3 min-w-[60px] text-center">
-                  <span className="text-lg font-bold text-foreground">
+                  <span className="text-lg font-bold text-gray-900 dark:text-white">
                     {quantity}
                   </span>
                 </div>
-                <Button 
+
+                <button 
                   onClick={incrementQuantity}
-                  disabled={quantity >= product.stock}
-                  variant="ghost"
-                  className="p-3 rounded-l-none transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                  disabled={quantity >= stockProducto}
+                  className="p-3 hover:bg-gray-200 dark:hover:bg-[#2a2a2a] rounded-r-xl transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                 >
-                  <Plus className="w-5 h-5 text-foreground" />
-                </Button>
+                  <Plus className="w-5 h-5 text-gray-900 dark:text-white" />
+                </button>
               </div>
+
               <div className="flex-1">
-                <p className="text-xs text-muted-foreground">
+                <p className="text-xs text-gray-500 dark:text-gray-400">
                   Total
                 </p>
-                <p className="text-xl font-bold text-foreground">
-                  {formatPrice(product.basePrice * quantity)}
+                <p className="text-xl font-bold text-gray-900 dark:text-white">
+                  {formatPrice(precioProducto * quantity)}
                 </p>
               </div>
             </div>
           </div>
         </div>
 
-        {relatedProducts.length > 0 && (
-          <div className="py-6 bg-muted/30">
-            <h2 className="text-lg font-bold text-foreground mb-4 px-4">
+        {relatedProducts && relatedProducts.length > 0 && (
+          <div className="px-4 py-6 bg-gray-50 dark:bg-[#0f0f0f]">
+            <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-4">
               También te podría interesar
             </h2>
             <div className="flex gap-3 overflow-x-auto pb-2 -mx-4 px-4 scrollbar-hide">
@@ -383,20 +403,33 @@ export default function ProductDetailPage() {
             </div>
           </div>
         )}
+
       </main>
 
-      <div className="fixed bottom-0 left-0 right-0 p-4 bg-background/95 backdrop-blur-lg border-t border-border z-20">
-        <Button 
+      <div className="fixed bottom-0 left-0 right-0 p-4 bg-white/95 dark:bg-[#0a0a0a]/95 backdrop-blur-lg border-t border-gray-200 dark:border-[#1f1f1f] z-40">
+        <button 
           onClick={handleAddToCart}
-          disabled={product.stock === 0}
-          className="w-full flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 disabled:bg-muted disabled:cursor-not-allowed text-primary-foreground font-bold py-4 h-14 rounded-xl transition-all active:scale-95 shadow-lg shadow-primary/30"
+          disabled={stockProducto === 0}
+          className="w-full flex items-center justify-center gap-2 bg-[#ff6b35] hover:bg-[#ff8555] disabled:bg-gray-300 dark:disabled:bg-gray-700 disabled:cursor-not-allowed text-white font-bold py-4 px-6 rounded-xl transition-all active:scale-95 shadow-lg shadow-[#ff6b35]/30"
         >
           <ShoppingCart className="w-5 h-5" />
           <span className="text-base">
-            {product.stock > 0 ? 'Agregar al carrito' : 'Sin stock disponible'}
+            {stockProducto > 0 ? 'Agregar al carrito' : 'Sin stock disponible'}
           </span>
-        </Button>
+        </button>
       </div>
+
+      {showToast && (
+        <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 animate-slide-up">
+          <div className="bg-gray-900 dark:bg-white text-white dark:text-gray-900 px-6 py-3 rounded-full shadow-2xl flex items-center gap-2">
+            <div className="w-2 h-2 bg-green-500 rounded-full" />
+            <span className="font-semibold text-sm">
+              Producto agregado al carrito
+            </span>
+          </div>
+        </div>
+      )}
+
     </div>
   );
 }
