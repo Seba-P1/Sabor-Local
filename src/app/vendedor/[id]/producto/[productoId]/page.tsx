@@ -1,47 +1,74 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useProducts } from '@/hooks/use-products';
 import { useCart } from '@/hooks/use-cart';
-import type { Product, PublicUserProfile } from '@/types';
+import type { Product } from '@/types';
 import { AuthLoader } from '@/components/auth-loader';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
-import { ArrowLeft, ShoppingCart, CheckCircle, XCircle, Clock, Star, Store } from 'lucide-react';
+import { ArrowLeft, ShoppingCart, CheckCircle, XCircle, Share, Store } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { ProductCard } from '@/components/product-card';
 import { collection, query, where, limit, getDocs } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
+import { useToast } from '@/hooks/use-toast';
 
 function ProductDetailPageSkeleton() {
   return (
-    <div className="max-w-7xl mx-auto p-4 md:p-6">
-      <Skeleton className="h-8 w-32 mb-8" />
-      <div className="flex flex-col md:flex-row md:gap-8 lg:gap-12">
-        <div className="md:w-1/2 lg:w-3/5">
+    <div className="max-w-4xl mx-auto p-4 md:p-6 lg:p-8">
+       <div className="flex items-center mb-6">
+        <Skeleton className="h-8 w-24" />
+      </div>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12">
+        <div className="space-y-4">
           <Skeleton className="aspect-square w-full rounded-2xl" />
-          <div className="flex gap-2 mt-4">
-            <Skeleton className="w-20 h-20 rounded-xl" />
-            <Skeleton className="w-20 h-20 rounded-xl" />
-            <Skeleton className="w-20 h-20 rounded-xl" />
-          </div>
         </div>
-        <div className="md:w-1/2 lg:w-2/5 mt-6 md:mt-0">
-          <Skeleton className="h-10 w-3/4 mb-3" />
-          <Skeleton className="h-6 w-1/4 mb-6" />
-          <Skeleton className="h-5 w-full mb-2" />
-          <Skeleton className="h-5 w-full mb-2" />
-          <Skeleton className="h-5 w-3/4 mb-8" />
-          <Skeleton className="h-14 w-full rounded-full" />
+        <div className="space-y-6">
+          <Skeleton className="h-10 w-3/4" />
+          <Skeleton className="h-8 w-1/4" />
+          <div className="space-y-2">
+            <Skeleton className="h-5 w-full" />
+            <Skeleton className="h-5 w-5/6" />
+          </div>
+          <Skeleton className="h-14 w-full rounded-xl" />
         </div>
       </div>
     </div>
+  );
+}
+
+function RelatedProductCard({ product }: { product: Product }) {
+    const formatPrice = (price: number) => {
+        return price.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0 });
+    };
+
+  return (
+    <Link href={`/vendedor/${product.sellerId}/producto/${product.id}`} className="block">
+        <div className="flex items-center gap-3 p-3 bg-card rounded-lg border border-border hover:border-primary/50 transition-colors">
+        <div className="relative w-16 h-16 flex-shrink-0 rounded-lg overflow-hidden">
+            <Image
+            src={product.images[0]}
+            alt={product.name}
+            fill
+            className="object-cover"
+            />
+        </div>
+        <div className="flex-1 min-w-0">
+            <h4 className="font-semibold text-sm truncate">{product.name}</h4>
+            <p className="text-xs text-muted-foreground truncate">
+            {product.seller?.sellerProfile?.storeName}
+            </p>
+            <p className="text-primary font-semibold text-sm mt-1">
+            {formatPrice(product.basePrice)}
+            </p>
+        </div>
+        </div>
+    </Link>
   );
 }
 
@@ -50,6 +77,7 @@ export default function ProductDetailPage() {
   const router = useRouter();
   const { getProductById } = useProducts();
   const { addToCart } = useCart();
+  const { toast } = useToast();
 
   const [product, setProduct] = useState<Product | null>(null);
   const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
@@ -104,6 +132,41 @@ export default function ProductDetailPage() {
     return price.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0 });
   };
 
+    const handleShare = async () => {
+        if (!product) return;
+
+        const shareData = {
+            title: product.name,
+            text: `Mira este producto en SaborLocalRC: ${product.description}`,
+            url: window.location.href,
+        };
+
+        if (navigator.share && navigator.canShare(shareData)) {
+            try {
+            await navigator.share(shareData);
+            } catch (error) {
+            console.error('Error al compartir:', error);
+            }
+        } else {
+            // Fallback para copiar enlace
+            try {
+                await navigator.clipboard.writeText(window.location.href);
+                toast({
+                    title: "Enlace copiado",
+                    description: "El enlace del producto ha sido copiado al portapapeles.",
+                });
+            } catch (err) {
+                 console.error('Error al copiar el enlace:', err);
+                 toast({
+                    variant: "destructive",
+                    title: "Error",
+                    description: "No se pudo copiar el enlace.",
+                });
+            }
+        }
+    };
+
+
   const handleAddToCart = () => {
       if(!product) return;
       addToCart({
@@ -118,16 +181,12 @@ export default function ProductDetailPage() {
   }
 
   if (loading) {
-    return (
-        <div className="bg-black text-white min-h-screen">
-            <ProductDetailPageSkeleton />
-        </div>
-    );
+    return <ProductDetailPageSkeleton />;
   }
 
   if (error) {
     return (
-      <div className="bg-black text-white min-h-screen flex flex-col items-center justify-center p-4">
+      <div className="bg-background text-foreground min-h-screen flex flex-col items-center justify-center p-4">
         <h2 className="text-xl font-bold text-destructive mb-4">{error}</h2>
         <Button onClick={() => router.back()}>Volver</Button>
       </div>
@@ -137,87 +196,100 @@ export default function ProductDetailPage() {
   if (!product) return null;
 
   return (
-    <div className="bg-black text-white min-h-screen">
-      <header className="fixed top-0 left-0 right-0 h-16 bg-black/50 backdrop-blur-md z-20 md:hidden">
-        <div className="container h-full mx-auto px-4 flex items-center">
-            <Button variant="ghost" onClick={() => router.back()} className="p-0 h-auto">
-                <ArrowLeft className="w-5 h-5 mr-2" />
-                Volver
-            </Button>
-        </div>
-      </header>
-      <main className="max-w-7xl mx-auto p-4 md:p-6 lg:p-8 pt-20 md:pt-8">
-        <Button variant="link" onClick={() => router.back()} className="hidden md:flex items-center text-muted-foreground p-0 mb-8 h-auto hover:text-white">
-          <ArrowLeft className="w-5 h-5 mr-2" />
-          Volver a la tienda
-        </Button>
-        <div className="flex flex-col md:flex-row md:gap-8 lg:gap-16">
-          {/* --- Galería de Imágenes --- */}
-          <div className="md:w-1/2 lg:w-3/5">
-             <Carousel className="w-full">
-                <CarouselContent>
-                    {product.images.map((img, index) => (
-                    <CarouselItem key={index}>
-                        <div className="aspect-square relative rounded-2xl overflow-hidden bg-neutral-darker">
-                        <Image
-                            src={img}
-                            alt={`${product.name} - imagen ${index + 1}`}
-                            fill
-                            className="object-cover"
-                            priority={index === 0}
-                        />
-                        </div>
-                    </CarouselItem>
-                    ))}
-                </CarouselContent>
-                <CarouselPrevious className="left-2 hidden sm:flex" />
-                <CarouselNext className="right-2 hidden sm:flex" />
-            </Carousel>
-          </div>
-
-          {/* --- Información de Producto --- */}
-          <div className="md:w-1/2 lg:w-2/5 mt-6 md:mt-0 flex flex-col">
-            <div className="flex-grow">
-                <Link href={`/vendedor/${product.seller.id}`} className="text-sm font-medium text-primary hover:underline">{product.seller.sellerProfile?.storeName}</Link>
-                <h1 className="text-3xl lg:text-4xl font-bold mt-1 text-white">{product.name}</h1>
-                <p className="text-3xl font-bold text-primary mt-4">{formatPrice(product.basePrice)}</p>
-                <div className="flex items-center gap-2 mt-4">
-                    {product.isActive && product.stock > 0 ? (
-                        <Badge variant="outline" className="text-green-400 border-green-400/50"><CheckCircle className="w-4 h-4 mr-2"/>Disponible</Badge>
-                    ) : (
-                        <Badge variant="destructive"><XCircle className="w-4 h-4 mr-2"/>No disponible</Badge>
-                    )}
-                    <span className="text-sm text-muted-foreground">Stock: {product.stock}</span>
-                </div>
-                <p className="mt-6 text-muted-foreground leading-relaxed">{product.description}</p>
-            </div>
-            
-            <div className="mt-8">
-                <Button 
-                    size="lg" 
-                    className="w-full rounded-full h-14 text-base font-bold"
-                    onClick={handleAddToCart}
-                    disabled={!product.isActive || product.stock <= 0}
-                >
-                    <ShoppingCart className="w-5 h-5 mr-3"/>
-                    Agregar al carrito
+    <div className="min-h-screen bg-background text-foreground">
+        <header className="fixed md:static top-0 left-0 right-0 h-16 bg-background/80 backdrop-blur-md md:bg-transparent md:backdrop-blur-none z-20">
+            <div className="container h-full mx-auto px-4 flex items-center">
+                <Button variant="ghost" onClick={() => router.back()} className="p-0 h-auto hover:bg-transparent text-foreground hover:text-primary">
+                    <ArrowLeft className="w-5 h-5 mr-2" />
+                    <span className="hidden sm:inline">Volver</span>
                 </Button>
             </div>
-          </div>
-        </div>
+        </header>
 
-        {/* --- Productos Relacionados --- */}
-        {relatedProducts.length > 0 && (
-            <section className="mt-16 lg:mt-24 border-t border-neutral-dark pt-12">
-                <h2 className="text-2xl font-bold mb-8">También te podría interesar</h2>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    {relatedProducts.map(p => (
-                        <ProductCard key={p.id} product={p} />
-                    ))}
+        <main className="max-w-4xl mx-auto px-0 sm:px-4 md:px-6 lg:px-8 pb-8 pt-16 md:pt-8">
+            <div className="grid grid-cols-1 md:grid-cols-2 md:gap-8 lg:gap-12">
+            
+            {/* Columna de Imagen */}
+            <div className="relative">
+                <div className="aspect-square w-full sm:rounded-2xl overflow-hidden bg-muted">
+                    <Image
+                        src={product.images[0]}
+                        alt={product.name}
+                        fill
+                        className="object-cover"
+                        priority
+                    />
                 </div>
-            </section>
-        )}
-      </main>
+                <button
+                    onClick={handleShare}
+                    className="absolute top-4 right-4 z-10 w-10 h-10 bg-background/80 backdrop-blur-sm rounded-full flex items-center justify-center shadow-lg border border-border hover:bg-background transition-all active:scale-95"
+                >
+                    <Share className="w-5 h-5 text-foreground" />
+                </button>
+            </div>
+
+            {/* Columna de Información */}
+            <div className="p-4 sm:p-0 md:py-4 flex flex-col">
+                <div className="flex-grow">
+                    <Link href={`/vendedor/${product.seller.id}`} className="block text-sm font-medium text-primary hover:underline">
+                        <div className="flex items-center gap-2">
+                             <Store className="w-4 h-4"/>
+                            {product.seller.sellerProfile?.storeName}
+                        </div>
+                    </Link>
+
+                    <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold mt-2 text-foreground">{product.name}</h1>
+                    
+                    <p className="text-2xl sm:text-3xl font-bold text-primary mt-4">{formatPrice(product.basePrice)}</p>
+                    
+                    <div className="flex items-center gap-2 mt-4 p-3 bg-muted/50 rounded-lg">
+                        {product.isActive && product.stock > 0 ? (
+                             <>
+                                <div className="w-3 h-3 rounded-full bg-green-500 animate-pulse"/>
+                                <span className="text-sm text-muted-foreground font-medium">{product.stock} disponibles</span>
+                             </>
+                        ) : (
+                             <>
+                                <div className="w-3 h-3 rounded-full bg-red-500"/>
+                                <span className="text-sm text-destructive font-medium">Agotado</span>
+                             </>
+                        )}
+                    </div>
+                    
+                    <div className="mt-6 space-y-2">
+                        <h3 className="font-semibold text-lg">Descripción</h3>
+                        <p className="text-muted-foreground leading-relaxed">{product.description}</p>
+                    </div>
+                </div>
+                
+                <div className="mt-8">
+                    <Button 
+                        size="lg" 
+                        className="w-full rounded-xl h-14 text-base font-bold shadow-lg shadow-primary/20"
+                        onClick={handleAddToCart}
+                        disabled={!product.isActive || product.stock <= 0}
+                    >
+                        <ShoppingCart className="w-5 h-5 mr-3"/>
+                        Agregar al carrito
+                    </Button>
+                </div>
+            </div>
+            </div>
+
+            {/* Productos Relacionados */}
+            {relatedProducts.length > 0 && (
+                <section className="mt-16 lg:mt-24 border-t border-border pt-8 sm:pt-12 px-4 sm:px-0">
+                    <h2 className="text-xl font-bold mb-6">También te podría interesar</h2>
+                    <div className="grid grid-cols-1 gap-3">
+                        {relatedProducts.map(p => (
+                            <RelatedProductCard key={p.id} product={p} />
+                        ))}
+                    </div>
+                </section>
+            )}
+        </main>
     </div>
   );
 }
+
+    
