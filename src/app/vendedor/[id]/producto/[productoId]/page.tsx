@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
@@ -270,13 +269,6 @@ export default function ProductDetailPage() {
             className="w-full h-full object-cover"
             priority
           />
-          {product.category && (
-            <div className="absolute top-4 left-4 px-3 py-1 bg-white/90 dark:bg-black/90 backdrop-blur-sm rounded-full border border-border">
-              <span className="text-xs font-semibold text-gray-900 dark:text-white">
-                {product.category}
-              </span>
-            </div>
-          )}
         </div>
 
         <div className="px-4 py-5 space-y-4">
