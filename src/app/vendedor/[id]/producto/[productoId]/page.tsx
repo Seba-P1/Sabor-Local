@@ -12,7 +12,7 @@ import { AuthLoader } from '@/components/auth-loader';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, ShoppingCart, CheckCircle, XCircle, Share, Store } from 'lucide-react';
+import { ArrowLeft, ShoppingCart, Share2, Plus, Minus, Store, MapPin, Clock, Heart } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { collection, query, where, limit, getDocs } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
@@ -48,25 +48,28 @@ function RelatedProductCard({ product }: { product: Product }) {
     };
 
   return (
-    <Link href={`/vendedor/${product.sellerId}/producto/${product.id}`} className="block">
-        <div className="flex items-center gap-3 p-3 bg-card rounded-lg border border-border hover:border-primary/50 transition-colors">
-        <div className="relative w-16 h-16 flex-shrink-0 rounded-lg overflow-hidden">
+    <Link href={`/vendedor/${product.sellerId}/producto/${product.id}`} className="block flex-shrink-0 w-36">
+        <div className="bg-card rounded-xl overflow-hidden border border-border hover:border-primary/50 transition-all">
+          <div className="relative aspect-square bg-muted">
             <Image
             src={product.images[0]}
             alt={product.name}
             fill
-            className="object-cover"
+            className="w-full h-full object-cover"
             />
-        </div>
-        <div className="flex-1 min-w-0">
-            <h4 className="font-semibold text-sm truncate">{product.name}</h4>
-            <p className="text-xs text-muted-foreground truncate">
-            {product.seller?.sellerProfile?.storeName}
+          </div>
+          
+          <div className="p-2.5">
+            <p className="text-xs font-medium text-muted-foreground mb-1 line-clamp-1">
+              {product.seller?.sellerProfile?.storeName}
             </p>
-            <p className="text-primary font-semibold text-sm mt-1">
-            {formatPrice(product.basePrice)}
+            <p className="text-sm font-semibold text-foreground line-clamp-2 mb-2 leading-tight">
+              {product.name}
             </p>
-        </div>
+            <p className="text-base font-bold text-primary">
+              {formatPrice(product.basePrice)}
+            </p>
+          </div>
         </div>
     </Link>
   );
@@ -76,13 +79,15 @@ export default function ProductDetailPage() {
   const params = useParams();
   const router = useRouter();
   const { getProductById } = useProducts();
-  const { addToCart } = useCart();
+  const { addToCart, cartCount } = useCart();
   const { toast } = useToast();
 
   const [product, setProduct] = useState<Product | null>(null);
   const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [quantity, setQuantity] = useState(1);
+  const [isFavorite, setIsFavorite] = useState(false);
   
   const vendedorId = params.id as string;
   const productoId = params.productoId as string;
@@ -102,7 +107,6 @@ export default function ProductDetailPage() {
           setError("Producto no encontrado.");
         } else {
           setProduct(fetchedProduct);
-          // Fetch related products
           const q = query(
             collection(db, `users/${vendedorId}/products`),
             where("isActive", "==", true),
@@ -132,40 +136,37 @@ export default function ProductDetailPage() {
     return price.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0 });
   };
 
-    const handleShare = async () => {
-        if (!product) return;
+  const handleShare = async () => {
+      if (!product) return;
+      const shareData = {
+          title: product.name,
+          text: `Mira este producto en SaborLocalRC: ${product.description}`,
+          url: window.location.href,
+      };
 
-        const shareData = {
-            title: product.name,
-            text: `Mira este producto en SaborLocalRC: ${product.description}`,
-            url: window.location.href,
-        };
-
-        if (navigator.share && navigator.canShare(shareData)) {
-            try {
+      if (navigator.share && navigator.canShare(shareData)) {
+          try {
             await navigator.share(shareData);
-            } catch (error) {
+          } catch (error) {
             console.error('Error al compartir:', error);
-            }
-        } else {
-            // Fallback para copiar enlace
-            try {
-                await navigator.clipboard.writeText(window.location.href);
-                toast({
-                    title: "Enlace copiado",
-                    description: "El enlace del producto ha sido copiado al portapapeles.",
-                });
-            } catch (err) {
-                 console.error('Error al copiar el enlace:', err);
-                 toast({
-                    variant: "destructive",
-                    title: "Error",
-                    description: "No se pudo copiar el enlace.",
-                });
-            }
-        }
-    };
-
+          }
+      } else {
+          try {
+              await navigator.clipboard.writeText(window.location.href);
+              toast({
+                  title: "Enlace copiado",
+                  description: "El enlace del producto ha sido copiado al portapapeles.",
+              });
+          } catch (err) {
+               console.error('Error al copiar el enlace:', err);
+               toast({
+                  variant: "destructive",
+                  title: "Error",
+                  description: "No se pudo copiar el enlace.",
+              });
+          }
+      }
+  };
 
   const handleAddToCart = () => {
       if(!product) return;
@@ -173,123 +174,229 @@ export default function ProductDetailPage() {
           productId: product.id,
           productName: product.name,
           sellerId: product.sellerId,
-          quantity: 1,
+          quantity: quantity,
           basePrice: product.basePrice,
-          totalPrice: product.basePrice,
+          totalPrice: product.basePrice * quantity,
           selected_variants: [],
-      })
+      });
+      toast({
+        title: "¡Agregado!",
+        description: `${quantity}x ${product.name} se ha(n) agregado a tu carrito.`,
+      });
   }
+  
+  const incrementQuantity = () => {
+    if (product && quantity < product.stock) setQuantity(quantity + 1);
+  };
+
+  const decrementQuantity = () => {
+    if (quantity > 1) setQuantity(quantity - 1);
+  };
 
   if (loading) {
     return <ProductDetailPageSkeleton />;
   }
 
-  if (error) {
+  if (error || !product) {
     return (
       <div className="bg-background text-foreground min-h-screen flex flex-col items-center justify-center p-4">
-        <h2 className="text-xl font-bold text-destructive mb-4">{error}</h2>
+        <h2 className="text-xl font-bold text-destructive mb-4">{error || "Producto no disponible"}</h2>
         <Button onClick={() => router.back()}>Volver</Button>
       </div>
     );
   }
 
-  if (!product) return null;
-
   return (
     <div className="min-h-screen bg-background text-foreground">
-        <header className="fixed md:static top-0 left-0 right-0 h-16 bg-background/80 backdrop-blur-md md:bg-transparent md:backdrop-blur-none z-20">
-            <div className="container h-full mx-auto px-4 flex items-center">
-                <Button variant="ghost" onClick={() => router.back()} className="p-0 h-auto hover:bg-transparent text-foreground hover:text-primary">
-                    <ArrowLeft className="w-5 h-5 mr-2" />
-                    <span className="hidden sm:inline">Volver</span>
-                </Button>
-            </div>
-        </header>
+      <header className="fixed top-0 left-0 right-0 z-30 bg-background/80 dark:bg-[#0a0a0a]/80 backdrop-blur-lg border-b border-border">
+        <div className="flex items-center justify-between px-4 py-3 h-16">
+          <Button 
+            onClick={() => router.back()}
+            variant="ghost"
+            size="icon"
+            className="p-2 hover:bg-muted/50 rounded-full transition-colors"
+          >
+            <ArrowLeft className="w-5 h-5 text-foreground" />
+          </Button>
 
-        <main className="max-w-4xl mx-auto px-0 sm:px-4 md:px-6 lg:px-8 pb-8 pt-16 md:pt-8">
-            <div className="grid grid-cols-1 md:grid-cols-2 md:gap-8 lg:gap-12">
-            
-            {/* Columna de Imagen */}
-            <div className="relative">
-                <div className="aspect-square w-full sm:rounded-2xl overflow-hidden bg-muted">
-                    <Image
-                        src={product.images[0]}
-                        alt={product.name}
-                        fill
-                        className="object-cover"
-                        priority
-                    />
-                </div>
-                <button
-                    onClick={handleShare}
-                    className="absolute top-4 right-4 z-10 w-10 h-10 bg-background/80 backdrop-blur-sm rounded-full flex items-center justify-center shadow-lg border border-border hover:bg-background transition-all active:scale-95"
-                >
-                    <Share className="w-5 h-5 text-foreground" />
-                </button>
-            </div>
+          <div className="flex items-center gap-2">
+            <Button 
+              onClick={() => setIsFavorite(!isFavorite)}
+              variant="ghost"
+              size="icon"
+              className="p-2 hover:bg-muted/50 rounded-full transition-colors"
+            >
+              <Heart 
+                className={cn('w-5 h-5 transition-all', isFavorite ? 'fill-red-500 text-red-500' : 'text-foreground')} 
+              />
+            </Button>
+            <Button onClick={handleShare} variant="ghost" size="icon" className="p-2 hover:bg-muted/50 rounded-full transition-colors">
+              <Share2 className="w-5 h-5 text-foreground" />
+            </Button>
+            <Button onClick={() => router.push('/mi-carrito')} variant="ghost" size="icon" className="relative p-2 hover:bg-muted/50 rounded-full transition-colors">
+              <ShoppingCart className="w-5 h-5 text-foreground" />
+              {cartCount > 0 && (
+                <span className="absolute -top-1 -right-1 w-5 h-5 bg-primary text-white text-xs font-bold rounded-full flex items-center justify-center">
+                  {cartCount}
+                </span>
+              )}
+            </Button>
+          </div>
+        </div>
+      </header>
 
-            {/* Columna de Información */}
-            <div className="p-4 sm:p-0 md:py-4 flex flex-col">
-                <div className="flex-grow">
-                    <Link href={`/vendedor/${product.seller.id}`} className="block text-sm font-medium text-primary hover:underline">
-                        <div className="flex items-center gap-2">
-                             <Store className="w-4 h-4"/>
+      <main className="pt-16 pb-28">
+        <div className="relative w-full aspect-square bg-muted">
+          <Image 
+            src={product.images[0]} 
+            alt={product.name}
+            fill
+            className="w-full h-full object-cover"
+            priority
+          />
+          {product.category && (
+            <div className="absolute top-4 left-4 px-3 py-1 bg-background/90 backdrop-blur-sm rounded-full border border-border">
+              <span className="text-xs font-semibold text-foreground">
+                {product.category}
+              </span>
+            </div>
+          )}
+        </div>
+
+        <div className="px-4 py-5 space-y-5">
+          <Link href={`/vendedor/${product.seller.id}`} className="block">
+            <div className="flex items-center gap-3 pb-4 border-b border-border">
+                <Avatar className="h-10 w-10">
+                    <AvatarImage src={product.seller?.sellerProfile?.avatar} alt={product.seller.name} />
+                    <AvatarFallback>{product.seller.name[0]}</AvatarFallback>
+                </Avatar>
+                <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                        <Store className="w-3.5 h-3.5 text-primary" />
+                        <p className="text-sm font-semibold text-foreground truncate">
                             {product.seller.sellerProfile?.storeName}
-                        </div>
-                    </Link>
-
-                    <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold mt-2 text-foreground">{product.name}</h1>
-                    
-                    <p className="text-2xl sm:text-3xl font-bold text-primary mt-4">{formatPrice(product.basePrice)}</p>
-                    
-                    <div className="flex items-center gap-2 mt-4 p-3 bg-muted/50 rounded-lg">
-                        {product.isActive && product.stock > 0 ? (
-                             <>
-                                <div className="w-3 h-3 rounded-full bg-green-500 animate-pulse"/>
-                                <span className="text-sm text-muted-foreground font-medium">{product.stock} disponibles</span>
-                             </>
-                        ) : (
-                             <>
-                                <div className="w-3 h-3 rounded-full bg-red-500"/>
-                                <span className="text-sm text-destructive font-medium">Agotado</span>
-                             </>
-                        )}
-                    </div>
-                    
-                    <div className="mt-6 space-y-2">
-                        <h3 className="font-semibold text-lg">Descripción</h3>
-                        <p className="text-muted-foreground leading-relaxed">{product.description}</p>
+                        </p>
                     </div>
                 </div>
-                
-                <div className="mt-8">
-                    <Button 
-                        size="lg" 
-                        className="w-full rounded-xl h-14 text-base font-bold shadow-lg shadow-primary/20"
-                        onClick={handleAddToCart}
-                        disabled={!product.isActive || product.stock <= 0}
-                    >
-                        <ShoppingCart className="w-5 h-5 mr-3"/>
-                        Agregar al carrito
-                    </Button>
-                </div>
+                <Button variant="link" size="sm" className="text-xs text-primary">Ver tienda</Button>
             </div>
-            </div>
+          </Link>
 
-            {/* Productos Relacionados */}
-            {relatedProducts.length > 0 && (
-                <section className="mt-16 lg:mt-24 border-t border-border pt-8 sm:pt-12 px-4 sm:px-0">
-                    <h2 className="text-xl font-bold mb-6">También te podría interesar</h2>
-                    <div className="grid grid-cols-1 gap-3">
-                        {relatedProducts.map(p => (
-                            <RelatedProductCard key={p.id} product={p} />
-                        ))}
-                    </div>
-                </section>
-            )}
-        </main>
+          <div>
+            <h1 className="text-2xl font-bold text-foreground leading-tight mb-2">
+              {product.name}
+            </h1>
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-3xl font-bold text-primary">
+                  {formatPrice(product.basePrice)}
+                </p>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Precio por unidad
+                </p>
+              </div>
+               <div className={cn('px-3 py-1.5 rounded-full flex items-center gap-1.5',
+                product.stock > 10 ? 'bg-green-100 dark:bg-green-900/20' : product.stock > 0 ? 'bg-yellow-100 dark:bg-yellow-900/20' : 'bg-red-100 dark:bg-red-900/20'
+              )}>
+                <div className={cn('w-2 h-2 rounded-full',
+                  product.stock > 10 ? 'bg-green-500' : product.stock > 0 ? 'bg-yellow-500' : 'bg-red-500'
+                )} />
+                <span className={cn('text-xs font-semibold',
+                  product.stock > 10 ? 'text-green-700 dark:text-green-400' : product.stock > 0 ? 'text-yellow-700 dark:text-yellow-400' : 'text-red-700 dark:text-red-400'
+                )}>
+                  {product.stock > 0 ? `${product.stock} disponibles` : 'Sin stock'}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="pt-2">
+            <h2 className="text-base font-bold text-foreground mb-2">
+              Descripción
+            </h2>
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              {product.description || 'Este delicioso producto está elaborado con ingredientes de primera calidad.'}
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2 p-3 bg-muted/50 rounded-lg">
+            <Clock className="w-4 h-4 text-primary" />
+            <div className="flex-1">
+              <p className="text-xs font-semibold text-foreground">
+                Tiempo de preparación
+              </p>
+              <p className="text-xs text-muted-foreground">
+                30-45 minutos aproximadamente
+              </p>
+            </div>
+          </div>
+
+          <div className="pt-2">
+            <label className="block text-sm font-semibold text-foreground mb-3">
+              Cantidad
+            </label>
+            <div className="flex items-center gap-4">
+              <div className="flex items-center bg-muted/50 rounded-xl border border-border">
+                <Button 
+                  onClick={decrementQuantity}
+                  disabled={quantity <= 1}
+                  variant="ghost"
+                  className="p-3 rounded-r-none transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  <Minus className="w-5 h-5 text-foreground" />
+                </Button>
+                <div className="px-6 py-3 min-w-[60px] text-center">
+                  <span className="text-lg font-bold text-foreground">
+                    {quantity}
+                  </span>
+                </div>
+                <Button 
+                  onClick={incrementQuantity}
+                  disabled={quantity >= product.stock}
+                  variant="ghost"
+                  className="p-3 rounded-l-none transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  <Plus className="w-5 h-5 text-foreground" />
+                </Button>
+              </div>
+              <div className="flex-1">
+                <p className="text-xs text-muted-foreground">
+                  Total
+                </p>
+                <p className="text-xl font-bold text-foreground">
+                  {formatPrice(product.basePrice * quantity)}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {relatedProducts.length > 0 && (
+          <div className="py-6 bg-muted/30">
+            <h2 className="text-lg font-bold text-foreground mb-4 px-4">
+              También te podría interesar
+            </h2>
+            <div className="flex gap-3 overflow-x-auto pb-2 -mx-4 px-4 scrollbar-hide">
+              {relatedProducts.map(p => (
+                <RelatedProductCard key={p.id} product={p} />
+              ))}
+            </div>
+          </div>
+        )}
+      </main>
+
+      <div className="fixed bottom-0 left-0 right-0 p-4 bg-background/95 backdrop-blur-lg border-t border-border z-20">
+        <Button 
+          onClick={handleAddToCart}
+          disabled={product.stock === 0}
+          className="w-full flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 disabled:bg-muted disabled:cursor-not-allowed text-primary-foreground font-bold py-4 h-14 rounded-xl transition-all active:scale-95 shadow-lg shadow-primary/30"
+        >
+          <ShoppingCart className="w-5 h-5" />
+          <span className="text-base">
+            {product.stock > 0 ? 'Agregar al carrito' : 'Sin stock disponible'}
+          </span>
+        </Button>
+      </div>
     </div>
   );
 }
-
-    
