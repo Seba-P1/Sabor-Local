@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LogOut, Search, ShoppingCart, User as UserIcon, Store, ClipboardList, Bike, HelpCircle, Moon, Sun, X, MapPin } from "lucide-react";
+import { LogOut, Search, ShoppingCart, User as UserIcon, Store, ClipboardList, Bike, HelpCircle, Moon, Sun, X, MapPin, Heart } from "lucide-react";
 import { useUser } from "@/hooks/use-user";
 import { useCart } from "@/hooks/use-cart";
 import { Button } from "@/components/ui/button";
@@ -61,18 +61,6 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
     }
   };
 
-  useEffect(() => {
-    if (userProfile) {
-      console.log('=== DEBUG HEADER ===');
-      console.log('userProfile completo:', userProfile);
-      console.log('userProfile.roles:', userProfile.roles);
-      console.log('¿Es vendedor?:', Array.isArray(userProfile?.roles) && userProfile.roles.includes('seller'));
-      console.log('¿Es repartidor?:', Array.isArray(userProfile?.roles) && userProfile.roles.includes('delivery_person'));
-      console.log('Tipo de roles:', typeof userProfile.roles);
-      console.log('===================');
-    }
-  }, [userProfile]);
-
   const renderLogo = () => {
     if (!mounted) {
       return <Skeleton className="h-9 w-32" />;
@@ -91,6 +79,11 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
         action: () => router.push('/mis-compras'),
     },
     {
+        label: "Mis Favoritos",
+        icon: <Heart />,
+        action: () => { /* Lógica para abrir modal/página de favoritos */ },
+    },
+    {
         label: "Mi Perfil",
         icon: <UserIcon />,
         action: () => router.push('/mi-perfil'),
@@ -107,11 +100,13 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
         label: "Panel de Vendedor",
         icon: <Store />,
         action: () => router.push('/dashboard/vendedor'),
+        showIf: () => Array.isArray(userProfile?.roles) && userProfile.roles.includes('seller')
     },
     {
         label: "Panel de Repartidor",
         icon: <Bike />,
         action: () => router.push('/dashboard/repartidor'),
+        showIf: () => Array.isArray(userProfile?.roles) && userProfile.roles.includes('delivery_person')
     },
     {
       type: 'separator',
@@ -138,9 +133,30 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
     }
   ];
 
+  const ActionButtons = () => (
+    <>
+        <Button variant="ghost" size="icon" className="shrink-0 rounded-full" onClick={() => { /* Lógica Favoritos */ }}>
+            <Heart className="h-5 w-5" />
+            <span className="sr-only">Ver favoritos</span>
+        </Button>
+
+        <CartSheet>
+            <Button variant="ghost" size="icon" className="relative shrink-0 rounded-full">
+            <ShoppingCart className="h-5 w-5" />
+            {cartCount > 0 && (
+                <Badge variant="destructive" className="absolute -top-1 -right-1 h-4 w-4 rounded-full flex items-center justify-center p-0 text-[10px]">
+                {cartCount}
+                </Badge>
+            )}
+            <span className="sr-only">Ver carrito</span>
+        </Button>
+        </CartSheet>
+    </>
+  );
+
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background shadow-sm">
-      <div className="container mx-auto flex h-16 sm:h-20 items-center justify-between gap-2 sm:gap-4 px-2 sm:px-4">
+      <div className="container mx-auto flex h-16 sm:h-20 items-center justify-between gap-2 px-2 sm:px-4">
         
         <div className={cn("flex-shrink-0", { 'hidden sm:flex': isMobileSearchOpen })}>
           <Link href="/" onClick={handleLogoClick} className="flex items-center">
@@ -161,7 +177,7 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
                 />
               </div>
 
-              <div className="sm:hidden flex-1">
+              <div className="sm:hidden flex-1 flex items-center justify-end gap-1">
                 {isMobileSearchOpen ? (
                     <div className="relative w-full">
                          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
@@ -173,91 +189,144 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
                             onChange={(e) => setSearchQuery(e.target.value)}
                             autoFocus
                         />
-                         <Button variant="ghost" size="icon" className="absolute right-1 top-1/2 -translate-y-1/2 rounded-full" onClick={() => setIsMobileSearchOpen(false)}>
+                         <Button variant="ghost" size="icon" className="absolute right-1 top-1/2 -translate-y-1/2 rounded-full h-8 w-8" onClick={() => setIsMobileSearchOpen(false)}>
                             <X className="h-5 w-5"/>
                          </Button>
                     </div>
                 ) : (
-                    <div className="flex justify-end">
-                        <Button variant="ghost" size="icon" className="rounded-full" onClick={() => setIsMobileSearchOpen(true)}>
-                            <Search className="h-6 w-6"/>
-                        </Button>
-                    </div>
+                   <>
+                    <Button variant="ghost" size="icon" className="rounded-full" onClick={() => setIsMobileSearchOpen(true)}>
+                        <Search className="h-5 w-5"/>
+                    </Button>
+                    <ActionButtons />
+                   </>
                 )}
               </div>
           </div>
         )}
+        
+        <div className={cn("hidden sm:flex flex-shrink-0 items-center justify-end space-x-1", { 'sm:hidden': isMobileSearchOpen })}>
+            <div className="hidden sm:flex items-center space-x-1">
+              <ActionButtons />
+            </div>
 
-        <div className={cn("flex flex-shrink-0 items-center justify-end space-x-1 sm:space-x-2", { 'hidden sm:flex': isMobileSearchOpen })}>
-          <CartSheet>
-             <Button variant="ghost" size="icon" className="relative shrink-0 rounded-full">
-                <ShoppingCart className="h-6 w-6" />
-                {cartCount > 0 && (
-                    <Badge variant="destructive" className="absolute -top-1 -right-1 h-5 w-5 rounded-full flex items-center justify-center p-0 text-xs">
-                    {cartCount}
-                    </Badge>
-                )}
-                <span className="sr-only">Ver carrito</span>
-            </Button>
-          </CartSheet>
-
-          {isLoading ? (
-             <Skeleton className="h-9 w-9 rounded-full" />
-          ) : user ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="relative h-9 w-9 rounded-full flex-shrink-0">
-                    <Avatar className="h-9 w-9">
-                        <AvatarImage src={user.photoURL || userProfile?.avatar || ''} alt={user.displayName || "Usuario"} />
-                        <AvatarFallback>
-                            {userProfile?.name?.[0].toUpperCase() ?? <UserIcon/>}
-                        </AvatarFallback>
-                    </Avatar>
+            {isLoading ? (
+                <Skeleton className="h-9 w-9 rounded-full" />
+            ) : user ? (
+                <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" className="relative h-9 w-9 rounded-full flex-shrink-0">
+                        <Avatar className="h-9 w-9">
+                            <AvatarImage src={user.photoURL || userProfile?.avatar || ''} alt={user.displayName || "Usuario"} />
+                            <AvatarFallback>
+                                {userProfile?.name?.[0].toUpperCase() ?? <UserIcon/>}
+                            </AvatarFallback>
+                        </Avatar>
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="w-56" align="end" forceMount>
+                    <DropdownMenuLabel className="font-normal">
+                    <div className="flex flex-col space-y-1">
+                        <p className="text-sm font-medium leading-none">
+                        {userProfile?.name || user.displayName || "Usuario"}
+                        </p>
+                        <p className="text-xs leading-none text-muted-foreground">
+                        {user.email}
+                        </p>
+                    </div>
+                    </DropdownMenuLabel>
+                    
+                    {menuOptions.map((option, index) => {
+                      if (option.type === 'separator') {
+                         const prevOption = menuOptions[index - 1];
+                         const nextOption = menuOptions[index + 1];
+                         const showPrev = !prevOption || (prevOption.showIf ? prevOption.showIf() : true);
+                         const showNext = !nextOption || (nextOption.showIf ? nextOption.showIf() : true);
+                         
+                         if(showPrev && showNext && prevOption?.type !== 'separator') {
+                            return <DropdownMenuSeparator key={`separator-${index}`} />;
+                         }
+                         return null;
+                      }
+                      
+                      const showIfResult = typeof option.showIf === 'function' ? option.showIf() : true;
+                      if (!showIfResult) return null;
+                      
+                      return (
+                        <DropdownMenuItem key={option.label} onClick={option.action} className={cn("cursor-pointer", option.className)}>
+                          {option.icon}
+                          <span>{option.label}</span>
+                        </DropdownMenuItem>
+                      )
+                    })}
+                </DropdownMenuContent>
+                </DropdownMenu>
+            ) : (
+                <Button onClick={() => router.push("/")}>
+                    Ingresar
                 </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-56" align="end" forceMount>
-                <DropdownMenuLabel className="font-normal">
-                  <div className="flex flex-col space-y-1">
-                    <p className="text-sm font-medium leading-none">
-                      {userProfile?.name || user.displayName || "Usuario"}
-                    </p>
-                    <p className="text-xs leading-none text-muted-foreground">
-                      {user.email}
-                    </p>
-                  </div>
-                </DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                
-                {menuOptions.map((option, index) => {
-                  if (option.type === 'separator') {
-                    if ( (option.label === 'seller' && userProfile?.roles.includes('seller')) || (option.label === 'delivery' && userProfile?.roles.includes('delivery_person')) ){
-                       return <DropdownMenuSeparator key={`separator-${index}`} />;
-                    }
-                    if(!option.label) {
-                       return <DropdownMenuSeparator key={`separator-${index}`} />;
-                    }
-                    return null;
-                  }
-                  
-                  const showIfResult = typeof option.showIf === 'function' ? option.showIf() : true;
-                  if (!showIfResult) return null;
-                  
-                  return (
-                    <DropdownMenuItem key={option.label} onClick={option.action} className={cn("cursor-pointer", option.className)}>
-                      {option.icon}
-                      <span>{option.label}</span>
-                    </DropdownMenuItem>
-                  )
-                })}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ) : (
-            <Button onClick={() => router.push("/")}>
-                Ingresar
-            </Button>
-          )}
+            )}
         </div>
+
+        <div className={cn("flex sm:hidden items-center", { 'hidden': !isMobileSearchOpen })}>
+             {isLoading ? (
+                <Skeleton className="h-9 w-9 rounded-full" />
+            ) : user ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" className="relative h-9 w-9 rounded-full flex-shrink-0">
+                        <Avatar className="h-9 w-9">
+                            <AvatarImage src={user.photoURL || userProfile?.avatar || ''} alt={user.displayName || "Usuario"} />
+                            <AvatarFallback>
+                                {userProfile?.name?.[0].toUpperCase() ?? <UserIcon/>}
+                            </AvatarFallback>
+                        </Avatar>
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="w-56" align="end" forceMount>
+                   {/* Mobile dropdown content can be the same */}
+                   <DropdownMenuLabel className="font-normal">
+                    <div className="flex flex-col space-y-1">
+                        <p className="text-sm font-medium leading-none">
+                        {userProfile?.name || user.displayName || "Usuario"}
+                        </p>
+                        <p className="text-xs leading-none text-muted-foreground">
+                        {user.email}
+                        </p>
+                    </div>
+                    </DropdownMenuLabel>
+                     {menuOptions.map((option, index) => {
+                      if (option.type === 'separator') {
+                         const prevOption = menuOptions[index - 1];
+                         const nextOption = menuOptions[index + 1];
+                         const showPrev = !prevOption || (prevOption.showIf ? prevOption.showIf() : true);
+                         const showNext = !nextOption || (nextOption.showIf ? nextOption.showIf() : true);
+                         if(showPrev && showNext && prevOption?.type !== 'separator') {
+                            return <DropdownMenuSeparator key={`separator-${index}-mobile`} />;
+                         }
+                         return null;
+                      }
+                      const showIfResult = typeof option.showIf === 'function' ? option.showIf() : true;
+                      if (!showIfResult) return null;
+                      return (
+                        <DropdownMenuItem key={`${option.label}-mobile`} onClick={option.action} className={cn("cursor-pointer", option.className)}>
+                          {option.icon}
+                          <span>{option.label}</span>
+                        </DropdownMenuItem>
+                      )
+                    })}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+                <Button size="sm" onClick={() => router.push("/")}>
+                    Ingresar
+                </Button>
+            )}
+        </div>
+
       </div>
     </header>
   );
 }
+
+    
