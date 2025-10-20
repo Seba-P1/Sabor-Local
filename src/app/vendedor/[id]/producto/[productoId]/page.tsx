@@ -293,6 +293,15 @@ export default function ProductDetailPage() {
             className="w-full h-full object-cover"
             priority
           />
+           <Button 
+            size="icon"
+            variant="ghost"
+            onClick={handleFavoriteToggle}
+            className="absolute bottom-4 right-4 h-10 w-10 bg-black/30 backdrop-blur-sm rounded-full hover:bg-black/50"
+            aria-label="Agregar a favoritos"
+          >
+            <Heart className={cn('w-5 h-5 transition-all', isFavorited ? 'fill-white text-white' : 'text-white/80')} />
+          </Button>
         </div>
 
         <div className="px-4 py-5 space-y-4">
