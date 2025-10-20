@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
@@ -340,18 +341,6 @@ export default function ProductDetailPage() {
             <p className="text-sm text-gray-600 dark:text-gray-300 leading-relaxed">
               {descripcionProducto}
             </p>
-          </div>
-
-          <div className="flex items-center gap-2 p-3 bg-gray-50 dark:bg-[#1a1a1a] rounded-lg">
-            <Clock className="w-4 h-4 text-[#ff6b35]" />
-            <div className="flex-1">
-              <p className="text-xs font-semibold text-gray-900 dark:text-white">
-                Tiempo de preparación
-              </p>
-              <p className="text-xs text-gray-500 dark:text-gray-400">
-                30-45 minutos aproximadamente
-              </p>
-            </div>
           </div>
 
           <div className="pt-2">
