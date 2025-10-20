@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useParams, useRouter } from "next/navigation";
@@ -6,7 +5,7 @@ import { ProductCard } from "@/components/product-card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { User, Truck, Star, Info, Clock, MessageSquare, ChefHat, Store, Pizza, Coffee, Cake, UtensilsCrossed, ArrowLeft, Share2, Heart, ShoppingCart } from "lucide-react";
 import { AuthLoader } from "@/components/auth-loader";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import type { Product, PublicUserProfile, Rating, DayOfWeek } from "@/types";
 import { db } from "@/lib/firebase";
@@ -20,6 +19,8 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { CartSheet } from "@/components/cart-sheet";
 import { useCart } from "@/hooks/use-cart";
+import { useUser } from "@/hooks/use-user";
+import { FavoritesSheet } from "@/components/favorites-sheet";
 
 
 const dayTranslations: Record<DayOfWeek, string> = {
@@ -97,10 +98,15 @@ function SellerInfoCard({ seller }: { seller: PublicUserProfile }) {
          <Card className="overflow-hidden shadow-none mx-4 sm:mx-auto sm:w-full sm:max-w-3xl -mt-16 sm:-mt-24 z-10 relative border">
             <CardContent className="p-4 sm:p-6">
                 <div className="flex flex-row items-stretch gap-4">
-                    <Avatar className="h-16 w-16 sm:h-20 sm:w-20 rounded-lg border-2 border-background flex-shrink-0">
-                        <AvatarImage src={profile?.avatar} alt={profile?.storeName} className="object-cover rounded-md" />
-                        <AvatarFallback className="rounded-md text-3xl bg-muted"><ChefHat /></AvatarFallback>
-                    </Avatar>
+                    <div className="h-16 w-16 sm:h-20 sm:w-20 rounded-lg border-2 border-background flex-shrink-0 bg-muted overflow-hidden">
+                        {profile?.avatar ? (
+                            <Image src={profile.avatar} alt={profile.storeName || seller.name} fill className="object-cover" />
+                        ) : (
+                            <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary to-orange-400 text-white">
+                                <ChefHat size={32} />
+                            </div>
+                        )}
+                    </div>
                     <div className="flex flex-col justify-center flex-grow py-1 min-w-0">
                         <h1 className="text-xl sm:text-2xl font-bold font-headline truncate">{profile?.storeName || seller.name}</h1>
                         <ReputationBadge reputation={profile?.reputation} />
@@ -128,12 +134,34 @@ export default function SellerProfilePage() {
   const router = useRouter();
   const { toast } = useToast();
   const { cartCount } = useCart();
+  const { userProfile, addFavoriteSeller, removeFavoriteSeller } = useUser();
   const sellerId = params.id as string;
   const [seller, setSeller] = useState<PublicUserProfile | null>(null);
   const [sellerProducts, setSellerProducts] = useState<Product[]>([]);
   const [sellerRatings, setSellerRatings] = useState<Rating[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [isFavorite, setIsFavorite] = useState(false);
+
+  const isFavorited = useMemo(() => 
+    userProfile?.buyerProfile?.favoriteSellers?.includes(sellerId) ?? false,
+    [userProfile, sellerId]
+  );
+
+  const handleFavoriteToggle = () => {
+    if (!userProfile) {
+        toast({
+            variant: "destructive",
+            title: "Inicia sesión",
+            description: "Debes iniciar sesión para guardar favoritos.",
+        });
+        return;
+    }
+    if (isFavorited) {
+        removeFavoriteSeller(sellerId);
+    } else {
+        addFavoriteSeller(sellerId);
+    }
+  };
+
 
   useEffect(() => {
     if (!sellerId) return;
@@ -242,16 +270,18 @@ export default function SellerProfilePage() {
           </Button>
 
           <div className="flex items-center gap-2">
-            <Button 
-              variant="ghost"
-              size="icon"
-              onClick={() => setIsFavorite(!isFavorite)}
-              className="p-2 hover:bg-muted rounded-full transition-colors"
-            >
-              <Heart 
-                className={cn('w-5 h-5 transition-all', isFavorite ? 'fill-red-500 text-red-500' : 'text-foreground')} 
-              />
-            </Button>
+            <FavoritesSheet>
+                <Button 
+                    variant="ghost"
+                    size="icon"
+                    className="p-2 hover:bg-muted rounded-full transition-colors"
+                    >
+                    <Heart 
+                        className={cn('w-5 h-5 transition-all', isFavorited ? 'fill-red-500 text-red-500' : 'text-foreground')} 
+                        onClick={handleFavoriteToggle}
+                    />
+                </Button>
+            </FavoritesSheet>
 
             <Button variant="ghost" size="icon" onClick={handleShare} className="p-2 hover:bg-muted rounded-full transition-colors">
               <Share2 className="w-5 h-5" />

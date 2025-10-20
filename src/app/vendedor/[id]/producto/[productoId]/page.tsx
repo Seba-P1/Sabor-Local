@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -16,6 +16,8 @@ import { collection, query, where, limit, getDocs } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { CartSheet } from '@/components/cart-sheet';
+import { useUser } from '@/hooks/use-user';
+import { FavoritesSheet } from '@/components/favorites-sheet';
 
 
 function ProductDetailPageSkeleton() {
@@ -81,17 +83,38 @@ export default function ProductDetailPage() {
   const { getProductById } = useProducts();
   const { addToCart, cartCount } = useCart();
   const { toast } = useToast();
+  const { userProfile, addFavoriteProduct, removeFavoriteProduct } = useUser();
 
   const [product, setProduct] = useState<Product | null>(null);
   const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [quantity, setQuantity] = useState(1);
-  const [isFavorite, setIsFavorite] = useState(false);
   const [showToast, setShowToast] = useState(false);
   
   const vendedorId = params.id as string;
   const productoId = params.productoId as string;
+
+  const isFavorited = useMemo(() => 
+    userProfile?.buyerProfile?.favoriteProducts?.includes(productoId) ?? false,
+    [userProfile, productoId]
+  );
+
+  const handleFavoriteToggle = () => {
+      if (!userProfile) {
+          toast({
+              variant: "destructive",
+              title: "Inicia sesión",
+              description: "Debes iniciar sesión para guardar favoritos.",
+          });
+          return;
+      }
+      if (isFavorited) {
+          removeFavoriteProduct(productoId);
+      } else {
+          addFavoriteProduct(productoId);
+      }
+  };
 
   useEffect(() => {
     if (!vendedorId || !productoId) {
@@ -228,17 +251,18 @@ export default function ProductDetailPage() {
           </Button>
 
           <div className="flex items-center gap-2">
-            
-            <Button 
-              variant="ghost"
-              size="icon"
-              onClick={() => setIsFavorite(!isFavorite)}
-              className="p-2 hover:bg-gray-100 dark:hover:bg-[#1f1f1f] rounded-full transition-colors"
-            >
-              <Heart 
-                className={cn('w-5 h-5 transition-all', isFavorite ? 'fill-red-500 text-red-500' : 'text-gray-900 dark:text-white')} 
-              />
-            </Button>
+            <FavoritesSheet>
+                <Button 
+                    variant="ghost"
+                    size="icon"
+                    className="p-2 hover:bg-gray-100 dark:hover:bg-[#1f1f1f] rounded-full transition-colors"
+                    >
+                    <Heart 
+                        className={cn('w-5 h-5 transition-all', isFavorited ? 'fill-red-500 text-red-500' : 'text-gray-900 dark:text-white')} 
+                        onClick={handleFavoriteToggle}
+                    />
+                </Button>
+            </FavoritesSheet>
 
             <Button variant="ghost" size="icon" onClick={handleShare} className="p-2 hover:bg-gray-100 dark:hover:bg-[#1f1f1f] rounded-full transition-colors">
               <Share2 className="w-5 h-5 text-gray-900 dark:text-white" />

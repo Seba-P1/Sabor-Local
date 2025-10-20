@@ -21,6 +21,13 @@ export interface SavedAddress {
   address: string; // compatibility
 }
 
+export interface BuyerProfileData {
+    savedAddresses: SavedAddress[];
+    defaultAddressId?: string;
+    favoriteProducts?: string[]; // Array of product IDs
+    favoriteSellers?: string[]; // Array of seller IDs
+}
+
 export interface SellerProfileData {
     storeName: string;
     bio: string;
@@ -62,10 +69,7 @@ export interface UserProfile {
     updatedAt?: any;
     
     // Perfil de comprador (siempre presente)
-    buyerProfile?: {
-        savedAddresses: SavedAddress[];
-        defaultAddressId?: string;
-    };
+    buyerProfile?: BuyerProfileData;
     
     // Perfiles anidados
     sellerProfile?: SellerProfileData;
@@ -258,6 +262,10 @@ export interface UserContextType {
   addSavedAddress: (address: Omit<SavedAddress, 'id' | 'isDefault' | 'address'> & { isDefault?: boolean }) => Promise<void>;
   removeSavedAddress: (addressId: string) => Promise<void>;
   setDefaultAddress: (addressId: string) => Promise<void>;
+  addFavoriteProduct: (productId: string) => void;
+  removeFavoriteProduct: (productId: string) => void;
+  addFavoriteSeller: (sellerId: string) => void;
+  removeFavoriteSeller: (sellerId: string) => void;
 }
 
 export interface CartContextType {

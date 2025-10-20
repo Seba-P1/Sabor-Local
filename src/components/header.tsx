@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -24,6 +23,7 @@ import { useTheme } from "next-themes";
 import { useState, useEffect } from "react";
 import { Skeleton } from "./ui/skeleton";
 import { cn } from "@/lib/utils";
+import { FavoritesSheet } from "./favorites-sheet";
 
 interface HeaderProps {
   searchQuery?: string;
@@ -81,7 +81,7 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
     {
         label: "Mis Favoritos",
         icon: <Heart />,
-        action: () => { /* Lógica para abrir modal/página de favoritos */ },
+        action: () => { /* Logic is handled by sheet trigger */ },
     },
     {
         label: "Mi Perfil",
@@ -135,13 +135,15 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
 
   const ActionButtons = () => (
     <>
-        <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-10 sm:w-10 rounded-full">
-            <Heart className="h-5 w-5" />
-            <span className="sr-only">Ver favoritos</span>
-        </Button>
+        <FavoritesSheet>
+            <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-9 sm:w-9 rounded-full">
+                <Heart className="h-5 w-5" />
+                <span className="sr-only">Ver favoritos</span>
+            </Button>
+        </FavoritesSheet>
 
         <CartSheet>
-            <Button variant="ghost" size="icon" className="relative h-8 w-8 sm:h-10 sm:w-10 rounded-full">
+            <Button variant="ghost" size="icon" className="relative h-8 w-8 sm:h-9 sm:w-9 rounded-full">
             <ShoppingCart className="h-5 w-5" />
             {cartCount > 0 && (
                 <Badge variant="destructive" className="absolute -top-1 -right-1 h-4 w-4 rounded-full flex items-center justify-center p-0 text-[10px]">
@@ -156,16 +158,16 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background shadow-sm">
-      <div className="container mx-auto flex h-16 sm:h-20 items-center justify-between gap-2 px-2 sm:px-4">
+      <div className="container mx-auto flex h-16 sm:h-20 items-center justify-between gap-1 px-2 sm:px-4">
         
-        <div className={cn("flex-shrink-0")}>
+        <div className={cn("flex-shrink-0", isMobileSearchOpen && 'hidden sm:block')}>
           <Link href="/" onClick={handleLogoClick} className="flex items-center">
             {renderLogo()}
           </Link>
         </div>
 
         <div className="flex-1 w-full flex justify-end sm:justify-center">
-             <div className={cn("relative w-full max-w-xl", isMobileSearchOpen ? 'block' : 'hidden sm:block')}>
+             <div className={cn("relative w-full sm:max-w-xl", isMobileSearchOpen ? 'block' : 'hidden sm:block')}>
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                 <Input
                   type="search"
@@ -191,8 +193,10 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
               )}
         </div>
         
-        <div className={cn("flex flex-shrink-0 items-center justify-end gap-1 sm:gap-2", isMobileSearchOpen && 'hidden')}>
-            <ActionButtons />
+        <div className={cn("flex flex-shrink-0 items-center justify-end gap-1 sm:gap-1")}>
+            <div className={cn(isMobileSearchOpen && "hidden sm:flex", "flex items-center gap-1")}>
+                <ActionButtons />
+            </div>
 
             {isLoading ? (
                 <Skeleton className="h-9 w-9 rounded-full" />
@@ -235,6 +239,17 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
                       
                       const showIfResult = typeof option.showIf === 'function' ? option.showIf() : true;
                       if (!showIfResult) return null;
+
+                      if (option.label === "Mis Favoritos") {
+                          return (
+                              <FavoritesSheet key={option.label}>
+                                  <DropdownMenuItem onSelect={(e) => e.preventDefault()} className={cn("cursor-pointer", option.className)}>
+                                      {option.icon}
+                                      <span>{option.label}</span>
+                                  </DropdownMenuItem>
+                              </FavoritesSheet>
+                          )
+                      }
                       
                       return (
                         <DropdownMenuItem key={option.label} onClick={option.action} className={cn("cursor-pointer", option.className)}>

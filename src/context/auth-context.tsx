@@ -13,8 +13,8 @@ import {
   signOut,
 } from "firebase/auth";
 import { auth, db } from "@/lib/firebase";
-import type { UserContextType, UserProfile, PublicUserProfile, SellerProfileData, DeliveryProfileData, Reputation, SellerType, SavedAddress } from "@/types";
-import { doc, getDoc, setDoc, onSnapshot, serverTimestamp, arrayUnion, updateDoc, writeBatch, Timestamp } from "firebase/firestore";
+import type { UserContextType, UserProfile, PublicUserProfile, SellerProfileData, DeliveryProfileData, Reputation, SellerType, SavedAddress, BuyerProfileData } from "@/types";
+import { doc, getDoc, setDoc, onSnapshot, serverTimestamp, arrayUnion, updateDoc, writeBatch, Timestamp, arrayRemove } from "firebase/firestore";
 import { nanoid } from 'nanoid';
 
 
@@ -164,7 +164,11 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
                 avatar: user.photoURL || '',
                 roles: ['buyer'],
                 buyerReputation: { average: 0, count: 0 },
-                buyerProfile: { savedAddresses: [] }
+                buyerProfile: { 
+                    savedAddresses: [],
+                    favoriteProducts: [],
+                    favoriteSellers: [],
+                }
             };
             await setDoc(userRef, sanitizeForFirestore({ ...newProfileData, createdAt: serverTimestamp() }));
         }
@@ -187,14 +191,12 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
         return;
     }
     
-    // Obtener el perfil actual del estado o de la base de datos si es necesario.
     const baseProfile = userProfile ? JSON.parse(JSON.stringify(userProfile)) : {};
 
     const userRef = doc(db, 'users', user.uid);
     
-    const updatedData = { ...dataToUpdate };
+    let updatedData: Partial<UserProfile> = { ...dataToUpdate };
 
-    // Fusionar perfiles anidados de forma segura.
     if (updatedData.sellerProfile) {
         updatedData.sellerProfile = {
             ...baseProfile.sellerProfile,
@@ -212,6 +214,11 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
             ...baseProfile.buyerProfile,
             ...updatedData.buyerProfile
         }
+    }
+
+    // Initialize buyerProfile if it doesn't exist
+    if (!updatedData.buyerProfile) {
+        updatedData.buyerProfile = baseProfile.buyerProfile || { savedAddresses: [], favoriteProducts: [], favoriteSellers: [] };
     }
 
     const updatedDataWithTimestamp = { ...updatedData, updatedAt: serverTimestamp() };
@@ -263,7 +270,7 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
       address: `${address.street} ${address.streetNumber}`
     };
     
-    const currentBuyerProfile = userProfile.buyerProfile || { savedAddresses: [] };
+    const currentBuyerProfile = userProfile.buyerProfile || { savedAddresses: [], favoriteProducts: [], favoriteSellers: [] };
     
     if (currentBuyerProfile.savedAddresses.length === 0) {
       newAddress.isDefault = true;
@@ -298,6 +305,38 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     });
 
   }, [user, userProfile]);
+
+  const addFavoriteProduct = useCallback(async (productId: string) => {
+    if (!user) return;
+    const userRef = doc(db, 'users', user.uid);
+    await updateDoc(userRef, {
+        'buyerProfile.favoriteProducts': arrayUnion(productId)
+    });
+  }, [user]);
+
+  const removeFavoriteProduct = useCallback(async (productId: string) => {
+    if (!user) return;
+    const userRef = doc(db, 'users', user.uid);
+    await updateDoc(userRef, {
+        'buyerProfile.favoriteProducts': arrayRemove(productId)
+    });
+  }, [user]);
+
+  const addFavoriteSeller = useCallback(async (sellerId: string) => {
+    if (!user) return;
+    const userRef = doc(db, 'users', user.uid);
+    await updateDoc(userRef, {
+        'buyerProfile.favoriteSellers': arrayUnion(sellerId)
+    });
+  }, [user]);
+
+  const removeFavoriteSeller = useCallback(async (sellerId: string) => {
+    if (!user) return;
+    const userRef = doc(db, 'users', user.uid);
+    await updateDoc(userRef, {
+        'buyerProfile.favoriteSellers': arrayRemove(sellerId)
+    });
+  }, [user]);
 
 
   const loginWithEmail = useCallback(async (email: string, password: string) => {
@@ -361,6 +400,10 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     addSavedAddress,
     removeSavedAddress,
     setDefaultAddress,
+    addFavoriteProduct,
+    removeFavoriteProduct,
+    addFavoriteSeller,
+    removeFavoriteSeller,
   }), [
     user, 
     userProfile, 
@@ -376,6 +419,10 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     addSavedAddress,
     removeSavedAddress,
     setDefaultAddress,
+    addFavoriteProduct,
+    removeFavoriteProduct,
+    addFavoriteSeller,
+    removeFavoriteSeller,
   ]);
   
   return (
