@@ -94,10 +94,11 @@ export default function ProductDetailPage() {
   
   const vendedorId = params.id as string;
   const productoId = params.productoId as string;
+  const favoriteProductId = `${vendedorId}_${productoId}`;
 
   const isFavorited = useMemo(() => 
-    userProfile?.buyerProfile?.favoriteProducts?.includes(productoId) ?? false,
-    [userProfile, productoId]
+    userProfile?.buyerProfile?.favoriteProducts?.includes(favoriteProductId) ?? false,
+    [userProfile, favoriteProductId]
   );
 
   const handleFavoriteToggle = () => {
@@ -110,9 +111,9 @@ export default function ProductDetailPage() {
           return;
       }
       if (isFavorited) {
-          removeFavoriteProduct(productoId);
+          removeFavoriteProduct(favoriteProductId);
       } else {
-          addFavoriteProduct(productoId);
+          addFavoriteProduct(favoriteProductId);
       }
   };
 

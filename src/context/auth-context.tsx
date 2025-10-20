@@ -306,19 +306,19 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
 
   }, [user, userProfile]);
 
-  const addFavoriteProduct = useCallback(async (productId: string) => {
+  const addFavoriteProduct = useCallback(async (compositeProductId: string) => {
     if (!user) return;
     const userRef = doc(db, 'users', user.uid);
     await updateDoc(userRef, {
-        'buyerProfile.favoriteProducts': arrayUnion(productId)
+        'buyerProfile.favoriteProducts': arrayUnion(compositeProductId)
     });
   }, [user]);
 
-  const removeFavoriteProduct = useCallback(async (productId: string) => {
+  const removeFavoriteProduct = useCallback(async (compositeProductId: string) => {
     if (!user) return;
     const userRef = doc(db, 'users', user.uid);
     await updateDoc(userRef, {
-        'buyerProfile.favoriteProducts': arrayRemove(productId)
+        'buyerProfile.favoriteProducts': arrayRemove(compositeProductId)
     });
   }, [user]);
 

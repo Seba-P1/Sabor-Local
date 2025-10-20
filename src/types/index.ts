@@ -24,7 +24,7 @@ export interface SavedAddress {
 export interface BuyerProfileData {
     savedAddresses: SavedAddress[];
     defaultAddressId?: string;
-    favoriteProducts?: string[]; // Array of product IDs
+    favoriteProducts?: string[]; // Array of product IDs (format: 'sellerId_productId')
     favoriteSellers?: string[]; // Array of seller IDs
 }
 
@@ -262,8 +262,8 @@ export interface UserContextType {
   addSavedAddress: (address: Omit<SavedAddress, 'id' | 'isDefault' | 'address'> & { isDefault?: boolean }) => Promise<void>;
   removeSavedAddress: (addressId: string) => Promise<void>;
   setDefaultAddress: (addressId: string) => Promise<void>;
-  addFavoriteProduct: (productId: string) => void;
-  removeFavoriteProduct: (productId: string) => void;
+  addFavoriteProduct: (compositeProductId: string) => void;
+  removeFavoriteProduct: (compositeProductId: string) => void;
   addFavoriteSeller: (sellerId: string) => void;
   removeFavoriteSeller: (sellerId: string) => void;
 }
