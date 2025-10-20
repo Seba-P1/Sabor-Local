@@ -39,24 +39,12 @@ const VariantSelectionDialog = ({ trigger, onConfirm, product, baseQuantity }: {
 
 export function ProductCard({ product }: ProductCardProps) {
   const { user } = useUser();
-  const { addToCart, updateQuantity, cartItems } = useCart();
+  const { addToCart } = useCart();
   const { toast } = useToast();
   const [isStoreOpen, setIsStoreOpen] = useState(true);
+  const [localQuantity, setLocalQuantity] = useState(1);
 
   const hasVariants = product.variants && product.variants.length > 0;
-  
-  const simpleCartItemIdentifier = getCartItemIdentifier({
-    productId: product.id,
-    sellerId: product.sellerId,
-    selected_variants: [],
-    productName: '',
-    quantity: 0,
-    basePrice: 0,
-    totalPrice: 0
-  });
-
-  const cartItem = cartItems.find(item => getCartItemIdentifier(item) === simpleCartItemIdentifier);
-  const quantity = cartItem?.quantity || 0;
 
   useEffect(() => {
     const checkStoreStatus = () => {
@@ -127,37 +115,37 @@ export function ProductCard({ product }: ProductCardProps) {
     return () => clearInterval(interval);
   }, [product.seller]);
 
-  const handleIncrement = (e: React.MouseEvent) => {
+  const handleAddToCart = (e: React.MouseEvent) => {
     e.stopPropagation();
     e.preventDefault();
     if (!product.sellerId) return;
 
-    if (quantity === 0) {
-      addToCart({
-        productId: product.id,
-        productName: product.name,
-        quantity: 1,
-        basePrice: product.basePrice,
-        totalPrice: product.basePrice,
-        selected_variants: [],
-        sellerId: product.sellerId,
-      });
-    } else {
-      updateQuantity(simpleCartItemIdentifier, quantity + 1);
+    addToCart({
+      productId: product.id,
+      productName: product.name,
+      quantity: localQuantity,
+      basePrice: product.basePrice,
+      totalPrice: product.basePrice * localQuantity,
+      selected_variants: [],
+      sellerId: product.sellerId,
+    });
+  };
+
+  const handleIncrement = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    e.preventDefault();
+    if (localQuantity < product.stock) {
+      setLocalQuantity(prev => prev + 1);
     }
   };
 
   const handleDecrement = (e: React.MouseEvent) => {
     e.stopPropagation();
     e.preventDefault();
-      if (quantity > 0 && cartItem) {
-          updateQuantity(simpleCartItemIdentifier, quantity - 1);
-      }
+    if (localQuantity > 1) {
+      setLocalQuantity(prev => prev - 1);
+    }
   };
-
-  const handleAddToCart = useCallback((item: CartItem) => {
-      addToCart(item);
-  }, [addToCart]);
   
   const isOwnProduct = user?.uid === product.sellerId;
   const hasStock = product.stock > 0;
@@ -166,7 +154,6 @@ export function ProductCard({ product }: ProductCardProps) {
   return (
     <Card className="bg-card border-border rounded-lg p-3 hover:border-primary/50 transition-colors">
       <div className="flex gap-3 items-center">
-        {/* IMAGEN CON BADGES */}
         <div className="relative w-20 h-20 flex-shrink-0">
           <Image
             src={product.images[0]}
@@ -175,39 +162,15 @@ export function ProductCard({ product }: ProductCardProps) {
             height={80}
             className="w-full h-full object-cover rounded-lg"
           />
-          
-          {/* Botón carrito PEQUEÑO */}
-          {canPurchase && (
-            <Dialog>
-                 <VariantSelectionDialog
-                  product={product}
-                  baseQuantity={quantity || 1}
-                  onConfirm={handleAddToCart}
-                  trigger={
-                    <button
-                        onClick={hasVariants ? undefined : handleIncrement}
-                        disabled={!canPurchase || (hasVariants && quantity > 0)}
-                        className="absolute bottom-1 right-1 w-7 h-7 bg-primary hover:bg-primary/90 rounded-full flex items-center justify-center shadow-md transition-all z-10"
-                        aria-label="Agregar al carrito"
-                    >
-                         {hasVariants ? <Settings2 className="w-3.5 h-3.5 text-white" /> : <ShoppingCart className="w-3.5 h-3.5 text-white" />}
-                    </button>
-                  }
-                />
-            </Dialog>
-          )}
         </div>
 
-        {/* INFORMACIÓN */}
         <div className="flex-1 min-w-0 flex flex-col gap-0.5">
-          {/* Nombre */}
           <Link href={`/vendedor/${product.sellerId}/producto/${product.id}`}>
             <h3 className="text-sm font-semibold text-foreground line-clamp-1 hover:underline">
               {product.name}
             </h3>
           </Link>
           
-          {/* Vendedor */}
           <div className="flex items-center gap-1">
             <Store className="w-3 h-3 text-muted-foreground flex-shrink-0" />
             <Link 
@@ -219,42 +182,73 @@ export function ProductCard({ product }: ProductCardProps) {
             </Link>
           </div>
           
-          {/* Precio y Controles */}
           <div className="flex items-center justify-between gap-3 mt-1">
             <span className="text-base font-bold text-foreground whitespace-nowrap">
               {formatPrice(product.basePrice)}
             </span>
             
             {canPurchase ? (
-              !hasVariants && (
-                <div className="flex items-center gap-0.5">
-                  <Button
-                    onClick={handleDecrement}
-                    disabled={quantity === 0}
-                    variant="outline"
-                    size="icon"
-                    className="w-6 h-6 rounded-full bg-muted/50 border-border/50 hover:bg-muted"
-                    aria-label="Disminuir cantidad"
-                  >
-                    <Minus className="w-3 h-3" />
-                  </Button>
-                  
-                  <span className="w-4 text-center text-sm font-bold tabular-nums">
-                    {quantity > 0 ? quantity : ''}
-                  </span>
-                  
-                  <Button
-                    onClick={handleIncrement}
-                    disabled={quantity >= product.stock}
-                    variant="outline"
-                    size="icon"
-                    className="w-6 h-6 rounded-full bg-muted/50 border-border/50 hover:bg-muted"
-                    aria-label="Aumentar cantidad"
-                  >
-                    <Plus className="w-3 h-3" />
-                  </Button>
-                </div>
-              )
+              <div className="flex items-center gap-2">
+                {!hasVariants ? (
+                  <>
+                    <div className="flex items-center gap-0.5 bg-muted/50 rounded-full border border-border/50">
+                      <Button
+                        onClick={handleDecrement}
+                        disabled={localQuantity <= 1}
+                        variant="ghost"
+                        size="icon"
+                        className="w-6 h-6 rounded-full"
+                        aria-label="Disminuir cantidad"
+                      >
+                        <Minus className="w-3 h-3" />
+                      </Button>
+                      
+                      <span className="w-4 text-center text-sm font-bold tabular-nums">
+                        {localQuantity}
+                      </span>
+                      
+                      <Button
+                        onClick={handleIncrement}
+                        disabled={localQuantity >= product.stock}
+                        variant="ghost"
+                        size="icon"
+                        className="w-6 h-6 rounded-full"
+                        aria-label="Aumentar cantidad"
+                      >
+                        <Plus className="w-3 h-3" />
+                      </Button>
+                    </div>
+
+                    <Button 
+                      onClick={handleAddToCart}
+                      variant="outline"
+                      size="icon" 
+                      className="w-7 h-7 rounded-full border-border/50"
+                      aria-label="Agregar al carrito"
+                    >
+                      <ShoppingCart className="w-4 h-4" />
+                    </Button>
+                  </>
+                ) : (
+                   <Dialog>
+                    <VariantSelectionDialog
+                      product={product}
+                      baseQuantity={1}
+                      onConfirm={addToCart}
+                      trigger={
+                         <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-7 px-2"
+                          >
+                             <Settings2 className="w-3.5 h-3.5 mr-1.5" />
+                            <span className="text-xs">Opciones</span>
+                        </Button>
+                      }
+                    />
+                  </Dialog>
+                )}
+              </div>
             ) : (
               <div className="flex flex-col gap-1 items-end">
                 {isOwnProduct && <Badge variant="outline" className="text-[10px] px-2 py-0.5 rounded-full">Es tu producto</Badge>}
@@ -268,5 +262,3 @@ export function ProductCard({ product }: ProductCardProps) {
     </Card>
   );
 }
-
-    
