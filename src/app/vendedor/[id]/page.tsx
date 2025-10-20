@@ -1,12 +1,12 @@
 
 "use client";
 
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { ProductCard } from "@/components/product-card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { User, Truck, Star, Info, Clock, MessageSquare, ChefHat, Store, Pizza, Coffee, Cake, UtensilsCrossed } from "lucide-react";
+import { User, Truck, Star, Info, Clock, MessageSquare, ChefHat, Store, Pizza, Coffee, Cake, UtensilsCrossed, ArrowLeft, Share2, Heart, ShoppingCart } from "lucide-react";
 import { AuthLoader } from "@/components/auth-loader";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import type { Product, PublicUserProfile, Rating, DayOfWeek } from "@/types";
 import { db } from "@/lib/firebase";
@@ -17,6 +17,10 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
+import { CartSheet } from "@/components/cart-sheet";
+import { useCart } from "@/hooks/use-cart";
+
 
 const dayTranslations: Record<DayOfWeek, string> = {
   monday: "Lunes",
@@ -121,11 +125,15 @@ function SellerInfoCard({ seller }: { seller: PublicUserProfile }) {
 
 export default function SellerProfilePage() {
   const params = useParams();
+  const router = useRouter();
+  const { toast } = useToast();
+  const { cartCount } = useCart();
   const sellerId = params.id as string;
   const [seller, setSeller] = useState<PublicUserProfile | null>(null);
   const [sellerProducts, setSellerProducts] = useState<Product[]>([]);
   const [sellerRatings, setSellerRatings] = useState<Rating[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isFavorite, setIsFavorite] = useState(false);
 
   useEffect(() => {
     if (!sellerId) return;
@@ -169,6 +177,38 @@ export default function SellerProfilePage() {
     fetchSellerData();
   }, [sellerId]);
 
+  const handleShare = useCallback(async () => {
+      if (!seller) return;
+      const shareData = {
+          title: seller.sellerProfile?.storeName || seller.name,
+          text: seller.sellerProfile?.bio || `Mira los productos de ${seller.sellerProfile?.storeName || seller.name}`,
+          url: window.location.href,
+      };
+
+      if (navigator.share && navigator.canShare(shareData)) {
+          try {
+            await navigator.share(shareData);
+          } catch (error) {
+            console.error('Error al compartir:', error);
+          }
+      } else {
+          try {
+              await navigator.clipboard.writeText(window.location.href);
+              toast({
+                  title: "Enlace copiado",
+                  description: "El enlace del perfil del vendedor ha sido copiado al portapapeles.",
+              });
+          } catch (err) {
+               console.error('Error al copiar el enlace:', err);
+               toast({
+                  variant: "destructive",
+                  title: "Error",
+                  description: "No se pudo copiar el enlace.",
+              });
+          }
+      }
+  }, [seller, toast]);
+
 
   if (isLoading) {
     return <AuthLoader />;
@@ -190,7 +230,47 @@ export default function SellerProfilePage() {
 
   return (
     <div className="flex flex-col min-h-screen bg-background">
-      <main>
+      <header className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-lg border-b border-border">
+        <div className="flex items-center justify-between px-4 py-3">
+          <Button 
+            variant="ghost"
+            size="icon"
+            onClick={() => router.back()}
+            className="p-2 hover:bg-muted rounded-full transition-colors"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </Button>
+
+          <div className="flex items-center gap-2">
+            <Button 
+              variant="ghost"
+              size="icon"
+              onClick={() => setIsFavorite(!isFavorite)}
+              className="p-2 hover:bg-muted rounded-full transition-colors"
+            >
+              <Heart 
+                className={cn('w-5 h-5 transition-all', isFavorite ? 'fill-red-500 text-red-500' : 'text-foreground')} 
+              />
+            </Button>
+
+            <Button variant="ghost" size="icon" onClick={handleShare} className="p-2 hover:bg-muted rounded-full transition-colors">
+              <Share2 className="w-5 h-5" />
+            </Button>
+
+            <CartSheet>
+                <Button variant="ghost" size="icon" className="relative p-2 hover:bg-muted rounded-full transition-colors">
+                <ShoppingCart className="w-5 h-5" />
+                {cartCount > 0 && (
+                    <span className="absolute -top-1 -right-1 w-5 h-5 bg-primary text-white text-xs font-bold rounded-full flex items-center justify-center">
+                    {cartCount}
+                    </span>
+                )}
+                </Button>
+            </CartSheet>
+          </div>
+        </div>
+      </header>
+      <main className="pt-14">
         <div className="relative w-full h-48 sm:h-64 bg-muted">
             {seller.sellerProfile?.bannerUrl ? (
               <Image
@@ -291,5 +371,3 @@ export default function SellerProfilePage() {
     </div>
   );
 }
-
-    
