@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
@@ -758,32 +757,32 @@ export default function SellerDashboardPage() {
   }, [user, getProductById, resetProductForm, toast]);
 
   const handleAvailabilityToggle = useCallback(async (isAvailable: boolean) => {
-      if (userProfile?.sellerProfile) {
-          const newStatus = isAvailable ? 'open' : 'closed';
-          await updateUserProfile({ sellerProfile: { manualStatus: newStatus }});
-          toast({
-              title: isAvailable ? "Tu tienda está abierta" : "Tu tienda está cerrada",
-              description: isAvailable 
-                  ? "Ahora estás visible para recibir pedidos según tus horarios."
-                  : "Has cerrado tu tienda manualmente. No recibirás pedidos.",
-          });
-      }
-  }, [userProfile, updateUserProfile, toast]);
+    if (userProfile?.sellerProfile) {
+        const newStatus = isAvailable ? 'open' : 'closed';
+        await updateUserProfile({ sellerProfile: { manualStatus: newStatus }});
+        toast({
+            title: isAvailable ? "Tu tienda está abierta" : "Tu tienda está cerrada",
+            description: isAvailable 
+                ? "Ahora estás visible para recibir pedidos según tus horarios."
+                : "Has cerrado tu tienda manualmente. No recibirás pedidos.",
+        });
+    }
+}, [userProfile, updateUserProfile, toast]);
 
-  if (isAuthLoading || !ordersLoaded) {
-    return <AuthLoader />;
-  }
-  
-  const displaySeller = userProfile?.sellerProfile || {
-      storeName: user?.displayName || "Nuevo Vendedor",
-      avatar: user?.photoURL || '',
-      reputation: { average: 0, count: 0 },
-  };
-  
-  const isMpConnected = !!userProfile?.sellerProfile?.mp_access_token;
-  const isManuallyOpen = userProfile?.sellerProfile?.manualStatus === 'open';
+if (isAuthLoading || !ordersLoaded) {
+  return <AuthLoader />;
+}
 
-  return (
+const displaySeller = userProfile?.sellerProfile || {
+    storeName: user?.displayName || "Nuevo Vendedor",
+    avatar: user?.photoURL || '',
+    reputation: { average: 0, count: 0 },
+};
+
+const isMpConnected = !!userProfile?.sellerProfile?.mp_access_token;
+const isManuallyOpen = userProfile?.sellerProfile?.manualStatus === 'open';
+
+return (
     <div className="container mx-auto px-4 md:px-6 py-4 md:py-8">
       <div className="relative h-16 flex items-center justify-center md:hidden">
         <h1 className="text-xl font-bold font-headline text-center w-full">
@@ -1203,7 +1202,7 @@ export default function SellerDashboardPage() {
                                     disabled={isUploading}
                                 />
                                 <Button size="sm" variant="outline" className="w-full sm:w-auto" asChild disabled={isUploading}>
-                                    <span className="text-xs sm:text-sm">
+                                    <span className="text-xs sm:text-sm flex items-center">
                                     <Upload className="w-4 h-4 mr-2" />
                                     {userProfile?.sellerProfile?.bannerUrl ? 'Cambiar banner' : 'Subir banner'}
                                     </span>
@@ -1536,78 +1535,10 @@ export default function SellerDashboardPage() {
                         <Loader2 className="h-8 w-8 animate-spin text-primary" />
                     </div>
                 ) : sellerProducts.length > 0 ? (
-                    <div className="space-y-3 sm:space-y-0 sm:grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                    <div className="space-y-3">
                         {sellerProducts.map((product) => (
-                           <div key={product.id} className="bg-card rounded-xl border border-border transition-all group overflow-hidden sm:flex sm:flex-col">
-                                <div className="hidden sm:block">
-                                    <div className="relative w-full h-32">
-                                         <Image 
-                                            src={product.images[0]} 
-                                            alt={product.name}
-                                            fill
-                                            className="w-full h-full object-cover"
-                                        />
-                                         <Badge className={cn(
-                                            "absolute top-2 right-2 px-1.5 py-0.5 text-[11px] leading-none font-bold",
-                                            product.isActive ? 'bg-primary text-white' : 'bg-gray-500 text-white'
-                                        )}>
-                                            {product.isActive ? 'Activo' : 'Inactivo'}
-                                        </Badge>
-                                    </div>
-                                     <div className="p-3 flex flex-col flex-grow">
-                                        <h3 className="text-base font-semibold leading-tight line-clamp-2 flex-grow">
-                                            {product.name}
-                                        </h3>
-                                        <div className="flex items-center justify-between gap-2 mt-2">
-                                            <div className="text-primary font-bold text-lg">
-                                                {formatPrice(product.basePrice)}
-                                            </div>
-                                             <div className="flex items-center gap-1.5">
-                                                <div className={cn("w-2 h-2 rounded-full", product.stock > 0 ? 'bg-green-500' : 'bg-red-500')} />
-                                                <span className="text-xs text-muted-foreground">
-                                                    {product.stock > 0 ? `${product.stock} disp.` : 'Agotado'}
-                                                </span>
-                                            </div>
-                                        </div>
-                                         <div className="mt-3 border-t pt-3">
-                                            <DropdownMenu>
-                                                <DropdownMenuTrigger asChild>
-                                                    <Button variant="outline" size="sm" className="w-full">
-                                                        Opciones <MoreVertical className="ml-auto"/>
-                                                    </Button>
-                                                </DropdownMenuTrigger>
-                                                <DropdownMenuContent align="end">
-                                                     <DropdownMenuItem onClick={() => handleEditProduct(product)}><Pencil className="mr-2"/>Editar producto</DropdownMenuItem>
-                                                    <DropdownMenuItem asChild><Link href={`/vendedor/${user?.uid}/producto/${product.id}`}><Eye className="mr-2"/>Ver en tienda</Link></DropdownMenuItem>
-                                                    <DropdownMenuItem onClick={() => handleDuplicateProduct(product)}><Copy className="mr-2"/>Duplicar</DropdownMenuItem>
-                                                    <DropdownMenuSeparator />
-                                                    <AlertDialog>
-                                                        <AlertDialogTrigger asChild>
-                                                            <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-destructive focus:text-destructive focus:bg-destructive/10">
-                                                                <Trash2 className="mr-2" />Eliminar
-                                                            </DropdownMenuItem>
-                                                        </AlertDialogTrigger>
-                                                        <AlertDialogContent>
-                                                            <AlertDialogHeader>
-                                                                <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
-                                                                <AlertDialogDescription>
-                                                                    Esta acción eliminará permanentemente tu producto.
-                                                                </AlertDialogDescription>
-                                                            </AlertDialogHeader>
-                                                            <AlertDialogFooter>
-                                                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                                                <AlertDialogAction onClick={() => removeProduct(userProfile!.id, product.id)}>
-                                                                    Sí, eliminar
-                                                                </AlertDialogAction>
-                                                            </AlertDialogFooter>
-                                                        </AlertDialogContent>
-                                                    </AlertDialog>
-                                                </DropdownMenuContent>
-                                            </DropdownMenu>
-                                        </div>
-                                    </div>
-                                </div>
-                                 <div className="flex p-3 gap-3 sm:hidden">
+                           <div key={product.id} className="bg-card rounded-xl border border-border transition-all group overflow-hidden">
+                                <div className="flex p-3 gap-3">
                                     <div className="relative w-20 h-20 flex-shrink-0">
                                         <div className="w-full h-full rounded-lg overflow-hidden bg-muted">
                                             <Image 
@@ -1656,7 +1587,7 @@ export default function SellerDashboardPage() {
                                                             </AlertDialogHeader>
                                                             <AlertDialogFooter>
                                                                 <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                                                <AlertDialogAction onClick={() => removeProduct(userProfile!.id, product.id)}>
+                                                                <AlertDialogAction onClick={() => userProfile?.id && removeProduct(userProfile.id, product.id)}>
                                                                     Sí, eliminar
                                                                 </AlertDialogAction>
                                                             </AlertDialogFooter>
@@ -1693,7 +1624,8 @@ export default function SellerDashboardPage() {
                     )
                 )}
             </TabsContent>
-        </Tabs>
+        </div>
+      </Tabs>
     </div>
   );
 }
@@ -1751,5 +1683,3 @@ function VariantOptions({ groupIndex, control }: { groupIndex: number, control: 
         </div>
     );
 }
-
-    
