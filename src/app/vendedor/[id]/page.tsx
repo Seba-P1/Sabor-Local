@@ -57,36 +57,7 @@ function ReputationBadge({ reputation, className }: { reputation?: { average: nu
 
 function BannerConPattern() {
   return (
-    <div className="relative w-full h-48 sm:h-64 overflow-hidden">
-      
-      {/* Gradiente base */}
-      <div className="absolute inset-0 bg-gradient-to-br from-neutral-dark to-neutral-darker" />
-      
-      {/* Patrón SVG personalizado */}
-      <svg className="absolute inset-0 w-full h-full opacity-10">
-        <defs>
-          <pattern id="food-pattern" x="0" y="0" width="100" height="100" patternUnits="userSpaceOnUse">
-            <circle cx="25" cy="25" r="2" fill="hsl(var(--primary))" />
-            <circle cx="75" cy="75" r="2" fill="hsl(var(--primary))" />
-            <path d="M 40 40 L 45 50 L 40 60 L 35 50 Z" fill="hsl(var(--primary))" opacity="0.5" />
-            <circle cx="60" cy="40" r="3" fill="hsl(var(--primary))" opacity="0.6" />
-          </pattern>
-        </defs>
-        <rect width="100%" height="100%" fill="url(#food-pattern)" />
-      </svg>
-      
-      {/* Iconos flotantes estratégicos (pocos, grandes) */}
-      <div className="absolute inset-0">
-        <Pizza className="absolute top-10 left-10 w-16 h-16 text-primary opacity-15 animate-pulse" style={{ animationDuration: '4s' }} />
-        <UtensilsCrossed className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-20 h-20 text-primary opacity-10" />
-        <Cake className="absolute bottom-12 right-12 w-14 h-14 text-primary opacity-20 animate-pulse" style={{ animationDuration: '5s' }} />
-        <Coffee className="absolute top-16 right-20 w-12 h-12 text-primary opacity-12" />
-      </div>
-      
-      {/* Gradiente overlay superior para fade out */}
-      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-background" />
-      
-    </div>
+    <div className="absolute inset-0 bg-gradient-to-br from-neutral-dark to-neutral-darker" />
   );
 }
 
@@ -302,24 +273,24 @@ export default function SellerProfilePage() {
       </header>
       <main className="pt-14">
         <div>
-            <div className="relative w-full h-48 sm:h-64 bg-muted">
-                {seller.sellerProfile?.bannerUrl ? (
-                <Image
-                    src={seller.sellerProfile.bannerUrl}
-                    alt={`Banner de ${seller.sellerProfile.storeName}`}
-                    fill
-                    className="object-cover"
-                    priority
-                />
-                ) : (
-                <BannerConPattern />
-                )}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
-            </div>
-            
-            <div className="relative px-4">
+          <div className="relative w-full h-48 sm:h-64 bg-muted">
+              {seller.sellerProfile?.bannerUrl ? (
+              <Image
+                  src={seller.sellerProfile.bannerUrl}
+                  alt={`Banner de ${seller.sellerProfile.storeName}`}
+                  fill
+                  className="object-cover"
+                  priority
+              />
+              ) : (
+              <BannerConPattern />
+              )}
+              <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
+          </div>
+          
+          <div className="relative px-4">
             <SellerInfoCard seller={seller} />
-            </div>
+          </div>
         </div>
 
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
