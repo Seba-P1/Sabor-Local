@@ -275,17 +275,6 @@ export default function ProductDetailPage() {
           
           <Link href={`/vendedor/${product.seller.id}`} className="block">
             <div className="flex items-center gap-3 pb-4 border-b border-gray-200 dark:border-[#1f1f1f]">
-                 <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#ff6b35] to-[#ff8555] flex items-center justify-center text-white font-bold text-sm overflow-hidden flex-shrink-0">
-                    {product.seller.avatar ? (
-                        <img 
-                        src={product.seller.avatar} 
-                        alt={nombreVendedor}
-                        className="w-full h-full object-cover"
-                        />
-                    ) : (
-                        nombreVendedor.charAt(0).toUpperCase()
-                    )}
-                </div>
                 <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
                         <Store className="w-3.5 h-3.5 text-[#ff6b35]" />
