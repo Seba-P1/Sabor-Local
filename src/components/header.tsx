@@ -133,15 +133,15 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
     }
   ];
 
-  const ActionButtons = () => (
+  const ActionButtons = ({ isMobile = false }: { isMobile?: boolean }) => (
     <>
-        <Button variant="ghost" size="icon" className="shrink-0 rounded-full" onClick={() => { /* Lógica Favoritos */ }}>
+        <Button variant="ghost" size={isMobile ? "sm" : "icon"} className="shrink-0 rounded-full">
             <Heart className="h-5 w-5" />
             <span className="sr-only">Ver favoritos</span>
         </Button>
 
         <CartSheet>
-            <Button variant="ghost" size="icon" className="relative shrink-0 rounded-full">
+            <Button variant="ghost" size={isMobile ? "sm" : "icon"} className="relative shrink-0 rounded-full">
             <ShoppingCart className="h-5 w-5" />
             {cartCount > 0 && (
                 <Badge variant="destructive" className="absolute -top-1 -right-1 h-4 w-4 rounded-full flex items-center justify-center p-0 text-[10px]">
@@ -195,27 +195,31 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
                     </div>
                 ) : (
                    <>
-                    <Button variant="ghost" size="icon" className="rounded-full" onClick={() => setIsMobileSearchOpen(true)}>
+                    <Button variant="ghost" size="sm" className="rounded-full" onClick={() => setIsMobileSearchOpen(true)}>
                         <Search className="h-5 w-5"/>
                     </Button>
-                    <ActionButtons />
                    </>
                 )}
               </div>
           </div>
         )}
         
-        <div className={cn("hidden sm:flex flex-shrink-0 items-center justify-end space-x-1", { 'sm:hidden': isMobileSearchOpen })}>
-            <div className="hidden sm:flex items-center space-x-1">
+        <div className={cn("flex flex-shrink-0 items-center justify-end", isMobileSearchOpen ? 'hidden sm:flex' : 'flex', 'sm:space-x-1')}>
+            <div className="hidden sm:flex items-center sm:space-x-1">
               <ActionButtons />
             </div>
+
+            <div className={cn("flex sm:hidden items-center", { 'hidden': isMobileSearchOpen })}>
+               <ActionButtons isMobile={true} />
+            </div>
+
 
             {isLoading ? (
                 <Skeleton className="h-9 w-9 rounded-full" />
             ) : user ? (
                 <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" className="relative h-9 w-9 rounded-full flex-shrink-0">
+                    <Button variant="ghost" size="icon" className="relative h-9 w-9 rounded-full flex-shrink-0">
                         <Avatar className="h-9 w-9">
                             <AvatarImage src={user.photoURL || userProfile?.avatar || ''} alt={user.displayName || "Usuario"} />
                             <AvatarFallback>
@@ -262,63 +266,7 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
                 </DropdownMenuContent>
                 </DropdownMenu>
             ) : (
-                <Button onClick={() => router.push("/")}>
-                    Ingresar
-                </Button>
-            )}
-        </div>
-
-        <div className={cn("flex sm:hidden items-center", { 'hidden': !isMobileSearchOpen })}>
-             {isLoading ? (
-                <Skeleton className="h-9 w-9 rounded-full" />
-            ) : user ? (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" className="relative h-9 w-9 rounded-full flex-shrink-0">
-                        <Avatar className="h-9 w-9">
-                            <AvatarImage src={user.photoURL || userProfile?.avatar || ''} alt={user.displayName || "Usuario"} />
-                            <AvatarFallback>
-                                {userProfile?.name?.[0].toUpperCase() ?? <UserIcon/>}
-                            </AvatarFallback>
-                        </Avatar>
-                    </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent className="w-56" align="end" forceMount>
-                   {/* Mobile dropdown content can be the same */}
-                   <DropdownMenuLabel className="font-normal">
-                    <div className="flex flex-col space-y-1">
-                        <p className="text-sm font-medium leading-none">
-                        {userProfile?.name || user.displayName || "Usuario"}
-                        </p>
-                        <p className="text-xs leading-none text-muted-foreground">
-                        {user.email}
-                        </p>
-                    </div>
-                    </DropdownMenuLabel>
-                     {menuOptions.map((option, index) => {
-                      if (option.type === 'separator') {
-                         const prevOption = menuOptions[index - 1];
-                         const nextOption = menuOptions[index + 1];
-                         const showPrev = !prevOption || (prevOption.showIf ? prevOption.showIf() : true);
-                         const showNext = !nextOption || (nextOption.showIf ? nextOption.showIf() : true);
-                         if(showPrev && showNext && prevOption?.type !== 'separator') {
-                            return <DropdownMenuSeparator key={`separator-${index}-mobile`} />;
-                         }
-                         return null;
-                      }
-                      const showIfResult = typeof option.showIf === 'function' ? option.showIf() : true;
-                      if (!showIfResult) return null;
-                      return (
-                        <DropdownMenuItem key={`${option.label}-mobile`} onClick={option.action} className={cn("cursor-pointer", option.className)}>
-                          {option.icon}
-                          <span>{option.label}</span>
-                        </DropdownMenuItem>
-                      )
-                    })}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            ) : (
-                <Button size="sm" onClick={() => router.push("/")}>
+                <Button onClick={() => router.push("/")} size="sm">
                     Ingresar
                 </Button>
             )}
@@ -328,5 +276,3 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
     </header>
   );
 }
-
-    
