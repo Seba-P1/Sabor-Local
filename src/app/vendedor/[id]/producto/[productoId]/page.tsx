@@ -15,8 +15,7 @@ import { cn } from '@/lib/utils';
 import { collection, query, where, limit, getDocs } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useToast } from '@/hooks/use-toast';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { User as UserIcon } from 'lucide-react';
+import { CartSheet } from '@/components/cart-sheet';
 
 
 function ProductDetailPageSkeleton() {
@@ -182,11 +181,11 @@ export default function ProductDetailPage() {
       addToCart({
           productId: product.id,
           productName: product.name,
-          sellerId: product.sellerId,
           quantity: quantity,
           basePrice: product.basePrice,
           totalPrice: product.basePrice * quantity,
           selected_variants: [],
+          sellerId: product.sellerId,
       });
       setShowToast(true);
       setTimeout(() => setShowToast(false), 2000);
@@ -208,7 +207,7 @@ export default function ProductDetailPage() {
     return (
       <div className="bg-background text-foreground min-h-screen flex flex-col items-center justify-center p-4">
         <h2 className="text-xl font-bold text-destructive mb-4">{error || "Producto no disponible"}</h2>
-        <button onClick={() => router.back()} className="bg-primary text-primary-foreground px-4 py-2 rounded-md">Volver</button>
+        <Button onClick={() => router.back()}>Volver</Button>
       </div>
     );
   }
@@ -219,36 +218,42 @@ export default function ProductDetailPage() {
       <header className="fixed top-0 left-0 right-0 z-50 bg-white/80 dark:bg-[#0a0a0a]/80 backdrop-blur-lg border-b border-gray-200 dark:border-[#1f1f1f]">
         <div className="flex items-center justify-between px-4 py-3">
           
-          <button 
+          <Button 
+            variant="ghost"
+            size="icon"
             onClick={() => router.back()}
             className="p-2 hover:bg-gray-100 dark:hover:bg-[#1f1f1f] rounded-full transition-colors"
           >
             <ArrowLeft className="w-5 h-5 text-gray-900 dark:text-white" />
-          </button>
+          </Button>
 
           <div className="flex items-center gap-2">
             
-            <button 
+            <Button 
+              variant="ghost"
+              size="icon"
               onClick={() => setIsFavorite(!isFavorite)}
               className="p-2 hover:bg-gray-100 dark:hover:bg-[#1f1f1f] rounded-full transition-colors"
             >
               <Heart 
                 className={cn('w-5 h-5 transition-all', isFavorite ? 'fill-red-500 text-red-500' : 'text-gray-900 dark:text-white')} 
               />
-            </button>
+            </Button>
 
-            <button onClick={handleShare} className="p-2 hover:bg-gray-100 dark:hover:bg-[#1f1f1f] rounded-full transition-colors">
+            <Button variant="ghost" size="icon" onClick={handleShare} className="p-2 hover:bg-gray-100 dark:hover:bg-[#1f1f1f] rounded-full transition-colors">
               <Share2 className="w-5 h-5 text-gray-900 dark:text-white" />
-            </button>
+            </Button>
 
-            <button onClick={() => router.push('/mi-carrito')} className="relative p-2 hover:bg-gray-100 dark:hover:bg-[#1f1f1f] rounded-full transition-colors">
-              <ShoppingCart className="w-5 h-5 text-gray-900 dark:text-white" />
-              {cartCount > 0 && (
-                <span className="absolute -top-1 -right-1 w-5 h-5 bg-[#ff6b35] text-white text-xs font-bold rounded-full flex items-center justify-center">
-                  {cartCount}
-                </span>
-              )}
-            </button>
+            <CartSheet>
+                <Button variant="ghost" size="icon" className="relative p-2 hover:bg-gray-100 dark:hover:bg-[#1f1f1f] rounded-full transition-colors">
+                <ShoppingCart className="w-5 h-5 text-gray-900 dark:text-white" />
+                {cartCount > 0 && (
+                    <span className="absolute -top-1 -right-1 w-5 h-5 bg-[#ff6b35] text-white text-xs font-bold rounded-full flex items-center justify-center">
+                    {cartCount}
+                    </span>
+                )}
+                </Button>
+            </CartSheet>
 
           </div>
         </div>
@@ -356,13 +361,15 @@ export default function ProductDetailPage() {
             <div className="flex items-center gap-4">
               <div className="flex items-center bg-gray-100 dark:bg-[#1a1a1a] rounded-xl border border-gray-200 dark:border-[#2a2a2a]">
                 
-                <button 
+                <Button 
+                  variant="ghost"
+                  size="icon"
                   onClick={decrementQuantity}
                   disabled={quantity <= 1}
                   className="p-3 hover:bg-gray-200 dark:hover:bg-[#2a2a2a] rounded-l-xl transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <Minus className="w-5 h-5 text-gray-900 dark:text-white" />
-                </button>
+                </Button>
 
                 <div className="px-6 py-3 min-w-[60px] text-center">
                   <span className="text-lg font-bold text-gray-900 dark:text-white">
@@ -370,13 +377,15 @@ export default function ProductDetailPage() {
                   </span>
                 </div>
 
-                <button 
+                <Button 
+                  variant="ghost"
+                  size="icon"
                   onClick={incrementQuantity}
                   disabled={quantity >= stockProducto}
                   className="p-3 hover:bg-gray-200 dark:hover:bg-[#2a2a2a] rounded-r-xl transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <Plus className="w-5 h-5 text-gray-900 dark:text-white" />
-                </button>
+                </Button>
               </div>
 
               <div className="flex-1">
@@ -407,7 +416,7 @@ export default function ProductDetailPage() {
       </main>
 
       <div className="fixed bottom-0 left-0 right-0 p-4 bg-white/95 dark:bg-[#0a0a0a]/95 backdrop-blur-lg border-t border-gray-200 dark:border-[#1f1f1f] z-40">
-        <button 
+        <Button 
           onClick={handleAddToCart}
           disabled={stockProducto === 0}
           className="w-full flex items-center justify-center gap-2 bg-[#ff6b35] hover:bg-[#ff8555] disabled:bg-gray-300 dark:disabled:bg-gray-700 disabled:cursor-not-allowed text-white font-bold py-4 px-6 rounded-xl transition-all active:scale-95 shadow-lg shadow-[#ff6b35]/30"
@@ -416,7 +425,7 @@ export default function ProductDetailPage() {
           <span className="text-base">
             {stockProducto > 0 ? 'Agregar al carrito' : 'Sin stock disponible'}
           </span>
-        </button>
+        </Button>
       </div>
 
       {showToast && (
