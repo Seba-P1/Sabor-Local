@@ -178,23 +178,23 @@ export function ProductCard({ product }: ProductCardProps) {
           
           {/* Botón carrito PEQUEÑO */}
           {canPurchase && (
-            <button
-              onClick={hasVariants ? undefined : handleIncrement}
-              disabled={!canPurchase || (hasVariants && quantity > 0)}
-              className="absolute bottom-1 right-1 w-7 h-7 bg-primary hover:bg-primary/90 rounded-full flex items-center justify-center shadow-md transition-all z-10"
-              aria-label="Agregar al carrito"
-            >
-              {hasVariants ? (
-                <VariantSelectionDialog
+            <Dialog>
+                 <VariantSelectionDialog
                   product={product}
                   baseQuantity={quantity || 1}
                   onConfirm={handleAddToCart}
-                  trigger={<Settings2 className="w-3.5 h-3.5 text-white" />}
+                  trigger={
+                    <button
+                        onClick={hasVariants ? undefined : handleIncrement}
+                        disabled={!canPurchase || (hasVariants && quantity > 0)}
+                        className="absolute bottom-1 right-1 w-7 h-7 bg-primary hover:bg-primary/90 rounded-full flex items-center justify-center shadow-md transition-all z-10"
+                        aria-label="Agregar al carrito"
+                    >
+                         {hasVariants ? <Settings2 className="w-3.5 h-3.5 text-white" /> : <ShoppingCart className="w-3.5 h-3.5 text-white" />}
+                    </button>
+                  }
                 />
-              ) : (
-                <ShoppingCart className="w-3.5 h-3.5 text-white" />
-              )}
-            </button>
+            </Dialog>
           )}
         </div>
 
@@ -240,7 +240,7 @@ export function ProductCard({ product }: ProductCardProps) {
                   </Button>
                   
                   <span className="w-4 text-center text-sm font-bold tabular-nums">
-                    {quantity}
+                    {quantity > 0 ? quantity : ''}
                   </span>
                   
                   <Button
@@ -268,3 +268,5 @@ export function ProductCard({ product }: ProductCardProps) {
     </Card>
   );
 }
+
+    
