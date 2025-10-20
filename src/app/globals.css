@@ -102,5 +102,38 @@
   .animate-slide-up {
     animation: slide-up 0.3s ease-out;
   }
+
+  /* Animación para la línea naranja de las tabs */
+  @keyframes slide-in {
+    from {
+      transform: scaleX(0);
+      opacity: 0;
+    }
+    to {
+      transform: scaleX(1);
+      opacity: 1;
+    }
+  }
+
+  .animate-slide-in {
+    animation: slide-in 0.3s ease-out;
+    transform-origin: left;
+  }
+
+  /* Fade in suave para el contenido */
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .animate-fade-in {
+    animation: fade-in 0.4s ease-out;
+  }
 }
     
