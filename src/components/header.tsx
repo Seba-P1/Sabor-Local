@@ -173,13 +173,13 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
                             onChange={(e) => setSearchQuery(e.target.value)}
                             autoFocus
                         />
-                         <Button variant="ghost" size="icon" className="absolute right-1 top-1/2 -translate-y-1/2" onClick={() => setIsMobileSearchOpen(false)}>
+                         <Button variant="ghost" size="icon" className="absolute right-1 top-1/2 -translate-y-1/2 rounded-full" onClick={() => setIsMobileSearchOpen(false)}>
                             <X className="h-5 w-5"/>
                          </Button>
                     </div>
                 ) : (
                     <div className="flex justify-end">
-                        <Button variant="ghost" size="icon" onClick={() => setIsMobileSearchOpen(true)}>
+                        <Button variant="ghost" size="icon" className="rounded-full" onClick={() => setIsMobileSearchOpen(true)}>
                             <Search className="h-6 w-6"/>
                         </Button>
                     </div>
@@ -190,7 +190,7 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
 
         <div className={cn("flex flex-shrink-0 items-center justify-end space-x-1 sm:space-x-2", { 'hidden sm:flex': isMobileSearchOpen })}>
           <CartSheet>
-             <Button variant="ghost" size="icon" className="relative shrink-0">
+             <Button variant="ghost" size="icon" className="relative shrink-0 rounded-full">
                 <ShoppingCart className="h-6 w-6" />
                 {cartCount > 0 && (
                     <Badge variant="destructive" className="absolute -top-1 -right-1 h-5 w-5 rounded-full flex items-center justify-center p-0 text-xs">
