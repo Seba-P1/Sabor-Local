@@ -18,6 +18,8 @@ function FavoriteProductItem({ product, onRemove, closeSheet }: { product: Produ
     const formatPrice = (price: number) => {
         return price.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0 });
     };
+    const compositeId = `${product.seller.id}_${product.id}`;
+
 
     return (
         <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl p-3 hover:border-[#ff6b35]/30 transition-all">
@@ -50,7 +52,7 @@ function FavoriteProductItem({ product, onRemove, closeSheet }: { product: Produ
                     </p>
                 </div>
                 <button
-                    onClick={() => onRemove(product.id)}
+                    onClick={() => onRemove(compositeId)}
                     className="flex-shrink-0 self-start p-2 hover:bg-[#2a2a2a] rounded-lg transition-colors group"
                 >
                     <Trash2 className="w-4 h-4 text-gray-400 group-hover:text-red-400 transition-colors" />
@@ -175,6 +177,10 @@ export function FavoritesSheet({ children }: { children: React.ReactNode }) {
             <SheetTrigger asChild>{children}</SheetTrigger>
             <SheetContent className="flex w-full flex-col p-0 sm:max-w-lg bg-[#0a0a0a] border-l border-[#1f1f1f]">
                 
+                 <SheetHeader className="sr-only">
+                    <SheetTitle>Mis Favoritos</SheetTitle>
+                </SheetHeader>
+
                 <header className="sticky top-0 z-10 bg-[#0a0a0a]/80 backdrop-blur-lg">
                     <div className="flex items-center justify-between px-4 py-4 border-b border-[#1f1f1f]">
                         <h1 className="text-xl font-bold text-white">
