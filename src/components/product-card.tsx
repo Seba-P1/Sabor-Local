@@ -162,6 +162,17 @@ export function ProductCard({ product }: ProductCardProps) {
             height={80}
             className="w-full h-full object-cover rounded-lg"
           />
+           {canPurchase && !hasVariants && (
+                <Button 
+                    onClick={handleAddToCart}
+                    variant="outline"
+                    size="icon" 
+                    className="absolute bottom-1 right-1 w-7 h-7 rounded-full border-border/50 bg-background/50 backdrop-blur-sm"
+                    aria-label="Agregar al carrito"
+                >
+                    <ShoppingCart className="w-4 h-4" />
+                </Button>
+            )}
         </div>
 
         <div className="flex-1 min-w-0 flex flex-col gap-0.5">
@@ -218,16 +229,6 @@ export function ProductCard({ product }: ProductCardProps) {
                         <Plus className="w-3 h-3" />
                       </Button>
                     </div>
-
-                    <Button 
-                      onClick={handleAddToCart}
-                      variant="outline"
-                      size="icon" 
-                      className="w-7 h-7 rounded-full border-border/50"
-                      aria-label="Agregar al carrito"
-                    >
-                      <ShoppingCart className="w-4 h-4" />
-                    </Button>
                   </>
                 ) : (
                    <Dialog>
