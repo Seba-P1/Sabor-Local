@@ -256,10 +256,9 @@ export default function SellerProfilePage() {
           </header>
 
           <div className="relative z-10 w-full max-w-4xl mx-auto px-4">
-             <div className="relative bg-gradient-to-b from-neutral-dark/0 via-neutral-dark to-transparent pt-4 pb-6 -mt-24">
-                <div className="container mx-auto px-4">
-                  <div className="flex flex-row items-center gap-4 text-left">
-                    <div className="relative flex-shrink-0">
+             <div className="relative -mt-16">
+                 <div className="flex flex-row items-center gap-4 text-left">
+                    <div className="relative flex-shrink-0 -mt-8">
                       <Avatar className="h-20 w-20 xs:h-24 xs:w-24 rounded-full border-4 border-neutral-dark bg-muted">
                           {sellerProfile?.avatar ? (
                               <AvatarImage src={sellerProfile.avatar} alt={sellerProfile.storeName || seller.name} className="object-cover" />
@@ -269,41 +268,41 @@ export default function SellerProfilePage() {
                       </Avatar>
                     </div>
 
-                    <div className="flex-1 min-w-0 text-left pt-12">
-                      <h1 className="text-lg xs:text-xl sm:text-2xl font-bold font-headline text-white truncate">{sellerProfile?.storeName || seller.name}</h1>
-                      <div className="mt-1.5 space-y-2 flex flex-col items-start">
-                        <ReputationBadge reputation={sellerProfile?.reputation} />
-                         <div className="flex items-center gap-1.5 text-xs text-neutral-text">
-                          <Truck className="h-4 w-4 text-gray-400" />
-                          <span>{formatShippingPrice(sellerProfile?.shippingPrice)}</span>
-                        </div>
+                    <div className="flex-1 min-w-0 pt-12">
+                      <div className="bg-neutral-dark pt-4 pb-6 px-4 rounded-xl bg-gradient-to-b from-neutral-dark to-transparent">
+                          <h1 className="text-base xs:text-lg sm:text-xl font-bold font-headline text-white truncate">{sellerProfile?.storeName || seller.name}</h1>
+                          <div className="mt-1.5 space-y-2 flex flex-col items-start">
+                            <ReputationBadge reputation={sellerProfile?.reputation} />
+                             <div className="flex items-center gap-1.5 text-xs text-neutral-text">
+                              <Truck className="h-4 w-4 text-gray-400" />
+                              <span>{formatShippingPrice(sellerProfile?.shippingPrice)}</span>
+                            </div>
+                          </div>
+                           <div className="mt-4 flex flex-wrap items-center justify-start gap-x-2 xs:gap-x-3">
+                             <div className="flex items-center h-9 rounded-full bg-neutral-card p-1 border border-neutral-border text-xs font-medium">
+                                <div className="py-1 px-2 xs:px-3 rounded-full bg-neutral-card text-white flex items-center gap-1.5 whitespace-nowrap">
+                                <Truck className="w-3 h-4" />
+                                <span className="text-xs xs:text-sm">Delivery</span>
+                              </div>
+                              <div className="py-1 px-2 xs:px-3 text-white flex items-center gap-1.5 bg-neutral-dark">
+                                <Store className="w-3 h-4" />
+                                <span className="text-xs xs:text-sm whitespace-nowrap">Retiro en local</span>
+                              </div>
+                            </div>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="p-2 h-9 w-9 bg-neutral-card hover:bg-neutral-border rounded-full transition-colors backdrop-blur-sm flex-shrink-0"
+                              onClick={handleFavoriteToggle}
+                            >
+                              <Heart
+                                className={cn('w-5 h-5 transition-all', isFavorited ? 'fill-red-500 text-red-500' : 'text-white')}
+                              />
+                            </Button>
+                          </div>
                       </div>
                     </div>
                   </div>
-
-                  <div className="mt-4 flex flex-wrap items-center justify-start gap-x-2 xs:gap-x-3">
-                     <div className="flex items-center h-9 rounded-full bg-neutral-dark p-1 border border-neutral-border text-xs font-medium">
-                      <div className="py-1 px-2 xs:px-3 rounded-full bg-neutral-card text-white flex items-center gap-1.5 whitespace-nowrap">
-                        <Truck className="w-3 h-4" />
-                        <span className="text-xs xs:text-sm">Delivery</span>
-                      </div>
-                      <div className="py-1 px-2 xs:px-3 text-white flex items-center gap-1.5 bg-neutral-dark">
-                        <Store className="w-3 h-4" />
-                        <span className="text-xs xs:text-sm whitespace-nowrap">Retiro en local</span>
-                      </div>
-                    </div>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="p-2 h-9 w-9 bg-neutral-card hover:bg-neutral-border rounded-full transition-colors backdrop-blur-sm flex-shrink-0"
-                      onClick={handleFavoriteToggle}
-                    >
-                      <Heart
-                        className={cn('w-5 h-5 transition-all', isFavorited ? 'fill-red-500 text-red-500' : 'text-white')}
-                      />
-                    </Button>
-                  </div>
-                </div>
               </div>
             </div>
           </div>
