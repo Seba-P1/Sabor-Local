@@ -256,42 +256,33 @@ export default function SellerProfilePage() {
 
 
       {/* --- Contenido Principal --- */}
-      <main className="relative -mt-24 z-10">
+      <main className="relative -mt-16 z-10">
         <div className="px-4">
             {/* Tarjeta de Información Flotante */}
             <div className="bg-neutral-dark rounded-2xl p-4 sm:p-5 shadow-2xl shadow-black/30 max-w-2xl mx-auto">
-                <div className="relative -mt-12 sm:-mt-14 mb-3">
-                    <Avatar className="h-16 w-16 sm:h-20 sm:w-20 rounded-full border-4 border-neutral-dark bg-muted mx-auto">
-                        {sellerProfile?.avatar ? (
-                            <AvatarImage src={sellerProfile.avatar} alt={sellerProfile.storeName || seller.name} className="object-cover" />
-                        ) : (
-                             <AvatarFallback className="bg-gradient-to-br from-primary to-orange-400 text-white"><ChefHat size={32} /></AvatarFallback>
-                        )}
-                    </Avatar>
-                </div>
-                <div className="text-center">
-                    <h1 className="text-xl sm:text-2xl font-bold font-headline text-white truncate">{sellerProfile?.storeName || seller.name}</h1>
-                    {sellerProfile?.bio && <p className="text-sm text-neutral-text mt-1">{sellerProfile.bio}</p>}
-                    <div className="inline-block mt-2">
-                        <ReputationBadge reputation={sellerProfile?.reputation} />
+                <div className="flex items-center gap-4">
+                    <div className="relative flex-shrink-0">
+                        <Avatar className="h-20 w-20 sm:h-24 sm:w-24 rounded-full border-4 border-neutral-dark bg-muted">
+                            {sellerProfile?.avatar ? (
+                                <AvatarImage src={sellerProfile.avatar} alt={sellerProfile.storeName || seller.name} className="object-cover" />
+                            ) : (
+                                <AvatarFallback className="bg-gradient-to-br from-primary to-orange-400 text-white"><ChefHat size={32} /></AvatarFallback>
+                            )}
+                        </Avatar>
+                    </div>
+                    <div className="flex-1 min-w-0">
+                        <h1 className="text-xl sm:text-2xl font-bold font-headline text-white truncate">{sellerProfile?.storeName || seller.name}</h1>
+                        <div className="mt-1">
+                          <ReputationBadge reputation={sellerProfile?.reputation} />
+                        </div>
+                        {sellerProfile?.shippingPrice && sellerProfile.shippingPrice > 0 ? (
+                          <div className="flex items-center gap-2 text-xs text-neutral-text mt-2">
+                            <Truck className="w-3.5 h-3.5"/>
+                            <span>Envío ${sellerProfile.shippingPrice.toLocaleString()}</span>
+                          </div>
+                        ): null}
                     </div>
                 </div>
-                
-                <div className="flex items-center justify-center gap-2 mt-4">
-                    <Button variant="default" size="sm" className="text-xs font-semibold py-2 px-4 h-auto rounded-full bg-brand-orange hover:bg-brand-orange-hover">
-                      Delivery
-                    </Button>
-                    <Button variant="secondary" size="sm" className="text-xs font-semibold py-2 px-4 h-auto rounded-full bg-neutral-card text-white hover:bg-neutral-border">
-                      Retiro en el local
-                    </Button>
-                </div>
-
-                {sellerProfile?.shippingPrice && sellerProfile.shippingPrice > 0 ? (
-                  <div className="flex items-center justify-center gap-2 text-xs text-neutral-text mt-3">
-                    <Truck className="w-3.5 h-3.5"/>
-                    <span>Envío ${sellerProfile.shippingPrice.toLocaleString()}</span>
-                  </div>
-                ): null}
             </div>
         </div>
 
@@ -377,4 +368,3 @@ export default function SellerProfilePage() {
   );
 }
 
-    
