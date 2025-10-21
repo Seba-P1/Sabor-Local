@@ -272,7 +272,7 @@ export default function SellerProfilePage() {
                       </Avatar>
                     </div>
 
-                    <div className="flex-1 min-w-0 text-left mt-2">
+                    <div className="flex-1 min-w-0 text-left pt-4">
                       <h1 className="text-lg xs:text-xl sm:text-2xl font-bold font-headline text-white truncate">{sellerProfile?.storeName || seller.name}</h1>
                       <div className="mt-1.5 space-y-2 flex flex-col items-start">
                         <ReputationBadge reputation={sellerProfile?.reputation} />
@@ -284,15 +284,15 @@ export default function SellerProfilePage() {
                     </div>
                   </div>
 
-                  <div className="mt-4 flex items-center justify-between gap-2 flex-wrap">
+                  <div className="mt-4 flex flex-wrap items-center justify-start gap-2 xs:gap-3">
                      <div className="flex items-center h-9 rounded-full bg-neutral-dark p-1 border border-neutral-border text-xs font-medium">
                       <div className="py-1 px-3 xs:px-4 rounded-full bg-neutral-card text-white flex items-center gap-1.5 whitespace-nowrap">
                         <Truck className="w-4 h-4" />
-                        <span>Delivery</span>
+                        <span className="text-xs xs:text-sm">Delivery</span>
                       </div>
                       <div className="py-1 px-3 xs:px-4 text-neutral-text flex items-center gap-1.5 whitespace-nowrap bg-neutral-card">
                         <Store className="w-4 h-4" />
-                        <span>Retiro en local</span>
+                        <span className="text-xs xs:text-sm">Retiro en local</span>
                       </div>
                     </div>
                     <Button
