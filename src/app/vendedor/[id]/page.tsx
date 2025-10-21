@@ -283,6 +283,16 @@ export default function SellerProfilePage() {
                         ): null}
                     </div>
                 </div>
+                 <div className="mt-4 flex items-center justify-center gap-2">
+                    <Button size="sm" variant="outline" className="pointer-events-none text-xs bg-transparent border-neutral-border text-neutral-text">
+                        <Truck className="mr-1.5 h-3.5 w-3.5" />
+                        Delivery
+                    </Button>
+                    <Button size="sm" variant="outline" className="pointer-events-none text-xs bg-transparent border-neutral-border text-neutral-text">
+                        <Store className="mr-1.5 h-3.5 w-3.5" />
+                        Retiro en local
+                    </Button>
+                </div>
             </div>
         </div>
 
@@ -367,4 +377,3 @@ export default function SellerProfilePage() {
     </div>
   );
 }
-
