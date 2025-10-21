@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { useParams, useRouter } from "next/navigation";
@@ -256,13 +255,11 @@ export default function SellerProfilePage() {
             </div>
           </header>
 
-          <div className="relative z-10 w-full px-4">
-             <div className="relative -mt-20 w-full max-w-4xl mx-auto">
-              <div className="bg-gradient-to-b from-neutral-dark via-neutral-dark to-neutral-darkest/0 pt-4 pb-6 rounded-t-2xl">
-                <div className="container mx-auto px-4 pt-2">
-                  
-                  <div className="flex flex-row items-start gap-4 text-left">
-                    <div className="relative -mt-10 xs:-mt-12 flex-shrink-0">
+          <div className="relative z-10 w-full max-w-4xl mx-auto px-4">
+             <div className="relative bg-gradient-to-b from-neutral-dark via-neutral-dark to-transparent pt-4 pb-6 -mt-16">
+                <div className="container mx-auto px-4">
+                  <div className="flex flex-row items-center gap-4 text-left">
+                    <div className="relative -mt-12 flex-shrink-0">
                       <Avatar className="h-20 w-20 xs:h-24 xs:w-24 rounded-full border-4 border-neutral-dark bg-muted">
                           {sellerProfile?.avatar ? (
                               <AvatarImage src={sellerProfile.avatar} alt={sellerProfile.storeName || seller.name} className="object-cover" />
@@ -272,11 +269,11 @@ export default function SellerProfilePage() {
                       </Avatar>
                     </div>
 
-                    <div className="flex-1 min-w-0 text-left pt-4">
+                    <div className="flex-1 min-w-0 text-left pt-12">
                       <h1 className="text-lg xs:text-xl sm:text-2xl font-bold font-headline text-white truncate">{sellerProfile?.storeName || seller.name}</h1>
                       <div className="mt-1.5 space-y-2 flex flex-col items-start">
                         <ReputationBadge reputation={sellerProfile?.reputation} />
-                        <div className="flex items-center gap-1.5 text-xs text-neutral-text">
+                         <div className="flex items-center gap-1.5 text-xs text-neutral-text">
                           <Truck className="h-4 w-4 text-gray-400" />
                           <span>{formatShippingPrice(sellerProfile?.shippingPrice)}</span>
                         </div>
@@ -284,15 +281,15 @@ export default function SellerProfilePage() {
                     </div>
                   </div>
 
-                  <div className="mt-4 flex flex-wrap items-center justify-start gap-2 xs:gap-3">
+                  <div className="mt-4 flex flex-wrap items-center justify-start gap-x-2 xs:gap-x-3">
                      <div className="flex items-center h-9 rounded-full bg-neutral-dark p-1 border border-neutral-border text-xs font-medium">
                       <div className="py-1 px-3 xs:px-4 rounded-full bg-neutral-card text-white flex items-center gap-1.5 whitespace-nowrap">
                         <Truck className="w-4 h-4" />
                         <span className="text-xs xs:text-sm">Delivery</span>
                       </div>
-                      <div className="py-1 px-3 xs:px-4 text-neutral-text flex items-center gap-1.5 whitespace-nowrap bg-neutral-card">
+                      <div className="py-1 px-3 xs:px-4 text-white flex items-center gap-1.5 bg-neutral-dark">
                         <Store className="w-4 h-4" />
-                        <span className="text-xs xs:text-sm">Retiro en local</span>
+                        <span className="text-xs xs:text-sm whitespace-nowrap">Retiro en local</span>
                       </div>
                     </div>
                     <Button
