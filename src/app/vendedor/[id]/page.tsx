@@ -262,8 +262,8 @@ export default function SellerProfilePage() {
                 <div className="container mx-auto px-4 pt-2">
                   
                   <div className="flex flex-row items-start gap-4 text-left">
-                    <div className="relative -mt-12 flex-shrink-0">
-                      <Avatar className="h-24 w-24 rounded-full border-4 border-neutral-dark bg-muted">
+                    <div className="relative -mt-10 xs:-mt-12 flex-shrink-0">
+                      <Avatar className="h-20 w-20 xs:h-24 xs:w-24 rounded-full border-4 border-neutral-dark bg-muted">
                           {sellerProfile?.avatar ? (
                               <AvatarImage src={sellerProfile.avatar} alt={sellerProfile.storeName || seller.name} className="object-cover" />
                           ) : (
@@ -273,7 +273,7 @@ export default function SellerProfilePage() {
                     </div>
 
                     <div className="flex-1 min-w-0 text-left mt-2">
-                      <h1 className="text-xl xs:text-2xl font-bold font-headline text-white truncate">{sellerProfile?.storeName || seller.name}</h1>
+                      <h1 className="text-lg xs:text-xl sm:text-2xl font-bold font-headline text-white truncate">{sellerProfile?.storeName || seller.name}</h1>
                       <div className="mt-1.5 space-y-2 flex flex-col items-start">
                         <ReputationBadge reputation={sellerProfile?.reputation} />
                         <div className="flex items-center gap-1.5 text-xs text-neutral-text">
@@ -286,13 +286,13 @@ export default function SellerProfilePage() {
 
                   <div className="mt-4 flex items-center justify-between gap-2 flex-wrap">
                      <div className="flex items-center h-9 rounded-full bg-neutral-dark p-1 border border-neutral-border text-xs font-medium">
-                      <div className="py-1 px-3 xs:px-4 rounded-full bg-neutral-card text-white flex items-center gap-1.5">
+                      <div className="py-1 px-3 xs:px-4 rounded-full bg-neutral-card text-white flex items-center gap-1.5 whitespace-nowrap">
                         <Truck className="w-4 h-4" />
-                        <span className="whitespace-nowrap">Delivery</span>
+                        <span>Delivery</span>
                       </div>
-                      <div className="py-1 px-3 xs:px-4 text-neutral-text flex items-center gap-1.5">
+                      <div className="py-1 px-3 xs:px-4 text-neutral-text flex items-center gap-1.5 whitespace-nowrap bg-neutral-card">
                         <Store className="w-4 h-4" />
-                        <span className="whitespace-nowrap">Retiro en local</span>
+                        <span>Retiro en local</span>
                       </div>
                     </div>
                     <Button
