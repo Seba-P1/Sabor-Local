@@ -268,7 +268,7 @@ export default function SellerProfilePage() {
                       </Avatar>
                     </div>
 
-                    <div className="flex-1 min-w-0 pt-12">
+                    <div className="flex-1 min-w-0 pt-4">
                       <div className="bg-neutral-dark pt-4 pb-6 px-4 rounded-xl bg-gradient-to-b from-neutral-dark to-transparent">
                           <h1 className="text-base xs:text-lg sm:text-xl font-bold font-headline text-white truncate">{sellerProfile?.storeName || seller.name}</h1>
                           <div className="mt-1.5 space-y-2 flex flex-col items-start">
@@ -305,7 +305,6 @@ export default function SellerProfilePage() {
                   </div>
               </div>
             </div>
-          </div>
       </div>
       
       <main>
