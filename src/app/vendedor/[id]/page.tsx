@@ -256,11 +256,11 @@ export default function SellerProfilePage() {
             </div>
           </header>
 
-          <div className="relative z-10 w-full px-4 sm:px-6 lg:px-8">
+          <div className="relative z-10 w-full px-4">
             <div className="relative -mt-20 w-full max-w-4xl mx-auto">
               <div className="bg-gradient-to-b from-neutral-dark via-neutral-dark to-neutral-darkest/0 pt-4 pb-6 rounded-t-2xl">
                 <div className="container mx-auto px-4 pt-2">
-                  <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4">
+                  <div className="flex flex-row items-start gap-4">
                     <div className="relative -mt-12 flex-shrink-0">
                       <Avatar className="h-24 w-24 rounded-full border-4 border-neutral-dark bg-muted">
                           {sellerProfile?.avatar ? (
@@ -271,9 +271,9 @@ export default function SellerProfilePage() {
                       </Avatar>
                     </div>
 
-                    <div className="flex-1 min-w-0 text-center sm:text-left mt-2 sm:mt-0">
+                    <div className="flex-1 min-w-0 text-left mt-2">
                       <h1 className="text-xl sm:text-2xl font-bold font-headline text-white truncate">{sellerProfile?.storeName || seller.name}</h1>
-                      <div className="mt-1.5 space-y-2 flex flex-col items-center sm:items-start">
+                      <div className="mt-1.5 space-y-2 flex flex-col items-start">
                         <ReputationBadge reputation={sellerProfile?.reputation} />
                         <div className="flex items-center gap-1.5 text-xs text-neutral-text">
                           <Truck className="h-4 w-4 text-gray-400" />
@@ -283,7 +283,7 @@ export default function SellerProfilePage() {
                     </div>
                   </div>
 
-                  <div className="mt-4 flex items-center justify-center sm:justify-start gap-2">
+                  <div className="mt-4 flex items-center justify-between gap-2">
                     <div className="flex items-center h-9 rounded-full bg-neutral-dark p-1 border border-neutral-border text-xs font-medium">
                       <div className="py-1 px-3 rounded-full bg-neutral-card text-white flex items-center gap-1.5">
                         <Truck className="w-4 h-4" />
