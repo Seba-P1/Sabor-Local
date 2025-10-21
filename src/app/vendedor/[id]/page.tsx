@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useParams, useRouter } from "next/navigation";
@@ -279,15 +280,15 @@ export default function SellerProfilePage() {
                     </div>
                 </div>
                  <div className="mt-4 flex items-center justify-between gap-2">
-                    <div className="flex items-center -ml-2">
-                        <Button size="sm" variant="outline" className="pointer-events-none text-xs bg-transparent border-neutral-border text-neutral-text rounded-full z-10">
-                            <Truck className="mr-1.5 h-3.5 w-3.5" />
-                            Delivery
-                        </Button>
-                        <Button size="sm" variant="outline" className="pointer-events-none text-xs bg-transparent border-neutral-border text-neutral-text rounded-full -ml-3">
-                            <Store className="mr-1.5 h-3.5 w-3.5" />
-                            Retiro en local
-                        </Button>
+                    <div className="flex items-center rounded-full bg-neutral-dark p-1 border border-neutral-border text-xs font-medium">
+                        <div className="py-1 px-3 rounded-full bg-neutral-card text-white flex items-center gap-1.5">
+                            <Truck className="w-4 h-4" />
+                            <span>Delivery</span>
+                        </div>
+                        <div className="py-1 px-3 text-neutral-text flex items-center gap-1.5">
+                           <Store className="w-4 h-4" />
+                           <span>Retiro en local</span>
+                        </div>
                     </div>
                      <Button 
                         variant="ghost"
@@ -386,5 +387,3 @@ export default function SellerProfilePage() {
     </div>
   );
 }
-
-    

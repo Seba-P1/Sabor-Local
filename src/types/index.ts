@@ -98,6 +98,7 @@ export interface PublicUserProfile {
         workingDays?: DayOfWeek[];
         shifts?: TimeShift[];
         sellerType?: SellerType;
+        shippingPrice?: number;
     };
     deliveryProfile?: {
         reputation?: Reputation;

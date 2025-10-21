@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import type { ReactNode } from "react";
@@ -77,6 +78,7 @@ const syncPublicProfile = async (uid: string, data: Partial<UserProfile>) => {
             workingDays: data.sellerProfile.workingDays,
             shifts: data.sellerProfile.shifts,
             sellerType: data.sellerProfile.sellerType,
+            shippingPrice: data.sellerProfile.shippingPrice,
         };
     }
 
