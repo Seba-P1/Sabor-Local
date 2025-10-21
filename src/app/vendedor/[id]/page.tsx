@@ -9,7 +9,7 @@ import { User, Truck, Star, Info, Clock, MessageSquare, ChefHat, Store, Pizza, C
 import { AuthLoader } from "@/components/auth-loader";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { Card, CardContent } from "@/components/ui/card";
-import type { Product, PublicUserProfile, Rating, DayOfWeek } from "@/types";
+import type { Product, PublicUserProfile, Rating, DayOfWeek, SellerProfileData } from "@/types";
 import { db } from "@/lib/firebase";
 import { doc, getDoc, collection, query, where, getDocs, orderBy } from "firebase/firestore";
 import Image from "next/image";
@@ -280,14 +280,14 @@ export default function SellerProfilePage() {
                     </div>
                 </div>
                  <div className="mt-4 flex items-center justify-between gap-2">
-                    <div className="flex items-center rounded-full bg-neutral-dark p-1 border border-neutral-border text-xs font-medium">
+                    <div className="flex items-center h-9 rounded-full bg-neutral-dark p-1 border border-neutral-border text-xs font-medium">
                         <div className="py-1 px-3 rounded-full bg-neutral-card text-white flex items-center gap-1.5">
                             <Truck className="w-4 h-4" />
-                            <span>Delivery</span>
+                            <span className="whitespace-nowrap">Delivery</span>
                         </div>
                         <div className="py-1 px-3 text-neutral-text flex items-center gap-1.5">
                            <Store className="w-4 h-4" />
-                           <span>Retiro en local</span>
+                           <span className="whitespace-nowrap">Retiro en local</span>
                         </div>
                     </div>
                      <Button 
