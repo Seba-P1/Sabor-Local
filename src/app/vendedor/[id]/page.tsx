@@ -193,9 +193,7 @@ export default function SellerProfilePage() {
   return (
     <div className="flex flex-col min-h-screen bg-neutral-darkest">
       
-      {/* --- Contenedor Superior: Banner y Header Flotante --- */}
       <div className="relative w-full">
-          {/* Banner */}
           <div className="relative w-full h-48 sm:h-56 bg-muted">
               {seller.sellerProfile?.bannerUrl ? (
               <Image
@@ -211,7 +209,6 @@ export default function SellerProfilePage() {
               <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent" />
           </div>
 
-          {/* Header flotante */}
           <header className="absolute top-0 left-0 right-0 z-20">
             <div className="flex items-center justify-between px-4 py-3">
               <Button 
@@ -254,12 +251,9 @@ export default function SellerProfilePage() {
           </header>
       </div>
 
-
-      {/* --- Contenido Principal --- */}
       <main className="relative -mt-16 z-10">
-        <div className="px-4">
-            {/* Tarjeta de Información Flotante */}
-            <div className="bg-neutral-dark rounded-2xl p-4 sm:p-5 shadow-2xl shadow-black/30 max-w-2xl mx-auto">
+        <div className="bg-gradient-to-b from-neutral-dark via-neutral-dark/90 to-transparent pt-4 pb-6">
+            <div className="px-4">
                 <div className="flex items-center gap-4">
                     <div className="relative flex-shrink-0">
                         <Avatar className="h-20 w-20 sm:h-24 sm:w-24 rounded-full border-4 border-neutral-dark bg-muted">
@@ -377,3 +371,5 @@ export default function SellerProfilePage() {
     </div>
   );
 }
+
+    
