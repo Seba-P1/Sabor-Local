@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useParams, useRouter } from "next/navigation";
@@ -22,7 +23,6 @@ import { useCart } from "@/hooks/use-cart";
 import { useUser } from "@/hooks/use-user";
 import { FavoritesSheet } from "@/components/favorites-sheet";
 
-
 const dayTranslations: Record<DayOfWeek, string> = {
   monday: "Lunes",
   tuesday: "Martes",
@@ -33,7 +33,6 @@ const dayTranslations: Record<DayOfWeek, string> = {
   sunday: "Domingo",
 };
 const dayOrder: DayOfWeek[] = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
-
 
 function ReputationBadge({ reputation, className }: { reputation?: { average: number, count: number }, className?: string }) {
     if (!reputation || reputation.count === 0) {
@@ -61,7 +60,6 @@ function BannerConPattern() {
   );
 }
 
-
 export default function SellerProfilePage() {
   const params = useParams();
   const router = useRouter();
@@ -74,7 +72,7 @@ export default function SellerProfilePage() {
   const [sellerRatings, setSellerRatings] = useState<Rating[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  const isFavorited = useMemo(() => 
+  const isFavorited = useMemo(() =>
     userProfile?.buyerProfile?.favoriteSellers?.includes(sellerId) ?? false,
     [userProfile, sellerId]
   );
@@ -95,7 +93,6 @@ export default function SellerProfilePage() {
     }
   };
 
-
   useEffect(() => {
     if (!sellerId) return;
 
@@ -105,13 +102,13 @@ export default function SellerProfilePage() {
         const sellerRef = doc(db, "publicUsers", sellerId);
         const productsQuery = query(collection(db, `users/${sellerId}/products`), where("isActive", "==", true));
         const ratingsQuery = query(collection(db, "ratings"), where("ratedUserId", "==", sellerId), where("roleOfRatedUser", "==", "seller"), orderBy("createdAt", "desc"));
-        
+       
         const [sellerSnap, productsSnap, ratingsSnap] = await Promise.all([
           getDoc(sellerRef),
           getDocs(productsQuery),
           getDocs(ratingsQuery)
         ]);
-        
+       
         if (!sellerSnap.exists() || !sellerSnap.data().roles.includes('seller')) {
           setSeller(null);
         } else {
@@ -177,7 +174,6 @@ export default function SellerProfilePage() {
     return "Consulta el Precio";
   }
 
-
   if (isLoading) {
     return <AuthLoader />;
   }
@@ -191,7 +187,7 @@ export default function SellerProfilePage() {
       </div>
     );
   }
-  
+ 
   const sellerProfile = seller.sellerProfile;
   const workingDays = sellerProfile?.workingDays || [];
   const shifts = sellerProfile?.shifts || [];
@@ -199,6 +195,7 @@ export default function SellerProfilePage() {
   return (
     <div className="flex flex-col min-h-screen bg-neutral-darkest">
       <div className="w-full">
+        {/* BANNER */}
         <div className="relative w-full h-48 sm:h-56 bg-muted">
             {seller.sellerProfile?.bannerUrl ? (
             <Image
@@ -214,9 +211,10 @@ export default function SellerProfilePage() {
             <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent" />
         </div>
 
+        {/* HEADER CON BOTONES */}
         <header className="absolute top-0 left-0 right-0 z-20">
             <div className="container mx-auto flex items-center justify-between px-4 py-3">
-            <Button 
+            <Button
                 variant="ghost"
                 size="icon"
                 onClick={() => router.back()}
@@ -254,57 +252,60 @@ export default function SellerProfilePage() {
             </div>
         </header>
 
-        <div className="relative z-10 w-full max-w-4xl mx-auto px-4 -mt-16">
-          <div className="relative flex items-center gap-4">
-            
-            <div className="relative flex-shrink-0">
-                <Avatar className="h-20 w-20 xs:h-24 xs:w-24 rounded-full border-4 border-neutral-dark bg-muted">
+        {/* TARJETA DE PERFIL CON AVATAR SUPERPUESTO */}
+        <div className="relative z-10 w-full max-w-4xl mx-auto px-4 -mt-20">
+           <div className="relative flex flex-row items-center gap-3 xs:gap-4 -mb-16">
+              <div className="relative flex-shrink-0 -translate-y-1/2">
+                <Avatar className="h-20 w-20 xs:h-24 xs:w-24 rounded-full border-4 border-neutral-dark dark:border-neutral-card bg-muted shadow-xl">
                     {sellerProfile?.avatar ? (
                         <AvatarImage src={sellerProfile.avatar} alt={sellerProfile.storeName || seller.name} className="object-cover" />
                     ) : (
-                        <AvatarFallback className="bg-gradient-to-br from-primary to-orange-400 text-white"><ChefHat size={48} /></AvatarFallback>
+                        <AvatarFallback className="bg-gradient-to-br from-primary to-orange-400 text-white">
+                            <ChefHat size={48} />
+                        </AvatarFallback>
                     )}
                 </Avatar>
-            </div>
-            
-            <div className="flex-1 min-w-0">
-                <div className="bg-neutral-dark pt-4 pb-4 px-4 rounded-xl bg-gradient-to-b from-neutral-dark to-transparent">
-                    <h1 className="text-base xs:text-lg sm:text-xl font-bold font-headline text-white truncate">{sellerProfile?.storeName || seller.name}</h1>
-                    <div className="mt-1.5 space-y-2 flex flex-col items-start">
-                        <ReputationBadge reputation={sellerProfile?.reputation} />
-                        <div className="flex items-center gap-1.5 text-xs text-neutral-text">
-                        <Truck className="h-4 w-4 text-gray-400" />
-                        <span>{formatShippingPrice(sellerProfile?.shippingPrice)}</span>
+              </div>
+
+              <div className="flex-1 min-w-0 pt-10">
+                <div className="bg-gradient-to-b from-neutral-card to-transparent pt-3 pb-4 px-4 rounded-xl">
+                  <h1 className="text-base xs:text-lg sm:text-xl font-bold font-headline text-white truncate">{sellerProfile?.storeName || seller.name}</h1>
+                  <div className="mt-1.5 space-y-2 flex flex-col items-start">
+                    <ReputationBadge reputation={sellerProfile?.reputation} />
+                    <div className="flex items-center gap-1.5 text-xs text-neutral-text">
+                      <Truck className="h-4 w-4 text-gray-400" />
+                      <span>{formatShippingPrice(sellerProfile?.shippingPrice)}</span>
+                    </div>
+                  </div>
+                  <div className="mt-4 flex flex-wrap items-center justify-start gap-x-2 xs:gap-x-3">
+                    <div className="flex items-center h-9 rounded-full bg-neutral-card p-1 border border-neutral-border text-xs font-medium">
+                        <div className="py-1 px-2 xs:px-3 text-white flex items-center gap-1.5">
+                            <Truck className="w-3 h-4" />
+                            <span className="text-xs xs:text-sm">Delivery</span>
+                        </div>
+                        <div className="py-1 px-2 xs:px-3 text-white flex items-center gap-1.5">
+                            <Store className="w-3 h-4" />
+                            <span className="text-xs xs:text-sm whitespace-nowrap">Retiro en local</span>
                         </div>
                     </div>
-                    <div className="mt-4 flex flex-wrap items-center justify-start gap-2">
-                        <div className="flex items-center h-9 rounded-full bg-neutral-card p-1 border border-neutral-border text-xs font-medium">
-                            <div className="py-1 px-2 xs:px-3 rounded-full bg-neutral-dark text-white flex items-center gap-1.5 whitespace-nowrap">
-                                <Truck className="w-3 h-4" />
-                                <span className="text-xs xs:text-sm">Delivery</span>
-                            </div>
-                            <div className="py-1 px-2 xs:px-3 text-white flex items-center gap-1.5 bg-neutral-card">
-                                <Store className="w-3 h-4" />
-                                <span className="text-xs xs:text-sm whitespace-nowrap">Retiro en local</span>
-                            </div>
-                        </div>
-                        <Button
-                        variant="ghost"
-                        size="icon"
-                        className="p-2 h-9 w-9 bg-neutral-card hover:bg-neutral-border rounded-full transition-colors backdrop-blur-sm flex-shrink-0"
-                        onClick={handleFavoriteToggle}
-                        >
-                        <Heart
-                            className={cn('w-5 h-5 transition-all', isFavorited ? 'fill-red-500 text-red-500' : 'text-white')}
-                        />
-                        </Button>
-                    </div>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="p-2 h-9 w-9 bg-neutral-card hover:bg-neutral-border rounded-full transition-colors backdrop-blur-sm flex-shrink-0"
+                      onClick={handleFavoriteToggle}
+                    >
+                      <Heart
+                        className={cn('w-5 h-5 transition-all', isFavorited ? 'fill-red-500 text-red-500' : 'text-white')}
+                      />
+                    </Button>
+                  </div>
                 </div>
-            </div>
+              </div>
           </div>
         </div>
       </div>
-      
+     
+      {/* CONTENIDO PRINCIPAL */}
       <main>
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-6">
             <Tabs defaultValue="menu" className="w-full">
