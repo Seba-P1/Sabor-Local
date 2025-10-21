@@ -172,6 +172,13 @@ export default function SellerProfilePage() {
       }
   }, [seller, toast]);
 
+  const formatShippingPrice = (price?: number) => {
+    if (price !== undefined && price > 0) {
+        return price.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0 });
+    }
+    return "Consulta el Precio";
+  }
+
 
   if (isLoading) {
     return <AuthLoader />;
@@ -190,13 +197,6 @@ export default function SellerProfilePage() {
   const sellerProfile = seller.sellerProfile;
   const workingDays = sellerProfile?.workingDays || [];
   const shifts = sellerProfile?.shifts || [];
-  
-  const formatShippingPrice = (price?: number) => {
-    if (price !== undefined && price > 0) {
-        return price.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0 });
-    }
-    return "Consulta el Precio";
-  }
 
   return (
     <div className="flex flex-col min-h-screen bg-neutral-darkest">
@@ -256,55 +256,59 @@ export default function SellerProfilePage() {
             </div>
           </header>
 
-            <div className="relative z-10 w-full px-4">
-                <div className="relative -mt-16 bg-gradient-to-b from-neutral-dark to-neutral-darkest pt-12 pb-6 rounded-t-2xl">
-                <div className="absolute left-1/2 -translate-x-1/2 -top-12">
-                    <Avatar className="h-24 w-24 rounded-full border-4 border-neutral-dark bg-muted">
-                        {sellerProfile?.avatar ? (
-                            <AvatarImage src={sellerProfile.avatar} alt={sellerProfile.storeName || seller.name} className="object-cover" />
-                        ) : (
-                            <AvatarFallback className="bg-gradient-to-br from-primary to-orange-400 text-white"><ChefHat size={48} /></AvatarFallback>
-                        )}
-                    </Avatar>
-                </div>
+          <div className="relative z-10 w-full px-4 sm:px-6 lg:px-8">
+            <div className="relative -mt-20 w-full max-w-4xl mx-auto">
+              <div className="bg-gradient-to-b from-neutral-dark via-neutral-dark to-neutral-darkest/0 pt-4 pb-6 rounded-t-2xl">
                 <div className="container mx-auto px-4 pt-2">
-                    <div className="flex items-start justify-between gap-4">
-                        <div className="flex-1 min-w-0">
-                            <h1 className="text-xl sm:text-2xl font-bold font-headline text-white truncate text-center">{sellerProfile?.storeName || seller.name}</h1>
-                            <div className="mt-1.5 space-y-1 flex flex-col items-center">
-                            <ReputationBadge reputation={sellerProfile?.reputation} />
-                            <div className="flex items-center gap-1.5 text-xs text-neutral-text">
-                                <Truck className="h-4 w-4 text-gray-400" />
-                                <span>{formatShippingPrice(sellerProfile?.shippingPrice)}</span>
-                            </div>
-                            </div>
-                        </div>
+                  <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4">
+                    <div className="relative -mt-12 flex-shrink-0">
+                      <Avatar className="h-24 w-24 rounded-full border-4 border-neutral-dark bg-muted">
+                          {sellerProfile?.avatar ? (
+                              <AvatarImage src={sellerProfile.avatar} alt={sellerProfile.storeName || seller.name} className="object-cover" />
+                          ) : (
+                              <AvatarFallback className="bg-gradient-to-br from-primary to-orange-400 text-white"><ChefHat size={48} /></AvatarFallback>
+                          )}
+                      </Avatar>
                     </div>
-                    <div className="mt-4 flex items-center justify-center gap-2">
-                        <div className="flex items-center h-9 rounded-full bg-neutral-dark p-1 border border-neutral-border text-xs font-medium">
-                            <div className="py-1 px-3 rounded-full bg-neutral-card text-white flex items-center gap-1.5">
-                                <Truck className="w-4 h-4" />
-                                <span className="whitespace-nowrap">Delivery</span>
-                            </div>
-                            <div className="py-1 px-3 text-neutral-text flex items-center gap-1.5">
-                                <Store className="w-4 h-4" />
-                                <span className="whitespace-nowrap">Retiro en local</span>
-                            </div>
+
+                    <div className="flex-1 min-w-0 text-center sm:text-left mt-2 sm:mt-0">
+                      <h1 className="text-xl sm:text-2xl font-bold font-headline text-white truncate">{sellerProfile?.storeName || seller.name}</h1>
+                      <div className="mt-1.5 space-y-2 flex flex-col items-center sm:items-start">
+                        <ReputationBadge reputation={sellerProfile?.reputation} />
+                        <div className="flex items-center gap-1.5 text-xs text-neutral-text">
+                          <Truck className="h-4 w-4 text-gray-400" />
+                          <span>{formatShippingPrice(sellerProfile?.shippingPrice)}</span>
                         </div>
-                        <Button 
-                            variant="ghost"
-                            size="icon"
-                            className="p-2 h-9 w-9 bg-neutral-card hover:bg-neutral-border rounded-full transition-colors backdrop-blur-sm flex-shrink-0"
-                            onClick={handleFavoriteToggle}
-                            >
-                            <Heart 
-                                className={cn('w-5 h-5 transition-all', isFavorited ? 'fill-red-500 text-red-500' : 'text-white')} 
-                            />
-                        </Button>
+                      </div>
                     </div>
+                  </div>
+
+                  <div className="mt-4 flex items-center justify-center sm:justify-start gap-2">
+                    <div className="flex items-center h-9 rounded-full bg-neutral-dark p-1 border border-neutral-border text-xs font-medium">
+                      <div className="py-1 px-3 rounded-full bg-neutral-card text-white flex items-center gap-1.5">
+                        <Truck className="w-4 h-4" />
+                        <span className="whitespace-nowrap">Delivery</span>
+                      </div>
+                      <div className="py-1 px-3 text-neutral-text flex items-center gap-1.5">
+                        <Store className="w-4 h-4" />
+                        <span className="whitespace-nowrap">Retiro en local</span>
+                      </div>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="p-2 h-9 w-9 bg-neutral-card hover:bg-neutral-border rounded-full transition-colors backdrop-blur-sm flex-shrink-0"
+                      onClick={handleFavoriteToggle}
+                    >
+                      <Heart
+                        className={cn('w-5 h-5 transition-all', isFavorited ? 'fill-red-500 text-red-500' : 'text-white')}
+                      />
+                    </Button>
+                  </div>
                 </div>
-                </div>
+              </div>
             </div>
+          </div>
       </div>
       
       <main>
