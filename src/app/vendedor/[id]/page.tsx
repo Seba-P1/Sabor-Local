@@ -199,66 +199,66 @@ export default function SellerProfilePage() {
 
   return (
     <div className="flex flex-col min-h-screen bg-neutral-darkest">
-        <Card className="w-full bg-neutral-card border-none rounded-none">
-            <div className="relative w-full h-48 sm:h-56 bg-muted">
-                {seller.sellerProfile?.bannerUrl ? (
-                <Image
-                    src={seller.sellerProfile.bannerUrl}
-                    alt={`Banner de ${seller.sellerProfile.storeName}`}
-                    fill
-                    className="object-cover"
-                    priority
-                />
-                ) : (
-                <BannerConPattern />
-                )}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent" />
-            </div>
+      <div className="w-full">
+        <div className="relative w-full h-48 sm:h-56 bg-muted">
+            {seller.sellerProfile?.bannerUrl ? (
+            <Image
+                src={seller.sellerProfile.bannerUrl}
+                alt={`Banner de ${seller.sellerProfile.storeName}`}
+                fill
+                className="object-cover"
+                priority
+            />
+            ) : (
+            <BannerConPattern />
+            )}
+            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent" />
+        </div>
 
-            <header className="absolute top-0 left-0 right-0 z-20">
-                <div className="container mx-auto flex items-center justify-between px-4 py-3">
-                <Button 
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => router.back()}
-                    className="p-2 bg-black/40 hover:bg-black/60 rounded-full transition-colors backdrop-blur-sm"
-                >
-                    <ArrowLeft className="w-5 h-5 text-white" />
+        <header className="absolute top-0 left-0 right-0 z-20">
+            <div className="container mx-auto flex items-center justify-between px-4 py-3">
+            <Button 
+                variant="ghost"
+                size="icon"
+                onClick={() => router.back()}
+                className="p-2 bg-black/40 hover:bg-black/60 rounded-full transition-colors backdrop-blur-sm"
+            >
+                <ArrowLeft className="w-5 h-5 text-white" />
+            </Button>
+
+            <div className="flex items-center gap-2">
+                <FavoritesSheet>
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        className="p-2 bg-black/40 hover:bg-black/60 rounded-full transition-colors backdrop-blur-sm"
+                    >
+                        <Heart className="w-5 h-5 text-white" />
+                    </Button>
+                </FavoritesSheet>
+
+                <Button variant="ghost" size="icon" onClick={handleShare} className="p-2 bg-black/40 hover:bg-black/60 rounded-full transition-colors backdrop-blur-sm">
+                <Share2 className="w-5 h-5 text-white" />
                 </Button>
 
-                <div className="flex items-center gap-2">
-                    <FavoritesSheet>
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            className="p-2 bg-black/40 hover:bg-black/60 rounded-full transition-colors backdrop-blur-sm"
-                        >
-                            <Heart className="w-5 h-5 text-white" />
-                        </Button>
-                    </FavoritesSheet>
-
-                    <Button variant="ghost" size="icon" onClick={handleShare} className="p-2 bg-black/40 hover:bg-black/60 rounded-full transition-colors backdrop-blur-sm">
-                    <Share2 className="w-5 h-5 text-white" />
+                <CartSheet>
+                    <Button variant="ghost" size="icon" className="relative p-2 bg-black/40 hover:bg-black/60 rounded-full transition-colors backdrop-blur-sm">
+                    <ShoppingCart className="w-5 h-5 text-white" />
+                    {cartCount > 0 && (
+                        <span className="absolute -top-1 -right-1 w-5 h-5 bg-primary text-white text-xs font-bold rounded-full flex items-center justify-center">
+                        {cartCount}
+                        </span>
+                    )}
                     </Button>
+                </CartSheet>
+            </div>
+            </div>
+        </header>
 
-                    <CartSheet>
-                        <Button variant="ghost" size="icon" className="relative p-2 bg-black/40 hover:bg-black/60 rounded-full transition-colors backdrop-blur-sm">
-                        <ShoppingCart className="w-5 h-5 text-white" />
-                        {cartCount > 0 && (
-                            <span className="absolute -top-1 -right-1 w-5 h-5 bg-primary text-white text-xs font-bold rounded-full flex items-center justify-center">
-                            {cartCount}
-                            </span>
-                        )}
-                        </Button>
-                    </CartSheet>
-                </div>
-                </div>
-            </header>
-
-            <div className="relative z-10 w-full max-w-4xl mx-auto px-4">
-                <div className="relative -mt-16">
-                    <div className="flex flex-row items-center gap-4 text-left">
-                        <div className="relative flex-shrink-0">
+        <div className="relative z-10 w-full max-w-4xl mx-auto px-4">
+            <div className="relative -mt-12">
+                <div className="flex flex-row items-center gap-4 text-left">
+                    <div className="relative flex-shrink-0">
                         <Avatar className="h-20 w-20 xs:h-24 xs:w-24 rounded-full border-4 border-neutral-dark bg-muted">
                             {sellerProfile?.avatar ? (
                                 <AvatarImage src={sellerProfile.avatar} alt={sellerProfile.storeName || seller.name} className="object-cover" />
@@ -266,10 +266,9 @@ export default function SellerProfilePage() {
                                 <AvatarFallback className="bg-gradient-to-br from-primary to-orange-400 text-white"><ChefHat size={48} /></AvatarFallback>
                             )}
                         </Avatar>
-                        </div>
-
-                        <div className="flex-1 min-w-0 pt-12">
-                        <div className="bg-neutral-dark pt-4 pb-6 px-4 rounded-xl bg-gradient-to-b from-neutral-dark to-transparent">
+                    </div>
+                    <div className="flex-1 min-w-0 pt-12">
+                        <Card className="bg-gradient-to-b from-neutral-dark to-transparent pt-4 pb-6 px-4 rounded-xl border-none">
                             <h1 className="text-base xs:text-lg sm:text-xl font-bold font-headline text-white truncate">{sellerProfile?.storeName || seller.name}</h1>
                             <div className="mt-1.5 space-y-2 flex flex-col items-start">
                                 <ReputationBadge reputation={sellerProfile?.reputation} />
@@ -290,22 +289,22 @@ export default function SellerProfilePage() {
                                     </div>
                                 </div>
                                 <Button
-                                variant="ghost"
-                                size="icon"
-                                className="p-2 h-9 w-9 bg-neutral-card hover:bg-neutral-border rounded-full transition-colors backdrop-blur-sm flex-shrink-0"
-                                onClick={handleFavoriteToggle}
+                                    variant="ghost"
+                                    size="icon"
+                                    className="p-2 h-9 w-9 bg-neutral-card hover:bg-neutral-border rounded-full transition-colors backdrop-blur-sm flex-shrink-0"
+                                    onClick={handleFavoriteToggle}
                                 >
                                 <Heart
                                     className={cn('w-5 h-5 transition-all', isFavorited ? 'fill-red-500 text-red-500' : 'text-white')}
                                 />
                                 </Button>
                             </div>
-                        </div>
-                        </div>
+                        </Card>
                     </div>
                 </div>
             </div>
-        </Card>
+        </div>
+      </div>
       
       <main>
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-6">
