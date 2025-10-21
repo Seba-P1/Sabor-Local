@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -271,3 +272,5 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
     </header>
   );
 }
+
+    
