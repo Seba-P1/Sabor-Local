@@ -33,7 +33,7 @@ export default async function RootLayout({
         <link rel="apple-touch-icon" href="/icon-192x192.png" />
         <meta name="theme-color" content="#FF8000" />
       </head>
-      <body className="font-body antialiased flex flex-col min-h-screen bg-neutral-darkest scrollbar-hide">
+      <body className="font-body antialiased flex flex-col min-h-screen bg-background scrollbar-hide">
           <ThemeProvider
             attribute="class"
             defaultTheme="dark"
