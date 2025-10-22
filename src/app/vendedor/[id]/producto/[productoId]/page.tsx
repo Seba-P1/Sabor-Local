@@ -19,7 +19,6 @@ import { CartSheet } from '@/components/cart-sheet';
 import { useUser } from '@/hooks/use-user';
 import { FavoritesSheet } from '@/components/favorites-sheet';
 
-
 function ProductDetailPageSkeleton() {
   return (
     <div className="max-w-4xl mx-auto p-4 md:p-6 lg:p-8">
@@ -91,6 +90,7 @@ export default function ProductDetailPage() {
   const [error, setError] = useState<string | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [showToast, setShowToast] = useState(false);
+  const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   
   const vendedorId = params.id as string;
   const productoId = params.productoId as string;
@@ -160,7 +160,7 @@ export default function ProductDetailPage() {
   const nombreProducto = product?.name || 'Producto sin nombre';
   const precioProducto = product?.basePrice || 0;
   const stockProducto = product?.stock || 0;
-  const imagenProducto = product?.images?.[0] || '/placeholder.jpg';
+  const imagenesProducto = product?.images || ['/placeholder.jpg'];
   const descripcionProducto = product?.description || 'Sin descripción disponible';
   const nombreVendedor = product?.seller?.sellerProfile?.storeName || 'Vendedor';
   
@@ -239,39 +239,36 @@ export default function ProductDetailPage() {
   return (
     <div className="min-h-screen bg-white dark:bg-[#0a0a0a] pb-24">
       
-      <header className="fixed top-0 left-0 right-0 z-50 bg-white/80 dark:bg-[#0a0a0a]/80 backdrop-blur-lg border-b border-gray-200 dark:border-[#1f1f1f]">
-        <div className="flex items-center justify-between px-4 py-3">
-          
-          <Button 
+      {/* HEADER TRANSPARENTE CON BOTONES CIRCULARES - OCULTO EN MD Y SUPERIOR */}
+      <header className="fixed top-0 left-0 right-0 z-50 md:hidden">
+        <div className="container mx-auto flex items-center justify-between px-4 py-3">
+          <Button
             variant="ghost"
             size="icon"
             onClick={() => router.back()}
-            className="p-2 hover:bg-gray-100 dark:hover:bg-[#1f1f1f] rounded-full transition-colors"
+            className="p-2 bg-black/40 hover:bg-black/60 rounded-full transition-colors backdrop-blur-sm"
           >
-            <ArrowLeft className="w-5 h-5 text-gray-900 dark:text-white" />
+            <ArrowLeft className="w-5 h-5 text-white" />
           </Button>
 
           <div className="flex items-center gap-2">
             <FavoritesSheet>
-                <Button 
+                <Button
                     variant="ghost"
                     size="icon"
-                    className="p-2 hover:bg-gray-100 dark:hover:bg-[#1f1f1f] rounded-full transition-colors"
-                    >
-                    <Heart 
-                        className={cn('w-5 h-5 transition-all', isFavorited ? 'fill-red-500 text-red-500' : 'text-gray-900 dark:text-white')} 
-                        onClick={handleFavoriteToggle}
-                    />
+                    className="p-2 bg-black/40 hover:bg-black/60 rounded-full transition-colors backdrop-blur-sm"
+                >
+                    <Heart className="w-5 h-5 text-white" />
                 </Button>
             </FavoritesSheet>
 
-            <Button variant="ghost" size="icon" onClick={handleShare} className="p-2 hover:bg-gray-100 dark:hover:bg-[#1f1f1f] rounded-full transition-colors">
-              <Share2 className="w-5 h-5 text-gray-900 dark:text-white" />
+            <Button variant="ghost" size="icon" onClick={handleShare} className="p-2 bg-black/40 hover:bg-black/60 rounded-full transition-colors backdrop-blur-sm">
+              <Share2 className="w-5 h-5 text-white" />
             </Button>
 
             <CartSheet>
-                <Button variant="ghost" size="icon" className="relative p-2 hover:bg-gray-100 dark:hover:bg-[#1f1f1f] rounded-full transition-colors">
-                <ShoppingCart className="w-5 h-5 text-gray-900 dark:text-white" />
+                <Button variant="ghost" size="icon" className="relative p-2 bg-black/40 hover:bg-black/60 rounded-full transition-colors backdrop-blur-sm">
+                <ShoppingCart className="w-5 h-5 text-white" />
                 {cartCount > 0 && (
                     <span className="absolute -top-1 -right-1 w-5 h-5 bg-[#ff6b35] text-white text-xs font-bold rounded-full flex items-center justify-center">
                     {cartCount}
@@ -279,157 +276,332 @@ export default function ProductDetailPage() {
                 )}
                 </Button>
             </CartSheet>
-
           </div>
         </div>
       </header>
 
-      <main className="pt-14">
-        
-        <div className="relative w-full aspect-square bg-gray-100 dark:bg-[#1a1a1a]">
-          <Image 
-            src={imagenProducto} 
-            alt={nombreProducto}
-            fill
-            className="w-full h-full object-cover"
-            priority
-          />
-           <Button 
-            size="icon"
-            variant="ghost"
-            onClick={handleFavoriteToggle}
-            className="absolute bottom-4 right-4 h-10 w-10 bg-black/30 backdrop-blur-sm rounded-full hover:bg-black/50"
-            aria-label="Agregar a favoritos"
-          >
-            <Heart className={cn('w-5 h-5 transition-all', isFavorited ? 'fill-white text-white' : 'text-white/80')} />
-          </Button>
-        </div>
+      <main className="pt-14 md:pt-0">
+        {/* LAYOUT PARA MÓVIL */}
+        <div className="block md:hidden">
+          <div className="relative w-full aspect-square bg-gray-100 dark:bg-[#1a1a1a]">
+            <Image 
+              src={imagenesProducto[selectedImageIndex]} 
+              alt={nombreProducto}
+              fill
+              className="w-full h-full object-cover"
+              priority
+            />
+            <Button 
+              size="icon"
+              variant="ghost"
+              onClick={handleFavoriteToggle}
+              className="absolute bottom-4 right-4 h-10 w-10 bg-black/30 backdrop-blur-sm rounded-full hover:bg-black/50"
+              aria-label="Agregar a favoritos"
+            >
+              <Heart className={cn('w-5 h-5 transition-all', isFavorited ? 'fill-white text-white' : 'text-white/80')} />
+            </Button>
+          </div>
 
-        <div className="px-4 py-5 space-y-4">
-          
-          <Link href={`/vendedor/${product.seller.id}`} className="block">
-            <div className="flex items-center gap-3 pb-4 border-b border-gray-200 dark:border-[#1f1f1f]">
-                <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                        <Store className="w-3.5 h-3.5 text-[#ff6b35]" />
-                        <p className="text-sm font-semibold text-gray-900 dark:text-white truncate">
-                            {nombreVendedor}
-                        </p>
-                    </div>
+          <div className="px-4 py-5 space-y-4">
+            <Link href={`/vendedor/${product.seller.id}`} className="block">
+              <div className="flex items-center gap-3 pb-4 border-b border-gray-200 dark:border-[#1f1f1f]">
+                  <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                          <Store className="w-3.5 h-3.5 text-[#ff6b35]" />
+                          <p className="text-sm font-semibold text-gray-900 dark:text-white truncate">
+                              {nombreVendedor}
+                          </p>
+                      </div>
+                  </div>
+                  <button className="text-xs font-medium text-[#ff6b35] hover:text-[#ff8555] transition-colors flex-shrink-0">Ver tienda</button>
+              </div>
+            </Link>
+
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900 dark:text-white leading-tight mb-2">
+                {nombreProducto}
+              </h1>
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-3xl font-bold text-[#ff6b35]">
+                    {formatPrice(precioProducto)}
+                  </p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                    Precio por unidad
+                  </p>
                 </div>
-                <button className="text-xs font-medium text-[#ff6b35] hover:text-[#ff8555] transition-colors flex-shrink-0">Ver tienda</button>
-            </div>
-          </Link>
-
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-white leading-tight mb-2">
-              {nombreProducto}
-            </h1>
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-3xl font-bold text-[#ff6b35]">
-                  {formatPrice(precioProducto)}
-                </p>
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                  Precio por unidad
-                </p>
-              </div>
-               <div className={cn('px-3 py-1.5 rounded-full flex items-center gap-1.5',
-                stockProducto > 10 ? 'bg-green-100 dark:bg-green-900/20' : stockProducto > 0 ? 'bg-yellow-100 dark:bg-yellow-900/20' : 'bg-red-100 dark:bg-red-900/20'
-              )}>
-                <div className={cn('w-2 h-2 rounded-full',
-                  stockProducto > 10 ? 'bg-green-500' : stockProducto > 0 ? 'bg-yellow-500' : 'bg-red-500'
-                )} />
-                <span className={cn('text-xs font-semibold',
-                  stockProducto > 10 ? 'text-green-700 dark:text-green-400' : stockProducto > 0 ? 'text-yellow-700 dark:text-yellow-400' : 'text-red-700 dark:text-red-400'
+                <div className={cn('px-3 py-1.5 rounded-full flex items-center gap-1.5',
+                  stockProducto > 10 ? 'bg-green-100 dark:bg-green-900/20' : stockProducto > 0 ? 'bg-yellow-100 dark:bg-yellow-900/20' : 'bg-red-100 dark:bg-red-900/20'
                 )}>
-                  {stockProducto > 0 ? `${stockProducto} disponibles` : 'Sin stock'}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="pt-2">
-            <h2 className="text-base font-bold text-gray-900 dark:text-white mb-2">
-              Descripción
-            </h2>
-            <p className="text-sm text-gray-600 dark:text-gray-300 leading-relaxed">
-              {descripcionProducto}
-            </p>
-          </div>
-
-          <div className="pt-2">
-            <label className="block text-sm font-semibold text-gray-900 dark:text-white mb-3">
-              Cantidad
-            </label>
-            <div className="flex items-center gap-4">
-              <div className="flex items-center bg-gray-100 dark:bg-[#1a1a1a] rounded-xl border border-gray-200 dark:border-[#2a2a2a]">
-                
-                <Button 
-                  variant="ghost"
-                  size="icon"
-                  onClick={decrementQuantity}
-                  disabled={quantity <= 1}
-                  className="p-3 hover:bg-gray-200 dark:hover:bg-[#2a2a2a] rounded-l-xl transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                >
-                  <Minus className="w-5 h-5 text-gray-900 dark:text-white" />
-                </Button>
-
-                <div className="px-6 py-3 min-w-[60px] text-center">
-                  <span className="text-lg font-bold text-gray-900 dark:text-white">
-                    {quantity}
+                  <div className={cn('w-2 h-2 rounded-full',
+                    stockProducto > 10 ? 'bg-green-500' : stockProducto > 0 ? 'bg-yellow-500' : 'bg-red-500'
+                  )} />
+                  <span className={cn('text-xs font-semibold',
+                    stockProducto > 10 ? 'text-green-700 dark:text-green-400' : stockProducto > 0 ? 'text-yellow-700 dark:text-yellow-400' : 'text-red-700 dark:text-red-400'
+                  )}>
+                    {stockProducto > 0 ? `${stockProducto} disponibles` : 'Sin stock'}
                   </span>
                 </div>
+              </div>
+            </div>
 
+            <div className="pt-2">
+              <h2 className="text-base font-bold text-gray-900 dark:text-white mb-2">
+                Descripción
+              </h2>
+              <p className="text-sm text-gray-600 dark:text-gray-300 leading-relaxed">
+                {descripcionProducto}
+              </p>
+            </div>
+
+            <div className="pt-2">
+              <label className="block text-sm font-semibold text-gray-900 dark:text-white mb-3">
+                Cantidad
+              </label>
+              <div className="flex items-center gap-4">
+                <div className="flex items-center bg-gray-100 dark:bg-[#1a1a1a] rounded-xl border border-gray-200 dark:border-[#2a2a2a]">
+                  
+                  <Button 
+                    variant="ghost"
+                    size="icon"
+                    onClick={decrementQuantity}
+                    disabled={quantity <= 1}
+                    className="p-3 hover:bg-gray-200 dark:hover:bg-[#2a2a2a] rounded-l-xl transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    <Minus className="w-5 h-5 text-gray-900 dark:text-white" />
+                  </Button>
+
+                  <div className="px-6 py-3 min-w-[60px] text-center">
+                    <span className="text-lg font-bold text-gray-900 dark:text-white">
+                      {quantity}
+                    </span>
+                  </div>
+
+                  <Button 
+                    variant="ghost"
+                    size="icon"
+                    onClick={incrementQuantity}
+                    disabled={quantity >= stockProducto}
+                    className="p-3 hover:bg-gray-200 dark:hover:bg-[#2a2a2a] rounded-r-xl transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    <Plus className="w-5 h-5 text-gray-900 dark:text-white" />
+                  </Button>
+                </div>
+
+                <div className="flex-1">
+                  <p className="text-xs text-gray-500 dark:text-gray-400">
+                    Total
+                  </p>
+                  <p className="text-xl font-bold text-gray-900 dark:text-white">
+                    {formatPrice(precioProducto * quantity)}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* LAYOUT PARA TABLETS Y PC */}
+        <div className="hidden md:block max-w-7xl mx-auto px-6 lg:px-8 py-8">
+          <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+            {/* COLUMNA IZQUIERDA - IMÁGENES (1/4 del ancho) */}
+            <div className="lg:col-span-1 space-y-4">
+              {/* IMAGEN PRINCIPAL - MÁS PEQUEÑA */}
+              <div className="relative aspect-square bg-gray-100 dark:bg-[#1a1a1a] rounded-2xl overflow-hidden">
+                <Image 
+                  src={imagenesProducto[selectedImageIndex]} 
+                  alt={nombreProducto}
+                  fill
+                  className="w-full h-full object-cover"
+                  priority
+                />
                 <Button 
-                  variant="ghost"
                   size="icon"
-                  onClick={incrementQuantity}
-                  disabled={quantity >= stockProducto}
-                  className="p-3 hover:bg-gray-200 dark:hover:bg-[#2a2a2a] rounded-r-xl transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                  variant="ghost"
+                  onClick={handleFavoriteToggle}
+                  className="absolute bottom-4 right-4 h-12 w-12 bg-black/30 backdrop-blur-sm rounded-full hover:bg-black/50"
+                  aria-label="Agregar a favoritos"
                 >
-                  <Plus className="w-5 h-5 text-gray-900 dark:text-white" />
+                  <Heart className={cn('w-6 h-6 transition-all', isFavorited ? 'fill-white text-white' : 'text-white/80')} />
                 </Button>
               </div>
 
-              <div className="flex-1">
-                <p className="text-xs text-gray-500 dark:text-gray-400">
-                  Total
-                </p>
-                <p className="text-xl font-bold text-gray-900 dark:text-white">
-                  {formatPrice(precioProducto * quantity)}
+              {/* MINIATURAS DE IMÁGENES */}
+              {imagenesProducto.length > 1 && (
+                <div className="flex gap-3 overflow-x-auto pb-2">
+                  {imagenesProducto.map((imagen, index) => (
+                    <button
+                      key={index}
+                      onClick={() => setSelectedImageIndex(index)}
+                      className={cn(
+                        "flex-shrink-0 relative aspect-square w-16 h-16 bg-gray-100 dark:bg-[#1a1a1a] rounded-xl overflow-hidden border-2 transition-all",
+                        selectedImageIndex === index 
+                          ? "border-[#ff6b35]" 
+                          : "border-transparent hover:border-gray-300 dark:hover:border-gray-600"
+                      )}
+                    >
+                      <Image
+                        src={imagen}
+                        alt={`${nombreProducto} ${index + 1}`}
+                        fill
+                        className="object-cover"
+                      />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* COLUMNA DERECHA - INFORMACIÓN DEL PRODUCTO (3/4 del ancho) */}
+            <div className="lg:col-span-3 space-y-6">
+              <Link href={`/vendedor/${product.seller.id}`} className="block">
+                <div className="flex items-center gap-3 pb-4 border-b border-gray-200 dark:border-[#1f1f1f]">
+                    <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2">
+                            <Store className="w-4 h-4 text-[#ff6b35]" />
+                            <p className="text-base font-semibold text-gray-900 dark:text-white truncate">
+                                {nombreVendedor}
+                            </p>
+                        </div>
+                    </div>
+                    <button className="text-sm font-medium text-[#ff6b35] hover:text-[#ff8555] transition-colors flex-shrink-0">
+                      Ver tienda
+                    </button>
+                </div>
+              </Link>
+
+              <div>
+                <h1 className="text-3xl lg:text-4xl font-bold text-gray-900 dark:text-white leading-tight mb-4">
+                  {nombreProducto}
+                </h1>
+                
+                <div className="flex items-center justify-between mb-6">
+                  <div>
+                    <p className="text-4xl lg:text-5xl font-bold text-[#ff6b35]">
+                      {formatPrice(precioProducto)}
+                    </p>
+                    <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                      Precio por unidad
+                    </p>
+                  </div>
+                  
+                  <div className={cn('px-4 py-2 rounded-full flex items-center gap-2',
+                    stockProducto > 10 ? 'bg-green-100 dark:bg-green-900/20' : stockProducto > 0 ? 'bg-yellow-100 dark:bg-yellow-900/20' : 'bg-red-100 dark:bg-red-900/20'
+                  )}>
+                    <div className={cn('w-3 h-3 rounded-full',
+                      stockProducto > 10 ? 'bg-green-500' : stockProducto > 0 ? 'bg-yellow-500' : 'bg-red-500'
+                    )} />
+                    <span className={cn('text-sm font-semibold',
+                      stockProducto > 10 ? 'text-green-700 dark:text-green-400' : stockProducto > 0 ? 'text-yellow-700 dark:text-yellow-400' : 'text-red-700 dark:text-red-400'
+                    )}>
+                      {stockProducto > 0 ? `${stockProducto} disponibles` : 'Sin stock'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* SELECTOR DE CANTIDAD Y BOTÓN PARA TABLETS/PC */}
+              <div className="space-y-4 max-w-md">
+                <label className="block text-lg font-semibold text-gray-900 dark:text-white">
+                  Cantidad
+                </label>
+                <div className="flex items-center gap-6">
+                  <div className="flex items-center bg-gray-100 dark:bg-[#1a1a1a] rounded-xl border border-gray-200 dark:border-[#2a2a2a]">
+                    
+                    <Button 
+                      variant="ghost"
+                      size="icon"
+                      onClick={decrementQuantity}
+                      disabled={quantity <= 1}
+                      className="p-4 hover:bg-gray-200 dark:hover:bg-[#2a2a2a] rounded-l-xl transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                      <Minus className="w-6 h-6 text-gray-900 dark:text-white" />
+                    </Button>
+
+                    <div className="px-8 py-4 min-w-[80px] text-center">
+                      <span className="text-xl font-bold text-gray-900 dark:text-white">
+                        {quantity}
+                      </span>
+                    </div>
+
+                    <Button 
+                      variant="ghost"
+                      size="icon"
+                      onClick={incrementQuantity}
+                      disabled={quantity >= stockProducto}
+                      className="p-4 hover:bg-gray-200 dark:hover:bg-[#2a2a2a] rounded-r-xl transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                      <Plus className="w-6 h-6 text-gray-900 dark:text-white" />
+                    </Button>
+                  </div>
+
+                  <div className="flex-1">
+                    <p className="text-sm text-gray-500 dark:text-gray-400">
+                      Total
+                    </p>
+                    <p className="text-2xl font-bold text-gray-900 dark:text-white">
+                      {formatPrice(precioProducto * quantity)}
+                    </p>
+                  </div>
+                </div>
+
+                {/* BOTÓN AGREGAR AL CARRITO PARA TABLETS/PC */}
+                <Button 
+                  onClick={handleAddToCart}
+                  disabled={stockProducto === 0}
+                  className="w-full max-w-sm flex items-center justify-center gap-3 bg-[#ff6b35] hover:bg-[#ff8555] disabled:bg-gray-300 dark:disabled:bg-gray-700 disabled:cursor-not-allowed text-white font-bold py-5 px-6 rounded-xl transition-all active:scale-95 shadow-lg shadow-[#ff6b35]/30 text-lg"
+                >
+                  <ShoppingCart className="w-6 h-6" />
+                  <span>
+                    {stockProducto > 0 ? 'Agregar al carrito' : 'Sin stock disponible'}
+                  </span>
+                </Button>
+              </div>
+
+              {/* DESCRIPCIÓN PARA TABLETS/PC */}
+              <div className="pt-6 border-t border-gray-200 dark:border-[#1f1f1f]">
+                <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">
+                  Descripción
+                </h2>
+                <p className="text-base text-gray-600 dark:text-gray-300 leading-relaxed max-w-3xl">
+                  {descripcionProducto}
                 </p>
               </div>
             </div>
           </div>
         </div>
 
+        {/* SECCIÓN PRODUCTOS RELACIONADOS (PARA TODOS LOS DISPOSITIVOS) */}
         {relatedProducts && relatedProducts.length > 0 && (
-          <div className="px-4 py-6 bg-gray-50 dark:bg-[#0f0f0f]">
-            <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-4">
-              También te podría interesar
-            </h2>
-            <div className="flex gap-3 overflow-x-auto pb-2 -mx-4 px-4 scrollbar-hide">
-              {relatedProducts.map(p => (
-                <RelatedProductCard key={p.id} product={p} />
-              ))}
+          <div className="px-4 md:px-6 lg:px-8 py-6 bg-gray-50 dark:bg-[#0f0f0f] mt-8">
+            <div className="max-w-7xl mx-auto">
+              <h2 className="text-lg md:text-xl font-bold text-gray-900 dark:text-white mb-4 md:mb-6">
+                También te podría interesar
+              </h2>
+              <div className="flex gap-3 md:gap-4 overflow-x-auto pb-2 -mx-4 px-4 md:mx-0 md:px-0 scrollbar-hide">
+                {relatedProducts.map(p => (
+                  <RelatedProductCard key={p.id} product={p} />
+                ))}
+              </div>
             </div>
           </div>
         )}
-
       </main>
 
-      <div className="fixed bottom-0 left-0 right-0 p-4 bg-white/95 dark:bg-[#0a0a0a]/95 backdrop-blur-lg border-t border-gray-200 dark:border-[#1f1f1f] z-40">
-        <Button 
-          onClick={handleAddToCart}
-          disabled={stockProducto === 0}
-          className="w-full flex items-center justify-center gap-2 bg-[#ff6b35] hover:bg-[#ff8555] disabled:bg-gray-300 dark:disabled:bg-gray-700 disabled:cursor-not-allowed text-white font-bold py-4 px-6 rounded-xl transition-all active:scale-95 shadow-lg shadow-[#ff6b35]/30"
-        >
-          <ShoppingCart className="w-5 h-5" />
-          <span className="text-base">
-            {stockProducto > 0 ? 'Agregar al carrito' : 'Sin stock disponible'}
-          </span>
-        </Button>
+      {/* BOTÓN FIJO SOLO PARA MÓVIL - SIN MARCO NEGRO */}
+      <div className="fixed bottom-0 left-0 right-0 z-40 block md:hidden">
+        <div className="p-4">
+          <Button 
+            onClick={handleAddToCart}
+            disabled={stockProducto === 0}
+            className="w-full flex items-center justify-center gap-2 bg-[#ff6b35] hover:bg-[#ff8555] disabled:bg-gray-300 dark:disabled:bg-gray-700 disabled:cursor-not-allowed text-white font-bold py-4 px-6 rounded-xl transition-all active:scale-95 shadow-2xl shadow-[#ff6b35]/40"
+          >
+            <ShoppingCart className="w-5 h-5" />
+            <span className="text-base">
+              {stockProducto > 0 ? 'Agregar al carrito' : 'Sin stock disponible'}
+            </span>
+          </Button>
+        </div>
       </div>
 
       {showToast && (
@@ -442,7 +614,6 @@ export default function ProductDetailPage() {
           </div>
         </div>
       )}
-
     </div>
   );
 }

@@ -218,8 +218,8 @@ export default function SellerProfilePage() {
             <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent" />
         </div>
 
-        {/* HEADER CON BOTONES FIJOS */}
-        <header className="fixed top-0 left-0 right-0 z-50">
+        {/* HEADER CON BOTONES FIJOS - OCULTO EN PANTALLAS GRANDES */}
+        <header className="fixed top-0 left-0 right-0 z-50 lg:hidden">
             <div className="container mx-auto flex items-center justify-between px-4 py-3">
             <Button
                 variant="ghost"
@@ -261,60 +261,116 @@ export default function SellerProfilePage() {
 
         {/* TARJETA DE PERFIL CON AVATAR SUPERPUESTO */}
         <div className="relative z-10 w-full max-w-4xl mx-auto px-4 -mt-20">
-          <Card className="bg-gradient-to-b from-neutral-dark to-transparent border-0 relative z-10 p-0 overflow-visible">
-              <CardContent className="pt-4 pb-4 px-4 sm:px-6">
-                <div className="flex flex-row items-center gap-4">
-                  <div className="relative flex-shrink-0 -mt-10">
-                    <Avatar className="h-20 w-20 xs:h-24 xs:w-24 rounded-full border-4 border-neutral-dark bg-muted">
-                        {sellerProfile?.avatar ? (
-                            <AvatarImage src={sellerProfile.avatar} alt={sellerProfile.storeName || seller.name} className="object-cover" />
-                        ) : (
-                            <AvatarFallback className="bg-gradient-to-br from-primary to-orange-400 text-white"><ChefHat size={48} /></AvatarFallback>
-                        )}
-                    </Avatar>
-                  </div>
+          {/* Avatar superpuesto - Mitad fuera, mitad dentro - LADO IZQUIERDO */}
+          <div className="relative flex justify-start mb-[-40px] sm:mb-[-48px] z-20 pl-4 sm:pl-6">
+            <Avatar className="h-20 w-20 sm:h-24 sm:w-24 rounded-full border-4 border-neutral-dark bg-muted shadow-xl">
+                {sellerProfile?.avatar ? (
+                    <AvatarImage src={sellerProfile.avatar} alt={sellerProfile.storeName || seller.name} className="object-cover" />
+                ) : (
+                    <AvatarFallback className="bg-gradient-to-br from-primary to-orange-400 text-white">
+                        <ChefHat className="w-10 h-10 sm:w-12 sm:h-12" />
+                    </AvatarFallback>
+                )}
+            </Avatar>
+          </div>
+
+          {/* Card con información y DEGRADADO en fondo Y borde - ALTURA REDUCIDA 15% */}
+          <div className="relative rounded-2xl overflow-hidden shadow-2xl">
+            {/* Borde con degradado */}
+            <div 
+              className="absolute inset-0 rounded-2xl pointer-events-none" 
+              style={{
+                background: 'linear-gradient(to bottom, rgba(38, 38, 38, 1), rgba(10, 10, 10, 0))',
+                padding: '1.5px',
+                WebkitMask: 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
+                WebkitMaskComposite: 'xor',
+                maskComposite: 'exclude'
+              }}
+            ></div>
+            
+            {/* Card con fondo degradado - ALTURA REDUCIDA */}
+            <Card className="bg-gradient-to-b from-neutral-dark to-neutral-darkest border-0 relative z-10">
+              <CardContent className="pt-10 sm:pt-12 pb-3 px-4 sm:px-6"> {/* Reducido 15% en altura */}
+                {/* Grid de dos columnas - INFORMACIÓN MÁS A LA DERECHA */}
+                <div className="flex">
+                  {/* Columna izquierda: espacio para avatar - AHORA MÁS PEQUEÑA */}
+                  <div className="w-16 sm:w-20 flex-shrink-0"></div>
                   
-                  <div className="flex-1 min-w-0 pl-2">
-                    <h1 className="text-xl xs:text-2xl sm:text-3xl font-bold font-headline text-white truncate">{sellerProfile?.storeName || seller.name}</h1>
-                    <div className="mt-1.5 space-y-2 flex flex-col items-start">
-                      <ReputationBadge reputation={sellerProfile?.reputation} />
-                      <div className="flex items-center gap-1.5 text-xs text-neutral-text">
-                        <Truck className="h-4 w-4 text-gray-400" />
-                        <span>{formatShippingPrice(sellerProfile?.shippingPrice)}</span>
-                      </div>
+                  {/* Columna derecha: Nombre, calificaciones y envío - MÁS A LA DERECHA */}
+                  <div className="flex-grow flex flex-col justify-center items-start space-y-1.5 pl-4 sm:pl-6"> {/* Aumentado padding-left */}
+                    {/* NOMBRE DEL LOCAL - MÁS GRANDE Y MÁS A LA DERECHA */}
+                    <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold font-headline text-white leading-tight w-full break-words">
+                      {sellerProfile?.storeName || seller.name}
+                    </h1>
+                    
+                    {/* Reputación - MÁS A LA DERECHA */}
+                    <div className="flex items-center gap-1.5">
+                      <Star className="h-4 w-4 sm:h-5 sm:w-5 text-yellow-400 fill-yellow-400 flex-shrink-0" />
+                      {sellerProfile?.reputation && sellerProfile.reputation.count > 0 ? (
+                        <>
+                          <span className="font-bold text-sm sm:text-base text-white">{sellerProfile.reputation.average.toFixed(1)}</span>
+                          <span className="text-xs sm:text-sm text-neutral-text">
+                            ({sellerProfile.reputation.count})
+                          </span>
+                        </>
+                      ) : (
+                        <span className="text-xs sm:text-sm text-neutral-text">Sin calificaciones</span>
+                      )}
+                    </div>
+                    
+                    {/* Envío - MÁS A LA DERECHA */}
+                    <div className="flex items-center gap-1.5 text-xs sm:text-sm text-neutral-text">
+                      <Truck className="h-4 w-4 sm:h-5 sm:w-5 text-gray-400 flex-shrink-0" />
+                      <span>{formatShippingPrice(sellerProfile?.shippingPrice)}</span>
                     </div>
                   </div>
                 </div>
 
-                <div className="mt-4 flex flex-wrap items-center justify-start gap-x-2 xs:gap-x-3">
-                  <div className="flex items-center h-9 rounded-full bg-neutral-card p-1 border border-neutral-border text-xs font-medium">
-                    <div className="py-1 px-2 xs:px-3 rounded-full bg-neutral-card text-white flex items-center gap-1.5 whitespace-nowrap">
-                      <Truck className="w-3 h-4" />
-                      <span className="text-xs xs:text-sm">Delivery</span>
-                    </div>
-                    <div className="py-1 px-2 xs:px-3 text-white flex items-center gap-1.5 bg-neutral-dark">
-                      <Store className="w-3 h-4" />
-                      <span className="text-xs xs:text-sm whitespace-nowrap">Retiro en local</span>
-                    </div>
-                  </div>
+                {/* Separador */}
+                <div className="my-3 border-t border-neutral-border/50"></div>
+
+                {/* Botones de acción - CENTRADOS HORIZONTALMENTE */}
+                <div className="flex items-center justify-center gap-2 flex-wrap">
+                  {/* Botón Delivery - MISMO ESTILO QUE RETIRO */}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="flex items-center gap-1.5 bg-neutral-card hover:bg-neutral-border border-neutral-border text-white px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all"
+                  >
+                    <Truck className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                    <span>Delivery</span>
+                  </Button>
+
+                  {/* Botón Retiro en local */}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="flex items-center gap-1.5 bg-neutral-card hover:bg-neutral-border border-neutral-border text-white px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all"
+                  >
+                    <Store className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                    <span>Retiro</span>
+                  </Button>
+
+                  {/* Botón Favorito */}
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="p-2 h-9 w-9 bg-neutral-card hover:bg-neutral-border rounded-full transition-colors backdrop-blur-sm flex-shrink-0"
+                    className="p-2 h-9 w-9 bg-neutral-card hover:bg-neutral-border rounded-full transition-all flex-shrink-0"
                     onClick={handleFavoriteToggle}
                   >
                     <Heart
-                      className={cn('w-5 h-5 transition-all', isFavorited ? 'fill-red-500 text-red-500' : 'text-white')}
+                      className={cn('w-4 h-4 sm:w-5 sm:h-5 transition-all', isFavorited ? 'fill-red-500 text-red-500' : 'text-white')}
                     />
                   </Button>
                 </div>
               </CardContent>
-          </Card>
+            </Card>
+          </div>
         </div>
       </div>
      
-      {/* CONTENIDO PRINCIPAL */}
-      <main>
+      {/* CONTENIDO PRINCIPAL - ESPACIO PARA HEADER FIJADO */}
+      <main className="mt-4"> {/* Añadido margen superior para compensar header fijo */}
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-6">
             <Tabs defaultValue="menu" className="w-full">
                  <div className="overflow-x-auto whitespace-nowrap [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
