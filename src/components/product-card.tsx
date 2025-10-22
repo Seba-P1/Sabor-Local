@@ -152,7 +152,7 @@ export function ProductCard({ product }: ProductCardProps) {
   const canPurchase = hasStock && isStoreOpen && !isOwnProduct;
 
   return (
-    <Card className="bg-neutral-card border-neutral-border rounded-lg p-3 hover:border-primary/50 transition-colors text-white">
+    <Card className="bg-white dark:bg-neutral-card border-gray-200 dark:border-neutral-border rounded-lg p-3 hover:border-primary/50 transition-colors text-gray-900 dark:text-white">
       <div className="flex gap-3 items-center">
         <div className="relative w-20 h-20 flex-shrink-0">
           <Image
@@ -167,7 +167,7 @@ export function ProductCard({ product }: ProductCardProps) {
                     onClick={handleAddToCart}
                     variant="outline"
                     size="icon" 
-                    className="absolute bottom-1 right-1 w-7 h-7 rounded-full border-neutral-border/50 bg-black/50 backdrop-blur-sm text-white"
+                    className="absolute bottom-1 right-1 w-7 h-7 rounded-full border-gray-300 dark:border-neutral-border/50 bg-black/50 backdrop-blur-sm text-white"
                     aria-label="Agregar al carrito"
                 >
                     <ShoppingCart className="w-4 h-4" />
@@ -177,13 +177,13 @@ export function ProductCard({ product }: ProductCardProps) {
 
         <div className="flex-1 min-w-0 flex flex-col gap-0.5">
           <Link href={`/vendedor/${product.sellerId}/producto/${product.id}`}>
-            <h3 className="text-sm font-semibold text-white line-clamp-1 hover:underline">
+            <h3 className="text-sm font-semibold text-gray-900 dark:text-white line-clamp-1 hover:underline">
               {product.name}
             </h3>
           </Link>
           
           <div className="flex items-center gap-1">
-            <Store className="w-3 h-3 text-neutral-text flex-shrink-0" />
+            <Store className="w-3 h-3 text-gray-500 dark:text-neutral-text flex-shrink-0" />
             <Link 
               href={`/vendedor/${product.seller.id}`}
               className="text-xs font-medium text-primary hover:underline truncate"
@@ -194,7 +194,7 @@ export function ProductCard({ product }: ProductCardProps) {
           </div>
           
           <div className="flex items-center justify-between gap-3 mt-1">
-            <span className="text-base font-bold text-white whitespace-nowrap">
+            <span className="text-base font-bold text-gray-900 dark:text-white whitespace-nowrap">
               {formatPrice(product.basePrice)}
             </span>
             
@@ -202,19 +202,19 @@ export function ProductCard({ product }: ProductCardProps) {
               <div className="flex items-center gap-2">
                 {!hasVariants ? (
                   <>
-                    <div className="flex items-center gap-0.5 bg-neutral-dark/50 rounded-full border border-neutral-border/50">
+                    <div className="flex items-center gap-0.5 bg-gray-100 dark:bg-neutral-dark/50 rounded-full border border-gray-200 dark:border-neutral-border/50">
                       <Button
                         onClick={handleDecrement}
                         disabled={localQuantity <= 1}
                         variant="ghost"
                         size="icon"
-                        className="w-6 h-6 rounded-full text-white"
+                        className="w-6 h-6 rounded-full text-gray-900 dark:text-white"
                         aria-label="Disminuir cantidad"
                       >
                         <Minus className="w-3 h-3" />
                       </Button>
                       
-                      <span className="w-4 text-center text-sm font-bold tabular-nums text-white">
+                      <span className="w-4 text-center text-sm font-bold tabular-nums text-gray-900 dark:text-white">
                         {localQuantity}
                       </span>
                       
@@ -223,7 +223,7 @@ export function ProductCard({ product }: ProductCardProps) {
                         disabled={localQuantity >= product.stock}
                         variant="ghost"
                         size="icon"
-                        className="w-6 h-6 rounded-full text-white"
+                        className="w-6 h-6 rounded-full text-gray-900 dark:text-white"
                         aria-label="Aumentar cantidad"
                       >
                         <Plus className="w-3 h-3" />
@@ -240,7 +240,7 @@ export function ProductCard({ product }: ProductCardProps) {
                          <Button
                             variant="outline"
                             size="sm"
-                            className="h-7 px-2 bg-neutral-dark border-neutral-border text-white"
+                            className="h-7 px-2 bg-gray-100 dark:bg-neutral-dark border-gray-200 dark:border-neutral-border text-gray-900 dark:text-white"
                           >
                              <Settings2 className="w-3.5 h-3.5 mr-1.5" />
                             <span className="text-xs">Opciones</span>
@@ -252,9 +252,9 @@ export function ProductCard({ product }: ProductCardProps) {
               </div>
             ) : (
               <div className="flex flex-col gap-1 items-end">
-                {isOwnProduct && <Badge variant="outline" className="text-[10px] px-2 py-0.5 rounded-full border-neutral-border text-neutral-text">Es tu producto</Badge>}
+                {isOwnProduct && <Badge variant="outline" className="text-[10px] px-2 py-0.5 rounded-full border-gray-300 dark:border-neutral-border text-gray-500 dark:text-neutral-text">Es tu producto</Badge>}
                 {!hasStock && <Badge variant="destructive" className="text-[10px] px-2 py-0.5 rounded-full">Agotado</Badge>}
-                {hasStock && !isStoreOpen && !isOwnProduct && <Badge variant="secondary" className="text-[10px] px-2 py-0.5 rounded-full bg-neutral-card border-neutral-border text-neutral-text">Cerrado</Badge>}
+                {hasStock && !isStoreOpen && !isOwnProduct && <Badge variant="secondary" className="text-[10px] px-2 py-0.5 rounded-full bg-gray-100 dark:bg-neutral-card border-gray-200 dark:border-neutral-border text-gray-600 dark:text-neutral-text">Cerrado</Badge>}
               </div>
             )}
           </div>
@@ -263,5 +263,3 @@ export function ProductCard({ product }: ProductCardProps) {
     </Card>
   );
 }
-
-    

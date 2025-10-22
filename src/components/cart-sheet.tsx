@@ -297,7 +297,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
   return (
     <Sheet open={isSheetOpen} onOpenChange={handleSheetOpenChange}>
       <SheetTrigger asChild>{children}</SheetTrigger>
-      <SheetContent className="flex w-full flex-col p-0 sm:max-w-lg">
+      <SheetContent className="flex w-full flex-col p-0 sm:max-w-lg bg-white dark:bg-background">
         <SheetHeader className="p-4 sm:p-6 pb-0">
           <SheetTitle>
             {view === 'cart' && `Carrito (${cartItems.reduce((acc, item) => acc + item.quantity, 0)})`}

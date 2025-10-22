@@ -158,7 +158,7 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
   );
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b bg-background shadow-sm">
+    <header className="sticky top-0 z-50 w-full border-b border-gray-200 dark:border-border bg-white dark:bg-background shadow-sm">
       <div className="container mx-auto flex h-16 sm:h-20 items-center justify-between gap-1 px-2 sm:px-4">
         
         <div className={cn("flex-shrink-0", isMobileSearchOpen && 'hidden sm:block')}>
@@ -169,11 +169,11 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
 
         <div className="flex-1 w-full flex justify-end sm:justify-center">
              <div className={cn("relative w-full sm:max-w-xl", isMobileSearchOpen ? 'block' : 'hidden sm:block')}>
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-500 dark:text-muted-foreground" />
                 <Input
                   type="search"
                   placeholder="Buscar locales o productos..."
-                  className="w-full pl-10 h-10 rounded-full bg-card border-border focus:bg-card"
+                  className="w-full pl-10 h-10 rounded-full bg-gray-100 dark:bg-card border-gray-200 dark:border-border focus:bg-gray-100 dark:focus:bg-card"
                   value={searchQuery || ''}
                   onChange={(e) => setSearchQuery ? setSearchQuery(e.target.value) : null}
                   autoFocus={isMobileSearchOpen}
@@ -272,5 +272,3 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
     </header>
   );
 }
-
-    

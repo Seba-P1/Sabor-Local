@@ -58,12 +58,12 @@ function HomePageContent() {
         <Skeleton className="h-8 w-64 mb-6" />
          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {[...Array(3)].map((_, i) => (
-             <Card key={i} className="p-4 bg-neutral-card border-neutral-border">
+             <Card key={i} className="p-4 bg-gray-50 dark:bg-neutral-card border-gray-200 dark:border-neutral-border">
                 <div className="flex items-center gap-4">
-                    <Skeleton className="h-12 w-12 rounded-md bg-neutral-dark" />
+                    <Skeleton className="h-12 w-12 rounded-md bg-gray-200 dark:bg-neutral-dark" />
                     <div className="flex-grow space-y-2">
-                        <Skeleton className="h-5 w-3/4 bg-neutral-dark" />
-                        <Skeleton className="h-4 w-1/2 bg-neutral-dark" />
+                        <Skeleton className="h-5 w-3/4 bg-gray-200 dark:bg-neutral-dark" />
+                        <Skeleton className="h-4 w-1/2 bg-gray-200 dark:bg-neutral-dark" />
                     </div>
                 </div>
             </Card>
@@ -74,16 +74,16 @@ function HomePageContent() {
         <Skeleton className="h-8 w-56 mb-8" />
         <div className="flex flex-col gap-6">
           {[...Array(3)].map((_, i) => (
-             <Card key={i} className="w-full flex flex-col md:flex-row overflow-hidden rounded-xl bg-neutral-card border-neutral-border">
-                <Skeleton className="h-48 md:h-auto md:w-40 bg-neutral-dark" />
+             <Card key={i} className="w-full flex flex-col md:flex-row overflow-hidden rounded-xl bg-gray-50 dark:bg-neutral-card border-gray-200 dark:border-neutral-border">
+                <Skeleton className="h-48 md:h-auto md:w-40 bg-gray-200 dark:bg-neutral-dark" />
                 <div className="p-4 flex flex-col flex-grow w-full">
-                    <Skeleton className="h-5 w-3/4 mb-2 bg-neutral-dark" />
-                    <Skeleton className="h-4 w-full mb-1 bg-neutral-dark" />
-                    <Skeleton className="h-4 w-1/2 mb-4 bg-neutral-dark" />
-                    <div className="flex items-center gap-2"><Skeleton className="h-4 w-1/4 bg-neutral-dark" /></div>
+                    <Skeleton className="h-5 w-3/4 mb-2 bg-gray-200 dark:bg-neutral-dark" />
+                    <Skeleton className="h-4 w-full mb-1 bg-gray-200 dark:bg-neutral-dark" />
+                    <Skeleton className="h-4 w-1/2 mb-4 bg-gray-200 dark:bg-neutral-dark" />
+                    <div className="flex items-center gap-2"><Skeleton className="h-4 w-1/4 bg-gray-200 dark:bg-neutral-dark" /></div>
                     <div className="flex items-center justify-between mt-auto">
-                        <Skeleton className="h-6 w-1/3 bg-neutral-dark" />
-                        <Skeleton className="h-9 w-24 bg-neutral-dark" />
+                        <Skeleton className="h-6 w-1/3 bg-gray-200 dark:bg-neutral-dark" />
+                        <Skeleton className="h-9 w-24 bg-gray-200 dark:bg-neutral-dark" />
                     </div>
                 </div>
             </Card>
@@ -118,27 +118,27 @@ function HomePageContent() {
                       className="w-full"
                     >
                       <div className="flex justify-between items-center mb-4">
-                        <h2 className="text-2xl font-bold font-headline flex items-center gap-3 text-white">
+                        <h2 className="text-2xl font-bold font-headline flex items-center gap-3 text-gray-900 dark:text-white">
                           <ChefHat className="h-8 w-8 text-primary" />
                           Cocineros de acá
                         </h2>
                         <div className="flex gap-2">
-                           <CarouselPrevious className="relative top-0 left-0 right-0 translate-y-0 text-white bg-neutral-card border-neutral-border hover:bg-neutral-border" />
-                           <CarouselNext className="relative top-0 left-0 right-0 translate-y-0 text-white bg-neutral-card border-neutral-border hover:bg-neutral-border" />
+                           <CarouselPrevious className="relative top-0 left-0 right-0 translate-y-0 text-gray-900 dark:text-white bg-white dark:bg-neutral-card border-gray-200 dark:border-neutral-border hover:bg-gray-100 dark:hover:bg-neutral-border" />
+                           <CarouselNext className="relative top-0 left-0 right-0 translate-y-0 text-gray-900 dark:text-white bg-white dark:bg-neutral-card border-gray-200 dark:border-neutral-border hover:bg-gray-100 dark:hover:bg-neutral-border" />
                         </div>
                       </div>
                       <CarouselContent className="-ml-4">
                         {filteredSellers.map(seller => (
                           <CarouselItem key={seller.id} className="pl-4 basis-full sm:basis-1/2 md:basis-1/3">
-                            <Card className="bg-neutral-card border-neutral-border hover:border-primary transition-all hover:shadow-md h-full">
+                            <Card className="bg-gray-50 dark:bg-neutral-card border-gray-200 dark:border-neutral-border hover:border-primary transition-all hover:shadow-md h-full">
                                 <Link href={`/vendedor/${seller.id}`} className="flex items-center gap-3 p-3 h-full">
                                    <Avatar className="h-12 w-12 rounded-md flex-shrink-0">
                                        <AvatarImage src={seller.sellerProfile?.avatar || undefined} alt={seller.name} className="object-cover" />
-                                       <AvatarFallback className="rounded-md text-xl bg-neutral-dark text-white"><ChefHat /></AvatarFallback>
+                                       <AvatarFallback className="rounded-md text-xl bg-gray-200 dark:bg-neutral-dark text-gray-900 dark:text-white"><ChefHat /></AvatarFallback>
                                    </Avatar>
                                    <div className="flex-grow min-w-0">
-                                       <p className="font-semibold text-base leading-tight truncate text-white">{seller.sellerProfile?.storeName || seller.name}</p>
-                                       <p className="text-xs text-neutral-text capitalize">Vendedor</p>
+                                       <p className="font-semibold text-base leading-tight truncate text-gray-900 dark:text-white">{seller.sellerProfile?.storeName || seller.name}</p>
+                                       <p className="text-xs text-gray-600 dark:text-neutral-text capitalize">Vendedor</p>
                                    </div>
                                 </Link>
                            </Card>
@@ -155,13 +155,13 @@ function HomePageContent() {
                 className="w-full"
               >
                 <div className="flex justify-between items-center mb-4">
-                  <h2 className="text-2xl font-bold font-headline flex items-center gap-3 text-white">
+                  <h2 className="text-2xl font-bold font-headline flex items-center gap-3 text-gray-900 dark:text-white">
                     <Tag className="h-7 w-7 text-primary" />
                     Categorías
                   </h2>
                    <div className="flex gap-2">
-                      <CarouselPrevious className="relative top-0 left-0 right-0 translate-y-0 text-white bg-neutral-card border-neutral-border hover:bg-neutral-border" />
-                      <CarouselNext className="relative top-0 left-0 right-0 translate-y-0 text-white bg-neutral-card border-neutral-border hover:bg-neutral-border" />
+                      <CarouselPrevious className="relative top-0 left-0 right-0 translate-y-0 text-gray-900 dark:text-white bg-white dark:bg-neutral-card border-gray-200 dark:border-neutral-border hover:bg-gray-100 dark:hover:bg-neutral-border" />
+                      <CarouselNext className="relative top-0 left-0 right-0 translate-y-0 text-gray-900 dark:text-white bg-white dark:bg-neutral-card border-gray-200 dark:border-neutral-border hover:bg-gray-100 dark:hover:bg-neutral-border" />
                    </div>
                 </div>
                 <CarouselContent className="-ml-2">
@@ -169,7 +169,7 @@ function HomePageContent() {
                         <Button 
                             variant={!selectedCategory ? 'default' : 'outline'}
                             onClick={() => setSelectedCategory(null)}
-                            className="rounded-full text-sm font-medium border-neutral-border bg-neutral-card text-white data-[variant=default]:bg-primary"
+                            className="rounded-full text-sm font-medium border-gray-200 dark:border-neutral-border bg-white dark:bg-neutral-card text-gray-900 dark:text-white data-[variant=default]:bg-primary"
                         >
                             Todas
                         </Button>
@@ -179,7 +179,7 @@ function HomePageContent() {
                         <Button 
                             variant={selectedCategory === category ? 'default' : 'outline'}
                             onClick={() => setSelectedCategory(category)}
-                            className="rounded-full whitespace-nowrap text-sm font-medium border-neutral-border bg-neutral-card text-white data-[variant=default]:bg-primary"
+                            className="rounded-full whitespace-nowrap text-sm font-medium border-gray-200 dark:border-neutral-border bg-white dark:bg-neutral-card text-gray-900 dark:text-white data-[variant=default]:bg-primary"
                         >
                             {category}
                         </Button>
@@ -189,14 +189,14 @@ function HomePageContent() {
               </Carousel>
             </section>
             
-            <h2 className="text-2xl font-bold font-headline mb-6 text-white">
+            <h2 className="text-2xl font-bold font-headline mb-6 text-gray-900 dark:text-white">
                 {selectedCategory ? `Resultados para "${selectedCategory}"` : "Productos Destacados"}
             </h2>
 
             {filteredProducts.length === 0 ? (
               <div className="text-center py-20">
-                <h2 className="text-2xl font-semibold text-white">No se encontraron productos</h2>
-                <p className="text-neutral-text mt-2">
+                <h2 className="text-2xl font-semibold text-gray-900 dark:text-white">No se encontraron productos</h2>
+                <p className="text-gray-600 dark:text-neutral-text mt-2">
                     {searchQuery ? `No hay resultados para "${searchQuery}".` : "Parece que no hay productos activos en esta categoría."}
                 </p>
               </div>
@@ -233,5 +233,3 @@ export default function Home() {
   
   return <HomePageContent />;
 }
-
-    
