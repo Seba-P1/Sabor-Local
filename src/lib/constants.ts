@@ -1,23 +1,32 @@
 
 
 export const PREDEFINED_CATEGORIES = [
-    "Bebidas", 
-    "Carnes", 
-    "Combos", 
-    "Desayunos", 
-    "Empanadas", 
-    "Hamburguesas", 
-    "Helados", 
-    "Panadería", 
-    "Pastas", 
-    "Papas Fritas", 
-    "Picadas", 
-    "Pizzas", 
-    "Postres", 
-    "Promociones", 
-    "Sándwiches", 
+    "Bebidas",
+    "Burritos",
+    "Cafetería",
+    "Carnes",
+    "Combos",
+    "Desayunos",
+    "Empanadas",
+    "Guarniciones",
+    "Hamburguesas",
+    "Helados",
+    "Lomitos",
+    "Milanesas",
+    "Panadería",
+    "Panchos",
+    "Papas Fritas",
+    "Pastas",
+    "Pescados",
+    "Picadas",
+    "Pizzas",
+    "Postres",
+    "Promociones",
+    "Sándwiches",
     "Sin Tacc",
     "Sushi",
+    "Tartas",
+    "Tortillas",
     "Vegano"
 ];
 
@@ -35,3 +44,4 @@ export const ZONAS_RIO_COLORADO = [
     "30 de Octubre",
     "Zona Terminal"
 ];
+
