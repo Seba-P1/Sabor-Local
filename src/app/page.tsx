@@ -176,7 +176,7 @@ function HomePageContent() {
         {isLoading ? (
           <HomeSkeleton />
         ) : error ? (
-            <Alert variant="destructive" className="mb-8">
+            <Alert variant="destructive" className="mb-8 sm:mb-16">
                 <AlertCircle className="h-4 w-4" />
                 <AlertTitle>Error al Cargar Datos</AlertTitle>
                 <AlertDescription>
@@ -187,12 +187,12 @@ function HomePageContent() {
         ) : (
           <>
             {filteredSellers.length > 0 && !selectedCategory && (
-                <section className="mb-16">
+                <section className="mb-8 sm:mb-16">
                     <Carousel
                       opts={{ align: "start", loop: false }}
                       className="w-full"
                     >
-                      <div className="flex justify-between items-center mb-4">
+                      <div className="flex justify-between items-center mb-4 sm:mb-6">
                         <h2 className="text-2xl font-bold font-headline flex items-center gap-3 text-gray-900 dark:text-white">
                           <ChefHat className="h-8 w-8 text-primary" />
                           Cocineros de acá
@@ -213,12 +213,12 @@ function HomePageContent() {
                 </section>
             )}
 
-            <section className="mb-16">
+            <section className="mb-8 sm:mb-16">
               <Carousel
                 opts={{ align: "start", loop: false }}
                 className="w-full"
               >
-                <div className="flex justify-between items-center mb-4">
+                <div className="flex justify-between items-center mb-4 sm:mb-6">
                   <h2 className="text-2xl font-bold font-headline flex items-center gap-3 text-gray-900 dark:text-white">
                     <Tag className="h-7 w-7 text-primary" />
                     Categorías
@@ -253,7 +253,7 @@ function HomePageContent() {
               </Carousel>
             </section>
             
-            <h2 className="text-2xl font-bold font-headline mb-6 text-gray-900 dark:text-white">
+            <h2 className="text-2xl font-bold font-headline mb-4 sm:mb-6 text-gray-900 dark:text-white">
                 {selectedCategory ? `Resultados para "${selectedCategory}"` : "Productos Destacados"}
             </h2>
 
