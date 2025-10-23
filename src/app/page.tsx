@@ -3,7 +3,7 @@
 
 import React, { useMemo, useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { AlertCircle, ChefHat, Tag } from "lucide-react";
+import { AlertCircle, ChefHat, Star, Tag } from "lucide-react";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { Header } from "@/components/header";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -18,6 +18,7 @@ import { PREDEFINED_CATEGORIES } from "@/lib/constants";
 import { ProductCard } from "@/components/product-card";
 import { usePublicFeed } from "@/hooks/use-public-feed";
 import type { PublicUserProfile } from "@/types";
+import { cn } from "@/lib/utils";
 
 // Componente "tonto" que solo recibe y renderiza los datos.
 // La lógica de carga y estado está encapsulada en el hook `usePublicFeed`.
@@ -131,14 +132,21 @@ function HomePageContent() {
                         {filteredSellers.map(seller => (
                           <CarouselItem key={seller.id} className="pl-4 basis-full sm:basis-1/2 md:basis-1/3">
                             <Card className="bg-gray-50 dark:bg-neutral-card border-gray-200 dark:border-neutral-border hover:border-primary transition-all hover:shadow-md h-full">
-                                <Link href={`/vendedor/${seller.id}`} className="flex items-start gap-4 p-4 h-full">
-                                   <Avatar className="h-16 w-16 rounded-md flex-shrink-0">
+                                <Link href={`/vendedor/${seller.id}`} className="flex items-start gap-3 p-3 h-full">
+                                   <Avatar className="h-20 w-20 rounded-xl flex-shrink-0">
                                        <AvatarImage src={seller.sellerProfile?.avatar || undefined} alt={seller.name} className="object-cover" />
-                                       <AvatarFallback className="rounded-md text-xl bg-gray-200 dark:bg-neutral-dark text-gray-900 dark:text-white"><ChefHat /></AvatarFallback>
+                                       <AvatarFallback className="rounded-xl text-xl bg-gray-200 dark:bg-neutral-dark text-gray-900 dark:text-white"><ChefHat /></AvatarFallback>
                                    </Avatar>
                                    <div className="flex-grow min-w-0">
                                        <p className="font-semibold text-base leading-tight truncate text-gray-900 dark:text-white">{seller.sellerProfile?.storeName || seller.name}</p>
-                                       <p className="text-xs text-gray-600 dark:text-neutral-text capitalize line-clamp-2 mt-1">{seller.sellerProfile?.bio || 'Vendedor local apasionado.'}</p>
+                                       <p className="text-xs text-gray-600 dark:text-neutral-text line-clamp-2 mt-1">{seller.sellerProfile?.bio || 'Vendedor local apasionado.'}</p>
+                                        {seller.sellerProfile?.reputation && seller.sellerProfile.reputation.count > 0 && (
+                                            <div className="flex items-center gap-1.5 mt-1.5">
+                                                <Star className="h-4 w-4 text-yellow-400 fill-yellow-400" />
+                                                <span className="text-xs font-bold text-gray-800 dark:text-gray-200">{seller.sellerProfile.reputation.average.toFixed(1)}</span>
+                                                <span className="text-xs text-gray-500 dark:text-gray-400">({seller.sellerProfile.reputation.count})</span>
+                                            </div>
+                                        )}
                                    </div>
                                 </Link>
                            </Card>
@@ -233,3 +241,5 @@ export default function Home() {
   
   return <HomePageContent />;
 }
+
+    
