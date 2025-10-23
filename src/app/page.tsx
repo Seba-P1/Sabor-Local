@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useMemo, useState } from "react";
@@ -59,7 +58,7 @@ function SellerCard({ seller }: { seller: PublicUserProfile }) {
                     </Avatar>
                 </div>
                 <div className="flex-grow min-w-0 flex flex-col h-full">
-                    <p className="font-semibold text-base leading-tight truncate text-gray-900 dark:text-white">{seller.sellerProfile?.storeName || seller.name}</p>
+                    <p className="font-semibold text-base leading-tight truncate text-gray-900 dark:text-white mb-1">{seller.sellerProfile?.storeName || seller.name}</p>
                     <div className="h-full flex flex-col justify-between">
                       <p className="text-xs text-gray-600 dark:text-neutral-text line-clamp-2 mt-1">{seller.sellerProfile?.bio || 'Vendedor local apasionado.'}</p>
                       <div className="flex items-center justify-between mt-auto pt-1">
