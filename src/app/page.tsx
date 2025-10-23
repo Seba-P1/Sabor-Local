@@ -131,7 +131,7 @@ function HomePageContent() {
                       <CarouselContent className="-ml-4">
                         {filteredSellers.map(seller => (
                           <CarouselItem key={seller.id} className="pl-4 basis-full sm:basis-1/2 md:basis-1/3">
-                            <Card className="bg-gray-50 dark:bg-neutral-card border-gray-200 dark:border-neutral-border hover:border-primary transition-all hover:shadow-md h-full">
+                            <Card className="bg-transparent dark:bg-transparent border-transparent dark:border-transparent shadow-none hover:shadow-md transition-all h-full">
                                 <Link href={`/vendedor/${seller.id}`} className="flex items-start gap-3 p-3 h-full">
                                    <Avatar className="h-20 w-20 rounded-xl flex-shrink-0">
                                        <AvatarImage src={seller.sellerProfile?.avatar || undefined} alt={seller.name} className="object-cover" />
@@ -242,4 +242,3 @@ export default function Home() {
   return <HomePageContent />;
 }
 
-    
