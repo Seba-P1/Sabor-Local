@@ -131,7 +131,7 @@ function HomePageContent() {
                       <CarouselContent className="-ml-4">
                         {filteredSellers.map(seller => (
                           <CarouselItem key={seller.id} className="pl-4 basis-full sm:basis-1/2 md:basis-1/3">
-                            <Card className="bg-transparent dark:bg-transparent border-transparent dark:border-transparent shadow-none hover:shadow-md transition-all h-full">
+                            <div className="bg-transparent dark:bg-transparent border-transparent dark:border-transparent shadow-none hover:shadow-md transition-all h-full">
                                 <Link href={`/vendedor/${seller.id}`} className="flex items-start gap-3 p-3 h-full">
                                    <Avatar className="h-20 w-20 rounded-xl flex-shrink-0">
                                        <AvatarImage src={seller.sellerProfile?.avatar || undefined} alt={seller.name} className="object-cover" />
@@ -140,23 +140,24 @@ function HomePageContent() {
                                    <div className="flex-grow min-w-0">
                                        <p className="font-semibold text-base leading-tight truncate text-gray-900 dark:text-white">{seller.sellerProfile?.storeName || seller.name}</p>
                                        <p className="text-xs text-gray-600 dark:text-neutral-text line-clamp-2 mt-1">{seller.sellerProfile?.bio || 'Vendedor local apasionado.'}</p>
-                                        <div className="flex items-center gap-4 mt-1.5">
+                                        <div className="flex items-center gap-2 mt-1.5 text-gray-800 dark:text-gray-200">
                                             <div className="flex items-center gap-1">
                                                 <Star className="h-4 w-4 text-yellow-400 fill-yellow-400" />
-                                                <span className="text-xs font-bold text-gray-800 dark:text-gray-200">
-                                                    {(seller.sellerProfile?.reputation?.average || 0).toFixed(1)}
+                                                <span className="text-xs font-bold">
+                                                  {(seller.sellerProfile?.reputation?.average || 0).toFixed(1)}
                                                 </span>
                                             </div>
+                                            <span className="text-gray-400 dark:text-gray-600">-</span>
                                             <div className="flex items-center gap-1">
                                                 <Bike className="h-4 w-4 text-primary" />
-                                                <span className="text-xs font-bold text-gray-800 dark:text-gray-200">
+                                                <span className="text-xs font-bold">
                                                     ${seller.sellerProfile?.shippingPrice || 0}
                                                 </span>
                                             </div>
                                         </div>
                                    </div>
                                 </Link>
-                           </Card>
+                           </div>
                           </CarouselItem>
                         ))}
                       </CarouselContent>
