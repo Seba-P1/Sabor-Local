@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useMemo, useState } from "react";
@@ -49,21 +50,23 @@ function SellerCard({ seller }: { seller: PublicUserProfile }) {
     };
     
     return (
-        <div className="bg-transparent dark:bg-transparent border-transparent dark:border-transparent shadow-none hover:shadow-md transition-all h-28 w-84">
+        <div className="bg-transparent dark:bg-transparent border-transparent dark:border-transparent shadow-none hover:shadow-md transition-all h-28 w-full">
             <Link href={`/vendedor/${seller.id}`} className="flex items-start gap-3 p-3 h-full">
-                <Avatar className="h-20 w-20 rounded-xl flex-shrink-0 border-2 border-gray-200 dark:border-neutral-border">
-                    <AvatarImage src={seller.sellerProfile?.avatar || undefined} alt={seller.name} className="object-cover" />
-                    <AvatarFallback className="rounded-xl text-xl bg-gray-200 dark:bg-neutral-dark text-gray-900 dark:text-white"><ChefHat /></AvatarFallback>
-                </Avatar>
+                <div className="relative h-24 w-24 flex-shrink-0">
+                    <Avatar className="h-full w-full rounded-xl border-2 border-gray-200 dark:border-neutral-border">
+                        <AvatarImage src={seller.sellerProfile?.avatar || undefined} alt={seller.name} className="object-cover" />
+                        <AvatarFallback className="rounded-xl text-xl bg-gray-200 dark:bg-neutral-dark text-gray-900 dark:text-white"><ChefHat /></AvatarFallback>
+                    </Avatar>
+                </div>
                 <div className="flex-grow min-w-0 flex flex-col h-full">
                     <p className="font-semibold text-base leading-tight truncate text-gray-900 dark:text-white">{seller.sellerProfile?.storeName || seller.name}</p>
                     <p className="text-xs text-gray-600 dark:text-neutral-text line-clamp-2 mt-1">{seller.sellerProfile?.bio || 'Vendedor local apasionado.'}</p>
                     <div className="flex items-center justify-between mt-auto pt-1">
                         <div className="flex items-center gap-2 text-gray-800 dark:text-gray-200">
-                            <div className="flex items-center gap-1">
+                             <div className="flex items-center gap-1">
                                 <Star className="h-4 w-4 text-yellow-400 fill-yellow-400" />
                                 <span className="text-xs font-bold">
-                                    {(seller.sellerProfile?.reputation?.count ?? 0) > 0 ? (seller.sellerProfile?.reputation?.average ?? 0).toFixed(1) : '0.0'}
+                                     {(seller.sellerProfile?.reputation?.count ?? 0) > 0 ? (seller.sellerProfile?.reputation?.average ?? 0).toFixed(1) : '0.0'}
                                 </span>
                             </div>
                             <span className="text-gray-400 dark:text-gray-600">-</span>
@@ -200,7 +203,7 @@ function HomePageContent() {
                       </div>
                       <CarouselContent className="-ml-4">
                         {filteredSellers.map(seller => (
-                          <CarouselItem key={seller.id} className="pl-4">
+                          <CarouselItem key={seller.id} className="pl-4 basis-[336px]">
                             <SellerCard seller={seller} />
                           </CarouselItem>
                         ))}
