@@ -36,8 +36,8 @@ const dayOrder: DayOfWeek[] = ['monday', 'tuesday', 'wednesday', 'thursday', 'fr
 function ReputationBadge({ reputation, className }: { reputation?: { average: number, count: number }, className?: string }) {
     if (!reputation || reputation.count === 0) {
         return (
-            <div className={cn("flex items-center gap-1.5 text-xs sm:text-sm text-gray-500 dark:text-neutral-text", className)}>
-                <Star className="h-4 w-4 text-gray-400 dark:text-gray-500" />
+            <div className={cn("flex items-center gap-1.5 text-xs sm:text-sm text-gray-600 dark:text-neutral-text", className)}>
+                <Star className="h-4 w-4 text-gray-500" />
                 <span>Sin calificaciones</span>
             </div>
         );
@@ -46,7 +46,7 @@ function ReputationBadge({ reputation, className }: { reputation?: { average: nu
         <div className={cn("flex items-center gap-1.5 font-medium text-gray-900 dark:text-white", className)}>
             <Star className="h-4 w-4 text-yellow-400 fill-yellow-400" />
             <span className="font-bold text-sm">{reputation.average.toFixed(1)}</span>
-            <span className="text-xs text-gray-500 dark:text-neutral-text hover:underline cursor-pointer">
+            <span className="text-xs text-gray-600 dark:text-neutral-text hover:underline cursor-pointer">
                 ({reputation.count} {reputation.count === 1 ? 'opinión' : 'opiniones'})
             </span>
         </div>
@@ -55,7 +55,15 @@ function ReputationBadge({ reputation, className }: { reputation?: { average: nu
 
 function BannerConPattern() {
   return (
-    <div className="absolute inset-0 bg-gradient-to-br from-gray-100 to-gray-200 dark:from-neutral-dark dark:to-neutral-darker" />
+    <div className="absolute inset-0">
+      <Image
+        src="/banner-pordefecto.png"
+        alt="Banner por defecto"
+        fill
+        className="object-cover"
+        priority
+      />
+    </div>
   );
 }
 
@@ -195,7 +203,7 @@ export default function SellerProfilePage() {
     <div className="flex flex-col min-h-screen bg-white dark:bg-neutral-darkest">
       <div className="w-full">
         {/* BANNER */}
-        <div className="relative w-full h-48 sm:h-56 bg-muted">
+        <div className="relative w-full h-48 sm:h-56 bg-gray-100 dark:bg-muted">
             {seller.sellerProfile?.bannerUrl ? (
             <Image
                 src={seller.sellerProfile.bannerUrl}
@@ -253,77 +261,147 @@ export default function SellerProfilePage() {
 
         {/* TARJETA DE PERFIL CON AVATAR SUPERPUESTO */}
         <div className="relative z-10 w-full max-w-4xl mx-auto px-4 -mt-20">
-            <Card className="bg-gradient-to-b from-white/90 to-white dark:from-neutral-dark/90 dark:to-neutral-darkest border-gray-200/80 dark:border-neutral-border/80 backdrop-blur-sm rounded-2xl shadow-xl">
-              <div className="relative flex items-center p-4 pr-0 sm:p-5 sm:pr-0">
-                  <div className="absolute -left-2 sm:-left-4 top-1/2 -translate-y-1/2">
-                      <Avatar className="h-20 w-20 sm:h-24 sm:w-24 rounded-full border-4 border-white dark:border-neutral-dark bg-muted shadow-xl">
-                          {sellerProfile?.avatar ? (
-                              <AvatarImage src={sellerProfile.avatar} alt={sellerProfile.storeName || seller.name} className="object-cover" />
-                          ) : (
-                              <AvatarFallback className="bg-gradient-to-br from-primary to-orange-400 text-white">
-                                  <ChefHat className="w-10 h-10 sm:w-12 sm:w-12" />
-                              </AvatarFallback>
-                          )}
-                      </Avatar>
-                  </div>
+          {/* Avatar superpuesto - Mitad fuera, mitad dentro - LADO IZQUIERDO */}
+          <div className="relative flex justify-start mb-[-40px] sm:mb-[-48px] z-20 pl-4 sm:pl-6">
+            <Avatar className="h-20 w-20 sm:h-24 sm:w-24 rounded-full border-4 border-white dark:border-neutral-dark bg-gray-100 dark:bg-muted shadow-xl">
+                {sellerProfile?.avatar ? (
+                    <AvatarImage src={sellerProfile.avatar} alt={sellerProfile.storeName || seller.name} className="object-cover" />
+                ) : (
+                    <AvatarFallback className="bg-gradient-to-br from-primary to-orange-400 text-white">
+                        <ChefHat className="w-10 h-10 sm:w-12 sm:h-12" />
+                    </AvatarFallback>
+                )}
+            </Avatar>
+          </div>
 
-                  <div className="flex-grow flex flex-col justify-center items-start space-y-1.5 pl-20 sm:pl-[104px]">
-                      <h1 className="text-xl sm:text-2xl font-bold font-headline text-gray-900 dark:text-white leading-tight w-full break-words pr-4 sm:pr-5">
-                        {sellerProfile?.storeName || seller.name}
-                      </h1>
-                      
-                      <div className="flex items-center gap-3">
-                          <ReputationBadge reputation={sellerProfile?.reputation} />
-                          <div className="h-4 w-px bg-gray-300 dark:bg-neutral-border"></div>
-                          <div className="flex items-center gap-1.5 text-xs sm:text-sm text-gray-500 dark:text-neutral-text">
-                              <Truck className="h-4 w-4 text-gray-400 dark:text-gray-500 flex-shrink-0" />
-                              <span>{formatShippingPrice(sellerProfile?.shippingPrice)}</span>
-                          </div>
-                      </div>
+          {/* Card con información y DEGRADADO en fondo Y borde - ALTURA REDUCIDA 15% */}
+          <div className="relative rounded-2xl overflow-hidden shadow-2xl">
+            {/* Borde con degradado */}
+            <div 
+              className="absolute inset-0 rounded-2xl pointer-events-none" 
+              style={{
+                background: 'linear-gradient(to bottom, rgba(255,255,255,1), rgba(245,245,245,0)) dark:linear-gradient(to bottom, rgba(38, 38, 38, 1), rgba(10, 10, 10, 0))',
+                padding: '1.5px',
+                WebkitMask: 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
+                WebkitMaskComposite: 'xor',
+                maskComposite: 'exclude'
+              }}
+            ></div>
+            
+            {/* Card con fondo degradado - ALTURA REDUCIDA */}
+            <Card className="bg-gradient-to-b from-gray-50 to-white dark:from-neutral-dark dark:to-neutral-darkest border-0 relative z-10">
+              <CardContent className="pt-10 sm:pt-12 pb-3 px-4 sm:px-6">
+                {/* Grid de dos columnas - INFORMACIÓN MÁS A LA DERECHA */}
+                <div className="flex">
+                  {/* Columna izquierda: espacio para avatar - AHORA MÁS PEQUEÑA */}
+                  <div className="w-16 sm:w-20 flex-shrink-0"></div>
+                  
+                  {/* Columna derecha: Nombre, calificaciones y envío - MÁS A LA DERECHA */}
+                  <div className="flex-grow flex flex-col justify-center items-start space-y-1.5 pl-4 sm:pl-6">
+                    {/* NOMBRE DEL LOCAL - MÁS GRANDE Y MÁS A LA DERECHA */}
+                    <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold font-headline text-gray-900 dark:text-white leading-tight w-full break-words">
+                      {sellerProfile?.storeName || seller.name}
+                    </h1>
+                    
+                    {/* Reputación - MÁS A LA DERECHA */}
+                    <div className="flex items-center gap-1.5">
+                      <Star className="h-4 w-4 sm:h-5 sm:w-5 text-yellow-400 fill-yellow-400 flex-shrink-0" />
+                      {sellerProfile?.reputation && sellerProfile.reputation.count > 0 ? (
+                        <>
+                          <span className="font-bold text-sm sm:text-base text-gray-900 dark:text-white">{sellerProfile.reputation.average.toFixed(1)}</span>
+                          <span className="text-xs sm:text-sm text-gray-600 dark:text-neutral-text">
+                            ({sellerProfile.reputation.count})
+                          </span>
+                        </>
+                      ) : (
+                        <span className="text-xs sm:text-sm text-gray-600 dark:text-neutral-text">Sin calificaciones</span>
+                      )}
+                    </div>
+                    
+                    {/* Envío - MÁS A LA DERECHA */}
+                    <div className="flex items-center gap-1.5 text-xs sm:text-sm text-gray-600 dark:text-neutral-text">
+                      <Truck className="h-4 w-4 sm:h-5 sm:w-5 text-gray-500 dark:text-gray-400 flex-shrink-0" />
+                      <span>{formatShippingPrice(sellerProfile?.shippingPrice)}</span>
+                    </div>
                   </div>
-              </div>
-              
-              <div className="px-4 sm:px-5 pb-4">
-                  <div className="border-t border-gray-200 dark:border-neutral-border pt-4 flex items-center justify-start gap-2 flex-wrap">
-                      <div className="flex items-center h-9 rounded-full bg-gray-100 dark:bg-neutral-card p-1 border border-gray-200 dark:border-neutral-border text-xs font-medium">
-                          <div className="py-1 px-3 rounded-full bg-white dark:bg-neutral-dark text-gray-900 dark:text-white flex items-center gap-1.5 whitespace-nowrap">
-                              <Truck className="w-3.5 h-3.5" />
-                              <span>Delivery</span>
-                          </div>
-                          <div className="py-1 px-3 text-gray-700 dark:text-neutral-text flex items-center gap-1.5">
-                              <Store className="w-3.5 h-3.5" />
-                              <span className="whitespace-nowrap">Retiro en local</span>
-                          </div>
-                      </div>
-                      
-                      <Button
-                          variant="ghost"
-                          size="icon"
-                          className="p-2 h-9 w-9 bg-gray-100 dark:bg-neutral-card hover:bg-gray-200 dark:hover:bg-neutral-border rounded-full transition-all flex-shrink-0 border border-gray-200 dark:border-neutral-border"
-                          onClick={handleFavoriteToggle}
-                      >
-                          <Heart
-                              className={cn('w-5 h-5 transition-all', isFavorited ? 'fill-red-500 text-red-500' : 'text-gray-600 dark:text-white')}
-                          />
-                      </Button>
-                  </div>
-              </div>
+                </div>
+
+                {/* Separador */}
+                <div className="my-3 border-t border-gray-200 dark:border-neutral-border/50"></div>
+
+                {/* Botones de acción - CENTRADOS HORIZONTALMENTE */}
+                <div className="flex items-center justify-center gap-2 flex-wrap">
+                  {/* Botón Delivery */}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="flex items-center gap-1.5 bg-gray-50 hover:bg-gray-100 border-gray-200 dark:bg-neutral-card dark:hover:bg-neutral-border dark:border-neutral-border text-gray-900 dark:text-white px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all"
+                  >
+                    <Truck className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                    <span>Delivery</span>
+                  </Button>
+
+                  {/* Botón Retiro en local */}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="flex items-center gap-1.5 bg-gray-50 hover:bg-gray-100 border-gray-200 dark:bg-neutral-card dark:hover:bg-neutral-border dark:border-neutral-border text-gray-900 dark:text-white px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all"
+                  >
+                    <Store className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                    <span>Retiro</span>
+                  </Button>
+
+                  {/* Botón Favorito */}
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="p-2 h-9 w-9 bg-gray-50 hover:bg-gray-100 dark:bg-neutral-card dark:hover:bg-neutral-border rounded-full transition-all flex-shrink-0"
+                    onClick={handleFavoriteToggle}
+                  >
+                    <Heart
+                      className={cn('w-4 h-4 sm:w-5 sm:h-5 transition-all', isFavorited ? 'fill-red-500 text-red-500' : 'text-gray-900 dark:text-white')}
+                    />
+                  </Button>
+                </div>
+              </CardContent>
             </Card>
+          </div>
         </div>
       </div>
      
-      {/* CONTENIDO PRINCIPAL */}
+      {/* CONTENIDO PRINCIPAL - ESPACIO PARA HEADER FIJADO */}
       <main className="mt-4">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-6">
             <Tabs defaultValue="menu" className="w-full">
                  <div className="overflow-x-auto whitespace-nowrap [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                     <TabsList className="w-full grid grid-cols-4 gap-0 h-auto p-0 bg-transparent border-b border-gray-200 dark:border-neutral-border shadow-none">
-                        <TabsTrigger value="menu" className="text-xs xs:text-sm sm:text-base px-2 py-2 xs:px-3 xs:py-2.5 whitespace-nowrap bg-transparent shadow-none rounded-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-muted-foreground/80 transition-colors">Menú</TabsTrigger>
-                        <TabsTrigger value="info" className="text-xs xs:text-sm sm:text-base px-2 py-2 xs:px-3 xs:py-2.5 whitespace-nowrap bg-transparent shadow-none rounded-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-muted-foreground/80 transition-colors">Info</TabsTrigger>
-                        <TabsTrigger value="schedule" className="text-xs xs:text-sm sm:text-base px-2 py-2 xs:px-3 xs:py-2.5 whitespace-nowrap bg-transparent shadow-none rounded-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-muted-foreground/80 transition-colors">Horarios</TabsTrigger>
-                        <TabsTrigger value="reviews" className="text-xs xs:text-sm sm:text-base px-2 py-2 xs:px-3 xs:py-2.5 whitespace-nowrap bg-transparent shadow-none rounded-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-muted-foreground/80 transition-colors">Opiniones</TabsTrigger>
+                        <TabsTrigger 
+                          value="menu" 
+                          className="text-xs xs:text-sm sm:text-base px-2 py-2 xs:px-3 xs:py-2.5 whitespace-nowrap bg-transparent shadow-none rounded-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-muted-foreground/80 transition-colors"
+                        >
+                          Menú
+                        </TabsTrigger>
+                        <TabsTrigger 
+                          value="info" 
+                          className="text-xs xs:text-sm sm:text-base px-2 py-2 xs:px-3 xs:py-2.5 whitespace-nowrap bg-transparent shadow-none rounded-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-muted-foreground/80 transition-colors"
+                        >
+                          Info
+                        </TabsTrigger>
+                        <TabsTrigger 
+                          value="schedule" 
+                          className="text-xs xs:text-sm sm:text-base px-2 py-2 xs:px-3 xs:py-2.5 whitespace-nowrap bg-transparent shadow-none rounded-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-muted-foreground/80 transition-colors"
+                        >
+                          Horarios
+                        </TabsTrigger>
+                        <TabsTrigger 
+                          value="reviews" 
+                          className="text-xs xs:text-sm sm:text-base px-2 py-2 xs:px-3 xs:py-2.5 whitespace-nowrap bg-transparent shadow-none rounded-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-muted-foreground/80 transition-colors"
+                        >
+                          Opiniones
+                        </TabsTrigger>
                     </TabsList>
                  </div>
+                 
                 <TabsContent value="menu" className="mt-6">
                     {sellerProducts.length > 0 ? (
                         <div className="flex flex-col gap-4">
@@ -332,61 +410,87 @@ export default function SellerProfilePage() {
                         ))}
                         </div>
                     ) : (
-                        <p className="text-center text-gray-500 dark:text-neutral-text py-10">Este vendedor no tiene productos disponibles en este momento.</p>
+                        <p className="text-center text-gray-600 dark:text-neutral-text py-10">
+                          Este vendedor no tiene productos disponibles en este momento.
+                        </p>
                     )}
                 </TabsContent>
+                 
                  <TabsContent value="info" className="mt-6">
-                    <Card className="bg-gray-50 dark:bg-neutral-card border-gray-200 dark:border-neutral-border text-gray-900 dark:text-white"><CardContent className="p-6"><p>{sellerProfile?.bio || 'Este vendedor aún no ha agregado una descripción.'}</p></CardContent></Card>
+                    <Card className="bg-gray-50 dark:bg-neutral-card border-gray-200 dark:border-neutral-border">
+                      <CardContent className="p-6">
+                        <p className="text-gray-900 dark:text-white">
+                          {sellerProfile?.bio || 'Este vendedor aún no ha agregado una descripción.'}
+                        </p>
+                      </CardContent>
+                    </Card>
                  </TabsContent>
+                 
                  <TabsContent value="schedule" className="mt-6">
-                    <Card className="bg-gray-50 dark:bg-neutral-card border-gray-200 dark:border-neutral-border text-gray-900 dark:text-white">
+                    <Card className="bg-gray-50 dark:bg-neutral-card border-gray-200 dark:border-neutral-border">
                         <CardContent className="p-6 space-y-4">
                              {workingDays.length > 0 ? dayOrder.filter(d => workingDays.includes(d)).map(day => {
                                 const dayShifts = shifts.filter(s => s.day === day);
                                 return (
                                     <div key={day} className="flex justify-between items-center text-sm">
-                                        <span className="font-semibold capitalize">{dayTranslations[day]}</span>
+                                        <span className="font-semibold capitalize text-gray-900 dark:text-white">
+                                          {dayTranslations[day]}
+                                        </span>
                                         {dayShifts.length > 0 ? (
-                                            <div className="flex flex-col items-end">
+                                            <div className="flex flex-col items-end text-gray-700 dark:text-neutral-text">
                                                 {dayShifts.map((shift, i) => (
                                                     <span key={i}>{shift.opening} - {shift.closing}</span>
                                                 ))}
                                             </div>
                                         ) : (
-                                            <span className="text-gray-500 dark:text-neutral-text">Todo el día</span>
+                                            <span className="text-gray-600 dark:text-neutral-text">Todo el día</span>
                                         )}
                                     </div>
                                 )
-                             }) : <p className="text-gray-500 dark:text-neutral-text text-center">No hay horarios definidos.</p>}
+                             }) : (
+                               <p className="text-gray-600 dark:text-neutral-text text-center">
+                                 No hay horarios definidos.
+                               </p>
+                             )}
                         </CardContent>
                     </Card>
                  </TabsContent>
+                 
                  <TabsContent value="reviews" className="mt-6">
                     {sellerRatings.length > 0 ? (
                         <div className="space-y-4">
                             {sellerRatings.map(rating => (
-                                <Card key={rating.id} className="p-4 bg-gray-50 dark:bg-neutral-card border-gray-200 dark:border-neutral-border text-gray-900 dark:text-white">
+                                <Card key={rating.id} className="p-4 bg-gray-50 dark:bg-neutral-card border-gray-200 dark:border-neutral-border">
                                      <div className="flex items-start gap-4">
                                         <Avatar className="h-10 w-10">
-                                            <AvatarFallback><User/></AvatarFallback>
+                                            <AvatarFallback className="bg-gray-200 dark:bg-neutral-dark text-gray-700 dark:text-white">
+                                              <User/>
+                                            </AvatarFallback>
                                         </Avatar>
                                         <div className="flex-grow">
                                             <div className="flex items-center justify-between">
-                                                <p className="font-semibold">Anónimo</p>
+                                                <p className="font-semibold text-gray-900 dark:text-white">Anónimo</p>
                                                 <div className="flex items-center gap-1">
                                                     {[...Array(5)].map((_, i) => (
-                                                        <Star key={i} className={cn("h-4 w-4", i < rating.score ? "text-yellow-400 fill-yellow-400" : "text-gray-300 dark:text-gray-600")} />
+                                                        <Star 
+                                                          key={i} 
+                                                          className={cn("h-4 w-4", i < rating.score ? "text-yellow-400 fill-yellow-400" : "text-gray-300 dark:text-gray-600")} 
+                                                        />
                                                     ))}
                                                 </div>
                                             </div>
-                                            <p className="text-sm text-gray-600 dark:text-neutral-text mt-1">{rating.comment}</p>
+                                            <p className="text-sm text-gray-600 dark:text-neutral-text mt-1">
+                                              {rating.comment}
+                                            </p>
                                         </div>
                                      </div>
                                 </Card>
                             ))}
                         </div>
                     ) : (
-                         <p className="text-center text-gray-500 dark:text-neutral-text py-10">Este vendedor aún no ha recibido opiniones.</p>
+                         <p className="text-center text-gray-600 dark:text-neutral-text py-10">
+                           Este vendedor aún no ha recibido opiniones.
+                         </p>
                     )}
                  </TabsContent>
             </Tabs>

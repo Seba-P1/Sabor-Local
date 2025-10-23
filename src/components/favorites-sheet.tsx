@@ -66,9 +66,9 @@ function FavoriteProductItem({ product, onRemove, closeSheet }: { product: Produ
 function FavoriteSellerItem({ seller, onRemove, closeSheet }: { seller: PublicUserProfile, onRemove: (id: string) => void, closeSheet: () => void }) {
     return (
         <div className="bg-gray-100 dark:bg-[#1a1a1a] border border-gray-200 dark:border-[#2a2a2a] rounded-xl p-3 hover:border-primary/30 transition-all">
-            <div className="flex gap-3">
+            <div className="flex items-center gap-3">
                 <Link href={`/vendedor/${seller.id}`} onClick={closeSheet} className="relative flex-shrink-0">
-                    <div className="w-16 h-16 rounded-full bg-gradient-to-br from-primary to-orange-400 flex items-center justify-center text-white font-bold text-lg overflow-hidden">
+                    <div className="w-16 h-16 rounded-lg bg-gradient-to-br from-primary to-orange-400 flex items-center justify-center text-white font-bold text-lg overflow-hidden">
                         {seller.sellerProfile?.avatar ? (
                             <Image
                                 src={seller.sellerProfile.avatar}
@@ -87,7 +87,7 @@ function FavoriteSellerItem({ seller, onRemove, closeSheet }: { seller: PublicUs
                             {seller.sellerProfile?.storeName}
                         </h3>
                     </Link>
-                    <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{seller.sellerProfile?.bio || 'Sin descripción'}</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 truncate line-clamp-2">{seller.sellerProfile?.bio || 'Sin descripción'}</p>
                 </div>
                 <button
                     onClick={() => onRemove(seller.id)}
