@@ -171,7 +171,7 @@ function HomePageContent() {
   return (
     <>
       <Header searchQuery={searchQuery} setSearchQuery={setSearchQuery} />
-      <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 pt-24">
         
         {isLoading ? (
           <HomeSkeleton />
@@ -202,9 +202,9 @@ function HomePageContent() {
                            <CarouselNext className="relative top-0 left-0 right-0 translate-y-0 text-gray-900 dark:text-white bg-white dark:bg-neutral-card border-gray-200 dark:border-neutral-border hover:bg-gray-100 dark:hover:bg-neutral-border" />
                         </div>
                       </div>
-                      <CarouselContent className="-ml-4">
+                      <CarouselContent className="-ml-2">
                         {filteredSellers.map(seller => (
-                          <CarouselItem key={seller.id} className="pl-4 basis-full xs:basis-[336px]">
+                          <CarouselItem key={seller.id} className="pl-2 basis-4/5 xs:basis-[336px]">
                             <SellerCard seller={seller} />
                           </CarouselItem>
                         ))}

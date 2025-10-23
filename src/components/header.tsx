@@ -158,7 +158,7 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
   );
 
   return (
-    <header className="absolute top-0 z-50 w-full">
+    <header className="fixed top-0 z-50 w-full bg-background/90 backdrop-blur-sm">
       <div className="container mx-auto flex h-16 sm:h-20 items-center justify-between gap-1 px-2 sm:px-4">
         
         <div className={cn("flex-shrink-0", isMobileSearchOpen && 'hidden sm:block')}>
