@@ -140,13 +140,17 @@ function HomePageContent() {
                                    <div className="flex-grow min-w-0">
                                        <p className="font-semibold text-base leading-tight truncate text-gray-900 dark:text-white">{seller.sellerProfile?.storeName || seller.name}</p>
                                        <p className="text-xs text-gray-600 dark:text-neutral-text line-clamp-2 mt-1">{seller.sellerProfile?.bio || 'Vendedor local apasionado.'}</p>
-                                        {seller.sellerProfile?.reputation && seller.sellerProfile.reputation.count > 0 && (
-                                            <div className="flex items-center gap-1.5 mt-1.5">
-                                                <Star className="h-4 w-4 text-yellow-400 fill-yellow-400" />
-                                                <span className="text-xs font-bold text-gray-800 dark:text-gray-200">{seller.sellerProfile.reputation.average.toFixed(1)}</span>
-                                                <span className="text-xs text-gray-500 dark:text-gray-400">({seller.sellerProfile.reputation.count})</span>
-                                            </div>
-                                        )}
+                                        <div className="flex items-center gap-1.5 mt-1.5">
+                                          <Star className="h-4 w-4 text-yellow-400 fill-yellow-400" />
+                                          {seller.sellerProfile?.reputation && seller.sellerProfile.reputation.count > 0 ? (
+                                              <>
+                                                  <span className="text-xs font-bold text-gray-800 dark:text-gray-200">{seller.sellerProfile.reputation.average.toFixed(1)}</span>
+                                                  <span className="text-xs text-gray-500 dark:text-gray-400">({seller.sellerProfile.reputation.count})</span>
+                                              </>
+                                          ) : (
+                                              <span className="text-xs text-gray-500 dark:text-gray-400">Sin calificaciones</span>
+                                          )}
+                                        </div>
                                    </div>
                                 </Link>
                            </Card>
