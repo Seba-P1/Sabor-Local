@@ -60,31 +60,33 @@ function SellerCard({ seller }: { seller: PublicUserProfile }) {
                 </div>
                 <div className="flex-grow min-w-0 flex flex-col h-full">
                     <p className="font-semibold text-base leading-tight truncate text-gray-900 dark:text-white">{seller.sellerProfile?.storeName || seller.name}</p>
-                    <p className="text-xs text-gray-600 dark:text-neutral-text line-clamp-2 mt-1">{seller.sellerProfile?.bio || 'Vendedor local apasionado.'}</p>
-                    <div className="flex items-center justify-between mt-auto pt-1">
-                        <div className="flex items-center gap-2 text-gray-800 dark:text-gray-200">
-                             <div className="flex items-center gap-1">
-                                <Star className="h-4 w-4 text-yellow-400 fill-yellow-400" />
-                                <span className="text-xs font-bold">
-                                     {(seller.sellerProfile?.reputation?.count ?? 0) > 0 ? (seller.sellerProfile?.reputation?.average ?? 0).toFixed(1) : '0.0'}
-                                </span>
-                            </div>
-                            <span className="text-gray-400 dark:text-gray-600">-</span>
-                            <div className="flex items-center gap-1">
-                                <Bike className="h-4 w-4 text-primary" />
-                                <span className="text-xs font-bold">
-                                    ${seller.sellerProfile?.shippingPrice || 0}
-                                </span>
-                            </div>
-                        </div>
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={handleFavoriteToggle}
-                            className="h-7 w-7 rounded-full p-0 flex-shrink-0 hover:bg-gray-100 dark:hover:bg-neutral-dark"
-                        >
-                            <Heart className={cn('h-4 w-4', isFavorited ? 'fill-red-500 text-red-500' : 'text-gray-400')} />
-                        </Button>
+                    <div className="h-full flex flex-col justify-between">
+                      <p className="text-xs text-gray-600 dark:text-neutral-text line-clamp-2 mt-1">{seller.sellerProfile?.bio || 'Vendedor local apasionado.'}</p>
+                      <div className="flex items-center justify-between mt-auto pt-1">
+                          <div className="flex items-center gap-2 text-gray-800 dark:text-gray-200">
+                              <div className="flex items-center gap-1">
+                                  <Star className="h-4 w-4 text-yellow-400 fill-yellow-400" />
+                                  <span className="text-xs font-bold">
+                                      {(seller.sellerProfile?.reputation?.count ?? 0) > 0 ? (seller.sellerProfile?.reputation?.average ?? 0).toFixed(1) : '0.0'}
+                                  </span>
+                              </div>
+                              <span className="text-gray-400 dark:text-gray-600">-</span>
+                              <div className="flex items-center gap-1">
+                                  <Bike className="h-4 w-4 text-primary" />
+                                  <span className="text-xs font-bold">
+                                      ${seller.sellerProfile?.shippingPrice || 0}
+                                  </span>
+                              </div>
+                          </div>
+                          <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={handleFavoriteToggle}
+                              className="h-7 w-7 rounded-full p-0 flex-shrink-0 hover:bg-gray-100 dark:hover:bg-neutral-dark"
+                          >
+                              <Heart className={cn('h-4 w-4', isFavorited ? 'fill-red-500 text-red-500' : 'text-gray-400')} />
+                          </Button>
+                      </div>
                     </div>
                 </div>
             </Link>
@@ -203,7 +205,7 @@ function HomePageContent() {
                       </div>
                       <CarouselContent className="-ml-4">
                         {filteredSellers.map(seller => (
-                          <CarouselItem key={seller.id} className="pl-4 basis-[336px]">
+                          <CarouselItem key={seller.id} className="pl-4 basis-4/5 xs:basis-[336px]">
                             <SellerCard seller={seller} />
                           </CarouselItem>
                         ))}
