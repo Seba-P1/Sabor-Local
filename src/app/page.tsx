@@ -133,7 +133,7 @@ function HomePageContent() {
                           <CarouselItem key={seller.id} className="pl-4 basis-full sm:basis-1/2 md:basis-1/3">
                             <div className="bg-transparent dark:bg-transparent border-transparent dark:border-transparent shadow-none hover:shadow-md transition-all h-full">
                                 <Link href={`/vendedor/${seller.id}`} className="flex items-start gap-3 p-3 h-full">
-                                   <Avatar className="h-20 w-20 rounded-xl flex-shrink-0">
+                                   <Avatar className="h-20 w-20 rounded-xl flex-shrink-0 border border-gray-200 dark:border-neutral-border">
                                        <AvatarImage src={seller.sellerProfile?.avatar || undefined} alt={seller.name} className="object-cover" />
                                        <AvatarFallback className="rounded-xl text-xl bg-gray-200 dark:bg-neutral-dark text-gray-900 dark:text-white"><ChefHat /></AvatarFallback>
                                    </Avatar>
