@@ -78,9 +78,9 @@ function SellerCard({ seller }: { seller: PublicUserProfile }) {
                             variant="ghost"
                             size="icon"
                             onClick={handleFavoriteToggle}
-                            className="h-8 w-8 rounded-full p-0 flex-shrink-0 bg-gray-100 dark:bg-neutral-card hover:bg-gray-200 dark:hover:bg-neutral-dark"
+                            className="h-7 w-7 rounded-full p-0 flex-shrink-0 hover:bg-gray-200 dark:hover:bg-neutral-dark"
                         >
-                            <Heart className={cn('h-5 w-5', isFavorited ? 'fill-red-500 text-red-500' : 'text-gray-400')} />
+                            <Heart className={cn('h-4 w-4', isFavorited ? 'fill-red-500 text-red-500' : 'text-gray-400')} />
                         </Button>
                     </div>
                 </div>
