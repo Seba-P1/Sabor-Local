@@ -3,7 +3,7 @@
 
 import React, { useMemo, useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { AlertCircle, ChefHat, Star, Tag, Bike } from "lucide-react";
+import { AlertCircle, ChefHat, Star, Tag, Bike, Heart } from "lucide-react";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { Header } from "@/components/header";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -19,6 +19,76 @@ import { ProductCard } from "@/components/product-card";
 import { usePublicFeed } from "@/hooks/use-public-feed";
 import type { PublicUserProfile } from "@/types";
 import { cn } from "@/lib/utils";
+import { useToast } from "@/hooks/use-toast";
+
+function SellerCard({ seller }: { seller: PublicUserProfile }) {
+    const { userProfile, addFavoriteSeller, removeFavoriteSeller } = useUser();
+    const { toast } = useToast();
+
+    const isFavorited = useMemo(() =>
+        userProfile?.buyerProfile?.favoriteSellers?.includes(seller.id) ?? false,
+        [userProfile, seller.id]
+    );
+
+    const handleFavoriteToggle = (e: React.MouseEvent) => {
+        e.stopPropagation();
+        e.preventDefault();
+        if (!userProfile) {
+            toast({
+                variant: "destructive",
+                title: "Inicia sesión",
+                description: "Debes iniciar sesión para guardar favoritos.",
+            });
+            return;
+        }
+        if (isFavorited) {
+            removeFavoriteSeller(seller.id);
+        } else {
+            addFavoriteSeller(seller.id);
+        }
+    };
+    
+    return (
+        <div className="bg-transparent dark:bg-transparent border-transparent dark:border-transparent shadow-none hover:shadow-md transition-all h-full">
+            <Link href={`/vendedor/${seller.id}`} className="flex items-start gap-3 p-3 h-full">
+                <Avatar className="h-20 w-20 rounded-xl flex-shrink-0 border-2 border-gray-200 dark:border-neutral-border">
+                    <AvatarImage src={seller.sellerProfile?.avatar || undefined} alt={seller.name} className="object-cover" />
+                    <AvatarFallback className="rounded-xl text-xl bg-gray-200 dark:bg-neutral-dark text-gray-900 dark:text-white"><ChefHat /></AvatarFallback>
+                </Avatar>
+                <div className="flex-grow min-w-0 flex flex-col h-full">
+                    <p className="font-semibold text-base leading-tight truncate text-gray-900 dark:text-white">{seller.sellerProfile?.storeName || seller.name}</p>
+                    <p className="text-xs text-gray-600 dark:text-neutral-text line-clamp-2 mt-1">{seller.sellerProfile?.bio || 'Vendedor local apasionado.'}</p>
+                    <div className="flex items-center justify-between mt-auto pt-1">
+                        <div className="flex items-center gap-2 text-gray-800 dark:text-gray-200">
+                            <div className="flex items-center gap-1">
+                                <Star className="h-4 w-4 text-yellow-400 fill-yellow-400" />
+                                <span className="text-xs font-bold">
+                                    {(seller.sellerProfile?.reputation?.count ?? 0) > 0 ? (seller.sellerProfile?.reputation?.average ?? 0).toFixed(1) : '0.0'}
+                                </span>
+                            </div>
+                            <span className="text-gray-400 dark:text-gray-600">-</span>
+                            <div className="flex items-center gap-1">
+                                <Bike className="h-4 w-4 text-primary" />
+                                <span className="text-xs font-bold">
+                                    ${seller.sellerProfile?.shippingPrice || 0}
+                                </span>
+                            </div>
+                        </div>
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={handleFavoriteToggle}
+                            className="h-8 w-8 rounded-full p-0 flex-shrink-0"
+                        >
+                            <Heart className={cn('h-5 w-5', isFavorited ? 'fill-red-500 text-red-500' : 'text-gray-400')} />
+                        </Button>
+                    </div>
+                </div>
+            </Link>
+        </div>
+    );
+}
+
 
 // Componente "tonto" que solo recibe y renderiza los datos.
 // La lógica de carga y estado está encapsulada en el hook `usePublicFeed`.
@@ -131,33 +201,7 @@ function HomePageContent() {
                       <CarouselContent className="-ml-4">
                         {filteredSellers.map(seller => (
                           <CarouselItem key={seller.id} className="pl-4 basis-full sm:basis-1/2 md:basis-1/3">
-                            <div className="bg-transparent dark:bg-transparent border-transparent dark:border-transparent shadow-none hover:shadow-md transition-all h-full">
-                                <Link href={`/vendedor/${seller.id}`} className="flex items-start gap-3 p-3 h-full">
-                                   <Avatar className="h-20 w-20 rounded-xl flex-shrink-0 border-2 border-gray-200 dark:border-neutral-border">
-                                       <AvatarImage src={seller.sellerProfile?.avatar || undefined} alt={seller.name} className="object-cover" />
-                                       <AvatarFallback className="rounded-xl text-xl bg-gray-200 dark:bg-neutral-dark text-gray-900 dark:text-white"><ChefHat /></AvatarFallback>
-                                   </Avatar>
-                                   <div className="flex-grow min-w-0">
-                                       <p className="font-semibold text-base leading-tight truncate text-gray-900 dark:text-white">{seller.sellerProfile?.storeName || seller.name}</p>
-                                       <p className="text-xs text-gray-600 dark:text-neutral-text line-clamp-2 mt-1">{seller.sellerProfile?.bio || 'Vendedor local apasionado.'}</p>
-                                        <div className="flex items-center gap-2 mt-1.5 text-gray-800 dark:text-gray-200">
-                                            <div className="flex items-center gap-1">
-                                                <Star className="h-4 w-4 text-yellow-400 fill-yellow-400" />
-                                                <span className="text-xs font-bold">
-                                                  {(seller.sellerProfile?.reputation?.count ?? 0) > 0 ? (seller.sellerProfile?.reputation?.average ?? 0).toFixed(1) : '0.0'}
-                                                </span>
-                                            </div>
-                                            <span className="text-gray-400 dark:text-gray-600">-</span>
-                                            <div className="flex items-center gap-1">
-                                                <Bike className="h-4 w-4 text-primary" />
-                                                <span className="text-xs font-bold">
-                                                    ${seller.sellerProfile?.shippingPrice || 0}
-                                                </span>
-                                            </div>
-                                        </div>
-                                   </div>
-                                </Link>
-                           </div>
+                            <SellerCard seller={seller} />
                           </CarouselItem>
                         ))}
                       </CarouselContent>
