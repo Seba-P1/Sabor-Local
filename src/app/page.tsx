@@ -131,14 +131,14 @@ function HomePageContent() {
                         {filteredSellers.map(seller => (
                           <CarouselItem key={seller.id} className="pl-4 basis-full sm:basis-1/2 md:basis-1/3">
                             <Card className="bg-gray-50 dark:bg-neutral-card border-gray-200 dark:border-neutral-border hover:border-primary transition-all hover:shadow-md h-full">
-                                <Link href={`/vendedor/${seller.id}`} className="flex items-center gap-3 p-3 h-full">
-                                   <Avatar className="h-12 w-12 rounded-md flex-shrink-0">
+                                <Link href={`/vendedor/${seller.id}`} className="flex items-start gap-4 p-4 h-full">
+                                   <Avatar className="h-16 w-16 rounded-md flex-shrink-0">
                                        <AvatarImage src={seller.sellerProfile?.avatar || undefined} alt={seller.name} className="object-cover" />
                                        <AvatarFallback className="rounded-md text-xl bg-gray-200 dark:bg-neutral-dark text-gray-900 dark:text-white"><ChefHat /></AvatarFallback>
                                    </Avatar>
                                    <div className="flex-grow min-w-0">
                                        <p className="font-semibold text-base leading-tight truncate text-gray-900 dark:text-white">{seller.sellerProfile?.storeName || seller.name}</p>
-                                       <p className="text-xs text-gray-600 dark:text-neutral-text capitalize">Vendedor</p>
+                                       <p className="text-xs text-gray-600 dark:text-neutral-text capitalize line-clamp-2 mt-1">{seller.sellerProfile?.bio || 'Vendedor local apasionado.'}</p>
                                    </div>
                                 </Link>
                            </Card>
