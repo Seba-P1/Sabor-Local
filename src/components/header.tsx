@@ -38,9 +38,15 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
     setMounted(true);
+    const handleScroll = () => {
+      setScrolled(window.scrollY > 10);
+    };
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
   const handleLogout = async () => {
@@ -134,8 +140,19 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
     }
   ];
 
+  const ActionButtonWrapper = ({ children }: { children: React.ReactNode }) => (
+    <div className={cn(
+      "transition-all duration-300 rounded-full",
+      scrolled ? "bg-background/80 backdrop-blur-sm" : "bg-transparent"
+    )}>
+      {children}
+    </div>
+  );
+
+
   const ActionButtons = () => (
-    <>
+    <ActionButtonWrapper>
+        <div className="flex items-center gap-1 p-1">
         <FavoritesSheet>
             <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-9 sm:w-9 rounded-full">
                 <Heart className="h-5 w-5" />
@@ -154,52 +171,7 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
             <span className="sr-only">Ver carrito</span>
         </Button>
         </CartSheet>
-    </>
-  );
-
-  return (
-    <header className="fixed top-0 z-50 w-full bg-background/90 backdrop-blur-sm">
-      <div className="container mx-auto flex h-16 sm:h-20 items-center justify-between gap-1 px-2 sm:px-4">
-        
-        <div className={cn("flex-shrink-0", isMobileSearchOpen && 'hidden sm:block')}>
-          <Link href="/" onClick={handleLogoClick} className="flex items-center">
-            {renderLogo()}
-          </Link>
-        </div>
-
-        <div className="flex-1 w-full flex justify-end sm:justify-center">
-             <div className={cn("relative w-full sm:max-w-xl", isMobileSearchOpen ? 'block' : 'hidden sm:block')}>
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-500 dark:text-muted-foreground" />
-                <Input
-                  type="search"
-                  placeholder="Buscar locales o productos..."
-                  className="w-full pl-10 h-10 rounded-full bg-gray-100 dark:bg-card border-gray-200 dark:border-border focus:bg-gray-100 dark:focus:bg-card"
-                  value={searchQuery || ''}
-                  onChange={(e) => setSearchQuery ? setSearchQuery(e.target.value) : null}
-                  autoFocus={isMobileSearchOpen}
-                />
-                {isMobileSearchOpen && (
-                    <Button variant="ghost" size="icon" className="absolute right-1 top-1/2 -translate-y-1/2 rounded-full h-8 w-8" onClick={() => setIsMobileSearchOpen(false)}>
-                        <X className="h-5 w-5"/>
-                    </Button>
-                )}
-              </div>
-
-              {!isMobileSearchOpen && setSearchQuery !== undefined && (
-                 <div className="sm:hidden">
-                    <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full" onClick={() => setIsMobileSearchOpen(true)}>
-                        <Search className="h-5 w-5"/>
-                    </Button>
-                 </div>
-              )}
-        </div>
-        
-        <div className={cn("flex flex-shrink-0 items-center justify-end gap-1 sm:gap-1")}>
-            <div className={cn(isMobileSearchOpen && "hidden sm:flex", "flex items-center gap-1")}>
-                <ActionButtons />
-            </div>
-
-            {isLoading ? (
+         {isLoading ? (
                 <Skeleton className="h-9 w-9 rounded-full" />
             ) : user ? (
                 <DropdownMenu>
@@ -267,8 +239,65 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
                 </Button>
             )}
         </div>
+    </ActionButtonWrapper>
+  );
+
+  return (
+    <header className="fixed top-0 z-50 w-full">
+      <div className="container mx-auto flex h-16 sm:h-20 items-center justify-between gap-1 px-2 sm:px-4">
+        
+        <div className={cn(
+            "flex-shrink-0 transition-all duration-300 ease-in-out", 
+            isMobileSearchOpen && 'hidden sm:block',
+            scrolled ? 'opacity-0 -translate-y-full' : 'opacity-100 translate-y-0'
+            )}>
+          <Link href="/" onClick={handleLogoClick} className="flex items-center">
+            {renderLogo()}
+          </Link>
+        </div>
+
+        <div className="flex-1 w-full flex justify-center">
+             <div className={cn(
+                 "relative w-full sm:max-w-xl transition-all duration-300", 
+                 isMobileSearchOpen ? 'block' : 'hidden sm:block',
+                 scrolled ? "bg-background/80 backdrop-blur-sm rounded-full" : ""
+                 )}>
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-500 dark:text-muted-foreground" />
+                <Input
+                  type="search"
+                  placeholder="Buscar locales o productos..."
+                  className="w-full pl-10 h-10 rounded-full bg-transparent border-none focus:bg-transparent focus:ring-0"
+                  value={searchQuery || ''}
+                  onChange={(e) => setSearchQuery ? setSearchQuery(e.target.value) : null}
+                  autoFocus={isMobileSearchOpen}
+                />
+                {isMobileSearchOpen && (
+                    <Button variant="ghost" size="icon" className="absolute right-1 top-1/2 -translate-y-1/2 rounded-full h-8 w-8" onClick={() => setIsMobileSearchOpen(false)}>
+                        <X className="h-5 w-5"/>
+                    </Button>
+                )}
+              </div>
+
+              {!isMobileSearchOpen && setSearchQuery !== undefined && (
+                 <div className="sm:hidden">
+                    <ActionButtonWrapper>
+                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full" onClick={() => setIsMobileSearchOpen(true)}>
+                            <Search className="h-5 w-5"/>
+                        </Button>
+                    </ActionButtonWrapper>
+                 </div>
+              )}
+        </div>
+        
+        <div className={cn("flex flex-shrink-0 items-center justify-end gap-1 sm:gap-1")}>
+            <div className={cn(isMobileSearchOpen && "hidden sm:flex", "flex items-center")}>
+                <ActionButtons />
+            </div>
+        </div>
 
       </div>
     </header>
   );
 }
+
+    
