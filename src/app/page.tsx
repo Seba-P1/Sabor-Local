@@ -49,7 +49,7 @@ function SellerCard({ seller }: { seller: PublicUserProfile }) {
     };
     
     return (
-        <div className="bg-transparent dark:bg-transparent border-transparent dark:border-transparent shadow-none hover:shadow-md transition-all h-full">
+        <div className="bg-transparent dark:bg-transparent border-transparent dark:border-transparent shadow-none hover:shadow-md transition-all h-28 w-84">
             <Link href={`/vendedor/${seller.id}`} className="flex items-start gap-3 p-3 h-full">
                 <Avatar className="h-20 w-20 rounded-xl flex-shrink-0 border-2 border-gray-200 dark:border-neutral-border">
                     <AvatarImage src={seller.sellerProfile?.avatar || undefined} alt={seller.name} className="object-cover" />
@@ -78,7 +78,7 @@ function SellerCard({ seller }: { seller: PublicUserProfile }) {
                             variant="ghost"
                             size="icon"
                             onClick={handleFavoriteToggle}
-                            className="h-7 w-7 rounded-full p-0 flex-shrink-0 hover:bg-gray-200 dark:hover:bg-neutral-dark"
+                            className="h-7 w-7 rounded-full p-0 flex-shrink-0 hover:bg-gray-100 dark:hover:bg-neutral-dark"
                         >
                             <Heart className={cn('h-4 w-4', isFavorited ? 'fill-red-500 text-red-500' : 'text-gray-400')} />
                         </Button>
@@ -200,7 +200,7 @@ function HomePageContent() {
                       </div>
                       <CarouselContent className="-ml-4">
                         {filteredSellers.map(seller => (
-                          <CarouselItem key={seller.id} className="pl-4 basis-full sm:basis-1/2 md:basis-1/3">
+                          <CarouselItem key={seller.id} className="pl-4">
                             <SellerCard seller={seller} />
                           </CarouselItem>
                         ))}
