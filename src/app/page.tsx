@@ -3,7 +3,7 @@
 
 import React, { useMemo, useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { AlertCircle, ChefHat, Star, Tag } from "lucide-react";
+import { AlertCircle, ChefHat, Star, Tag, Bike } from "lucide-react";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { Header } from "@/components/header";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -140,16 +140,19 @@ function HomePageContent() {
                                    <div className="flex-grow min-w-0">
                                        <p className="font-semibold text-base leading-tight truncate text-gray-900 dark:text-white">{seller.sellerProfile?.storeName || seller.name}</p>
                                        <p className="text-xs text-gray-600 dark:text-neutral-text line-clamp-2 mt-1">{seller.sellerProfile?.bio || 'Vendedor local apasionado.'}</p>
-                                        <div className="flex items-center gap-1.5 mt-1.5">
-                                          <Star className="h-4 w-4 text-yellow-400 fill-yellow-400" />
-                                          {seller.sellerProfile?.reputation && seller.sellerProfile.reputation.count > 0 ? (
-                                              <>
-                                                  <span className="text-xs font-bold text-gray-800 dark:text-gray-200">{seller.sellerProfile.reputation.average.toFixed(1)}</span>
-                                                  <span className="text-xs text-gray-500 dark:text-gray-400">({seller.sellerProfile.reputation.count})</span>
-                                              </>
-                                          ) : (
-                                              <span className="text-xs text-gray-500 dark:text-gray-400">Sin calificaciones</span>
-                                          )}
+                                        <div className="flex items-center gap-4 mt-1.5">
+                                            <div className="flex items-center gap-1">
+                                                <Star className="h-4 w-4 text-yellow-400 fill-yellow-400" />
+                                                <span className="text-xs font-bold text-gray-800 dark:text-gray-200">
+                                                    {(seller.sellerProfile?.reputation?.average || 0).toFixed(1)}
+                                                </span>
+                                            </div>
+                                            <div className="flex items-center gap-1">
+                                                <Bike className="h-4 w-4 text-primary" />
+                                                <span className="text-xs font-bold text-gray-800 dark:text-gray-200">
+                                                    ${seller.sellerProfile?.shippingPrice || 0}
+                                                </span>
+                                            </div>
                                         </div>
                                    </div>
                                 </Link>
@@ -245,4 +248,3 @@ export default function Home() {
   
   return <HomePageContent />;
 }
-
