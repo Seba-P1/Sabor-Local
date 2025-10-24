@@ -25,11 +25,27 @@ import { useState, useEffect } from "react";
 import { Skeleton } from "./ui/skeleton";
 import { cn } from "@/lib/utils";
 import { FavoritesSheet } from "./favorites-sheet";
+import { PREDEFINED_CATEGORIES } from "@/lib/constants";
+
 
 interface HeaderProps {
   searchQuery?: string;
   setSearchQuery?: (query: string) => void;
 }
+
+const searchKeywords = [
+  "Pizzas",
+  "Hamburguesas",
+  "Empanadas",
+  "Sushi",
+  "Milanesas",
+  "Pastas",
+  "Lomitos",
+  "Vegano",
+  "Postres",
+  "Promociones"
+];
+
 
 export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
   const { user, userProfile, isLoading, logout } = useUser();
@@ -39,6 +55,15 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
   const [mounted, setMounted] = useState(false);
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [keywordIndex, setKeywordIndex] = useState(0);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setKeywordIndex((prevIndex) => (prevIndex + 1) % searchKeywords.length);
+    }, 3000); // Change keyword every 3 seconds
+
+    return () => clearInterval(interval);
+  }, []);
 
   useEffect(() => {
     setMounted(true);
@@ -263,9 +288,26 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
                  scrolled ? "bg-background/80 backdrop-blur-sm rounded-full" : ""
                  )}>
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-500 dark:text-muted-foreground" />
+                <div className="absolute left-10 top-1/2 -translate-y-1/2 h-5 flex items-center overflow-hidden">
+                    <span className='text-sm text-gray-500 dark:text-muted-foreground mr-1'>Buscar</span>
+                    <div className="relative h-5 w-28">
+                         {searchKeywords.map((keyword, index) => (
+                           <span
+                              key={keyword}
+                              className={cn(
+                                "absolute inset-0 text-sm text-gray-500 dark:text-muted-foreground transition-all duration-500",
+                                index === keywordIndex ? 'opacity-100 translate-y-0' : 'opacity-0',
+                                index > keywordIndex ? 'translate-y-full' : '-translate-y-full'
+                              )}
+                            >
+                              {keyword}
+                            </span>
+                         ))}
+                    </div>
+                </div>
                 <Input
                   type="search"
-                  placeholder="Buscar locales o productos..."
+                  placeholder=""
                   className="w-full pl-10 h-10 rounded-full bg-transparent border-none focus:bg-transparent focus:ring-0"
                   value={searchQuery || ''}
                   onChange={(e) => setSearchQuery ? setSearchQuery(e.target.value) : null}
@@ -299,5 +341,3 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
     </header>
   );
 }
-
-    
