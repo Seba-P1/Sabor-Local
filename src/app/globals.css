@@ -136,27 +136,30 @@
     animation: fade-in 0.4s ease-out;
   }
 
-  @keyframes slide-up-fade-in {
+  @keyframes slide-and-pause {
     0% {
       opacity: 0;
       transform: translateY(50%);
     }
-    10% {
+    5% {
       opacity: 1;
       transform: translateY(0);
     }
-    90% {
+    35% {
       opacity: 1;
       transform: translateY(0);
     }
-    100% {
+    40% {
       opacity: 0;
       transform: translateY(-50%);
     }
+    100% {
+      opacity: 0;
+    }
   }
 
-  .animate-slide-up-fade-in {
-    animation: slide-up-fade-in 3s ease-in-out infinite;
+  .animate-slide-and-pause {
+    animation: slide-and-pause 3s ease-in-out infinite;
   }
 }
     

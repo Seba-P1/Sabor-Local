@@ -268,7 +268,7 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
   );
 
   return (
-    <header className="fixed top-0 z-50 w-full">
+    <header className="fixed top-0 z-50 w-full bg-transparent">
       <div className="container mx-auto flex h-16 sm:h-20 items-center justify-between gap-1 px-2 sm:px-4">
         
         <div className={cn(
@@ -288,17 +288,17 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
                  scrolled ? "bg-background/80 backdrop-blur-sm rounded-full" : ""
                  )}>
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-500 dark:text-muted-foreground" />
-                <div className="absolute left-10 top-1/2 -translate-y-1/2 h-5 flex items-center overflow-hidden">
+                <div className="absolute left-10 top-1/2 -translate-y-1/2 h-5 flex items-center overflow-hidden pointer-events-none">
                     <span className='text-sm text-gray-500 dark:text-muted-foreground mr-1'>Buscar</span>
                     <div className="relative h-5 w-28">
                          {searchKeywords.map((keyword, index) => (
                            <span
                               key={keyword}
                               className={cn(
-                                "absolute inset-0 text-sm text-gray-500 dark:text-muted-foreground transition-all duration-500",
-                                index === keywordIndex ? 'opacity-100 translate-y-0' : 'opacity-0',
-                                index > keywordIndex ? 'translate-y-full' : '-translate-y-full'
+                                "absolute inset-0 text-sm text-gray-500 dark:text-muted-foreground animate-slide-and-pause",
+                                index === keywordIndex ? 'opacity-100' : 'opacity-0'
                               )}
+                              style={{ animationDelay: `${(index - keywordIndex) * 3}s` }}
                             >
                               {keyword}
                             </span>
