@@ -2,7 +2,7 @@
 
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { useCart } from '@/hooks/use-cart';
 import { useProducts } from '@/hooks/use-products';
@@ -14,9 +14,11 @@ import { getCartItemIdentifier } from '@/lib/utils';
 
 interface CartItemDisplayProps {
   item: CartItem;
+  onOperationStart: () => void;
+  onOperationEnd: () => void;
 }
 
-export function CartItemDisplay({ item }: CartItemDisplayProps) {
+export function CartItemDisplay({ item, onOperationStart, onOperationEnd }: CartItemDisplayProps) {
   const { getProductById } = useProducts();
   const { updateQuantity, removeFromCart } = useCart();
   const [product, setProduct] = useState<Product | null>(null);
@@ -32,6 +34,19 @@ export function CartItemDisplay({ item }: CartItemDisplayProps) {
     };
     fetchProduct();
   }, [item.productId, item.sellerId, getProductById]);
+
+  const handleUpdateQuantity = (newQuantity: number) => {
+    onOperationStart();
+    updateQuantity(itemIdentifier, newQuantity).finally(() => {
+        setTimeout(onOperationEnd, 500);
+    });
+  }
+
+  const handleRemove = () => {
+    onOperationStart();
+    removeFromCart(itemIdentifier);
+    setTimeout(onOperationEnd, 500);
+  }
 
   if (!product) {
     return (
@@ -94,16 +109,16 @@ export function CartItemDisplay({ item }: CartItemDisplayProps) {
 
         <div className="flex items-center space-x-2 mt-2">
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => updateQuantity(itemIdentifier, item.quantity - 1)}>
+            <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => handleUpdateQuantity(item.quantity - 1)}>
               <Minus className="h-3 w-3" />
             </Button>
             <span className="font-bold text-base">{item.quantity}</span>
-            <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => updateQuantity(itemIdentifier, item.quantity + 1)}>
+            <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => handleUpdateQuantity(item.quantity + 1)}>
               <Plus className="h-3 w-3" />
             </Button>
           </div>
           <span className="font-semibold flex-grow text-right">{formatPrice(item.totalPrice)}</span>
-          <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground" onClick={() => removeFromCart(itemIdentifier)}>
+          <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground" onClick={handleRemove}>
             <Trash2 className="h-4 w-4" />
             <span className="sr-only">Remove</span>
           </Button>
@@ -112,5 +127,3 @@ export function CartItemDisplay({ item }: CartItemDisplayProps) {
     </div>
   );
 }
-
-    

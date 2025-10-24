@@ -99,6 +99,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     setCartItems((prevItems) =>
       prevItems.filter(item => getCartItemIdentifier(item) !== itemIdentifier)
     );
+    return Promise.resolve();
   }, []);
 
   const updateQuantity = useCallback(async (itemIdentifier: string, newQuantity: number) => {

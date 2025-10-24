@@ -1,8 +1,7 @@
-
 "use client";
 
 import type { ReactNode } from "react";
-import { createContext, useEffect, useState, useMemo, useCallback } from "react";
+import { createContext, useEffect, useState, useMemo, useCallback, useRef } from "react";
 import type { User as FirebaseUser } from "firebase/auth";
 import {
   onAuthStateChanged,
@@ -115,12 +114,39 @@ const syncPublicProfile = async (uid: string, data: Partial<UserProfile>) => {
   await setDoc(publicProfileRef, sanitizeForFirestore(publicData), { merge: true });
 };
 
+/**
+ * ✅ FIX CRÍTICO: Función para comparar objetos profundamente
+ * Evita re-renders innecesarios cuando los datos no cambian realmente
+ */
+const deepEqual = (obj1: any, obj2: any): boolean => {
+  if (obj1 === obj2) return true;
+  
+  if (typeof obj1 !== 'object' || typeof obj2 !== 'object' || obj1 === null || obj2 === null) {
+    return false;
+  }
+  
+  const keys1 = Object.keys(obj1);
+  const keys2 = Object.keys(obj2);
+  
+  if (keys1.length !== keys2.length) return false;
+  
+  for (const key of keys1) {
+    if (!keys2.includes(key)) return false;
+    if (!deepEqual(obj1[key], obj2[key])) return false;
+  }
+  
+  return true;
+};
+
 export const UserProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<FirebaseUser | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  
+  // ✅ FIX CRÍTICO: Ref para almacenar el último perfil y evitar re-renders innecesarios
+  const lastProfileRef = useRef<UserProfile | null>(null);
 
   const handleAuthError = (err: any) => {
     if (err?.code === "auth/popup-closed-by-user") {
@@ -155,6 +181,7 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
       } else {
         setUser(null);
         setUserProfile(null);
+        lastProfileRef.current = null;
         await updateSession(null);
         setIsLoading(false);
         setIsLoaded(true);
@@ -176,8 +203,14 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
       async (docSnap) => {
         if (docSnap.exists()) {
           const profileData = { id: docSnap.id, ...(docSnap.data() as any) } as UserProfile;
-          setUserProfile(profileData);
-          await syncPublicProfile(user.uid, profileData);
+          
+          // ✅ FIX CRÍTICO: Solo actualizar el estado si los datos realmente cambiaron
+          // Esto previene re-renders innecesarios que cierran los Sheets
+          if (!deepEqual(lastProfileRef.current, profileData)) {
+            lastProfileRef.current = profileData;
+            setUserProfile(profileData);
+            await syncPublicProfile(user.uid, profileData);
+          }
         } else {
           const newProfileData: Partial<UserProfile> = {
             name: user.displayName || user.email?.split("@")[0] || "Nuevo Usuario",
@@ -200,6 +233,7 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
       (error) => {
         console.error("Error listening to user profile:", error);
         setUserProfile(null);
+        lastProfileRef.current = null;
         setIsLoading(false);
         setIsLoaded(true);
       }
@@ -256,6 +290,7 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     await signOut(auth);
     setUser(null);
     setUserProfile(null);
+    lastProfileRef.current = null;
     await updateSession(null);
     setIsLoading(false);
   };
@@ -290,7 +325,6 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
         };
       }
 
-      // Initialize buyerProfile if it doesn't exist
       if (!updatedData.buyerProfile) {
         updatedData.buyerProfile = baseProfile.buyerProfile || { savedAddresses: [], favoriteProducts: [], favoriteSellers: [] };
       }
@@ -349,7 +383,6 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
       
       let updatedAddresses = [...currentBuyerProfile.savedAddresses, newAddress];
 
-      // If the new address is set as default, or if it's the only one, make it so.
       if (newAddress.isDefault || updatedAddresses.length === 1) {
           updatedAddresses = updatedAddresses.map(addr => ({ ...addr, isDefault: addr.id === newAddress.id }));
       }
@@ -388,48 +421,109 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     [user, userProfile]
   );
 
+  // ✅ FIX CRÍTICO: Optimización de favoritos con actualización local
   const addFavoriteProduct = useCallback(
     async (compositeProductId: string) => {
       if (!user) return;
+      
+      // Actualización optimista del estado local
+      if (userProfile?.buyerProfile && !userProfile.buyerProfile.favoriteProducts.includes(compositeProductId)) {
+        const updatedProfile = {
+          ...userProfile,
+          buyerProfile: {
+            ...userProfile.buyerProfile,
+            favoriteProducts: [...userProfile.buyerProfile.favoriteProducts, compositeProductId]
+          }
+        };
+        lastProfileRef.current = updatedProfile;
+        setUserProfile(updatedProfile);
+      }
+      
+      // Actualizar Firestore en background
       const userRef = doc(db, "users", user.uid);
       await updateDoc(userRef, {
         "buyerProfile.favoriteProducts": arrayUnion(compositeProductId),
       });
     },
-    [user]
+    [user, userProfile]
   );
 
   const removeFavoriteProduct = useCallback(
     async (compositeProductId: string) => {
       if (!user) return;
+      
+      // Actualización optimista del estado local
+      if (userProfile?.buyerProfile) {
+        const updatedProfile = {
+          ...userProfile,
+          buyerProfile: {
+            ...userProfile.buyerProfile,
+            favoriteProducts: userProfile.buyerProfile.favoriteProducts.filter(id => id !== compositeProductId)
+          }
+        };
+        lastProfileRef.current = updatedProfile;
+        setUserProfile(updatedProfile);
+      }
+      
+      // Actualizar Firestore en background
       const userRef = doc(db, "users", user.uid);
       await updateDoc(userRef, {
         "buyerProfile.favoriteProducts": arrayRemove(compositeProductId),
       });
     },
-    [user]
+    [user, userProfile]
   );
 
   const addFavoriteSeller = useCallback(
     async (sellerId: string) => {
       if (!user) return;
+      
+      // Actualización optimista del estado local
+      if (userProfile?.buyerProfile && !userProfile.buyerProfile.favoriteSellers.includes(sellerId)) {
+        const updatedProfile = {
+          ...userProfile,
+          buyerProfile: {
+            ...userProfile.buyerProfile,
+            favoriteSellers: [...userProfile.buyerProfile.favoriteSellers, sellerId]
+          }
+        };
+        lastProfileRef.current = updatedProfile;
+        setUserProfile(updatedProfile);
+      }
+      
+      // Actualizar Firestore en background
       const userRef = doc(db, "users", user.uid);
       await updateDoc(userRef, {
         "buyerProfile.favoriteSellers": arrayUnion(sellerId),
       });
     },
-    [user]
+    [user, userProfile]
   );
 
   const removeFavoriteSeller = useCallback(
     async (sellerId: string) => {
       if (!user) return;
+      
+      // Actualización optimista del estado local
+      if (userProfile?.buyerProfile) {
+        const updatedProfile = {
+          ...userProfile,
+          buyerProfile: {
+            ...userProfile.buyerProfile,
+            favoriteSellers: userProfile.buyerProfile.favoriteSellers.filter(id => id !== sellerId)
+          }
+        };
+        lastProfileRef.current = updatedProfile;
+        setUserProfile(updatedProfile);
+      }
+      
+      // Actualizar Firestore en background
       const userRef = doc(db, "users", user.uid);
       await updateDoc(userRef, {
         "buyerProfile.favoriteSellers": arrayRemove(sellerId),
       });
     },
-    [user]
+    [user, userProfile]
   );
   
   const value = useMemo(() => ({

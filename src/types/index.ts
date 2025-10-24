@@ -272,8 +272,8 @@ export interface UserContextType {
 export interface CartContextType {
   cartItems: CartItem[];
   addToCart: (item: CartItem) => void;
-  removeFromCart: (itemIdentifier: string) => void;
-  updateQuantity: (itemIdentifier: string, newQuantity: number) => void;
+  removeFromCart: (itemIdentifier: string) => Promise<void>;
+  updateQuantity: (itemIdentifier: string, newQuantity: number) => Promise<void>;
   clearCart: () => void;
   cartCount: number;
   totalPrice: number;
