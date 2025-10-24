@@ -7,11 +7,13 @@ import { useSellers } from '@/hooks/use-sellers';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetClose } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Heart, Loader2, Package, Store, Trash2, X, Search } from 'lucide-react';
+import { Heart, Loader2, Package, Store, Trash2, X, Search, Bike, Star } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import type { Product, PublicUserProfile } from '@/types';
 import { cn } from '@/lib/utils';
+import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
+import { ChefHat } from 'lucide-react';
 
 function FavoriteProductItem({ product, onRemove, closeSheet }: { product: Product, onRemove: (id: string) => void, closeSheet: () => void }) {
     const formatPrice = (price: number) => {
@@ -81,52 +83,51 @@ function FavoriteProductItem({ product, onRemove, closeSheet }: { product: Produ
 
 function FavoriteSellerItem({ seller, onRemove, closeSheet }: { seller: PublicUserProfile, onRemove: (id: string) => void, closeSheet: () => void }) {
     return (
-        <div className="bg-transparent border border-transparent rounded-xl p-3 hover:bg-gray-100/50 dark:hover:bg-[#1a1a1a]/50 transition-all">
-            <div className="flex gap-3 h-[80px]">
-                {/* AVATAR con bordes redondeados y botón eliminar */}
-                <div className="relative flex-shrink-0">
-                    <Link href={`/vendedor/${seller.id}`} onClick={closeSheet}>
-                        <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-primary to-orange-400 flex items-center justify-center text-white font-bold text-lg overflow-hidden shadow-sm">
-                            {seller.sellerProfile?.avatar ? (
-                                <Image
-                                    src={seller.sellerProfile.avatar}
-                                    alt={seller.sellerProfile.storeName}
-                                    width={80}
-                                    height={80}
-                                    className="w-full h-full object-cover"
-                                />
-                            ) : (
-                                seller.sellerProfile?.storeName.charAt(0).toUpperCase()
-                            )}
+      <div className="bg-transparent border border-transparent rounded-xl p-3 hover:bg-gray-100/50 dark:hover:bg-[#1a1a1a]/50 transition-all">
+        <Link href={`/vendedor/${seller.id}`} onClick={closeSheet} className="flex items-start gap-3 h-full">
+            <div className="relative h-24 w-24 flex-shrink-0">
+                <Avatar className="h-full w-full rounded-xl border-2 border-gray-200 dark:border-neutral-border">
+                    <AvatarImage src={seller.sellerProfile?.avatar || undefined} alt={seller.name} className="object-cover" />
+                    <AvatarFallback className="rounded-xl text-xl bg-gray-200 dark:bg-neutral-dark text-gray-900 dark:text-white"><ChefHat /></AvatarFallback>
+                </Avatar>
+            </div>
+            <div className="flex-grow min-w-0 flex flex-col h-full">
+                <p className="font-semibold text-base leading-tight truncate text-gray-900 dark:text-white mb-1">{seller.sellerProfile?.storeName || seller.name}</p>
+                <div className="h-full flex flex-col justify-between">
+                    <p className="text-xs text-gray-600 dark:text-neutral-text line-clamp-2 mt-1">{seller.sellerProfile?.bio || 'Vendedor local apasionado.'}</p>
+                    <div className="flex items-center justify-between mt-auto pt-1">
+                        <div className="flex items-center gap-2 text-gray-800 dark:text-gray-200">
+                            <div className="flex items-center gap-1">
+                                <Star className="h-4 w-4 text-yellow-400 fill-yellow-400" />
+                                <span className="text-xs font-bold">
+                                    {(seller.sellerProfile?.reputation?.count ?? 0) > 0 ? (seller.sellerProfile?.reputation?.average ?? 0).toFixed(1) : '0.0'}
+                                </span>
+                            </div>
+                            <span className="text-gray-400 dark:text-gray-600">-</span>
+                            <div className="flex items-center gap-1">
+                                <Bike className="h-4 w-4 text-primary" />
+                                <span className="text-xs font-bold">
+                                    ${seller.sellerProfile?.shippingPrice || 0}
+                                </span>
+                            </div>
                         </div>
-                    </Link>
-                    {/* BOTÓN ELIMINAR - Esquina inferior izquierda */}
-                    <button
-                        onClick={() => onRemove(seller.id)}
-                        className="absolute -bottom-1 -left-1 p-1.5 bg-white dark:bg-[#1a1a1a] hover:bg-gray-100 dark:hover:bg-[#2a2a2a] rounded-full shadow-md transition-colors group border border-gray-200 dark:border-[#2a2a2a]"
-                    >
-                        <Trash2 className="w-3.5 h-3.5 text-gray-500 dark:text-gray-400 group-hover:text-red-400 transition-colors" />
-                    </button>
-                </div>
-
-                {/* INFORMACIÓN - Ocupa todo el espacio disponible */}
-                <div className="flex-1 min-w-0 flex flex-col justify-between py-0 pr-0">
-                    <div className="space-y-0.5 flex-1 overflow-hidden">
-                        {/* Nombre del vendedor */}
-                        <Link href={`/vendedor/${seller.id}`} onClick={closeSheet}>
-                            <h3 className="text-sm font-semibold text-gray-900 dark:text-white leading-tight line-clamp-1 hover:underline">
-                                {seller.sellerProfile?.storeName}
-                            </h3>
-                        </Link>
-                        
-                        {/* Bio del vendedor - Espaciado interlineal reducido */}
-                        <p className="text-[11px] text-gray-500 dark:text-gray-400 line-clamp-4 leading-[1.3]">
-                            {seller.sellerProfile?.bio || 'Sin descripción'}
-                        </p>
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                e.preventDefault();
+                                onRemove(seller.id);
+                            }}
+                            className="h-7 w-7 rounded-full p-0 flex-shrink-0 hover:bg-gray-100 dark:hover:bg-neutral-dark"
+                        >
+                            <Heart className={'h-4 w-4 fill-red-500 text-red-500'} />
+                        </Button>
                     </div>
                 </div>
             </div>
-        </div>
+        </Link>
+      </div>
     );
 }
 
