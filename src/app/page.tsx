@@ -204,7 +204,7 @@ function HomePageContent() {
                       </div>
                       <CarouselContent className="-ml-2">
                         {filteredSellers.map(seller => (
-                          <CarouselItem key={seller.id} className="pl-2 basis-4/5 xs:basis-[336px]">
+                          <CarouselItem key={seller.id} className="pl-2 basis-full xs:basis-[336px]">
                             <SellerCard seller={seller} />
                           </CarouselItem>
                         ))}
