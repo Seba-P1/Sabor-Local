@@ -33,19 +33,19 @@ interface HeaderProps {
   setSearchQuery?: (query: string) => void;
 }
 
-const searchKeywords = [
-  "Pizzas",
-  "Hamburguesas",
-  "Empanadas",
-  "Sushi",
-  "Milanesas",
-  "Pastas",
-  "Lomitos",
-  "Vegano",
-  "Postres",
-  "Promociones"
-];
+const searchKeywords = PREDEFINED_CATEGORIES.filter(c => !["Bebidas", "Guarniciones", "Sin Tacc"].includes(c));
 
+// Función para barajar el array
+const shuffleArray = (array: string[]) => {
+  let currentIndex = array.length, randomIndex;
+  while (currentIndex !== 0) {
+    randomIndex = Math.floor(Math.random() * currentIndex);
+    currentIndex--;
+    [array[currentIndex], array[randomIndex]] = [
+      array[randomIndex], array[currentIndex]];
+  }
+  return array;
+};
 
 export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
   const { user, userProfile, isLoading, logout } = useUser();
@@ -56,14 +56,20 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [keywordIndex, setKeywordIndex] = useState(0);
+  const [shuffledKeywords, setShuffledKeywords] = useState<string[]>([]);
 
   useEffect(() => {
+    setShuffledKeywords(shuffleArray([...searchKeywords]));
+  }, []);
+
+  useEffect(() => {
+    if (shuffledKeywords.length === 0) return;
     const interval = setInterval(() => {
-      setKeywordIndex((prevIndex) => (prevIndex + 1) % searchKeywords.length);
-    }, 3000); // Change keyword every 3 seconds
+      setKeywordIndex((prevIndex) => (prevIndex + 1) % shuffledKeywords.length);
+    }, 3000); 
 
     return () => clearInterval(interval);
-  }, []);
+  }, [shuffledKeywords]);
 
   useEffect(() => {
     setMounted(true);
@@ -290,20 +296,16 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-500 dark:text-muted-foreground" />
                 <div className="absolute left-10 top-1/2 -translate-y-1/2 h-5 flex items-center overflow-hidden pointer-events-none">
                     <span className='text-sm text-gray-500 dark:text-muted-foreground mr-1'>Buscar</span>
-                    <div className="relative h-5 w-28">
-                         {searchKeywords.map((keyword, index) => (
-                           <span
-                              key={keyword}
-                              className={cn(
-                                "absolute inset-0 text-sm text-gray-500 dark:text-muted-foreground animate-slide-and-pause",
-                                index === keywordIndex ? 'opacity-100' : 'opacity-0'
-                              )}
-                              style={{ animationDelay: `${(index - keywordIndex) * 3}s` }}
+                    {shuffledKeywords.length > 0 && (
+                        <div className="relative h-5 w-28">
+                            <span
+                                key={shuffledKeywords[keywordIndex]}
+                                className="absolute inset-0 text-sm text-gray-500 dark:text-muted-foreground animate-slide-and-pause"
                             >
-                              {keyword}
+                                {shuffledKeywords[keywordIndex]}
                             </span>
-                         ))}
-                    </div>
+                        </div>
+                    )}
                 </div>
                 <Input
                   type="search"
