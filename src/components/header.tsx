@@ -21,7 +21,7 @@ import { Badge } from "@/components/ui/badge";
 import { CartSheet } from "./cart-sheet";
 import Image from "next/image";
 import { useTheme } from "next-themes";
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { Skeleton } from "./ui/skeleton";
 import { cn } from "@/lib/utils";
 import { FavoritesSheet } from "./favorites-sheet";
@@ -35,7 +35,6 @@ interface HeaderProps {
 
 const searchKeywords = PREDEFINED_CATEGORIES.filter(c => !["Bebidas", "Guarniciones", "Sin Tacc"].includes(c));
 
-// Función para barajar el array
 const shuffleArray = (array: string[]) => {
   let currentIndex = array.length, randomIndex;
   while (currentIndex !== 0) {
@@ -47,6 +46,42 @@ const shuffleArray = (array: string[]) => {
   return array;
 };
 
+// Componente memoizado para la animación del placeholder.
+// Esto evita que el Header se re-renderice cada vez que cambia el keyword.
+const AnimatedSearchPlaceholder = React.memo(function AnimatedSearchPlaceholder() {
+    const [shuffledKeywords, setShuffledKeywords] = useState<string[]>([]);
+    const [keywordIndex, setKeywordIndex] = useState(0);
+
+    useEffect(() => {
+        setShuffledKeywords(shuffleArray([...searchKeywords]));
+    }, []);
+
+    useEffect(() => {
+        if (shuffledKeywords.length === 0) return;
+        const interval = setInterval(() => {
+            setKeywordIndex((prevIndex) => (prevIndex + 1) % shuffledKeywords.length);
+        }, 3000);
+
+        return () => clearInterval(interval);
+    }, [shuffledKeywords]);
+
+    if (shuffledKeywords.length === 0) {
+        return null;
+    }
+
+    return (
+        <div className="relative h-5 w-28 overflow-hidden">
+            <span
+                key={shuffledKeywords[keywordIndex]}
+                className="absolute inset-0 text-sm text-gray-500 dark:text-muted-foreground animate-slide-and-pause"
+            >
+                {shuffledKeywords[keywordIndex]}
+            </span>
+        </div>
+    );
+});
+
+
 export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
   const { user, userProfile, isLoading, logout } = useUser();
   const { cartCount, clearCart } = useCart();
@@ -55,22 +90,7 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
   const [mounted, setMounted] = useState(false);
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [keywordIndex, setKeywordIndex] = useState(0);
-  const [shuffledKeywords, setShuffledKeywords] = useState<string[]>([]);
-
-  useEffect(() => {
-    setShuffledKeywords(shuffleArray([...searchKeywords]));
-  }, []);
-
-  useEffect(() => {
-    if (shuffledKeywords.length === 0) return;
-    const interval = setInterval(() => {
-      setKeywordIndex((prevIndex) => (prevIndex + 1) % shuffledKeywords.length);
-    }, 3000); 
-
-    return () => clearInterval(interval);
-  }, [shuffledKeywords]);
-
+  
   useEffect(() => {
     setMounted(true);
     const handleScroll = () => {
@@ -287,16 +307,7 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-500 dark:text-muted-foreground" />
                 <div className="absolute left-10 top-1/2 -translate-y-1/2 h-5 flex items-center overflow-hidden pointer-events-none">
                     <span className='text-sm text-gray-500 dark:text-muted-foreground mr-1'>Buscar</span>
-                    {shuffledKeywords.length > 0 && (
-                        <div className="relative h-5 w-28 overflow-hidden">
-                            <span
-                                key={shuffledKeywords[keywordIndex]}
-                                className="absolute inset-0 text-sm text-gray-500 dark:text-muted-foreground animate-slide-and-pause"
-                            >
-                                {shuffledKeywords[keywordIndex]}
-                            </span>
-                        </div>
-                    )}
+                    <AnimatedSearchPlaceholder />
                 </div>
                 <Input
                   type="search"
