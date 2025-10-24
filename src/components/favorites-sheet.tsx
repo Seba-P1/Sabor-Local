@@ -28,61 +28,48 @@ function FavoriteProductItem({ product, onRemove, closeSheet }: { product: Produ
     };
 
     return (
-        <div className="bg-transparent border border-transparent rounded-xl p-3 hover:bg-gray-100/50 dark:hover:bg-[#1a1a1a]/50 transition-all">
-            <div className="flex gap-3 h-[80px]">
-                {/* IMAGEN con bordes redondeados y botón eliminar */}
-                <div className="relative flex-shrink-0">
-                    <Link href={`/vendedor/${product.seller.id}/producto/${product.id}`} onClick={closeSheet}>
-                        <div className="w-20 h-20 rounded-2xl overflow-hidden bg-gray-200 dark:bg-[#0f0f0f] shadow-sm">
-                            <Image
-                                src={product.images[0]}
-                                alt={product.name}
-                                width={80}
-                                height={80}
-                                className="w-full h-full object-cover"
-                            />
-                        </div>
-                    </Link>
-                    {/* BOTÓN ELIMINAR - Esquina inferior izquierda */}
-                    <button
-                        onClick={handleRemoveClick}
-                        className="absolute -bottom-1 -left-1 p-1.5 bg-white dark:bg-[#1a1a1a] hover:bg-gray-100 dark:hover:bg-[#2a2a2a] rounded-full shadow-md transition-colors group border border-gray-200 dark:border-[#2a2a2a]"
-                    >
-                        <Trash2 className="w-3.5 h-3.5 text-gray-500 dark:text-gray-400 group-hover:text-red-400 transition-colors" />
-                    </button>
-                </div>
-
-                {/* INFORMACIÓN - Ocupa todo el espacio disponible */}
-                <div className="flex-1 min-w-0 flex flex-col justify-between py-0 pr-0">
-                    <div className="space-y-0.5 flex-1 overflow-hidden">
-                        {/* Nombre del producto */}
-                        <Link href={`/vendedor/${product.seller.id}/producto/${product.id}`} onClick={closeSheet}>
-                            <h3 className="text-sm font-semibold text-gray-900 dark:text-white leading-tight line-clamp-1 hover:underline">
-                                {product.name}
-                            </h3>
-                        </Link>
-                        
-                        {/* Vendedor */}
-                        <Link href={`/vendedor/${product.seller.id}`} onClick={closeSheet}>
-                            <p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-1 hover:underline leading-tight">
-                                {product.seller.sellerProfile?.storeName}
-                            </p>
-                        </Link>
-
-                        {/* Descripción del producto - Espaciado interlineal reducido */}
-                        {product.description && (
-                            <p className="text-[10px] text-gray-500 dark:text-gray-400 line-clamp-2 leading-[1.3]">
-                                {product.description}
-                            </p>
-                        )}
+        <div className="bg-transparent border border-transparent rounded-xl p-3 hover:bg-gray-100/50 dark:hover:bg-[#1a1a1a]/50 transition-all flex gap-3 h-[80px]">
+            {/* IMAGEN con bordes redondeados */}
+            <div className="relative flex-shrink-0">
+                <Link href={`/vendedor/${product.seller.id}/producto/${product.id}`} onClick={closeSheet}>
+                    <div className="w-20 h-20 rounded-2xl overflow-hidden bg-gray-200 dark:bg-[#0f0f0f] shadow-sm">
+                        <Image
+                            src={product.images[0]}
+                            alt={product.name}
+                            width={80}
+                            height={80}
+                            className="w-full h-full object-cover"
+                        />
                     </div>
-
-                    {/* Precio - Margen reducido */}
-                    <p className="text-sm font-bold text-primary mt-0 line-clamp-1">
-                        {formatPrice(product.basePrice)}
-                    </p>
-                </div>
+                </Link>
+                {/* BOTÓN ELIMINAR - Esquina inferior izquierda */}
+                <button
+                    onClick={handleRemoveClick}
+                    className="absolute -bottom-1 -left-1 p-1.5 bg-white dark:bg-[#1a1a1a] hover:bg-gray-100 dark:hover:bg-[#2a2a2a] rounded-full shadow-md transition-colors group border border-gray-200 dark:border-[#2a2a2a]"
+                >
+                    <Trash2 className="w-3.5 h-3.5 text-gray-500 dark:text-gray-400 group-hover:text-red-400 transition-colors" />
+                </button>
             </div>
+
+            {/* INFORMACIÓN */}
+            <Link href={`/vendedor/${product.seller.id}/producto/${product.id}`} onClick={closeSheet} className="flex-1 min-w-0 flex flex-col justify-between py-0 pr-0">
+                <div className="space-y-0.5 flex-1 overflow-hidden">
+                    <h3 className="text-sm font-semibold text-gray-900 dark:text-white leading-tight line-clamp-1 hover:underline">
+                        {product.name}
+                    </h3>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-1 hover:underline leading-tight">
+                        {product.seller.sellerProfile?.storeName}
+                    </p>
+                    {product.description && (
+                        <p className="text-[10px] text-gray-500 dark:text-gray-400 line-clamp-2 leading-[1.3]">
+                            {product.description}
+                        </p>
+                    )}
+                </div>
+                <p className="text-sm font-bold text-primary mt-0 line-clamp-1">
+                    {formatPrice(product.basePrice)}
+                </p>
+            </Link>
         </div>
     );
 }
@@ -97,15 +84,17 @@ function FavoriteSellerItem({ seller, onRemove, closeSheet }: { seller: PublicUs
     
     return (
       <div className="bg-transparent border border-transparent rounded-xl p-3 hover:bg-gray-100/50 dark:hover:bg-[#1a1a1a]/50 transition-all">
-        <Link href={`/vendedor/${seller.id}`} onClick={closeSheet} className="flex items-start gap-3 h-full">
-            <div className="relative h-24 w-24 flex-shrink-0">
+        <div className="flex items-start gap-3 h-full">
+            <Link href={`/vendedor/${seller.id}`} onClick={closeSheet} className="relative h-24 w-24 flex-shrink-0">
                 <Avatar className="h-full w-full rounded-xl border-2 border-gray-200 dark:border-neutral-border">
                     <AvatarImage src={seller.sellerProfile?.avatar || undefined} alt={seller.name} className="object-cover" />
                     <AvatarFallback className="rounded-xl text-xl bg-gray-200 dark:bg-neutral-dark text-gray-900 dark:text-white"><ChefHat /></AvatarFallback>
                 </Avatar>
-            </div>
+            </Link>
             <div className="flex-grow min-w-0 flex flex-col h-full">
-                <p className="font-semibold text-base leading-tight truncate text-gray-900 dark:text-white mb-1">{seller.sellerProfile?.storeName || seller.name}</p>
+                <Link href={`/vendedor/${seller.id}`} onClick={closeSheet}>
+                  <p className="font-semibold text-base leading-tight truncate text-gray-900 dark:text-white mb-1 hover:underline">{seller.sellerProfile?.storeName || seller.name}</p>
+                </Link>
                 <div className="h-full flex flex-col justify-between">
                     <p className="text-xs text-gray-600 dark:text-neutral-text line-clamp-2 mt-1">{seller.sellerProfile?.bio || 'Vendedor local apasionado.'}</p>
                     <div className="flex items-center justify-between mt-auto pt-1">
@@ -135,7 +124,7 @@ function FavoriteSellerItem({ seller, onRemove, closeSheet }: { seller: PublicUs
                     </div>
                 </div>
             </div>
-        </Link>
+        </div>
       </div>
     );
 }
