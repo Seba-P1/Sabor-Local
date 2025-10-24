@@ -141,11 +141,11 @@
       opacity: 0;
       transform: translateY(50%);
     }
-    20% {
+    10% {
       opacity: 1;
       transform: translateY(0);
     }
-    80% {
+    90% {
       opacity: 1;
       transform: translateY(0);
     }
