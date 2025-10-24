@@ -288,7 +288,7 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
                 <div className="absolute left-10 top-1/2 -translate-y-1/2 h-5 flex items-center overflow-hidden pointer-events-none">
                     <span className='text-sm text-gray-500 dark:text-muted-foreground mr-1'>Buscar</span>
                     {shuffledKeywords.length > 0 && (
-                        <div className="relative h-5 w-28">
+                        <div className="relative h-5 w-28 overflow-hidden">
                             <span
                                 key={shuffledKeywords[keywordIndex]}
                                 className="absolute inset-0 text-sm text-gray-500 dark:text-muted-foreground animate-slide-and-pause"
