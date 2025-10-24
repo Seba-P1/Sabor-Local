@@ -1,3 +1,4 @@
+
 "use client";
 
 import Image from "next/image";
@@ -160,6 +161,16 @@ export function CartSheet({ children }: { children: ReactNode }) {
     }
   }, [user, userProfile, cartItems, sellerInfo, shippingOption, deliveryAddress, finalTotalPrice, router, toast]);
   
+  const handleOperationStart = useCallback(() => {
+    isOperatingRef.current = true;
+  }, []);
+
+  const handleOperationEnd = useCallback(() => {
+    setTimeout(() => {
+        isOperatingRef.current = false;
+    }, 500);
+  }, []);
+  
   // Formatear precio en pesos argentinos
   const formatPrice = (price: number) => {
     return price.toLocaleString('es-AR', { 
@@ -191,7 +202,12 @@ export function CartSheet({ children }: { children: ReactNode }) {
         <ScrollArea className="flex-1">
           <div className="flex flex-col gap-6 p-4 sm:p-6">
             {cartItems.map((item) => (
-              <CartItemDisplay key={getCartItemIdentifier(item)} item={item} />
+              <CartItemDisplay 
+                key={getCartItemIdentifier(item)} 
+                item={item}
+                onOperationStart={handleOperationStart}
+                onOperationEnd={handleOperationEnd}
+               />
             ))}
           </div>
         </ScrollArea>

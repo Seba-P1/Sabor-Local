@@ -1,5 +1,3 @@
-
-
 "use client";
 
 import type { ReactNode } from "react";
@@ -12,7 +10,6 @@ import { getCartItemIdentifier } from "@/lib/utils";
 
 const CART_STORAGE_KEY = 'saborlocalrc-cart';
 
-
 export const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export const CartProvider = ({ children }: { children: ReactNode }) => {
@@ -20,65 +17,88 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   const { getProductById } = useProducts();
   const { user } = useUser();
   const { toast } = useToast();
-  const previousCartCount = useRef(0);
+  
+  // ✅ FIX: Usar useRef para tracking sin causar re-renders
+  const previousCartCountRef = useRef(0);
+  const previousCartItemsRef = useRef<CartItem[]>([]);
+  const isInitialMountRef = useRef(true);
 
-   useEffect(() => {
+  // ✅ FIX: Cargar carrito solo una vez al montar
+  useEffect(() => {
     if (user) {
       try {
         const storedCart = localStorage.getItem(`${CART_STORAGE_KEY}-${user.uid}`);
         if (storedCart) {
           const parsedCart = JSON.parse(storedCart);
           setCartItems(parsedCart);
-          previousCartCount.current = parsedCart.reduce((acc: number, item: CartItem) => acc + item.quantity, 0);
-        } else {
-          setCartItems([]);
-          previousCartCount.current = 0;
+          previousCartCountRef.current = parsedCart.reduce((acc: number, item: CartItem) => acc + item.quantity, 0);
+          previousCartItemsRef.current = parsedCart;
         }
       } catch (error) {
         console.error("Failed to load cart from localStorage:", error);
-        setCartItems([]);
       }
     } else {
-        setCartItems([]);
+      setCartItems([]);
+      previousCartCountRef.current = 0;
+      previousCartItemsRef.current = [];
     }
-  }, [user]);
+    
+    isInitialMountRef.current = false;
+  }, [user]); // ✅ Solo depende de user
 
+  // ✅ FIX: Guardar en localStorage sin efectos secundarios de toast
   useEffect(() => {
-    if (user) {
+    if (user && !isInitialMountRef.current) {
       try {
         localStorage.setItem(`${CART_STORAGE_KEY}-${user.uid}`, JSON.stringify(cartItems));
-        
-        const currentCartCount = cartItems.reduce((acc, item) => acc + item.quantity, 0);
-        const prevCount = previousCartCount.current;
-
-        if (currentCartCount > prevCount) {
-           toast({
-              title: "¡Agregado!",
-              description: `Un producto fue agregado a tu carrito.`,
-          });
-        }
-        previousCartCount.current = currentCartCount;
-
       } catch (error) {
         console.error("Failed to save cart to localStorage:", error);
       }
     }
-  }, [cartItems, user, toast]);
+  }, [cartItems, user]);
+
+  // ✅ FIX: Efecto separado SOLO para mostrar toasts cuando se AGREGAN productos
+  useEffect(() => {
+    if (isInitialMountRef.current || !user) return;
+
+    const currentCartCount = cartItems.reduce((acc, item) => acc + item.quantity, 0);
+    const prevCount = previousCartCountRef.current;
+
+    // ✅ Solo mostrar toast cuando se AGREGA un producto (no cuando se elimina)
+    if (currentCartCount > prevCount) {
+      toast({
+        title: "¡Agregado!",
+        description: `Un producto fue agregado a tu carrito.`,
+      });
+    }
+
+    // ✅ Actualizar la referencia después del efecto
+    previousCartCountRef.current = currentCartCount;
+    previousCartItemsRef.current = cartItems;
+  }, [cartItems, user, toast]); // ✅ Dependencias correctas
 
   const addToCart = useCallback(async (itemToAdd: CartItem) => {
     if (!itemToAdd.sellerId) {
-        toast({ variant: 'destructive', title: "Error", description: "Falta la información del vendedor." });
-        console.error("addToCart: Se intentó agregar un item sin sellerId", itemToAdd);
+        toast({ 
+          variant: 'destructive', 
+          title: "Error", 
+          description: "Falta la información del vendedor." 
+        });
         return;
     }
 
     setCartItems((prevItems) => {
         const mustClearCart = prevItems.length > 0 && prevItems[0].sellerId !== itemToAdd.sellerId;
+        
         if (mustClearCart) {
-            toast({ variant: 'destructive', title: "Carrito de otro vendedor", description: "Solo puedes agregar productos de un mismo vendedor a la vez. Tu carrito ha sido vaciado." });
+            toast({ 
+              variant: 'destructive', 
+              title: "Carrito de otro vendedor", 
+              description: "Solo puedes agregar productos de un mismo vendedor a la vez. Tu carrito ha sido vaciado." 
+            });
         }
-        const currentItems = mustClearCart ? [] : prevItems;
 
+        const currentItems = mustClearCart ? [] : prevItems;
         const itemIdentifierToAdd = getCartItemIdentifier(itemToAdd);
         const existingItemIndex = currentItems.findIndex(i => getCartItemIdentifier(i) === itemIdentifierToAdd);
 
@@ -88,9 +108,14 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
             const newQuantity = existingItem.quantity + itemToAdd.quantity;
             const newTotalPrice = existingItem.totalPrice + itemToAdd.totalPrice;
 
-            newItems[existingItemIndex] = { ...existingItem, quantity: newQuantity, totalPrice: newTotalPrice };
+            newItems[existingItemIndex] = { 
+              ...existingItem, 
+              quantity: newQuantity, 
+              totalPrice: newTotalPrice 
+            };
             return newItems;
         }
+        
         return [...currentItems, itemToAdd];
     });
   }, [toast]);
@@ -99,7 +124,6 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     setCartItems((prevItems) =>
       prevItems.filter(item => getCartItemIdentifier(item) !== itemIdentifier)
     );
-    return Promise.resolve();
   }, []);
 
   const updateQuantity = useCallback(async (itemIdentifier: string, newQuantity: number) => {
@@ -113,12 +137,20 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       
       const product = await getProductById(itemToUpdate.sellerId, itemToUpdate.productId);
       if (!product) {
-          toast({ variant: 'destructive', title: "Error", description: "No se pudo encontrar el producto para actualizar."});
+          toast({ 
+            variant: 'destructive', 
+            title: "Error", 
+            description: "No se pudo encontrar el producto para actualizar."
+          });
           return;
       }
 
       if (newQuantity > product.stock) {
-          toast({ variant: 'destructive', title: 'Stock insuficiente' });
+          toast({ 
+            variant: 'destructive', 
+            title: 'Stock insuficiente',
+            description: `Solo quedan ${product.stock} unidades disponibles.`
+          });
           return;
       }
 
@@ -139,6 +171,9 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
 
   const clearCart = useCallback(() => {
     setCartItems([]);
+    previousCartCountRef.current = 0;
+    previousCartItemsRef.current = [];
+    
     if(user) {
         try {
             localStorage.removeItem(`${CART_STORAGE_KEY}-${user.uid}`);
@@ -148,6 +183,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [user]);
 
+  // ✅ FIX: Memoizar valores computados
   const cartCount = useMemo(() => {
     return cartItems.reduce((acc, item) => acc + item.quantity, 0);
   }, [cartItems]);
@@ -164,7 +200,15 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     clearCart,
     cartCount,
     totalPrice,
-  }), [cartItems, addToCart, removeFromCart, updateQuantity, clearCart, cartCount, totalPrice]);
+  }), [
+    cartItems, 
+    addToCart, 
+    removeFromCart, 
+    updateQuantity, 
+    clearCart, 
+    cartCount, 
+    totalPrice
+  ]);
 
   return (
     <CartContext.Provider value={value}>

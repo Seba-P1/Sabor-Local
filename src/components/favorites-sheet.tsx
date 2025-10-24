@@ -4,7 +4,7 @@ import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useUser } from '@/hooks/use-user';
 import { useProducts } from '@/hooks/use-products';
 import { useSellers } from '@/hooks/use-sellers';
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetClose } from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetClose, SheetDescription } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Heart, Loader2, Package, Store, Trash2, X, Search, Bike, Star } from 'lucide-react';
@@ -15,9 +15,8 @@ import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { ChefHat } from 'lucide-react';
 import React from 'react';
 
-/**
- * Componente de Producto Favorito
- */
+// ... (todos los componentes FavoriteProductItem, FavoriteSellerItem, EmptyState sin cambios)
+
 const FavoriteProductItem = React.memo(function FavoriteProductItem({ 
     product, 
     onRemove, 
@@ -46,7 +45,6 @@ const FavoriteProductItem = React.memo(function FavoriteProductItem({
         
         setIsRemoving(true);
         
-        // Esperar animación antes de eliminar
         setTimeout(() => {
             onRemove(compositeId);
         }, 300);
@@ -133,9 +131,6 @@ const FavoriteProductItem = React.memo(function FavoriteProductItem({
     );
 });
 
-/**
- * Componente de Vendedor Favorito
- */
 const FavoriteSellerItem = React.memo(function FavoriteSellerItem({ 
     seller, 
     onRemove, 
@@ -216,7 +211,8 @@ const FavoriteSellerItem = React.memo(function FavoriteSellerItem({
                                 <div className="flex items-center gap-1">
                                     <Star className="h-4 w-4 text-yellow-400 fill-yellow-400" />
                                     <span className="text-xs font-bold">
-                                        {(seller.sellerProfile?.reputation?.count ?? 0) > 0? (seller.sellerProfile?.reputation?.average ?? 0).toFixed(1) 
+                                        {(seller.sellerProfile?.reputation?.count ?? 0) > 0 
+                                            ? (seller.sellerProfile?.reputation?.average ?? 0).toFixed(1) 
                                             : '0.0'}
                                     </span>
                                 </div>
@@ -236,9 +232,6 @@ const FavoriteSellerItem = React.memo(function FavoriteSellerItem({
     );
 });
 
-/**
- * Componente de estado vacío
- */
 const EmptyState = React.memo(function EmptyState({ 
     title, 
     description, 
@@ -274,7 +267,7 @@ const EmptyState = React.memo(function EmptyState({
 });
 
 /**
- * Componente principal de Favoritos
+ * ✅ COMPONENTE PRINCIPAL - FIX DEFINITIVO
  */
 export function FavoritesSheet({ children }: { children: React.ReactNode }) {
     const { userProfile, removeFavoriteProduct, removeFavoriteSeller } = useUser();
@@ -287,7 +280,8 @@ export function FavoritesSheet({ children }: { children: React.ReactNode }) {
     const [isSheetOpen, setIsSheetOpen] = useState(false);
     const [activeTab, setActiveTab] = useState('products');
     
-    const isRemovingRef = useRef(false);
+    // ✅ FIX CRÍTICO: Prevenir cierre durante operaciones
+    const isOperatingRef = useRef(false);
 
     const productIds = useMemo(() => 
         userProfile?.buyerProfile?.favoriteProducts || [], 
@@ -302,28 +296,30 @@ export function FavoritesSheet({ children }: { children: React.ReactNode }) {
     useEffect(() => {
         if (!isSheetOpen) return;
 
+        if (productIds.length === 0 && sellerIds.length === 0) {
+            setFavoriteProducts([]);
+            setFavoriteSellers([]);
+            setIsLoading(false);
+            return;
+        }
+
         let isMounted = true;
+
         const fetchFavorites = async () => {
             if (!isMounted) return;
+            
             setIsLoading(true);
 
-            const currentProductIds = userProfile?.buyerProfile?.favoriteProducts || [];
-            const currentSellerIds = userProfile?.buyerProfile?.favoriteSellers || [];
-            
-            if (currentProductIds.length === 0 && currentSellerIds.length === 0) {
-                setFavoriteProducts([]);
-                setFavoriteSellers([]);
-                setIsLoading(false);
-                return;
-            }
-
             try {
-                const productPromises = currentProductIds.map(id => {
+                const productPromises = productIds.map(id => {
                     const [sellerId, productId] = id.split('_');
-                    return sellerId && productId ? getProductById(sellerId, productId) : Promise.resolve(null);
+                    if (sellerId && productId) {
+                        return getProductById(sellerId, productId);
+                    }
+                    return Promise.resolve(null);
                 });
                 
-                const sellerPromises = currentSellerIds.map(id => getSellerById(id));
+                const sellerPromises = sellerIds.map(id => getSellerById(id));
 
                 const [productResults, sellerResults] = await Promise.all([
                     Promise.all(productPromises),
@@ -333,50 +329,67 @@ export function FavoritesSheet({ children }: { children: React.ReactNode }) {
                 if (isMounted) {
                     setFavoriteProducts(productResults.filter((p): p is Product => p !== null));
                     setFavoriteSellers(sellerResults.filter((s): s is PublicUserProfile => s !== null));
+                    setIsLoading(false);
                 }
             } catch (error) {
                 console.error('Error al cargar favoritos:', error);
-            } finally {
-                if (isMounted) setIsLoading(false);
+                if (isMounted) {
+                    setIsLoading(false);
+                }
             }
         };
 
         fetchFavorites();
-        return () => { isMounted = false; };
-    }, [isSheetOpen, userProfile, getProductById, getSellerById]);
+
+        return () => {
+            isMounted = false;
+        };
+    }, [isSheetOpen, productIds, sellerIds, getProductById, getSellerById]);
 
     const handleCloseSheet = useCallback(() => {
-        setIsSheetOpen(false);
+        if (!isOperatingRef.current) {
+            setIsSheetOpen(false);
+        }
     }, []);
 
+    // ✅ FIX CRÍTICO: Controlar apertura/cierre del Sheet
     const handleOpenChange = useCallback((open: boolean) => {
-        if (!open && isRemovingRef.current) {
+        // Bloquear cierre durante operaciones
+        if (!open && isOperatingRef.current) {
             return;
         }
+        
         setIsSheetOpen(open);
+        
         if (!open) {
             setActiveTab('products');
         }
     }, []);
 
     const handleRemoveProduct = useCallback((compositeId: string) => {
-        isRemovingRef.current = true;
+        isOperatingRef.current = true;
         
-        setFavoriteProducts(prev => prev.filter(p => `${p.seller.id}_${p.id}` !== compositeId));
+        setFavoriteProducts(prev => prev.filter(product => 
+            `${product.seller.id}_${product.id}` !== compositeId
+        ));
         
-        removeFavoriteProduct(compositeId);
-
-        setTimeout(() => { isRemovingRef.current = false; }, 500);
+        removeFavoriteProduct(compositeId).finally(() => {
+            setTimeout(() => {
+                isOperatingRef.current = false;
+            }, 500);
+        });
     }, [removeFavoriteProduct]);
 
     const handleRemoveSeller = useCallback((sellerId: string) => {
-        isRemovingRef.current = true;
+        isOperatingRef.current = true;
         
-        setFavoriteSellers(prev => prev.filter(s => s.id !== sellerId));
-
-        removeFavoriteSeller(sellerId);
+        setFavoriteSellers(prev => prev.filter(seller => seller.id !== sellerId));
         
-        setTimeout(() => { isRemovingRef.current = false; }, 500);
+        removeFavoriteSeller(sellerId).finally(() => {
+            setTimeout(() => {
+                isOperatingRef.current = false;
+            }, 500);
+        });
     }, [removeFavoriteSeller]);
 
     const handleTabChange = useCallback((tab: string) => {
@@ -393,15 +406,23 @@ export function FavoritesSheet({ children }: { children: React.ReactNode }) {
             <SheetContent 
                 className="flex w-full flex-col p-0 sm:max-w-lg bg-white dark:bg-[#0a0a0a] border-l border-gray-200 dark:border-[#1f1f1f]"
                 onInteractOutside={(e) => {
-                    if (isRemovingRef.current) e.preventDefault();
+                    if (isOperatingRef.current) {
+                        e.preventDefault();
+                    }
                 }}
                 onEscapeKeyDown={(e) => {
-                    if (isRemovingRef.current) e.preventDefault();
+                    if (isOperatingRef.current) {
+                        e.preventDefault();
+                    }
                 }}
             >
                 
+                {/* ✅ FIX: Agregar SheetDescription para eliminar warning */}
                 <SheetHeader className="sr-only">
                     <SheetTitle>Mis Favoritos</SheetTitle>
+                    <SheetDescription>
+                        Gestiona tus productos y vendedores favoritos
+                    </SheetDescription>
                 </SheetHeader>
 
                 <header className="sticky top-0 z-50 bg-white dark:bg-[#0a0a0a] border-b border-gray-200 dark:border-[#1f1f1f]">
