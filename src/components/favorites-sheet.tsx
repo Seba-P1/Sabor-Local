@@ -21,6 +21,12 @@ function FavoriteProductItem({ product, onRemove, closeSheet }: { product: Produ
     };
     const compositeId = `${product.seller.id}_${product.id}`;
 
+    const handleRemoveClick = (e: React.MouseEvent) => {
+        e.stopPropagation();
+        e.preventDefault();
+        onRemove(compositeId);
+    };
+
     return (
         <div className="bg-transparent border border-transparent rounded-xl p-3 hover:bg-gray-100/50 dark:hover:bg-[#1a1a1a]/50 transition-all">
             <div className="flex gap-3 h-[80px]">
@@ -39,7 +45,7 @@ function FavoriteProductItem({ product, onRemove, closeSheet }: { product: Produ
                     </Link>
                     {/* BOTÓN ELIMINAR - Esquina inferior izquierda */}
                     <button
-                        onClick={() => onRemove(compositeId)}
+                        onClick={handleRemoveClick}
                         className="absolute -bottom-1 -left-1 p-1.5 bg-white dark:bg-[#1a1a1a] hover:bg-gray-100 dark:hover:bg-[#2a2a2a] rounded-full shadow-md transition-colors group border border-gray-200 dark:border-[#2a2a2a]"
                     >
                         <Trash2 className="w-3.5 h-3.5 text-gray-500 dark:text-gray-400 group-hover:text-red-400 transition-colors" />
@@ -82,6 +88,13 @@ function FavoriteProductItem({ product, onRemove, closeSheet }: { product: Produ
 }
 
 function FavoriteSellerItem({ seller, onRemove, closeSheet }: { seller: PublicUserProfile, onRemove: (id: string) => void, closeSheet: () => void }) {
+    
+    const handleRemoveClick = (e: React.MouseEvent) => {
+        e.stopPropagation();
+        e.preventDefault();
+        onRemove(seller.id);
+    };
+    
     return (
       <div className="bg-transparent border border-transparent rounded-xl p-3 hover:bg-gray-100/50 dark:hover:bg-[#1a1a1a]/50 transition-all">
         <Link href={`/vendedor/${seller.id}`} onClick={closeSheet} className="flex items-start gap-3 h-full">
@@ -114,11 +127,7 @@ function FavoriteSellerItem({ seller, onRemove, closeSheet }: { seller: PublicUs
                         <Button
                             variant="ghost"
                             size="icon"
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                e.preventDefault();
-                                onRemove(seller.id);
-                            }}
+                            onClick={handleRemoveClick}
                             className="h-7 w-7 rounded-full p-0 flex-shrink-0 hover:bg-gray-100 dark:hover:bg-neutral-dark"
                         >
                             <Heart className={'h-4 w-4 fill-red-500 text-red-500'} />
