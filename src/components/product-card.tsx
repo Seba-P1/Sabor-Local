@@ -1,3 +1,4 @@
+
 "use client";
 
 import Image from "next/image";
@@ -5,7 +6,7 @@ import type { Product, CartItem, SelectedVariant, VariantGroup, VariantOption, D
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/hooks/use-cart";
 import { ShoppingCart, Plus, Minus, Settings2, Store, Heart } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from "./ui/dialog";
 import { Badge } from "./ui/badge";
 import Link from "next/link";
@@ -29,12 +30,17 @@ const VariantSelectionDialog = ({ trigger, onConfirm, product, baseQuantity }: {
 
 export function ProductCard({ product }: ProductCardProps) {
   const router = useRouter();
-  const { user } = useUser();
+  const { user, userProfile, addFavoriteProduct, removeFavoriteProduct } = useUser();
   const { addToCart } = useCart();
   const { toast } = useToast();
   const [isStoreOpen, setIsStoreOpen] = useState(true);
   const [localQuantity, setLocalQuantity] = useState(1);
-  const [isFavorite, setIsFavorite] = useState(false);
+  
+  const compositeId = `${product.seller.id}_${product.id}`;
+  const isFavorite = useMemo(() => 
+    userProfile?.buyerProfile?.favoriteProducts?.includes(compositeId) ?? false,
+    [userProfile, compositeId]
+  );
 
   const hasVariants = product.variants && product.variants.length > 0;
 
@@ -142,8 +148,19 @@ export function ProductCard({ product }: ProductCardProps) {
   const handleFavoriteClick = (e: React.MouseEvent) => {
     e.stopPropagation();
     e.preventDefault();
-    setIsFavorite(!isFavorite);
-    // Aquí puedes agregar la lógica para agregar/eliminar de favoritos
+    if (!user) {
+        toast({
+            variant: "destructive",
+            title: "Inicia sesión",
+            description: "Debes iniciar sesión para guardar favoritos.",
+        });
+        return;
+    }
+    if (isFavorite) {
+        removeFavoriteProduct(compositeId);
+    } else {
+        addFavoriteProduct(compositeId);
+    }
   };
 
   const handleVendorClick = (e: React.MouseEvent) => {

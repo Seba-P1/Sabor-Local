@@ -117,11 +117,6 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
         action: () => router.push('/mis-compras'),
     },
     {
-        label: "Mis Favoritos",
-        icon: <Heart />,
-        action: () => { /* Logic is handled by sheet trigger */ },
-    },
-    {
         label: "Mi Perfil",
         icon: <UserIcon />,
         action: () => router.push('/mi-perfil'),
@@ -227,7 +222,14 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
                         </p>
                     </div>
                     </DropdownMenuLabel>
-                    
+                    <DropdownMenuSeparator />
+                    <FavoritesSheet>
+                        <div className="relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50">
+                            <Heart />
+                            <span>Mis Favoritos</span>
+                        </div>
+                    </FavoritesSheet>
+
                     {menuOptions.map((option, index) => {
                       if (option.type === 'separator') {
                          const prevOption = menuOptions[index - 1];
@@ -243,17 +245,6 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
                       
                       const showIfResult = typeof option.showIf === 'function' ? option.showIf() : true;
                       if (!showIfResult) return null;
-
-                      if (option.label === "Mis Favoritos") {
-                          return (
-                              <FavoritesSheet key={option.label}>
-                                  <DropdownMenuItem onSelect={(e) => e.preventDefault()} className={cn("cursor-pointer", option.className)}>
-                                      {option.icon}
-                                      <span>{option.label}</span>
-                                  </DropdownMenuItem>
-                              </FavoritesSheet>
-                          )
-                      }
                       
                       return (
                         <DropdownMenuItem key={option.label} onClick={option.action} className={cn("cursor-pointer", option.className)}>
