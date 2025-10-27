@@ -1,3 +1,4 @@
+
 "use client";
 
 import type { ReactNode } from "react";
@@ -121,16 +122,31 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   }, [toast]);
 
   const removeFromCart = useCallback((itemIdentifier: string) => {
-    setCartItems((prevItems) =>
-      prevItems.filter(item => getCartItemIdentifier(item) !== itemIdentifier)
-    );
-  }, []);
+    console.log('🔴 [USE-CART] removeFromCart llamado', { 
+        itemIdentifier,
+        currentCartLength: cartItems.length 
+    });
+    
+    setCartItems((prevItems) => {
+        const filtered = prevItems.filter(item => 
+            getCartItemIdentifier(item) !== itemIdentifier
+        );
+        console.log('✅ [USE-CART] Item eliminado', { 
+            previousLength: prevItems.length, 
+            newLength: filtered.length 
+        });
+        return filtered;
+    });
+  }, [cartItems]);
 
   const updateQuantity = useCallback(async (itemIdentifier: string, newQuantity: number) => {
-      if (newQuantity <= 0) {
-          removeFromCart(itemIdentifier);
-          return;
-      }
+    console.log('🔵 [USE-CART] updateQuantity llamado', { itemIdentifier, newQuantity });
+    
+    if (newQuantity <= 0) {
+        console.log('🟡 [USE-CART] Cantidad <= 0, eliminando item');
+        removeFromCart(itemIdentifier);
+        return;
+    }
       
       const itemToUpdate = cartItems.find(item => getCartItemIdentifier(item) === itemIdentifier);
       if (!itemToUpdate || !itemToUpdate.sellerId) return;
@@ -154,19 +170,22 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
           return;
       }
 
-      setCartItems(prevItems => 
-          prevItems.map(item => {
-              if (getCartItemIdentifier(item) === itemIdentifier) {
-                  const pricePerUnit = item.totalPrice / item.quantity;
-                  return {
-                      ...item,
-                      quantity: newQuantity,
-                      totalPrice: newQuantity * pricePerUnit,
-                  };
-              }
-              return item;
-          })
-      );
+    console.log('🟡 [USE-CART] Actualizando cantidad en estado');
+    setCartItems(prevItems => {
+        const updated = prevItems.map(item => {
+            if (getCartItemIdentifier(item) === itemIdentifier) {
+                const pricePerUnit = item.totalPrice / item.quantity;
+                return {
+                    ...item,
+                    quantity: newQuantity,
+                    totalPrice: newQuantity * pricePerUnit,
+                };
+            }
+            return item;
+        });
+        console.log('✅ [USE-CART] Estado actualizado', { updatedLength: updated.length });
+        return updated;
+    });
   }, [cartItems, getProductById, removeFromCart, toast]);
 
   const clearCart = useCallback(() => {

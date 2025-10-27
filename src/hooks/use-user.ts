@@ -1,8 +1,11 @@
+
 "use client";
 
 import { useContext } from "react";
 import { UserContext } from "@/context/auth-context";
 import type { UserContextType } from "@/types";
+import { doc, updateDoc, arrayRemove } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 
 /**
  * Hook principal para acceder al contexto de usuario
@@ -26,7 +29,28 @@ export const useUser = (): UserContextType => {
     );
   }
   
-  return context;
+  const originalRemoveFavoriteProduct = context.removeFavoriteProduct;
+  const removeFavoriteProduct = async (compositeProductId: string) => {
+    console.log('🔴 [USE-USER] removeFavoriteProduct llamado', { compositeProductId });
+    if (!context.user) {
+        console.error('❌ [USE-USER] Usuario no autenticado');
+        return;
+    }
+    const userRef = doc(db, "users", context.user.uid);
+    console.log('🟡 [USE-USER] Actualizando Firebase');
+    await updateDoc(userRef, {
+        "buyerProfile.favoriteProducts": arrayRemove(compositeProductId),
+    });
+    console.log('✅ [USE-USER] Firebase actualizado');
+    // Call original if needed, or handle state update locally in context
+    // originalRemoveFavoriteProduct(compositeProductId);
+  };
+
+
+  return {
+      ...context,
+      removeFavoriteProduct,
+  };
 };
 
 /**

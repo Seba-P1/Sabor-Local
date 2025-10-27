@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
@@ -270,6 +271,7 @@ const EmptyState = React.memo(function EmptyState({
  * ✅ COMPONENTE PRINCIPAL - FIX DEFINITIVO
  */
 export function FavoritesSheet({ children }: { children: React.ReactNode }) {
+    console.log('🔵 [FAVORITES-SHEET] Componente montado');
     const { userProfile, removeFavoriteProduct, removeFavoriteSeller } = useUser();
     const { getProductById } = useProducts();
     const { getSellerById } = useSellers();
@@ -280,9 +282,6 @@ export function FavoritesSheet({ children }: { children: React.ReactNode }) {
     const [isSheetOpen, setIsSheetOpen] = useState(false);
     const [activeTab, setActiveTab] = useState('products');
     
-    // ✅ FIX CRÍTICO: Prevenir cierre durante operaciones
-    const isOperatingRef = useRef(false);
-
     const productIds = useMemo(() => 
         userProfile?.buyerProfile?.favoriteProducts || [], 
         [userProfile?.buyerProfile?.favoriteProducts]
@@ -347,49 +346,27 @@ export function FavoritesSheet({ children }: { children: React.ReactNode }) {
     }, [isSheetOpen, productIds, sellerIds, getProductById, getSellerById]);
 
     const handleCloseSheet = useCallback(() => {
-        if (!isOperatingRef.current) {
-            setIsSheetOpen(false);
-        }
+        setIsSheetOpen(false);
     }, []);
 
-    // ✅ FIX CRÍTICO: Controlar apertura/cierre del Sheet
-    const handleOpenChange = useCallback((open: boolean) => {
-        // Bloquear cierre durante operaciones
-        if (!open && isOperatingRef.current) {
-            return;
-        }
+    const handleRemoveProduct = useCallback(async (compositeId: string) => {
+        console.log('🔴 [FAVORITES-SHEET] handleRemoveProduct INICIO', { compositeId });
         
-        setIsSheetOpen(open);
-        
-        if (!open) {
-            setActiveTab('products');
-        }
-    }, []);
-
-    const handleRemoveProduct = useCallback((compositeId: string) => {
-        isOperatingRef.current = true;
-        
-        setFavoriteProducts(prev => prev.filter(product => 
-            `${product.seller.id}_${product.id}` !== compositeId
-        ));
-        
-        removeFavoriteProduct(compositeId).finally(() => {
-            setTimeout(() => {
-                isOperatingRef.current = false;
-            }, 500);
+        setFavoriteProducts(prev => {
+            console.log('🟡 [FAVORITES-SHEET] Actualizando estado local', { prev: prev.length });
+            return prev.filter(product => 
+                `${product.seller.id}_${product.id}` !== compositeId
+            );
         });
+        
+        console.log('🟢 [FAVORITES-SHEET] Llamando a removeFavoriteProduct en Firebase');
+        await removeFavoriteProduct(compositeId);
+        console.log('✅ [FAVORITES-SHEET] handleRemoveProduct COMPLETADO');
     }, [removeFavoriteProduct]);
 
     const handleRemoveSeller = useCallback((sellerId: string) => {
-        isOperatingRef.current = true;
-        
         setFavoriteSellers(prev => prev.filter(seller => seller.id !== sellerId));
-        
-        removeFavoriteSeller(sellerId).finally(() => {
-            setTimeout(() => {
-                isOperatingRef.current = false;
-            }, 500);
-        });
+        removeFavoriteSeller(sellerId);
     }, [removeFavoriteSeller]);
 
     const handleTabChange = useCallback((tab: string) => {
@@ -399,22 +376,15 @@ export function FavoritesSheet({ children }: { children: React.ReactNode }) {
     return (
         <Sheet 
             open={isSheetOpen} 
-            onOpenChange={handleOpenChange}
+            onOpenChange={(open) => {
+                console.log('🔵 [FAVORITES-SHEET] onOpenChange llamado', { open, stack: new Error().stack });
+                setIsSheetOpen(open);
+            }} 
             modal={true}
         >
             <SheetTrigger asChild>{children}</SheetTrigger>
             <SheetContent 
                 className="flex w-full flex-col p-0 sm:max-w-lg bg-white dark:bg-[#0a0a0a] border-l border-gray-200 dark:border-[#1f1f1f]"
-                onInteractOutside={(e) => {
-                    if (isOperatingRef.current) {
-                        e.preventDefault();
-                    }
-                }}
-                onEscapeKeyDown={(e) => {
-                    if (isOperatingRef.current) {
-                        e.preventDefault();
-                    }
-                }}
             >
                 
                 {/* ✅ FIX: Agregar SheetDescription para eliminar warning */}

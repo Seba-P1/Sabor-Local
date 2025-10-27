@@ -1,3 +1,4 @@
+
 "use client";
 
 import type { ReactNode } from "react";
@@ -421,7 +422,6 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     [user, userProfile]
   );
 
-  // ✅ FIX CRÍTICO: Optimización de favoritos con actualización local
   const addFavoriteProduct = useCallback(
     async (compositeProductId: string) => {
       if (!user) return;
@@ -448,31 +448,23 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     [user, userProfile]
   );
 
-  const removeFavoriteProduct = useCallback(
-    async (compositeProductId: string) => {
-      if (!user) return;
-      
-      // Actualización optimista del estado local
-      if (userProfile?.buyerProfile) {
-        const updatedProfile = {
-          ...userProfile,
-          buyerProfile: {
-            ...userProfile.buyerProfile,
-            favoriteProducts: userProfile.buyerProfile.favoriteProducts.filter(id => id !== compositeProductId)
-          }
-        };
-        lastProfileRef.current = updatedProfile;
-        setUserProfile(updatedProfile);
-      }
-      
-      // Actualizar Firestore en background
-      const userRef = doc(db, "users", user.uid);
-      await updateDoc(userRef, {
+  const removeFavoriteProduct = useCallback(async (compositeProductId: string) => {
+    console.log('🔴 [USE-USER] removeFavoriteProduct llamado', { compositeProductId });
+    
+    if (!user) {
+        console.error('❌ [USE-USER] Usuario no autenticado');
+        return;
+    }
+    
+    const userRef = doc(db, "users", user.uid);
+    
+    console.log('🟡 [USE-USER] Actualizando Firebase');
+    await updateDoc(userRef, {
         "buyerProfile.favoriteProducts": arrayRemove(compositeProductId),
-      });
-    },
-    [user, userProfile]
-  );
+    });
+    
+    console.log('✅ [USE-USER] Firebase actualizado');
+  }, [user]);
 
   const addFavoriteSeller = useCallback(
     async (sellerId: string) => {

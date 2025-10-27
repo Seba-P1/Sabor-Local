@@ -1,6 +1,7 @@
+
 "use client";
 
-import React, { useMemo, useState, useCallback } from "react";
+import React, { useMemo, useState, useCallback, useEffect } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertCircle, ChefHat, Star, Tag, Bike, Heart } from "lucide-react";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
@@ -183,6 +184,16 @@ const HomeSkeleton = React.memo(function HomeSkeleton() {
  * Separado del componente principal para evitar re-renders innecesarios
  */
 const HomePageContent = React.memo(function HomePageContent() {
+    console.log('🔵 [HOME-PAGE] Componente montado/re-renderizado');
+
+    useEffect(() => {
+        console.log('🟢 [HOME-PAGE] useEffect ejecutado');
+        
+        return () => {
+            console.log('🔴 [HOME-PAGE] Componente desmontado');
+        };
+    }, []);
+
     const { data: feedData, isLoading, error } = usePublicFeed();
     const [searchQuery, setSearchQuery] = useState("");
     const [selectedCategory, setSelectedCategory] = useState<string | null>(null);

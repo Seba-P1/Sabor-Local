@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import Image from "next/image";
@@ -32,6 +33,7 @@ import { getCartItemIdentifier } from "@/lib/utils";
 type CartView = 'cart' | 'shipping' | 'payment';
 
 export function CartSheet({ children }: { children: ReactNode }) {
+  console.log('🔵 [CART-SHEET] Componente montado');
   const { cartItems, totalPrice: subtotal } = useCart();
   const { getSellerById } = useSellers();
   const { user, userProfile } = useUser();
@@ -181,17 +183,22 @@ export function CartSheet({ children }: { children: ReactNode }) {
   };
 
   const handleSheetOpenChange = useCallback((open: boolean) => {
-    if (!open && isOperatingRef.current) {
-        return;
-    }
+    console.log('🔵 [CART-SHEET] handleSheetOpenChange llamado', { 
+        open, 
+        previousState: isSheetOpen,
+        stack: new Error().stack 
+    });
     setIsSheetOpen(open);
+    
     if (!open) {
-      setTimeout(() => {
-        setView('cart');
-        setIsProcessing(false);
-      }, 300);
+        console.log('🟡 [CART-SHEET] Modal cerrándose, iniciando cleanup');
+        setTimeout(() => {
+            setView('cart');
+            setIsProcessing(false);
+            console.log('✅ [CART-SHEET] Cleanup completado');
+        }, 300);
     }
-  }, []);
+  }, [isSheetOpen]);
   
   // Renderizar vista del carrito
   const renderCartView = () => {

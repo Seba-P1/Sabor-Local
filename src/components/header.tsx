@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -228,44 +229,53 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
   );
 
   // Botones de acción (favoritos, carrito, perfil)
-  const ActionButtons = () => (
-    <ActionButtonWrapper>
-      <div className="flex items-center gap-1 p-1">
-        {/* Botón de favoritos */}
-        <FavoritesSheet>
-          <Button 
-            type="button"
-            variant="ghost" 
-            size="icon" 
-            className="h-8 w-8 sm:h-9 sm:w-9 rounded-full"
-            aria-label="Ver favoritos"
-          >
-            <Heart className="h-5 w-5" />
-            <span className="sr-only">Ver favoritos</span>
-          </Button>
-        </FavoritesSheet>
+  const ActionButtons = () => {
+    console.log('🔵 [HEADER] ActionButtons renderizado');
+    
+    return (
+        <ActionButtonWrapper>
+            <div className="flex items-center gap-1 p-1">
+                <FavoritesSheet>
+                    <Button 
+                        type="button"
+                        variant="ghost" 
+                        size="icon" 
+                        className="h-8 w-8 sm:h-9 sm:w-9 rounded-full"
+                        onClick={(e) => {
+                            console.log('🔵 [HEADER] Botón Favoritos clickeado', { 
+                                target: e.target,
+                                currentTarget: e.currentTarget 
+                            });
+                        }}
+                    >
+                        <Heart className="h-5 w-5" />
+                    </Button>
+                </FavoritesSheet>
 
-        {/* Botón de carrito */}
-        <CartSheet>
-          <Button 
-            type="button"
-            variant="ghost" 
-            size="icon" 
-            className="relative h-8 w-8 sm:h-9 sm:w-9 rounded-full"
-            aria-label="Ver carrito"
-          >
-            <ShoppingCart className="h-5 w-5" />
-            {cartCount > 0 && (
-              <Badge 
-                variant="destructive" 
-                className="absolute -top-1 -right-1 h-4 w-4 rounded-full flex items-center justify-center p-0 text-[10px]"
-              >
-                {cartCount}
-              </Badge>
-            )}
-            <span className="sr-only">Ver carrito</span>
-          </Button>
-        </CartSheet>
+                <CartSheet>
+                    <Button 
+                        type="button"
+                        variant="ghost" 
+                        size="icon" 
+                        className="relative h-8 w-8 sm:h-9 sm:w-9 rounded-full"
+                        onClick={(e) => {
+                            console.log('🔵 [HEADER] Botón Carrito clickeado', {
+                                target: e.target,
+                                currentTarget: e.currentTarget
+                            });
+                        }}
+                    >
+                        <ShoppingCart className="h-5 w-5" />
+                        {cartCount > 0 && (
+                          <Badge 
+                            variant="destructive" 
+                            className="absolute -top-1 -right-1 h-4 w-4 rounded-full flex items-center justify-center p-0 text-[10px]"
+                          >
+                            {cartCount}
+                          </Badge>
+                        )}
+                    </Button>
+                </CartSheet>
         
         {/* Menú de usuario */}
         {isLoading ? (
