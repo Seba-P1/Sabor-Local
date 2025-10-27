@@ -31,17 +31,14 @@ export const useUser = (): UserContextType => {
   
   const originalRemoveFavoriteProduct = context.removeFavoriteProduct;
   const removeFavoriteProduct = async (compositeProductId: string) => {
-    console.log('🔴 [USE-USER] removeFavoriteProduct llamado', { compositeProductId });
     if (!context.user) {
-        console.error('❌ [USE-USER] Usuario no autenticado');
+        console.error('User not authenticated');
         return;
     }
     const userRef = doc(db, "users", context.user.uid);
-    console.log('🟡 [USE-USER] Actualizando Firebase');
     await updateDoc(userRef, {
         "buyerProfile.favoriteProducts": arrayRemove(compositeProductId),
     });
-    console.log('✅ [USE-USER] Firebase actualizado');
     // Call original if needed, or handle state update locally in context
     // originalRemoveFavoriteProduct(compositeProductId);
   };

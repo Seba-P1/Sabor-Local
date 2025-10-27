@@ -12,14 +12,8 @@ export function useAuthState() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
 
   useEffect(() => {
-    console.log('🔐 Setting up auth state listener...');
     
     const unsubscribe = onAuthStateChanged(auth, (user) => {
-      console.log('🔐 Auth state changed:', {
-        user: user?.uid,
-        email: user?.email,
-        isAnonymous: user?.isAnonymous
-      });
       
       setUser(user);
       setIsAuthenticated(!!user);

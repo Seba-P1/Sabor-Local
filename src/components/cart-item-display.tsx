@@ -36,25 +36,15 @@ export function CartItemDisplay({ item, onOperationStart, onOperationEnd }: Cart
   }, [item.productId, item.sellerId, getProductById]);
 
   const handleUpdateQuantity = (newQuantity: number) => {
-    console.log('🔵 [CART-ITEM] handleUpdateQuantity llamado', { 
-        itemId: item.productId, 
-        oldQuantity: item.quantity, 
-        newQuantity,
-        stack: new Error().stack 
-    });
-    
+    onOperationStart();
     updateQuantity(itemIdentifier, newQuantity);
-    console.log('✅ [CART-ITEM] updateQuantity ejecutado');
+    setTimeout(onOperationEnd, 500);
   }
 
   const handleRemove = () => {
-    console.log('🔴 [CART-ITEM] handleRemove llamado', { 
-        itemId: item.productId,
-        stack: new Error().stack 
-    });
-    
+    onOperationStart();
     removeFromCart(itemIdentifier);
-    console.log('✅ [CART-ITEM] removeFromCart ejecutado');
+    setTimeout(onOperationEnd, 500);
   }
 
   if (!product) {

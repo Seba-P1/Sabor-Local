@@ -115,10 +115,6 @@ const syncPublicProfile = async (uid: string, data: Partial<UserProfile>) => {
   await setDoc(publicProfileRef, sanitizeForFirestore(publicData), { merge: true });
 };
 
-/**
- * ✅ FIX CRÍTICO: Función para comparar objetos profundamente
- * Evita re-renders innecesarios cuando los datos no cambian realmente
- */
 const deepEqual = (obj1: any, obj2: any): boolean => {
   if (obj1 === obj2) return true;
   
@@ -146,7 +142,6 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
   const [authError, setAuthError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   
-  // ✅ FIX CRÍTICO: Ref para almacenar el último perfil y evitar re-renders innecesarios
   const lastProfileRef = useRef<UserProfile | null>(null);
 
   const handleAuthError = (err: any) => {
@@ -205,8 +200,6 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
         if (docSnap.exists()) {
           const profileData = { id: docSnap.id, ...(docSnap.data() as any) } as UserProfile;
           
-          // ✅ FIX CRÍTICO: Solo actualizar el estado si los datos realmente cambiaron
-          // Esto previene re-renders innecesarios que cierran los Sheets
           if (!deepEqual(lastProfileRef.current, profileData)) {
             lastProfileRef.current = profileData;
             setUserProfile(profileData);
@@ -426,7 +419,6 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     async (compositeProductId: string) => {
       if (!user) return;
       
-      // Actualización optimista del estado local
       if (userProfile?.buyerProfile && !userProfile.buyerProfile.favoriteProducts.includes(compositeProductId)) {
         const updatedProfile = {
           ...userProfile,
@@ -439,7 +431,6 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
         setUserProfile(updatedProfile);
       }
       
-      // Actualizar Firestore en background
       const userRef = doc(db, "users", user.uid);
       await updateDoc(userRef, {
         "buyerProfile.favoriteProducts": arrayUnion(compositeProductId),
@@ -449,28 +440,17 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
   );
 
   const removeFavoriteProduct = useCallback(async (compositeProductId: string) => {
-    console.log('🔴 [USE-USER] removeFavoriteProduct llamado', { compositeProductId });
-    
-    if (!user) {
-        console.error('❌ [USE-USER] Usuario no autenticado');
-        return;
-    }
-    
+    if (!user) return;
     const userRef = doc(db, "users", user.uid);
-    
-    console.log('🟡 [USE-USER] Actualizando Firebase');
     await updateDoc(userRef, {
         "buyerProfile.favoriteProducts": arrayRemove(compositeProductId),
     });
-    
-    console.log('✅ [USE-USER] Firebase actualizado');
   }, [user]);
 
   const addFavoriteSeller = useCallback(
     async (sellerId: string) => {
       if (!user) return;
       
-      // Actualización optimista del estado local
       if (userProfile?.buyerProfile && !userProfile.buyerProfile.favoriteSellers.includes(sellerId)) {
         const updatedProfile = {
           ...userProfile,
@@ -483,7 +463,6 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
         setUserProfile(updatedProfile);
       }
       
-      // Actualizar Firestore en background
       const userRef = doc(db, "users", user.uid);
       await updateDoc(userRef, {
         "buyerProfile.favoriteSellers": arrayUnion(sellerId),
@@ -496,7 +475,6 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     async (sellerId: string) => {
       if (!user) return;
       
-      // Actualización optimista del estado local
       if (userProfile?.buyerProfile) {
         const updatedProfile = {
           ...userProfile,
@@ -509,7 +487,6 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
         setUserProfile(updatedProfile);
       }
       
-      // Actualizar Firestore en background
       const userRef = doc(db, "users", user.uid);
       await updateDoc(userRef, {
         "buyerProfile.favoriteSellers": arrayRemove(sellerId),

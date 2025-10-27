@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useMemo, useState, useCallback, useEffect } from "react";
@@ -184,19 +183,20 @@ const HomeSkeleton = React.memo(function HomeSkeleton() {
  * Separado del componente principal para evitar re-renders innecesarios
  */
 const HomePageContent = React.memo(function HomePageContent() {
-    console.log('🔵 [HOME-PAGE] Componente montado/re-renderizado');
-
-    useEffect(() => {
-        console.log('🟢 [HOME-PAGE] useEffect ejecutado');
-        
-        return () => {
-            console.log('🔴 [HOME-PAGE] Componente desmontado');
-        };
-    }, []);
-
-    const { data: feedData, isLoading, error } = usePublicFeed();
     const [searchQuery, setSearchQuery] = useState("");
     const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+    
+    const { data: feedData, isLoading, error } = usePublicFeed();
+
+    // Memoizar el callback de búsqueda para evitar re-renders del Header
+    const handleSearchChange = useCallback((value: string) => {
+        setSearchQuery(value);
+    }, []);
+
+    // Memoizar el callback de categoría
+    const handleCategoryChange = useCallback((category: string | null) => {
+        setSelectedCategory(category);
+    }, []);
 
     // Filtrado de productos y vendedores basado en búsqueda y categoría
     const { filteredProducts, filteredSellers } = useMemo(() => {
@@ -227,14 +227,9 @@ const HomePageContent = React.memo(function HomePageContent() {
         return { filteredProducts: tempProducts, filteredSellers: tempSellers };
     }, [feedData, searchQuery, selectedCategory]);
 
-    // Manejar cambio de categoría
-    const handleCategoryChange = useCallback((category: string | null) => {
-        setSelectedCategory(category);
-    }, []);
-
     return (
         <>
-            <Header searchQuery={searchQuery} setSearchQuery={setSearchQuery} />
+            <Header searchQuery={searchQuery} setSearchQuery={handleSearchChange} />
             
             <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 pt-24">
                 {isLoading ? (

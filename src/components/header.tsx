@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -32,12 +31,10 @@ interface HeaderProps {
   setSearchQuery?: (query: string) => void;
 }
 
-// Palabras clave para el placeholder animado
 const searchKeywords = PREDEFINED_CATEGORIES.filter(c => 
   !["Bebidas", "Guarniciones", "Sin Tacc"].includes(c)
 );
 
-// Función para mezclar array aleatoriamente
 const shuffleArray = (array: string[]) => {
   let currentIndex = array.length, randomIndex;
   while (currentIndex !== 0) {
@@ -50,7 +47,6 @@ const shuffleArray = (array: string[]) => {
   return array;
 };
 
-// Componente de placeholder animado en búsqueda
 const AnimatedSearchPlaceholder = React.memo(function AnimatedSearchPlaceholder() {
   const [shuffledKeywords, setShuffledKeywords] = useState<string[]>([]);
   const [keywordIndex, setKeywordIndex] = useState(0);
@@ -93,7 +89,6 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   
-  // Detectar scroll y montaje del componente
   useEffect(() => {
     setMounted(true);
     
@@ -105,14 +100,12 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  // Cerrar sesión y limpiar carrito
   const handleLogout = useCallback(async () => {
     clearCart();
     await logout();
     router.push('/login');
   }, [clearCart, logout, router]);
   
-  // Manejar click en el logo
   const handleLogoClick = useCallback((e: React.MouseEvent<HTMLAnchorElement>) => {
     if (router.pathname === '/') {
       e.preventDefault();
@@ -126,7 +119,6 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
     }
   }, [router.pathname, setSearchQuery]);
 
-  // Renderizar logo según el tema
   const renderLogo = () => {
     if (!mounted) {
       return <Skeleton className="h-9 w-32" />;
@@ -161,7 +153,6 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
     );
   };
 
-  // Opciones del menú de usuario
   const menuOptions = [
     {
       label: "Mis Compras",
@@ -218,7 +209,6 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
     }
   ];
 
-  // Wrapper para botones de acción con efecto de scroll
   const ActionButtonWrapper = ({ children }: { children: React.ReactNode }) => (
     <div className={cn(
       "transition-all duration-300 rounded-full",
@@ -228,56 +218,43 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
     </div>
   );
 
-  // Botones de acción (favoritos, carrito, perfil)
-  const ActionButtons = () => {
-    console.log('🔵 [HEADER] ActionButtons renderizado');
-    
-    return (
-        <ActionButtonWrapper>
-            <div className="flex items-center gap-1 p-1">
-                <FavoritesSheet>
-                    <Button 
-                        type="button"
-                        variant="ghost" 
-                        size="icon" 
-                        className="h-8 w-8 sm:h-9 sm:w-9 rounded-full"
-                        onClick={(e) => {
-                            console.log('🔵 [HEADER] Botón Favoritos clickeado', { 
-                                target: e.target,
-                                currentTarget: e.currentTarget 
-                            });
-                        }}
-                    >
-                        <Heart className="h-5 w-5" />
-                    </Button>
-                </FavoritesSheet>
+  const ActionButtons = () => (
+    <ActionButtonWrapper>
+      <div className="flex items-center gap-1 p-1">
+        <FavoritesSheet>
+          <Button 
+            type="button"
+            variant="ghost" 
+            size="icon" 
+            className="h-8 w-8 sm:h-9 sm:w-9 rounded-full"
+            aria-label="Ver favoritos"
+          >
+            <Heart className="h-5 w-5" />
+            <span className="sr-only">Ver favoritos</span>
+          </Button>
+        </FavoritesSheet>
 
-                <CartSheet>
-                    <Button 
-                        type="button"
-                        variant="ghost" 
-                        size="icon" 
-                        className="relative h-8 w-8 sm:h-9 sm:w-9 rounded-full"
-                        onClick={(e) => {
-                            console.log('🔵 [HEADER] Botón Carrito clickeado', {
-                                target: e.target,
-                                currentTarget: e.currentTarget
-                            });
-                        }}
-                    >
-                        <ShoppingCart className="h-5 w-5" />
-                        {cartCount > 0 && (
-                          <Badge 
-                            variant="destructive" 
-                            className="absolute -top-1 -right-1 h-4 w-4 rounded-full flex items-center justify-center p-0 text-[10px]"
-                          >
-                            {cartCount}
-                          </Badge>
-                        )}
-                    </Button>
-                </CartSheet>
+        <CartSheet>
+          <Button 
+            type="button"
+            variant="ghost" 
+            size="icon" 
+            className="relative h-8 w-8 sm:h-9 sm:w-9 rounded-full"
+            aria-label="Ver carrito"
+          >
+            <ShoppingCart className="h-5 w-5" />
+            {cartCount > 0 && (
+              <Badge 
+                variant="destructive" 
+                className="absolute -top-1 -right-1 h-4 w-4 rounded-full flex items-center justify-center p-0 text-[10px]"
+              >
+                {cartCount}
+              </Badge>
+            )}
+            <span className="sr-only">Ver carrito</span>
+          </Button>
+        </CartSheet>
         
-        {/* Menú de usuario */}
         {isLoading ? (
           <Skeleton className="h-9 w-9 rounded-full" />
         ) : user ? (
@@ -303,7 +280,6 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
             </DropdownMenuTrigger>
             
             <DropdownMenuContent className="w-56" align="end" forceMount>
-              {/* Información del usuario */}
               <DropdownMenuLabel className="font-normal">
                 <div className="flex flex-col space-y-1">
                   <p className="text-sm font-medium leading-none">
@@ -317,7 +293,6 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
               
               <DropdownMenuSeparator />
               
-              {/* Opción de favoritos */}
               <FavoritesSheet>
                 <button
                   type="button"
@@ -328,7 +303,6 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
                 </button>
               </FavoritesSheet>
 
-              {/* Opciones del menú */}
               {menuOptions.map((option, index) => {
                 if (option.type === 'separator') {
                   const prevOption = menuOptions[index - 1];
@@ -375,7 +349,6 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
     <header className="fixed top-0 z-50 w-full bg-transparent">
       <div className="container mx-auto flex h-16 sm:h-20 items-center justify-between gap-1 px-2 sm:px-4">
         
-        {/* Logo */}
         <div className={cn(
           "flex-shrink-0 transition-all duration-300 ease-in-out", 
           isMobileSearchOpen && 'hidden sm:block',
@@ -386,7 +359,6 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
           </Link>
         </div>
 
-        {/* Barra de búsqueda */}
         <div className="flex-1 w-full flex justify-center">
           <div className={cn(
             "relative w-full sm:max-w-xl transition-all duration-300", 
@@ -423,7 +395,6 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
             )}
           </div>
 
-          {/* Botón de búsqueda en móvil */}
           {!isMobileSearchOpen && setSearchQuery !== undefined && (
             <div className="sm:hidden">
               <ActionButtonWrapper>
@@ -441,9 +412,7 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
             </div>
           )}
         </div>
-
         
-        {/* Botones de acción */}
         <div className={cn("flex flex-shrink-0 items-center justify-end gap-1 sm:gap-1")}>
           <div className={cn(isMobileSearchOpen && "hidden sm:flex", "flex items-center")}>
             <ActionButtons />

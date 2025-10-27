@@ -1,23 +1,22 @@
-
 "use client";
 
-import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useUser } from '@/hooks/use-user';
 import { useProducts } from '@/hooks/use-products';
 import { useSellers } from '@/hooks/use-sellers';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetClose, SheetDescription } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Heart, Loader2, Package, Store, Trash2, X, Search, Bike, Star } from 'lucide-react';
+import { Heart, Loader2, Package, Store, Trash2, X, Search, Bike, Star, ChefHat } from 'lucide-react';
 import Image from 'next/image';
 import type { Product, PublicUserProfile } from '@/types';
 import { cn } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
-import { ChefHat } from 'lucide-react';
 import React from 'react';
 
-// ... (todos los componentes FavoriteProductItem, FavoriteSellerItem, EmptyState sin cambios)
-
+/**
+ * Componente de producto favorito individual
+ */
 const FavoriteProductItem = React.memo(function FavoriteProductItem({ 
     product, 
     onRemove, 
@@ -132,6 +131,9 @@ const FavoriteProductItem = React.memo(function FavoriteProductItem({
     );
 });
 
+/**
+ * Componente de vendedor favorito individual
+ */
 const FavoriteSellerItem = React.memo(function FavoriteSellerItem({ 
     seller, 
     onRemove, 
@@ -233,6 +235,9 @@ const FavoriteSellerItem = React.memo(function FavoriteSellerItem({
     );
 });
 
+/**
+ * Estado vacío con llamado a la acción
+ */
 const EmptyState = React.memo(function EmptyState({ 
     title, 
     description, 
@@ -268,10 +273,9 @@ const EmptyState = React.memo(function EmptyState({
 });
 
 /**
- * ✅ COMPONENTE PRINCIPAL - FIX DEFINITIVO
+ * Componente principal - Sheet de favoritos
  */
 export function FavoritesSheet({ children }: { children: React.ReactNode }) {
-    console.log('🔵 [FAVORITES-SHEET] Componente montado');
     const { userProfile, removeFavoriteProduct, removeFavoriteSeller } = useUser();
     const { getProductById } = useProducts();
     const { getSellerById } = useSellers();
@@ -292,6 +296,7 @@ export function FavoritesSheet({ children }: { children: React.ReactNode }) {
         [userProfile?.buyerProfile?.favoriteSellers]
     );
 
+    // Cargar favoritos cuando se abre el sheet
     useEffect(() => {
         if (!isSheetOpen) return;
 
@@ -350,36 +355,30 @@ export function FavoritesSheet({ children }: { children: React.ReactNode }) {
     }, []);
 
     const handleRemoveProduct = useCallback(async (compositeId: string) => {
-        console.log('🔴 [FAVORITES-SHEET] handleRemoveProduct INICIO', { compositeId });
+        setFavoriteProducts(prev => 
+            prev.filter(product => `${product.seller.id}_${product.id}` !== compositeId)
+        );
         
-        setFavoriteProducts(prev => {
-            console.log('🟡 [FAVORITES-SHEET] Actualizando estado local', { prev: prev.length });
-            return prev.filter(product => 
-                `${product.seller.id}_${product.id}` !== compositeId
-            );
-        });
-        
-        console.log('🟢 [FAVORITES-SHEET] Llamando a removeFavoriteProduct en Firebase');
         await removeFavoriteProduct(compositeId);
-        console.log('✅ [FAVORITES-SHEET] handleRemoveProduct COMPLETADO');
     }, [removeFavoriteProduct]);
 
-    const handleRemoveSeller = useCallback((sellerId: string) => {
+    const handleRemoveSeller = useCallback(async (sellerId: string) => {
         setFavoriteSellers(prev => prev.filter(seller => seller.id !== sellerId));
-        removeFavoriteSeller(sellerId);
+        await removeFavoriteSeller(sellerId);
     }, [removeFavoriteSeller]);
 
     const handleTabChange = useCallback((tab: string) => {
         setActiveTab(tab);
     }, []);
 
+    const handleOpenChange = useCallback((open: boolean) => {
+        setIsSheetOpen(open);
+    }, []);
+
     return (
         <Sheet 
             open={isSheetOpen} 
-            onOpenChange={(open) => {
-                console.log('🔵 [FAVORITES-SHEET] onOpenChange llamado', { open, stack: new Error().stack });
-                setIsSheetOpen(open);
-            }} 
+            onOpenChange={handleOpenChange} 
             modal={true}
         >
             <SheetTrigger asChild>{children}</SheetTrigger>
@@ -387,7 +386,6 @@ export function FavoritesSheet({ children }: { children: React.ReactNode }) {
                 className="flex w-full flex-col p-0 sm:max-w-lg bg-white dark:bg-[#0a0a0a] border-l border-gray-200 dark:border-[#1f1f1f]"
             >
                 
-                {/* ✅ FIX: Agregar SheetDescription para eliminar warning */}
                 <SheetHeader className="sr-only">
                     <SheetTitle>Mis Favoritos</SheetTitle>
                     <SheetDescription>
