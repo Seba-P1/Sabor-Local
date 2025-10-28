@@ -33,12 +33,12 @@ import { getCartItemIdentifier } from "@/lib/utils";
 type CartView = 'cart' | 'shipping' | 'payment';
 
 export function CartSheet({ children }: { children: ReactNode }) {
-  console.log('🔵 [CART-SHEET] Componente montado');
   const { cartItems, totalPrice: subtotal } = useCart();
   const { getSellerById } = useSellers();
   const { user, userProfile } = useUser();
   const { toast } = useToast();
   const router = useRouter();
+  
   const isOperatingRef = useRef(false);
 
   const [view, setView] = useState<CartView>('cart');
@@ -183,22 +183,15 @@ export function CartSheet({ children }: { children: ReactNode }) {
   };
 
   const handleSheetOpenChange = useCallback((open: boolean) => {
-    console.log('🔵 [CART-SHEET] handleSheetOpenChange llamado', { 
-        open, 
-        previousState: isSheetOpen,
-        stack: new Error().stack 
-    });
     setIsSheetOpen(open);
     
     if (!open) {
-        console.log('🟡 [CART-SHEET] Modal cerrándose, iniciando cleanup');
         setTimeout(() => {
             setView('cart');
             setIsProcessing(false);
-            console.log('✅ [CART-SHEET] Cleanup completado');
         }, 300);
     }
-  }, [isSheetOpen]);
+  }, []);
   
   // Renderizar vista del carrito
   const renderCartView = () => {

@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useContext } from "react";
+import { useContext, useMemo, useCallback } from "react";
 import { UserContext } from "@/context/auth-context";
 import type { UserContextType } from "@/types";
 import { doc, updateDoc, arrayRemove } from "firebase/firestore";
@@ -29,25 +29,24 @@ export const useUser = (): UserContextType => {
     );
   }
   
-  const originalRemoveFavoriteProduct = context.removeFavoriteProduct;
-  const removeFavoriteProduct = async (compositeProductId: string) => {
+  const removeFavoriteProduct = useCallback(async (compositeProductId: string) => {
     if (!context.user) {
-        console.error('User not authenticated');
-        return;
+      console.error('User not authenticated');
+      return;
     }
     const userRef = doc(db, "users", context.user.uid);
     await updateDoc(userRef, {
         "buyerProfile.favoriteProducts": arrayRemove(compositeProductId),
     });
-    // Call original if needed, or handle state update locally in context
-    // originalRemoveFavoriteProduct(compositeProductId);
-  };
+  }, [context.user]);
 
 
-  return {
-      ...context,
-      removeFavoriteProduct,
-  };
+  const stableContext = useMemo(() => ({
+    ...context,
+    removeFavoriteProduct,
+  }), [context, removeFavoriteProduct]);
+
+  return stableContext;
 };
 
 /**

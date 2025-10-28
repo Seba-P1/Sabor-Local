@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useUser } from '@/hooks/use-user';
 import { useProducts } from '@/hooks/use-products';
 import { useSellers } from '@/hooks/use-sellers';
@@ -280,6 +280,7 @@ export function FavoritesSheet({ children }: { children: React.ReactNode }) {
     const { getProductById } = useProducts();
     const { getSellerById } = useSellers();
     
+    const isRemovingRef = useRef(false);
     const [favoriteProducts, setFavoriteProducts] = useState<Product[]>([]);
     const [favoriteSellers, setFavoriteSellers] = useState<PublicUserProfile[]>([]);
     const [isLoading, setIsLoading] = useState(false);
@@ -300,19 +301,17 @@ export function FavoritesSheet({ children }: { children: React.ReactNode }) {
     useEffect(() => {
         if (!isSheetOpen) return;
 
-        if (productIds.length === 0 && sellerIds.length === 0) {
-            setFavoriteProducts([]);
-            setFavoriteSellers([]);
-            setIsLoading(false);
-            return;
-        }
-
         let isMounted = true;
-
         const fetchFavorites = async () => {
-            if (!isMounted) return;
-            
+             if (!isMounted) return;
             setIsLoading(true);
+
+            if (productIds.length === 0 && sellerIds.length === 0) {
+                setFavoriteProducts([]);
+                setFavoriteSellers([]);
+                setIsLoading(false);
+                return;
+            }
 
             try {
                 const productPromises = productIds.map(id => {
@@ -333,38 +332,42 @@ export function FavoritesSheet({ children }: { children: React.ReactNode }) {
                 if (isMounted) {
                     setFavoriteProducts(productResults.filter((p): p is Product => p !== null));
                     setFavoriteSellers(sellerResults.filter((s): s is PublicUserProfile => s !== null));
-                    setIsLoading(false);
                 }
             } catch (error) {
                 console.error('Error al cargar favoritos:', error);
-                if (isMounted) {
+            } finally {
+                 if (isMounted) {
                     setIsLoading(false);
                 }
             }
         };
 
         fetchFavorites();
-
-        return () => {
-            isMounted = false;
-        };
+        return () => { isMounted = false };
     }, [isSheetOpen, productIds, sellerIds, getProductById, getSellerById]);
 
     const handleCloseSheet = useCallback(() => {
         setIsSheetOpen(false);
     }, []);
 
-    const handleRemoveProduct = useCallback(async (compositeId: string) => {
-        setFavoriteProducts(prev => 
-            prev.filter(product => `${product.seller.id}_${product.id}` !== compositeId)
-        );
+     const handleRemoveProduct = useCallback((compositeId: string) => {
+        isRemovingRef.current = true;
+        setFavoriteProducts(prev => prev.filter(product => 
+            `${product.seller.id}_${product.id}` !== compositeId
+        ));
         
-        await removeFavoriteProduct(compositeId);
+        removeFavoriteProduct(compositeId).finally(() => {
+            setTimeout(() => { isRemovingRef.current = false; }, 500);
+        });
     }, [removeFavoriteProduct]);
 
-    const handleRemoveSeller = useCallback(async (sellerId: string) => {
+    const handleRemoveSeller = useCallback((sellerId: string) => {
+        isRemovingRef.current = true;
         setFavoriteSellers(prev => prev.filter(seller => seller.id !== sellerId));
-        await removeFavoriteSeller(sellerId);
+        
+        removeFavoriteSeller(sellerId).finally(() => {
+             setTimeout(() => { isRemovingRef.current = false; }, 500);
+        });
     }, [removeFavoriteSeller]);
 
     const handleTabChange = useCallback((tab: string) => {
@@ -372,6 +375,9 @@ export function FavoritesSheet({ children }: { children: React.ReactNode }) {
     }, []);
 
     const handleOpenChange = useCallback((open: boolean) => {
+        if (!open && isRemovingRef.current) {
+            return;
+        }
         setIsSheetOpen(open);
     }, []);
 
@@ -384,6 +390,12 @@ export function FavoritesSheet({ children }: { children: React.ReactNode }) {
             <SheetTrigger asChild>{children}</SheetTrigger>
             <SheetContent 
                 className="flex w-full flex-col p-0 sm:max-w-lg bg-white dark:bg-[#0a0a0a] border-l border-gray-200 dark:border-[#1f1f1f]"
+                 onInteractOutside={(e) => {
+                    if (isRemovingRef.current) e.preventDefault();
+                }}
+                onEscapeKeyDown={(e) => {
+                    if (isRemovingRef.current) e.preventDefault();
+                }}
             >
                 
                 <SheetHeader className="sr-only">
