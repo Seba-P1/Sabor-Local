@@ -357,7 +357,7 @@ export default function ProductDetailPage() {
         {/* LAYOUT PARA MÓVIL Y TABLET PEQUEÑA */}
         <div className="block md:hidden">
            <div
-            className="relative w-full h-[56.25vw] bg-gray-100 dark:bg-neutral-dark block cursor-zoom-in rounded-b-3xl"
+            className="relative w-full h-[60vw] bg-gray-100 dark:bg-neutral-dark block cursor-zoom-in rounded-b-3xl"
             onClick={() => setIsLightboxOpen(true)}
           >
             <Image 
@@ -421,7 +421,7 @@ export default function ProductDetailPage() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-2 text-sm text-foreground">
+            <div className="flex items-center justify-between gap-2 text-sm">
               <div className="flex items-center gap-2">
                 <Bike className="w-4 h-4 text-green-500" />
                 <span className='text-foreground'>Envío: {formatShippingPrice(precioEnvio)}</span>
@@ -624,7 +624,7 @@ export default function ProductDetailPage() {
         )}
       </main>
 
-       <div className="fixed bottom-0 left-0 right-0 z-40 block md:hidden bg-background border-t border-border shadow-[0_-4px_12px_rgba(0,0,0,0.08)] dark:shadow-[0_-4px_12px_rgba(0,0,0,0.2)]">
+       <div className="fixed bottom-0 left-0 right-0 z-40 bg-background border-t border-border shadow-[0_-4px_12px_rgba(0,0,0,0.08)] dark:shadow-[0_-4px_12px_rgba(0,0,0,0.2)]">
          <div className="px-3 py-2 space-y-1">
             <div className="flex items-center justify-between px-1">
                  <label className="text-lg font-semibold text-foreground">
