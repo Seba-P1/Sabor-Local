@@ -26,7 +26,7 @@ function ProductDetailPageSkeleton() {
       <div className="flex items-center mb-6">
         <Skeleton className="h-8 w-24" />
       </div>
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12">
         <div className="space-y-4">
           <Skeleton className="aspect-square w-full rounded-2xl" />
           <div className="flex gap-2">
@@ -295,7 +295,7 @@ export default function ProductDetailPage() {
       </header>
 
       <main className="pt-14 md:pt-0">
-        {/* LAYOUT PARA MÓVIL Y TABLET */}
+        {/* LAYOUT PARA MÓVIL Y TABLET PEQUEÑA */}
         <div className="block md:hidden">
           <div className="relative w-full aspect-square bg-gray-100 dark:bg-neutral-dark">
             <Image 
@@ -420,7 +420,7 @@ export default function ProductDetailPage() {
           </div>
         </div>
 
-        {/* LAYOUT PARA PC */}
+        {/* LAYOUT PARA PC Y TABLET GRANDE */}
         <div className="hidden md:block">
           <div className="max-w-7xl mx-auto px-8 py-8">
             <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 mb-6">
@@ -470,18 +470,19 @@ export default function ProductDetailPage() {
                         className="w-full h-full object-contain"
                         priority
                       />
-                      <Button 
-                        size="icon"
-                        variant="ghost"
-                        onClick={handleFavoriteToggle}
-                        className="absolute top-4 right-4 h-12 w-12 bg-white/90 dark:bg-neutral-card/90 backdrop-blur-sm rounded-full hover:bg-white dark:hover:bg-neutral-card shadow-lg"
-                        aria-label="Agregar a favoritos"
-                      >
-                        <Heart className={cn('w-6 h-6 transition-all', isFavorited ? 'fill-red-500 text-red-500' : 'text-gray-600 dark:text-gray-400')} />
-                      </Button>
                     </div>
                   </div>
                 </div>
+
+                <div className="mt-8 bg-background rounded-2xl p-6">
+                  <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">Descripción del producto</h2>
+                  <div className="prose prose-gray dark:prose-invert max-w-none">
+                    <p className="text-gray-700 dark:text-gray-300 leading-relaxed text-lg">
+                      {descripcionProducto}
+                    </p>
+                  </div>
+                </div>
+
               </div>
 
               <div className="col-span-5">
@@ -593,23 +594,7 @@ export default function ProductDetailPage() {
 
                   <div className="flex items-center gap-3 p-4 bg-gray-50 dark:bg-neutral-dark rounded-xl border border-gray-200 dark:border-neutral-border">
                     <Shield className="w-5 h-5 text-primary" />
-                    <div>
-                      <p className="font-semibold text-gray-900 dark:text-white">Compra protegida</p>
-                      <p className="text-sm text-gray-600 dark:text-gray-400">Garantía de devolución y soporte</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-12 grid grid-cols-12 gap-8">
-              <div className="col-span-7">
-                <div className="bg-white dark:bg-neutral-card rounded-2xl p-6 border border-gray-200 dark:border-neutral-border">
-                  <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">Descripción del producto</h2>
-                  <div className="prose prose-gray dark:prose-invert max-w-none">
-                    <p className="text-gray-700 dark:text-gray-300 leading-relaxed text-lg">
-                      {descripcionProducto}
-                    </p>
+                    <p className="font-semibold text-gray-900 dark:text-white">Compra protegida</p>
                   </div>
                 </div>
               </div>
@@ -664,3 +649,4 @@ export default function ProductDetailPage() {
     </div>
   );
 }
+
