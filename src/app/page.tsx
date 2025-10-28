@@ -183,10 +183,19 @@ const HomeSkeleton = React.memo(function HomeSkeleton() {
  * Separado del componente principal para evitar re-renders innecesarios
  */
 const HomePageContent = React.memo(function HomePageContent() {
+    console.log('🔵 [HOME-PAGE] Componente montado/re-renderizado');
     const [searchQuery, setSearchQuery] = useState("");
     const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
     
     const { data: feedData, isLoading, error } = usePublicFeed();
+
+    useEffect(() => {
+        console.log('🟢 [HOME-PAGE] useEffect ejecutado');
+        
+        return () => {
+            console.log('🔴 [HOME-PAGE] Componente desmontado');
+        };
+    }, []);
 
     // Memoizar el callback de búsqueda para evitar re-renders del Header
     const handleSearchChange = useCallback((value: string) => {
@@ -355,7 +364,23 @@ const HomePageContent = React.memo(function HomePageContent() {
  */
 export default function Home() {
     const { user, isLoaded } = useUser();
+    const { data: feedData, isLoading, error } = usePublicFeed();
     
+    useEffect(() => {
+        console.log('Home: mounted');
+        return () => {
+            console.log('Home: unmounted');
+        };
+    }, []);
+
+    useEffect(() => {
+        console.log("🏠 [HOME] usePublicFeed ejecutado", { 
+            isLoading, 
+            hasData: !!feedData,
+            timestamp: Date.now() 
+        });
+    }, [feedData, isLoading]);
+
     // Mostrar loader mientras carga la autenticación
     if (!isLoaded) {
         return <AuthLoader />;
