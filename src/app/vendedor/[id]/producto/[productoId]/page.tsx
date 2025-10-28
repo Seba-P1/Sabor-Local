@@ -339,9 +339,6 @@ export default function ProductDetailPage() {
           </Button>
 
           <div className="flex items-center gap-2">
-            <Button variant="ghost" size="icon" onClick={handleShare} className="relative p-2 bg-black/40 hover:bg-black/60 rounded-full transition-colors backdrop-blur-sm">
-                <Share2 className="w-5 h-5 text-white" />
-            </Button>
             <CartSheet>
                 <Button variant="ghost" size="icon" className="relative p-2 bg-black/40 hover:bg-black/60 rounded-full transition-colors backdrop-blur-sm">
                 <ShoppingCart className="w-5 h-5 text-white" />
@@ -426,16 +423,16 @@ export default function ProductDetailPage() {
 
             <div className="flex items-center justify-between gap-2 text-sm text-foreground">
               <div className="flex items-center gap-2">
-                <Bike className="w-4 h-4" />
-                <span>Envío: {formatShippingPrice(precioEnvio)}</span>
+                <Bike className="w-4 h-4 text-green-500" />
+                <span className='text-foreground'>Envío: {formatShippingPrice(precioEnvio)}</span>
               </div>
               <Button
                   variant="ghost"
                   size="icon"
                   onClick={handleShare}
-                  className="p-2 rounded-full transition-colors"
+                  className="p-2 rounded-full transition-colors bg-black/30 backdrop-blur-sm text-white hover:bg-black/50"
                 >
-                  <Share2 className="w-5 h-5 text-muted-foreground" />
+                  <Share2 className="w-5 h-5" />
               </Button>
             </div>
             
@@ -533,7 +530,7 @@ export default function ProductDetailPage() {
 
                   <div className="flex items-center justify-between gap-3 text-foreground">
                     <div className="flex items-center gap-3">
-                      <Bike className="w-5 h-5" />
+                      <Bike className="w-5 h-5 text-green-500" />
                       <div>
                         <p className="font-medium text-foreground">Costo de envío</p>
                         <p className="text-sm">{formatShippingPrice(precioEnvio)}</p>
@@ -624,10 +621,10 @@ export default function ProductDetailPage() {
          <div className="bg-background border-t border-border shadow-[0_-2px_10px_rgba(0,0,0,0.05)] dark:shadow-[0_-2px_10px_rgba(0,0,0,0.2)]">
             <div className="px-3 py-2 space-y-1">
                 <div className="flex items-center justify-between px-1">
-                     <label className="text-lg font-semibold text-foreground">
+                     <label className="text-sm font-semibold text-foreground">
                         {quantity} {quantity > 1 ? 'Productos' : 'Producto'}
                      </label>
-                     <label className="text-lg font-semibold text-foreground">
+                     <label className="text-sm font-semibold text-foreground">
                         {formatPrice(precioProducto * quantity)}
                      </label>
                 </div>
@@ -643,7 +640,7 @@ export default function ProductDetailPage() {
                             >
                                 <Minus className="h-5 w-5" />
                             </Button>
-                            <span className="text-base font-bold text-foreground w-8 text-center">{quantity}</span>
+                            <span className="text-sm font-bold text-foreground w-8 text-center">{quantity}</span>
                             <Button
                                 variant="ghost"
                                 size="icon"
@@ -685,5 +682,4 @@ export default function ProductDetailPage() {
   );
 }
 
-    
     
