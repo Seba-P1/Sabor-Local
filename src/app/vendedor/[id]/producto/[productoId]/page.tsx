@@ -83,11 +83,13 @@ function RelatedProductCard({ product }: { product: Product }) {
 }
 
 function ImageLightbox({ images, selectedIndex, onClose, onSelectIndex }: { images: string[], selectedIndex: number, onClose: () => void, onSelectIndex: (index: number) => void }) {
-  const handleNext = () => {
+  const handleNext = (e: React.MouseEvent) => {
+    e.stopPropagation();
     onSelectIndex((selectedIndex + 1) % images.length);
   };
 
-  const handlePrev = () => {
+  const handlePrev = (e: React.MouseEvent) => {
+    e.stopPropagation();
     onSelectIndex((selectedIndex - 1 + images.length) % images.length);
   };
 
@@ -337,15 +339,14 @@ export default function ProductDetailPage() {
           </Button>
 
           <div className="flex items-center gap-2">
-            <FavoritesSheet>
-                <Button
-                    variant="ghost"
-                    size="icon"
-                    className="p-2 bg-black/40 hover:bg-black/60 rounded-full transition-colors backdrop-blur-sm"
-                >
-                    <Heart className="w-5 h-5 text-white" />
-                </Button>
-            </FavoritesSheet>
+             <Button
+                variant="ghost"
+                size="icon"
+                onClick={handleShare}
+                className="p-2 bg-black/40 hover:bg-black/60 rounded-full transition-colors backdrop-blur-sm"
+              >
+                <Share2 className="w-5 h-5 text-white" />
+              </Button>
 
             <CartSheet>
                 <Button variant="ghost" size="icon" className="relative p-2 bg-black/40 hover:bg-black/60 rounded-full transition-colors backdrop-blur-sm">
@@ -433,8 +434,22 @@ export default function ProductDetailPage() {
               <Truck className="w-4 h-4" />
               <span>Envío: {formatShippingPrice(precioEnvio)}</span>
             </div>
-
-            <div className="pt-2">
+            
+            <div className="bg-background pt-2">
+              <div className="flex items-center gap-3 mb-4">
+                  <Button 
+                    variant="outline"
+                    onClick={handleFavoriteToggle}
+                    className="border-input text-foreground hover:bg-accent"
+                  >
+                    <Heart className={cn('w-5 h-5 mr-2', isFavorited ? 'fill-red-500 text-red-500' : '')} />
+                    Favorito
+                  </Button>
+                  <div className="flex items-center gap-3 p-4 bg-transparent">
+                    <Shield className="w-5 h-5 text-primary" />
+                    <p className="font-semibold text-foreground">Compra protegida</p>
+                  </div>
+              </div>
               <h2 className="text-base font-bold text-foreground mb-2">
                 Descripción
               </h2>
@@ -493,20 +508,6 @@ export default function ProductDetailPage() {
                 </div>
 
                 <div className="mt-8 bg-background p-6">
-                   <div className="flex items-center gap-3 mb-4">
-                    <Button 
-                      variant="outline"
-                      onClick={handleFavoriteToggle}
-                      className="border-input text-foreground hover:bg-accent"
-                    >
-                      <Heart className={cn('w-5 h-5 mr-2', isFavorited ? 'fill-red-500 text-red-500' : '')} />
-                      Favorito
-                    </Button>
-                    <div className="flex items-center gap-3 p-4 bg-transparent">
-                      <Shield className="w-5 h-5 text-primary" />
-                      <p className="font-semibold text-foreground">Compra protegida</p>
-                    </div>
-                  </div>
                   <h2 className="text-2xl font-bold text-foreground mb-4">Descripción del producto</h2>
                   <div className="prose prose-gray dark:prose-invert max-w-none">
                     <p className="text-muted-foreground leading-relaxed text-lg">
@@ -548,9 +549,6 @@ export default function ProductDetailPage() {
                         <p className="text-sm">{formatShippingPrice(precioEnvio)}</p>
                       </div>
                     </div>
-                    <Button variant="ghost" size="icon" onClick={handleShare} className="text-muted-foreground hover:text-foreground">
-                      <Share2 className="w-5 h-5" />
-                    </Button>
                   </div>
                   
                    <div className="space-y-4">
