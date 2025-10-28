@@ -31,7 +31,7 @@ const VariantSelectionDialog = ({ trigger, onConfirm, product, baseQuantity }: {
 export function ProductCard({ product }: ProductCardProps) {
   const router = useRouter();
   const { user, userProfile, addFavoriteProduct, removeFavoriteProduct } = useUser();
-  const { addToCart } = useCart();
+  const { cartItems, addToCart } = useCart();
   const { toast } = useToast();
   const [isStoreOpen, setIsStoreOpen] = useState(true);
   const [localQuantity, setLocalQuantity] = useState(1);
@@ -40,6 +40,11 @@ export function ProductCard({ product }: ProductCardProps) {
   const isFavorite = useMemo(() => 
     userProfile?.buyerProfile?.favoriteProducts?.includes(compositeId) ?? false,
     [userProfile, compositeId]
+  );
+
+  const isInCart = useMemo(() => 
+    cartItems.some(item => item.productId === product.id),
+    [cartItems, product.id]
   );
 
   const hasVariants = product.variants && product.variants.length > 0;
@@ -210,9 +215,14 @@ export function ProductCard({ product }: ProductCardProps) {
           {canPurchase && !hasVariants && (
             <Button 
               onClick={handleAddToCart}
-              variant="outline"
+              variant={isInCart ? "default" : "outline"}
               size="icon" 
-              className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full border-gray-300 dark:border-neutral-border/50 bg-black/50 backdrop-blur-sm text-white hover:bg-orange-500 hover:border-orange-500 transition-colors z-10"
+              className={cn(
+                "absolute -bottom-1 -right-1 w-7 h-7 rounded-full border-gray-300 dark:border-neutral-border/50 transition-colors z-10",
+                isInCart 
+                  ? "bg-primary border-primary text-white" 
+                  : "bg-black/50 backdrop-blur-sm text-white hover:bg-orange-500 hover:border-orange-500"
+              )}
               aria-label="Agregar al carrito"
             >
               <ShoppingCart className="w-4 h-4" />
@@ -222,7 +232,7 @@ export function ProductCard({ product }: ProductCardProps) {
 
         {/* CONTENIDO expandido a los bordes */}
         <div className="flex-1 min-w-0 flex flex-col justify-between py-0">
-          <div className="space-y-1 flex-1 overflow-hidden">
+          <div className="space-y-0 flex-1 overflow-hidden">
             {/* TÍTULO más grande y pegado al borde */}
             <h3 className="text-sm font-bold text-gray-900 dark:text-white leading-tight line-clamp-1">
               {product.name}
