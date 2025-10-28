@@ -251,7 +251,7 @@ export function ProductCard({ product }: ProductCardProps) {
 
             {/* DESCRIPCIÓN expandida */}
             {product.description && (
-              <p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-2 leading-tight">
+              <p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-1 leading-tight">
                 {product.description}
               </p>
             )}
