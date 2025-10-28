@@ -234,7 +234,7 @@ export function ProductCard({ product }: ProductCardProps) {
         <div className="flex-1 min-w-0 flex flex-col justify-between py-0">
           <div className="space-y-0 flex-1 overflow-hidden">
             {/* TÍTULO más grande y pegado al borde */}
-            <h3 className="text-sm font-bold text-gray-900 dark:text-white leading-tight line-clamp-1">
+            <h3 className="text-base font-bold text-gray-900 dark:text-white leading-tight line-clamp-1">
               {product.name}
             </h3>
             

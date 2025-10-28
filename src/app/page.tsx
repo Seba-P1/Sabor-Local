@@ -66,12 +66,12 @@ const SellerCard = React.memo(function SellerCard({ seller }: { seller: PublicUs
                 </div>
                 
                 <div className="flex-grow min-w-0 flex flex-col h-full">
-                    <p className="font-semibold text-base leading-tight truncate text-gray-900 dark:text-white mb-1">
+                    <p className="font-semibold text-lg leading-tight truncate text-gray-900 dark:text-white">
                         {seller.sellerProfile?.storeName || seller.name}
                     </p>
                     
                     <div className="flex-grow flex flex-col justify-between">
-                        <p className="text-xs text-gray-600 dark:text-neutral-text line-clamp-1">
+                        <p className="text-xs text-gray-600 dark:text-neutral-text line-clamp-1 mt-0">
                             {seller.sellerProfile?.bio || 'Vendedor local apasionado.'}
                         </p>
                         
