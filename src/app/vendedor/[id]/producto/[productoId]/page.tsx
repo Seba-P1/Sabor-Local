@@ -506,7 +506,7 @@ export default function ProductDetailPage() {
                   </div>
                 </div>
 
-                <div className="mt-8 bg-transparent p-6">
+                <div className="mt-8 bg-background p-6">
                   <div className="flex items-center gap-3 mb-4">
                     <Button 
                       variant="outline"
@@ -641,11 +641,10 @@ export default function ProductDetailPage() {
       </main>
 
       {/* BOTÓN FIJO SOLO PARA MÓVIL */}
-       <div className="fixed bottom-0 left-0 right-0 z-40 block md:hidden pointer-events-none">
-         <div className="p-4 bg-gradient-to-t from-background via-background to-transparent">
-            <div className="pointer-events-auto bg-background rounded-full p-2 flex items-center justify-between gap-2 shadow-2xl border border-border/50">
-                
-                <div className="pl-2 flex-shrink-0">
+       <div className="fixed bottom-0 left-0 right-0 z-40 block md:hidden">
+         <div className="px-4 pb-4 pt-2 bg-background border-t border-border">
+            <div className="flex items-center justify-between gap-2">
+                <div className="flex-shrink-0">
                     <label className="text-xs text-muted-foreground font-medium">
                         {quantity} {quantity > 1 ? 'Productos' : 'Producto'}
                     </label>
@@ -672,16 +671,14 @@ export default function ProductDetailPage() {
                     </div>
                 </div>
 
-                <div className="h-10 border-l border-border/50"></div>
-
-                <div className="flex-1 text-right pr-1">
+                <div className="flex-1 text-right">
                     <label className="text-xs text-muted-foreground font-medium">
                        Total: {formatPrice(precioProducto * quantity)}
                     </label>
                     <Button 
                         onClick={handleAddToCart}
                         disabled={stockProducto === 0}
-                        className="w-full h-auto py-1 px-4 text-sm bg-primary text-primary-foreground shadow-lg hover:bg-primary/90 active:scale-95 rounded-full"
+                        className="w-full h-auto py-2 px-4 text-sm bg-primary text-primary-foreground shadow-lg hover:bg-primary/90 active:scale-95 rounded-full"
                     >
                       <ShoppingCart className="w-4 h-4 mr-2" />
                       Agregar
