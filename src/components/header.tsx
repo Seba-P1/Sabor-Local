@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -80,24 +81,15 @@ const AnimatedSearchPlaceholder = React.memo(function AnimatedSearchPlaceholder(
   );
 });
 
-export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
+const ActionButtons = React.memo(function ActionButtons() {
   const { user, userProfile, isLoading, logout } = useUser();
   const { cartCount, clearCart } = useCart();
   const router = useRouter();
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
-  const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
-  
+
   useEffect(() => {
     setMounted(true);
-    
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 10);
-    };
-    
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
   const handleLogout = useCallback(async () => {
@@ -105,53 +97,6 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
     await logout();
     router.push('/login');
   }, [clearCart, logout, router]);
-  
-  const handleLogoClick = useCallback((e: React.MouseEvent<HTMLAnchorElement>) => {
-    if (router.pathname === '/') {
-      e.preventDefault();
-      if (setSearchQuery) {
-        setSearchQuery('');
-      }
-    } else {
-      if (setSearchQuery) {
-        setSearchQuery('');
-      }
-    }
-  }, [router.pathname, setSearchQuery]);
-
-  const renderLogo = () => {
-    if (!mounted) {
-      return <Skeleton className="h-9 w-32" />;
-    }
-    
-    const logoClass = "object-contain max-w-[120px] sm:max-w-[150px]";
-    
-    if (theme === 'dark') {
-      return (
-        <Image 
-          src="/logo-dark.svg" 
-          alt="SaborLocalRC" 
-          width={150} 
-          height={40} 
-          className={logoClass} 
-          priority 
-          style={{height: 'auto'}} 
-        />
-      );
-    }
-    
-    return (
-      <Image 
-        src="/logo.png" 
-        alt="SaborLocalRC" 
-        width={150} 
-        height={40} 
-        className={logoClass} 
-        priority 
-        style={{height: 'auto'}} 
-      />
-    );
-  };
 
   const menuOptions = [
     {
@@ -209,17 +154,7 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
     }
   ];
 
-  const ActionButtonWrapper = ({ children }: { children: React.ReactNode }) => (
-    <div className={cn(
-      "transition-all duration-300 rounded-full",
-      scrolled ? "bg-background/80 backdrop-blur-sm" : "bg-transparent"
-    )}>
-      {children}
-    </div>
-  );
-
-  const ActionButtons = () => (
-    <ActionButtonWrapper>
+  return (
       <div className="flex items-center gap-1 p-1">
         <FavoritesSheet>
           <Button 
@@ -342,9 +277,83 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
           </Button>
         )}
       </div>
-    </ActionButtonWrapper>
   );
+});
 
+export const Header = React.memo(function Header({ searchQuery, setSearchQuery }: HeaderProps) {
+  const router = useRouter();
+  const { theme } = useTheme();
+  const [mounted, setMounted] = useState(false);
+  const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  
+  useEffect(() => {
+    setMounted(true);
+    
+    const handleScroll = () => {
+      setScrolled(window.scrollY > 10);
+    };
+    
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+  
+  const handleLogoClick = useCallback((e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (router.pathname === '/') {
+      e.preventDefault();
+      if (setSearchQuery) {
+        setSearchQuery('');
+      }
+    } else {
+      if (setSearchQuery) {
+        setSearchQuery('');
+      }
+    }
+  }, [router.pathname, setSearchQuery]);
+
+  const renderLogo = () => {
+    if (!mounted) {
+      return <Skeleton className="h-9 w-32" />;
+    }
+    
+    const logoClass = "object-contain max-w-[120px] sm:max-w-[150px]";
+    
+    if (theme === 'dark') {
+      return (
+        <Image 
+          src="/logo-dark.svg" 
+          alt="SaborLocalRC" 
+          width={150} 
+          height={40} 
+          className={logoClass} 
+          priority 
+          style={{height: 'auto'}} 
+        />
+      );
+    }
+    
+    return (
+      <Image 
+        src="/logo.png" 
+        alt="SaborLocalRC" 
+        width={150} 
+        height={40} 
+        className={logoClass} 
+        priority 
+        style={{height: 'auto'}} 
+      />
+    );
+  };
+  
+  const ActionButtonWrapper = ({ children }: { children: React.ReactNode }) => (
+    <div className={cn(
+      "transition-all duration-300 rounded-full",
+      scrolled ? "bg-background/80 backdrop-blur-sm" : "bg-transparent"
+    )}>
+      {children}
+    </div>
+  );
+  
   return (
     <header className="fixed top-0 z-50 w-full bg-transparent">
       <div className="container mx-auto flex h-16 sm:h-20 items-center justify-between gap-1 px-2 sm:px-4">
@@ -415,11 +424,18 @@ export function Header({ searchQuery, setSearchQuery }: HeaderProps) {
         
         <div className={cn("flex flex-shrink-0 items-center justify-end gap-1 sm:gap-1")}>
           <div className={cn(isMobileSearchOpen && "hidden sm:flex", "flex items-center")}>
-            <ActionButtons />
+            <ActionButtonWrapper>
+              <ActionButtons />
+            </ActionButtonWrapper>
           </div>
         </div>
 
       </div>
     </header>
   );
-}
+}, (prevProps, nextProps) => {
+    return prevProps.searchQuery === nextProps.searchQuery;
+});
+
+
+    

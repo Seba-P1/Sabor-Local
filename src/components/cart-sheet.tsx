@@ -33,7 +33,7 @@ import { getCartItemIdentifier } from "@/lib/utils";
 type CartView = 'cart' | 'shipping' | 'payment';
 
 export function CartSheet({ children }: { children: ReactNode }) {
-  const { cartItems, totalPrice: subtotal } = useCart();
+  const { cartItems, totalPrice: subtotal, updateQuantity, removeFromCart } = useCart();
   const { getSellerById } = useSellers();
   const { user, userProfile } = useUser();
   const { toast } = useToast();
@@ -74,6 +74,16 @@ export function CartSheet({ children }: { children: ReactNode }) {
   const finalTotalPrice = useMemo(() => {
     return subtotal + shippingCost;
   }, [subtotal, shippingCost]);
+  
+  const handleOperationStart = useCallback(() => {
+    isOperatingRef.current = true;
+  }, []);
+
+  const handleOperationEnd = useCallback(() => {
+    setTimeout(() => {
+      isOperatingRef.current = false;
+    }, 500);
+  }, []);
 
   // Procesar pago con Mercado Pago
   const handleGoToPayment = useCallback(async () => {
@@ -163,16 +173,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
     }
   }, [user, userProfile, cartItems, sellerInfo, shippingOption, deliveryAddress, finalTotalPrice, router, toast]);
   
-  const handleOperationStart = useCallback(() => {
-    isOperatingRef.current = true;
-  }, []);
 
-  const handleOperationEnd = useCallback(() => {
-    setTimeout(() => {
-        isOperatingRef.current = false;
-    }, 500);
-  }, []);
-  
   // Formatear precio en pesos argentinos
   const formatPrice = (price: number) => {
     return price.toLocaleString('es-AR', { 
@@ -404,3 +405,5 @@ export function CartSheet({ children }: { children: ReactNode }) {
     </Sheet>
   );
 }
+
+    

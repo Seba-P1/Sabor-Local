@@ -1,6 +1,7 @@
+
 "use client";
 
-import { ReactNode } from 'react';
+import React, { ReactNode } from 'react';
 import { UserProvider } from '@/context/auth-context';
 import { ThemeProvider } from "@/context/theme-provider";
 import { SellerProvider } from '@/context/seller-context';
@@ -10,33 +11,47 @@ import { ShippingAlertProvider } from '@/context/shipping-alert-context';
 import { RatingProvider } from '@/context/rating-context';
 import { CartProvider } from '@/context/cart-context';
 
+const MemoizedThemeProvider = React.memo(ThemeProvider);
+const MemoizedUserProvider = React.memo(UserProvider);
+const MemoizedSellerProvider = React.memo(SellerProvider);
+const MemoizedProductProvider = React.memo(ProductProvider);
+const MemoizedOrderProvider = React.memo(OrderProvider);
+const MemoizedShippingAlertProvider = React.memo(ShippingAlertProvider);
+const MemoizedRatingProvider = React.memo(RatingProvider);
+const MemoizedCartProvider = React.memo(CartProvider);
+
+
 /**
- * Provider raíz optimizado
- * IMPORTANTE: NO memoizar providers individuales - causa problemas con context
+ * Provider raíz optimizado con memoización para prevenir re-renders en cascada.
  */
 export function RootProvider({ children }: { children: ReactNode }) {
-  return (
-    <ThemeProvider
+  
+  const providerTree = React.useMemo(() => (
+    <MemoizedThemeProvider
       attribute="class"
       defaultTheme="dark"
       enableSystem={false}
       disableTransitionOnChange
     >
-      <UserProvider>
-        <SellerProvider>
-          <ProductProvider>
-            <OrderProvider>
-              <ShippingAlertProvider>
-                <RatingProvider>
-                  <CartProvider>
+      <MemoizedUserProvider>
+        <MemoizedSellerProvider>
+          <MemoizedProductProvider>
+            <MemoizedOrderProvider>
+              <MemoizedShippingAlertProvider>
+                <MemoizedRatingProvider>
+                  <MemoizedCartProvider>
                     {children}
-                  </CartProvider>
-                </RatingProvider>
-              </ShippingAlertProvider>
-            </OrderProvider>
-          </ProductProvider>
-        </SellerProvider>
-      </UserProvider>
-    </ThemeProvider>
-  );
+                  </MemoizedCartProvider>
+                </MemoizedRatingProvider>
+              </MemoizedShippingAlertProvider>
+            </MemoizedOrderProvider>
+          </MemoizedProductProvider>
+        </MemoizedSellerProvider>
+      </MemoizedUserProvider>
+    </MemoizedThemeProvider>
+  ), [children]);
+
+  return providerTree;
 }
+
+    

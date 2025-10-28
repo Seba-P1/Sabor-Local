@@ -122,6 +122,10 @@ const deepEqual = (obj1: any, obj2: any): boolean => {
     return false;
   }
   
+  if (obj1 instanceof Timestamp && obj2 instanceof Timestamp) {
+    return obj1.isEqual(obj2);
+  }
+
   const keys1 = Object.keys(obj1);
   const keys2 = Object.keys(obj2);
   
@@ -236,7 +240,7 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     return () => unsubscribe();
   }, [user]);
 
-  const loginWithEmail = async (email: string, pass: string): Promise<FirebaseUser | null> => {
+  const loginWithEmail = useCallback(async (email: string, pass: string): Promise<FirebaseUser | null> => {
     setAuthError(null);
     setIsLoading(true);
     try {
@@ -248,9 +252,9 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
 
-  const registerWithEmail = async (email: string, pass: string): Promise<FirebaseUser | null> => {
+  const registerWithEmail = useCallback(async (email: string, pass: string): Promise<FirebaseUser | null> => {
     setAuthError(null);
     setIsLoading(true);
     try {
@@ -262,9 +266,9 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
 
-  const loginWithGoogle = async (): Promise<FirebaseUser | null> => {
+  const loginWithGoogle = useCallback(async (): Promise<FirebaseUser | null> => {
     setAuthError(null);
     setIsLoading(true);
     try {
@@ -277,9 +281,9 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
 
-  const logout = async () => {
+  const logout = useCallback(async () => {
     setIsLoading(true);
     await signOut(auth);
     setUser(null);
@@ -287,7 +291,7 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     lastProfileRef.current = null;
     await updateSession(null);
     setIsLoading(false);
-  };
+  }, []);
 
   const updateUserProfile = useCallback(
     async (dataToUpdate: Partial<UserProfile>) => {
@@ -414,8 +418,40 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     },
     [user, userProfile]
   );
+  
+  const addFavoriteProduct = useCallback(async (compositeProductId: string) => {
+    if (!user) return;
+    const userRef = doc(db, "users", user.uid);
+    await updateDoc(userRef, {
+      "buyerProfile.favoriteProducts": arrayUnion(compositeProductId),
+    });
+  }, [user]);
 
-  const value = useMemo(() => ({
+  const removeFavoriteProduct = useCallback(async (compositeProductId: string) => {
+    if (!user) return;
+    const userRef = doc(db, "users", user.uid);
+    await updateDoc(userRef, {
+      "buyerProfile.favoriteProducts": arrayRemove(compositeProductId),
+    });
+  }, [user]);
+  
+  const addFavoriteSeller = useCallback(async (sellerId: string) => {
+    if (!user) return;
+    const userRef = doc(db, "users", user.uid);
+    await updateDoc(userRef, {
+      "buyerProfile.favoriteSellers": arrayUnion(sellerId),
+    });
+  }, [user]);
+
+  const removeFavoriteSeller = useCallback(async (sellerId: string) => {
+    if (!user) return;
+    const userRef = doc(db, "users", user.uid);
+    await updateDoc(userRef, {
+      "buyerProfile.favoriteSellers": arrayRemove(sellerId),
+    });
+  }, [user]);
+
+  const value: UserContextType = useMemo(() => ({
     user,
     userProfile,
     isLoaded,
@@ -431,22 +467,32 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     addSavedAddress,
     removeSavedAddress,
     setDefaultAddress,
+    addFavoriteProduct,
+    removeFavoriteProduct,
+    addFavoriteSeller,
+    removeFavoriteSeller
   }), [
     user,
     userProfile,
     isLoaded,
     isLoading,
     authError,
+    loginWithEmail,
+    registerWithEmail,
+    loginWithGoogle,
+    logout,
     updateUserProfile,
     addRoleToUser,
     addSavedAddress,
     removeSavedAddress,
     setDefaultAddress,
-    loginWithEmail,
-    registerWithEmail,
-    loginWithGoogle,
-    logout,
+    addFavoriteProduct,
+    removeFavoriteProduct,
+    addFavoriteSeller,
+    removeFavoriteSeller
   ]);
 
   return <UserContext.Provider value={value}>{children}</UserContext.Provider>;
 };
+
+    
