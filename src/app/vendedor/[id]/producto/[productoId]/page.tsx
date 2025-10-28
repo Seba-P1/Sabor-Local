@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
@@ -252,8 +253,8 @@ export default function ProductDetailPage() {
   return (
     <div className="min-h-screen bg-white dark:bg-neutral-darkest pb-24">
       
-      {/* HEADER TRANSPARENTE CON BOTONES CIRCULARES - OCULTO EN MD Y SUPERIOR */}
-      <header className="fixed top-0 left-0 right-0 z-50 md:hidden">
+      {/* HEADER TRANSPARENTE CON BOTONES CIRCULARES */}
+      <header className="fixed top-0 left-0 right-0 z-50">
         <div className="container mx-auto flex items-center justify-between px-4 py-3">
           <Button
             variant="ghost"
@@ -294,7 +295,7 @@ export default function ProductDetailPage() {
       </header>
 
       <main className="pt-14 md:pt-0">
-        {/* LAYOUT PARA MÓVIL */}
+        {/* LAYOUT PARA MÓVIL Y TABLET */}
         <div className="block lg:hidden">
           <div className="relative w-full aspect-square bg-gray-100 dark:bg-neutral-dark">
             <Image 
@@ -358,7 +359,6 @@ export default function ProductDetailPage() {
               </div>
             </div>
 
-            {/* INFORMACIÓN DE ENVÍO PARA MÓVIL */}
             <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
               <Truck className="w-4 h-4" />
               <span>Envío: {formatShippingPrice(precioEnvio)}</span>
@@ -420,10 +420,9 @@ export default function ProductDetailPage() {
           </div>
         </div>
 
-        {/* LAYOUT PARA PC - DISEÑO MEJORADO */}
+        {/* LAYOUT PARA PC */}
         <div className="hidden lg:block">
           <div className="max-w-7xl mx-auto px-8 py-8">
-            {/* BREADCRUMB */}
             <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 mb-6">
               <button onClick={() => router.back()} className="hover:text-gray-700 dark:hover:text-gray-300 transition-colors">
                 Volver
@@ -437,10 +436,8 @@ export default function ProductDetailPage() {
             </div>
 
             <div className="grid grid-cols-12 gap-8">
-              {/* COLUMNA IZQUIERDA - IMÁGENES (7/12) */}
               <div className="col-span-7">
                 <div className="flex gap-6">
-                  {/* MINIATURAS VERTICALES */}
                   {imagenesProducto.length > 1 && (
                     <div className="flex flex-col gap-3 flex-shrink-0">
                       {imagenesProducto.map((imagen, index) => (
@@ -464,8 +461,6 @@ export default function ProductDetailPage() {
                       ))}
                     </div>
                   )}
-
-                  {/* IMAGEN PRINCIPAL */}
                   <div className="flex-1">
                     <div className="relative aspect-square bg-gray-100 dark:bg-neutral-dark rounded-2xl overflow-hidden">
                       <Image 
@@ -489,10 +484,8 @@ export default function ProductDetailPage() {
                 </div>
               </div>
 
-              {/* COLUMNA DERECHA - INFORMACIÓN (5/12) */}
               <div className="col-span-5">
                 <div className="sticky top-8 space-y-6">
-                  {/* CONDICIÓN Y VENDEDOR */}
                   <div className="space-y-2">
                     <p className="text-sm text-gray-500 dark:text-gray-400">Nuevo | {stockProducto} disponibles</p>
                     <Link href={`/vendedor/${product.seller.id}`} className="flex items-center gap-2 group">
@@ -504,19 +497,16 @@ export default function ProductDetailPage() {
                     </Link>
                   </div>
 
-                  {/* TÍTULO */}
                   <h1 className="text-3xl font-bold text-gray-900 dark:text-white leading-tight">
                     {nombreProducto}
                   </h1>
 
-                  {/* PRECIO */}
                   <div className="space-y-2">
                     <p className="text-4xl font-bold text-primary">
                       {formatPrice(precioProducto)}
                     </p>
                   </div>
 
-                  {/* INFORMACIÓN DE ENVÍO */}
                   <div className="flex items-center gap-3 text-gray-600 dark:text-gray-400">
                     <Truck className="w-5 h-5" />
                     <div>
@@ -525,9 +515,7 @@ export default function ProductDetailPage() {
                     </div>
                   </div>
 
-                  {/* BOTONES DE ACCIÓN */}
                   <div className="space-y-4">
-                    {/* CANTIDAD */}
                     <div className="space-y-3">
                       <label className="block text-sm font-semibold text-gray-900 dark:text-white">
                         Cantidad
@@ -572,7 +560,6 @@ export default function ProductDetailPage() {
                       </div>
                     </div>
 
-                    {/* BOTÓN PRINCIPAL */}
                     <Button 
                       onClick={handleAddToCart}
                       disabled={stockProducto === 0}
@@ -584,7 +571,6 @@ export default function ProductDetailPage() {
                       </span>
                     </Button>
 
-                    {/* BOTONES SECUNDARIOS */}
                     <div className="flex gap-3">
                       <Button 
                         variant="outline"
@@ -605,7 +591,6 @@ export default function ProductDetailPage() {
                     </div>
                   </div>
 
-                  {/* GARANTÍA */}
                   <div className="flex items-center gap-3 p-4 bg-gray-50 dark:bg-neutral-dark rounded-xl border border-gray-200 dark:border-neutral-border">
                     <Shield className="w-5 h-5 text-primary" />
                     <div>
@@ -617,7 +602,6 @@ export default function ProductDetailPage() {
               </div>
             </div>
 
-            {/* DESCRIPCIÓN DETALLADA PARA PC */}
             <div className="mt-12 grid grid-cols-12 gap-8">
               <div className="col-span-7">
                 <div className="bg-white dark:bg-neutral-card rounded-2xl p-6 border border-gray-200 dark:border-neutral-border">
@@ -633,7 +617,6 @@ export default function ProductDetailPage() {
           </div>
         </div>
 
-        {/* SECCIÓN PRODUCTOS RELACIONADOS */}
         {relatedProducts && relatedProducts.length > 0 && (
           <div className="px-4 lg:px-8 py-8 bg-gray-50 dark:bg-neutral-darkest mt-8 lg:mt-12">
             <div className="max-w-7xl mx-auto">
@@ -651,22 +634,23 @@ export default function ProductDetailPage() {
       </main>
 
       {/* BOTÓN FIJO SOLO PARA MÓVIL */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 block lg:hidden">
-        <div className="p-4 bg-white dark:bg-neutral-darkest border-t border-gray-200 dark:border-neutral-border">
-          <Button 
-            onClick={handleAddToCart}
-            disabled={stockProducto === 0}
-            className="w-full flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 disabled:bg-gray-300 dark:disabled:bg-gray-700 disabled:cursor-not-allowed text-white font-bold py-4 px-6 rounded-xl transition-all active:scale-95 shadow-2xl shadow-primary/40 text-base h-14"
-          >
-            <ShoppingCart className="w-5 h-5" />
-            <span>
-              {stockProducto > 0 ? 'Agregar al carrito' : 'Sin stock disponible'}
-            </span>
-          </Button>
+      <div className="fixed bottom-0 left-0 right-0 z-40 block lg:hidden pointer-events-none">
+        <div className="p-4 bg-gradient-to-t from-background via-background/80 to-transparent">
+          <div className="pointer-events-auto">
+            <Button 
+              onClick={handleAddToCart}
+              disabled={stockProducto === 0}
+              className="w-full flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 disabled:bg-gray-300 dark:disabled:bg-gray-700 disabled:cursor-not-allowed text-white font-bold py-4 px-6 rounded-xl transition-all active:scale-95 shadow-2xl shadow-primary/40 text-base h-14"
+            >
+              <ShoppingCart className="w-5 h-5" />
+              <span>
+                {stockProducto > 0 ? 'Agregar al carrito' : 'Sin stock disponible'}
+              </span>
+            </Button>
+          </div>
         </div>
       </div>
 
-      {/* TOAST DE CONFIRMACIÓN */}
       {showToast && (
         <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 animate-slide-up">
           <div className="bg-gray-900 dark:bg-white text-white dark:text-gray-900 px-6 py-3 rounded-full shadow-2xl flex items-center gap-2">
