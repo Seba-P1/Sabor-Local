@@ -314,7 +314,7 @@ export default function ProductDetailPage() {
   }
 
   return (
-    <div className="min-h-screen bg-white dark:bg-neutral-darkest pb-24">
+    <div className="min-h-screen bg-background pb-24">
       
       {isLightboxOpen && (
         <ImageLightbox 
@@ -369,7 +369,7 @@ export default function ProductDetailPage() {
         {/* LAYOUT PARA MÓVIL Y TABLET PEQUEÑA */}
         <div className="block md:hidden">
            <div
-            className="relative w-full h-[48vw] max-h-[320px] bg-gray-100 dark:bg-neutral-dark block cursor-zoom-in rounded-b-3xl"
+            className="relative w-full h-[38.4vw] max-h-[256px] bg-gray-100 dark:bg-neutral-dark block cursor-zoom-in rounded-b-3xl"
             onClick={() => setIsLightboxOpen(true)}
           >
             <Image 
@@ -392,11 +392,11 @@ export default function ProductDetailPage() {
 
           <div className="px-4 py-5 space-y-4">
             <Link href={`/vendedor/${product.seller.id}`} className="block">
-              <div className="flex items-center gap-3 pb-4 border-b border-gray-200 dark:border-neutral-border">
+              <div className="flex items-center gap-3 pb-4 border-b border-border">
                   <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
                           <Store className="w-3.5 h-3.5 text-primary" />
-                          <p className="text-sm font-semibold text-gray-900 dark:text-white truncate">
+                          <p className="text-sm font-semibold text-foreground truncate">
                               {nombreVendedor}
                           </p>
                       </div>
@@ -406,7 +406,7 @@ export default function ProductDetailPage() {
             </Link>
 
             <div>
-              <h1 className="text-2xl font-bold text-gray-900 dark:text-white leading-tight mb-2">
+              <h1 className="text-2xl font-bold text-foreground leading-tight mb-2">
                 {nombreProducto}
               </h1>
               <div className="flex items-center justify-between">
@@ -414,7 +414,7 @@ export default function ProductDetailPage() {
                   <p className="text-3xl font-bold text-primary">
                     {formatPrice(precioProducto)}
                   </p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                  <p className="text-xs text-muted-foreground mt-0.5">
                     Precio por unidad
                   </p>
                 </div>
@@ -433,16 +433,16 @@ export default function ProductDetailPage() {
               </div>
             </div>
 
-            <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Truck className="w-4 h-4" />
               <span>Envío: {formatShippingPrice(precioEnvio)}</span>
             </div>
 
             <div className="pt-2">
-              <h2 className="text-base font-bold text-gray-900 dark:text-white mb-2">
+              <h2 className="text-base font-bold text-foreground mb-2">
                 Descripción
               </h2>
-              <p className="text-sm text-gray-600 dark:text-gray-300 leading-relaxed">
+              <p className="text-sm text-muted-foreground leading-relaxed">
                 {descripcionProducto}
               </p>
             </div>
@@ -452,16 +452,16 @@ export default function ProductDetailPage() {
         {/* LAYOUT PARA PC Y TABLET GRANDE */}
         <div className="hidden md:block">
           <div className="max-w-7xl mx-auto px-8 py-8">
-            <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 mb-6">
-              <button onClick={() => router.back()} className="hover:text-gray-700 dark:hover:text-gray-300 transition-colors">
+            <div className="flex items-center gap-2 text-sm text-muted-foreground mb-6">
+              <button onClick={() => router.back()} className="hover:text-foreground transition-colors">
                 Volver
               </button>
               <span>/</span>
-              <Link href={`/vendedor/${product.seller.id}`} className="hover:text-gray-700 dark:hover:text-gray-300 transition-colors">
+              <Link href={`/vendedor/${product.seller.id}`} className="hover:text-foreground transition-colors">
                 {nombreVendedor}
               </Link>
               <span>/</span>
-              <span className="text-gray-900 dark:text-white font-medium">{nombreProducto}</span>
+              <span className="text-foreground font-medium">{nombreProducto}</span>
             </div>
 
             <div className="grid grid-cols-12 gap-8">
@@ -474,10 +474,10 @@ export default function ProductDetailPage() {
                           key={index}
                           onClick={() => setSelectedImageIndex(index)}
                           className={cn(
-                            "relative w-20 h-20 bg-gray-100 dark:bg-neutral-dark rounded-lg overflow-hidden border-2 transition-all",
+                            "relative w-20 h-20 bg-muted rounded-lg overflow-hidden border-2 transition-all",
                             selectedImageIndex === index 
                               ? "border-primary" 
-                              : "border-transparent hover:border-gray-300 dark:hover:border-gray-600"
+                              : "border-transparent hover:border-border"
                           )}
                         >
                           <Image
@@ -492,7 +492,7 @@ export default function ProductDetailPage() {
                   )}
                   <div className="flex-1">
                     <div 
-                      className="relative aspect-square bg-gray-100 dark:bg-neutral-dark rounded-2xl overflow-hidden w-full h-full block cursor-zoom-in"
+                      className="relative aspect-square bg-muted rounded-2xl overflow-hidden w-full h-full block cursor-zoom-in"
                       onClick={() => setIsLightboxOpen(true)}
                     >
                       <Image 
@@ -511,19 +511,19 @@ export default function ProductDetailPage() {
                     <Button 
                       variant="outline"
                       onClick={handleFavoriteToggle}
-                      className="border-gray-300 dark:border-neutral-border text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-neutral-dark"
+                      className="border-input text-foreground hover:bg-accent"
                     >
                       <Heart className={cn('w-5 h-5 mr-2', isFavorited ? 'fill-red-500 text-red-500' : '')} />
                       Favorito
                     </Button>
                     <div className="flex items-center gap-3 p-4 bg-transparent">
                       <Shield className="w-5 h-5 text-primary" />
-                      <p className="font-semibold text-gray-900 dark:text-white">Compra protegida</p>
+                      <p className="font-semibold text-foreground">Compra protegida</p>
                     </div>
                   </div>
-                  <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">Descripción del producto</h2>
+                  <h2 className="text-2xl font-bold text-foreground mb-4">Descripción del producto</h2>
                   <div className="prose prose-gray dark:prose-invert max-w-none">
-                    <p className="text-gray-700 dark:text-gray-300 leading-relaxed text-lg">
+                    <p className="text-muted-foreground leading-relaxed text-lg">
                       {descripcionProducto}
                     </p>
                   </div>
@@ -534,7 +534,7 @@ export default function ProductDetailPage() {
               <div className="col-span-5">
                 <div className="sticky top-24 space-y-6">
                   <div className="space-y-2">
-                    <p className="text-sm text-gray-500 dark:text-gray-400">Nuevo | {stockProducto} disponibles</p>
+                    <p className="text-sm text-muted-foreground">Nuevo | {stockProducto} disponibles</p>
                     <Link href={`/vendedor/${product.seller.id}`} className="flex items-center gap-2 group">
                       <Store className="w-4 h-4 text-primary" />
                       <span className="text-sm font-medium text-primary group-hover:text-primary/80 transition-colors">
@@ -544,7 +544,7 @@ export default function ProductDetailPage() {
                     </Link>
                   </div>
 
-                  <h1 className="text-3xl font-bold text-gray-900 dark:text-white leading-tight">
+                  <h1 className="text-3xl font-bold text-foreground leading-tight">
                     {nombreProducto}
                   </h1>
 
@@ -554,33 +554,33 @@ export default function ProductDetailPage() {
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-3 text-gray-600 dark:text-gray-400">
+                  <div className="flex items-center gap-3 text-muted-foreground">
                     <Truck className="w-5 h-5" />
                     <div>
-                      <p className="font-medium text-gray-900 dark:text-white">Costo de envío</p>
+                      <p className="font-medium text-foreground">Costo de envío</p>
                       <p className="text-sm">{formatShippingPrice(precioEnvio)}</p>
                     </div>
                   </div>
                   
                    <div className="space-y-4">
                     <div className="space-y-3">
-                      <label className="block text-sm font-semibold text-gray-900 dark:text-white">
+                      <label className="block text-sm font-semibold text-foreground">
                         Cantidad
                       </label>
                       <div className="flex items-center gap-4">
-                        <div className="flex items-center bg-gray-100 dark:bg-neutral-dark rounded-xl border border-gray-200 dark:border-neutral-border">
+                        <div className="flex items-center bg-muted rounded-xl border border-border">
                           <Button 
                             variant="ghost"
                             size="icon"
                             onClick={decrementQuantity}
                             disabled={quantity <= 1}
-                            className="p-3 hover:bg-gray-200 dark:hover:bg-neutral-card rounded-l-xl transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                            className="p-3 hover:bg-accent rounded-l-xl transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                           >
-                            <Minus className="w-5 h-5 text-gray-900 dark:text-white" />
+                            <Minus className="w-5 h-5 text-foreground" />
                           </Button>
 
                           <div className="px-6 py-3 min-w-[60px] text-center">
-                            <span className="text-lg font-bold text-gray-900 dark:text-white">
+                            <span className="text-lg font-bold text-foreground">
                               {quantity}
                             </span>
                           </div>
@@ -590,17 +590,17 @@ export default function ProductDetailPage() {
                             size="icon"
                             onClick={incrementQuantity}
                             disabled={quantity >= stockProducto}
-                            className="p-3 hover:bg-gray-200 dark:hover:bg-neutral-card rounded-r-xl transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                            className="p-3 hover:bg-accent rounded-r-xl transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                           >
-                            <Plus className="w-5 h-5 text-gray-900 dark:text-white" />
+                            <Plus className="w-5 h-5 text-foreground" />
                           </Button>
                         </div>
 
                         <div>
-                          <p className="text-sm text-gray-500 dark:text-gray-400">
+                          <p className="text-sm text-muted-foreground">
                             Total
                           </p>
-                          <p className="text-xl font-bold text-gray-900 dark:text-white">
+                          <p className="text-xl font-bold text-foreground">
                             {formatPrice(precioProducto * quantity)}
                           </p>
                         </div>
@@ -625,9 +625,9 @@ export default function ProductDetailPage() {
         </div>
 
         {relatedProducts && relatedProducts.length > 0 && (
-          <div className="px-4 md:px-8 py-8 bg-gray-50 dark:bg-neutral-darkest mt-8 md:mt-12">
+          <div className="px-4 md:px-8 py-8 bg-muted mt-8 md:mt-12">
             <div className="max-w-7xl mx-auto">
-              <h2 className="text-xl md:text-2xl font-bold text-gray-900 dark:text-white mb-6 md:mb-8">
+              <h2 className="text-xl md:text-2xl font-bold text-foreground mb-6 md:mb-8">
                 Productos relacionados
               </h2>
               <div className="flex gap-4 md:gap-6 overflow-x-auto pb-4 scrollbar-hide">
@@ -642,7 +642,7 @@ export default function ProductDetailPage() {
 
       {/* BOTÓN FIJO SOLO PARA MÓVIL */}
        <div className="fixed bottom-0 left-0 right-0 z-40 block md:hidden pointer-events-none">
-         <div className="p-4 bg-background/80 backdrop-blur-sm [mask-image:linear-gradient(to_top,black_20%,transparent_100%)]">
+         <div className="p-4 bg-gradient-to-t from-background via-background to-transparent">
             <div className="pointer-events-auto bg-background rounded-full p-2 flex items-center justify-between gap-2 shadow-2xl border border-border/50">
                 
                 <div className="pl-2 flex-shrink-0">
@@ -693,7 +693,7 @@ export default function ProductDetailPage() {
 
       {showToast && (
         <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 animate-slide-up">
-          <div className="bg-gray-900 dark:bg-white text-white dark:text-gray-900 px-6 py-3 rounded-full shadow-2xl flex items-center gap-2">
+          <div className="bg-foreground text-background px-6 py-3 rounded-full shadow-2xl flex items-center gap-2">
             <div className="w-2 h-2 bg-green-500 rounded-full" />
             <span className="font-semibold text-sm">
               Producto agregado al carrito
