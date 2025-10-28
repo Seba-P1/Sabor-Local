@@ -11,7 +11,7 @@ import type { Product } from '@/types';
 import { AuthLoader } from '@/components/auth-loader';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, ShoppingCart, Share2, Plus, Minus, Store, Heart, Truck, Shield, ArrowRight, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { ArrowLeft, ShoppingCart, Share2, Plus, Minus, Store, Heart, Truck, Shield, ArrowRight, ChevronLeft, ChevronRight, X, Bike } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { collection, query, where, limit, getDocs } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
@@ -424,9 +424,9 @@ export default function ProductDetailPage() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
+            <div className="flex items-center justify-between gap-2 text-sm text-foreground">
               <div className="flex items-center gap-2">
-                <Truck className="w-4 h-4" />
+                <Bike className="w-4 h-4" />
                 <span>Envío: {formatShippingPrice(precioEnvio)}</span>
               </div>
               <Button
@@ -531,9 +531,9 @@ export default function ProductDetailPage() {
                     </p>
                   </div>
 
-                  <div className="flex items-center justify-between gap-3 text-muted-foreground">
+                  <div className="flex items-center justify-between gap-3 text-foreground">
                     <div className="flex items-center gap-3">
-                      <Truck className="w-5 h-5" />
+                      <Bike className="w-5 h-5" />
                       <div>
                         <p className="font-medium text-foreground">Costo de envío</p>
                         <p className="text-sm">{formatShippingPrice(precioEnvio)}</p>
@@ -624,10 +624,10 @@ export default function ProductDetailPage() {
          <div className="bg-background border-t border-border shadow-[0_-2px_10px_rgba(0,0,0,0.05)] dark:shadow-[0_-2px_10px_rgba(0,0,0,0.2)]">
             <div className="px-3 py-2 space-y-1">
                 <div className="flex items-center justify-between px-1">
-                     <label className="text-base font-semibold text-foreground">
+                     <label className="text-lg font-semibold text-foreground">
                         {quantity} {quantity > 1 ? 'Productos' : 'Producto'}
                      </label>
-                     <label className="text-base font-semibold text-foreground">
+                     <label className="text-lg font-semibold text-foreground">
                         {formatPrice(precioProducto * quantity)}
                      </label>
                 </div>
@@ -639,19 +639,19 @@ export default function ProductDetailPage() {
                                 size="icon"
                                 onClick={decrementQuantity}
                                 disabled={quantity <= 1}
-                                className="h-7 w-7 rounded-full text-foreground bg-muted hover:bg-muted/80 active:bg-muted/90 disabled:opacity-50"
+                                className="h-9 w-9 rounded-full text-foreground bg-muted hover:bg-muted/80 active:bg-muted/90 disabled:opacity-50"
                             >
-                                <Minus className="h-4 w-4" />
+                                <Minus className="h-5 w-5" />
                             </Button>
-                            <span className="text-sm font-bold text-foreground w-6 text-center">{quantity}</span>
+                            <span className="text-base font-bold text-foreground w-8 text-center">{quantity}</span>
                             <Button
                                 variant="ghost"
                                 size="icon"
                                 onClick={incrementQuantity}
                                 disabled={quantity >= stockProducto}
-                                className="h-7 w-7 rounded-full text-foreground bg-muted hover:bg-muted/80 active:bg-muted/90 disabled:opacity-50"
+                                className="h-9 w-9 rounded-full text-foreground bg-muted hover:bg-muted/80 active:bg-muted/90 disabled:opacity-50"
                             >
-                                <Plus className="h-4 w-4" />
+                                <Plus className="h-5 w-5" />
                             </Button>
                         </div>
                     </div>
@@ -685,4 +685,5 @@ export default function ProductDetailPage() {
   );
 }
 
+    
     
