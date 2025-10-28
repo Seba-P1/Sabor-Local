@@ -296,7 +296,7 @@ export default function ProductDetailPage() {
 
       <main className="pt-14 md:pt-0">
         {/* LAYOUT PARA MÓVIL Y TABLET */}
-        <div className="block lg:hidden">
+        <div className="block md:hidden">
           <div className="relative w-full aspect-square bg-gray-100 dark:bg-neutral-dark">
             <Image 
               src={imagenesProducto[selectedImageIndex]} 
@@ -421,7 +421,7 @@ export default function ProductDetailPage() {
         </div>
 
         {/* LAYOUT PARA PC */}
-        <div className="hidden lg:block">
+        <div className="hidden md:block">
           <div className="max-w-7xl mx-auto px-8 py-8">
             <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 mb-6">
               <button onClick={() => router.back()} className="hover:text-gray-700 dark:hover:text-gray-300 transition-colors">
@@ -618,12 +618,12 @@ export default function ProductDetailPage() {
         </div>
 
         {relatedProducts && relatedProducts.length > 0 && (
-          <div className="px-4 lg:px-8 py-8 bg-gray-50 dark:bg-neutral-darkest mt-8 lg:mt-12">
+          <div className="px-4 md:px-8 py-8 bg-gray-50 dark:bg-neutral-darkest mt-8 md:mt-12">
             <div className="max-w-7xl mx-auto">
-              <h2 className="text-xl lg:text-2xl font-bold text-gray-900 dark:text-white mb-6 lg:mb-8">
+              <h2 className="text-xl md:text-2xl font-bold text-gray-900 dark:text-white mb-6 md:mb-8">
                 Productos relacionados
               </h2>
-              <div className="flex gap-4 lg:gap-6 overflow-x-auto pb-4 scrollbar-hide">
+              <div className="flex gap-4 md:gap-6 overflow-x-auto pb-4 scrollbar-hide">
                 {relatedProducts.map(p => (
                   <RelatedProductCard key={p.id} product={p} />
                 ))}
@@ -634,13 +634,13 @@ export default function ProductDetailPage() {
       </main>
 
       {/* BOTÓN FIJO SOLO PARA MÓVIL */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 block lg:hidden pointer-events-none">
+      <div className="fixed bottom-0 left-0 right-0 z-40 block md:hidden pointer-events-none">
         <div className="p-4 bg-gradient-to-t from-background via-background/80 to-transparent">
           <div className="pointer-events-auto">
             <Button 
               onClick={handleAddToCart}
               disabled={stockProducto === 0}
-              className="w-full flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 disabled:bg-gray-300 dark:disabled:bg-gray-700 disabled:cursor-not-allowed text-white font-bold py-4 px-6 rounded-xl transition-all active:scale-95 shadow-2xl shadow-primary/40 text-base h-14"
+              className="w-full flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 disabled:bg-gray-300 dark:disabled:bg-gray-700 disabled:cursor-not-allowed text-white font-bold py-4 px-6 rounded-xl transition-all active:scale-95 shadow-2xl shadow-primary/40 text-base h-14 backdrop-blur-sm bg-primary/90"
             >
               <ShoppingCart className="w-5 h-5" />
               <span>
