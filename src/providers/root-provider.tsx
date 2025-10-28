@@ -22,7 +22,7 @@ const MemoizedRatingProvider = React.memo(RatingProvider);
 const MemoizedCartProvider = React.memo(CartProvider);
 
 
-export function RootProvider({ children }: { children: React.Node }) {
+export function RootProvider({ children }: { children: ReactNode }) {
   // useMemo to stabilize the provider tree
   const providerTree = useMemo(() => (
     <MemoizedThemeProvider

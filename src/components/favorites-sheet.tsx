@@ -280,12 +280,13 @@ export function FavoritesSheet({ children }: { children: React.ReactNode }) {
     const { getProductById } = useProducts();
     const { getSellerById } = useSellers();
     
-    const isRemovingRef = useRef(false);
     const [favoriteProducts, setFavoriteProducts] = useState<Product[]>([]);
     const [favoriteSellers, setFavoriteSellers] = useState<PublicUserProfile[]>([]);
     const [isLoading, setIsLoading] = useState(false);
     const [isSheetOpen, setIsSheetOpen] = useState(false);
     const [activeTab, setActiveTab] = useState('products');
+    
+    const isRemovingRef = useRef(false);
     
     const productIds = useMemo(() => 
         userProfile?.buyerProfile?.favoriteProducts || [], 
