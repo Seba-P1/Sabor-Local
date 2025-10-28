@@ -366,11 +366,11 @@ export default function ProductDetailPage() {
         </div>
       </header>
 
-      <main className="md:pt-0">
+      <main>
         {/* LAYOUT PARA MÓVIL Y TABLET PEQUEÑA */}
         <div className="block md:hidden">
           <div
-            className="relative w-full aspect-square bg-gray-100 dark:bg-neutral-dark block cursor-zoom-in rounded-b-3xl"
+            className="relative w-full h-[80vw] max-h-[400px] bg-gray-100 dark:bg-neutral-dark block cursor-zoom-in rounded-b-3xl"
             onClick={() => setIsLightboxOpen(true)}
           >
             <Image 
@@ -496,7 +496,7 @@ export default function ProductDetailPage() {
         </div>
 
         {/* LAYOUT PARA PC Y TABLET GRANDE */}
-        <div className="hidden md:block">
+        <div className="hidden lg:block">
           <div className="max-w-7xl mx-auto px-8 py-8">
             <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 mb-6">
               <button onClick={() => router.back()} className="hover:text-gray-700 dark:hover:text-gray-300 transition-colors">
@@ -552,7 +552,7 @@ export default function ProductDetailPage() {
                   </div>
                 </div>
 
-                <div className="mt-8 bg-background p-6">
+                <div className="mt-8 bg-transparent p-6">
                   <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">Descripción del producto</h2>
                   <div className="prose prose-gray dark:prose-invert max-w-none">
                     <p className="text-gray-700 dark:text-gray-300 leading-relaxed text-lg">
@@ -727,3 +727,4 @@ export default function ProductDetailPage() {
     </div>
   );
 }
+
