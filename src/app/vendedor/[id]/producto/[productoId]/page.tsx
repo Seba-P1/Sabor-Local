@@ -368,8 +368,8 @@ export default function ProductDetailPage() {
       <main>
         {/* LAYOUT PARA MÓVIL Y TABLET PEQUEÑA */}
         <div className="block md:hidden">
-          <div
-            className="relative w-full h-[60vw] max-h-[320px] bg-gray-100 dark:bg-neutral-dark block cursor-zoom-in rounded-b-3xl"
+           <div
+            className="relative w-full h-[48vw] max-h-[320px] bg-gray-100 dark:bg-neutral-dark block cursor-zoom-in rounded-b-3xl"
             onClick={() => setIsLightboxOpen(true)}
           >
             <Image 
@@ -446,51 +446,6 @@ export default function ProductDetailPage() {
                 {descripcionProducto}
               </p>
             </div>
-
-            <div className="pt-2">
-              <label className="block text-sm font-semibold text-gray-900 dark:text-white mb-3">
-                Cantidad
-              </label>
-              <div className="flex items-center gap-4">
-                <div className="flex items-center bg-gray-100 dark:bg-neutral-dark rounded-xl border border-gray-200 dark:border-neutral-border">
-                  
-                  <Button 
-                    variant="ghost"
-                    size="icon"
-                    onClick={decrementQuantity}
-                    disabled={quantity <= 1}
-                    className="p-3 hover:bg-gray-200 dark:hover:bg-neutral-card rounded-l-xl transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                  >
-                    <Minus className="w-5 h-5 text-gray-900 dark:text-white" />
-                  </Button>
-
-                  <div className="px-6 py-3 min-w-[60px] text-center">
-                    <span className="text-lg font-bold text-gray-900 dark:text-white">
-                      {quantity}
-                    </span>
-                  </div>
-
-                  <Button 
-                    variant="ghost"
-                    size="icon"
-                    onClick={incrementQuantity}
-                    disabled={quantity >= stockProducto}
-                    className="p-3 hover:bg-gray-200 dark:hover:bg-neutral-card rounded-r-xl transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                  >
-                    <Plus className="w-5 h-5 text-gray-900 dark:text-white" />
-                  </Button>
-                </div>
-
-                <div className="flex-1">
-                  <p className="text-xs text-gray-500 dark:text-gray-400">
-                    Total
-                  </p>
-                  <p className="text-xl font-bold text-gray-900 dark:text-white">
-                    {formatPrice(precioProducto * quantity)}
-                  </p>
-                </div>
-              </div>
-            </div>
           </div>
         </div>
 
@@ -563,7 +518,7 @@ export default function ProductDetailPage() {
               </div>
 
               <div className="col-span-5">
-                <div className="sticky top-8 space-y-6">
+                <div className="sticky top-24 space-y-6">
                   <div className="space-y-2">
                     <p className="text-sm text-gray-500 dark:text-gray-400">Nuevo | {stockProducto} disponibles</p>
                     <Link href={`/vendedor/${product.seller.id}`} className="flex items-center gap-2 group">
@@ -696,20 +651,52 @@ export default function ProductDetailPage() {
       </main>
 
       {/* BOTÓN FIJO SOLO PARA MÓVIL */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 block md:hidden pointer-events-none">
-         <div className="p-4 bg-gradient-to-t from-background via-background/80 to-transparent backdrop-blur-sm [mask-image:linear-gradient(to_top,black_60%,transparent_100%)]">
-          <div className="pointer-events-auto">
-            <Button 
-              onClick={handleAddToCart}
-              disabled={stockProducto === 0}
-              className="w-full flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 disabled:bg-gray-300 dark:disabled:bg-gray-700 disabled:cursor-not-allowed text-primary-foreground font-bold py-2 px-6 rounded-full transition-all active:scale-95 shadow-2xl shadow-primary/40 text-base h-12"
-            >
-              <ShoppingCart className="w-5 h-5" />
-              <span>
-                {stockProducto > 0 ? 'Agregar al carrito' : 'Sin stock disponible'}
-              </span>
-            </Button>
-          </div>
+       <div className="fixed bottom-0 left-0 right-0 z-40 block md:hidden pointer-events-none">
+         <div className="p-4 bg-primary [mask-image:linear-gradient(to_top,black_60%,transparent_100%)]">
+            <div className="pointer-events-auto bg-primary rounded-full p-2 flex items-center justify-between gap-2">
+                
+                <div className="pl-2">
+                    <label className="text-xs text-primary-foreground/80 font-medium">
+                        {quantity} {quantity > 1 ? 'Productos' : 'Producto'}
+                    </label>
+                    <div className="flex items-center gap-1">
+                         <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={decrementQuantity}
+                            disabled={quantity <= 1}
+                            className="h-7 w-7 rounded-full text-white hover:bg-white/20 active:bg-white/30 disabled:opacity-50"
+                        >
+                            <Minus className="h-4 w-4" />
+                        </Button>
+                        <span className="text-base font-bold text-white w-5 text-center">{quantity}</span>
+                         <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={incrementQuantity}
+                            disabled={quantity >= stockProducto}
+                            className="h-7 w-7 rounded-full text-white hover:bg-white/20 active:bg-white/30 disabled:opacity-50"
+                        >
+                            <Plus className="h-4 w-4" />
+                        </Button>
+                    </div>
+                </div>
+
+                <div className="h-10 border-l border-white/20"></div>
+
+                <div className="flex-1 text-right pr-2">
+                    <label className="text-xs text-primary-foreground/80 font-medium">
+                       Total: {formatPrice(precioProducto * quantity)}
+                    </label>
+                    <Button 
+                        onClick={handleAddToCart}
+                        disabled={stockProducto === 0}
+                        className="w-full h-auto py-1 px-4 text-base bg-white text-primary shadow-lg hover:bg-gray-200 active:scale-95"
+                    >
+                        Agregar
+                    </Button>
+                </div>
+            </div>
         </div>
       </div>
 
@@ -726,3 +713,4 @@ export default function ProductDetailPage() {
     </div>
   );
 }
+
