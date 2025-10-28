@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import Image from "next/image";
@@ -183,6 +182,9 @@ export function CartSheet({ children }: { children: ReactNode }) {
   };
 
   const handleSheetOpenChange = useCallback((open: boolean) => {
+    if (!open && isOperatingRef.current) {
+        return;
+    }
     setIsSheetOpen(open);
     
     if (!open) {

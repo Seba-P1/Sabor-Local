@@ -415,110 +415,37 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     [user, userProfile]
   );
 
-  const addFavoriteProduct = useCallback(
-    async (compositeProductId: string) => {
-      if (!user) return;
-      
-      if (userProfile?.buyerProfile && !userProfile.buyerProfile.favoriteProducts.includes(compositeProductId)) {
-        const updatedProfile = {
-          ...userProfile,
-          buyerProfile: {
-            ...userProfile.buyerProfile,
-            favoriteProducts: [...userProfile.buyerProfile.favoriteProducts, compositeProductId]
-          }
-        };
-        lastProfileRef.current = updatedProfile;
-        setUserProfile(updatedProfile);
-      }
-      
-      const userRef = doc(db, "users", user.uid);
-      await updateDoc(userRef, {
-        "buyerProfile.favoriteProducts": arrayUnion(compositeProductId),
-      });
-    },
-    [user, userProfile]
-  );
-
-  const removeFavoriteProduct = useCallback(async (compositeProductId: string) => {
-    if (!user) return;
-    const userRef = doc(db, "users", user.uid);
-    await updateDoc(userRef, {
-        "buyerProfile.favoriteProducts": arrayRemove(compositeProductId),
-    });
-  }, [user]);
-
-  const addFavoriteSeller = useCallback(
-    async (sellerId: string) => {
-      if (!user) return;
-      
-      if (userProfile?.buyerProfile && !userProfile.buyerProfile.favoriteSellers.includes(sellerId)) {
-        const updatedProfile = {
-          ...userProfile,
-          buyerProfile: {
-            ...userProfile.buyerProfile,
-            favoriteSellers: [...userProfile.buyerProfile.favoriteSellers, sellerId]
-          }
-        };
-        lastProfileRef.current = updatedProfile;
-        setUserProfile(updatedProfile);
-      }
-      
-      const userRef = doc(db, "users", user.uid);
-      await updateDoc(userRef, {
-        "buyerProfile.favoriteSellers": arrayUnion(sellerId),
-      });
-    },
-    [user, userProfile]
-  );
-
-  const removeFavoriteSeller = useCallback(
-    async (sellerId: string) => {
-      if (!user) return;
-      
-      if (userProfile?.buyerProfile) {
-        const updatedProfile = {
-          ...userProfile,
-          buyerProfile: {
-            ...userProfile.buyerProfile,
-            favoriteSellers: userProfile.buyerProfile.favoriteSellers.filter(id => id !== sellerId)
-          }
-        };
-        lastProfileRef.current = updatedProfile;
-        setUserProfile(updatedProfile);
-      }
-      
-      const userRef = doc(db, "users", user.uid);
-      await updateDoc(userRef, {
-        "buyerProfile.favoriteSellers": arrayRemove(sellerId),
-      });
-    },
-    [user, userProfile]
-  );
-  
   const value = useMemo(() => ({
-      user,
-      userProfile,
-      isLoaded,
-      isLoading,
-      authError,
-      setAuthError,
-      loginWithEmail,
-      registerWithEmail,
-      loginWithGoogle,
-      logout,
-      updateUserProfile,
-      addRoleToUser,
-      addSavedAddress,
-      removeSavedAddress,
-      setDefaultAddress,
-      addFavoriteProduct,
-      removeFavoriteProduct,
-      addFavoriteSeller,
-      removeFavoriteSeller,
+    user,
+    userProfile,
+    isLoaded,
+    isLoading,
+    authError,
+    setAuthError,
+    loginWithEmail,
+    registerWithEmail,
+    loginWithGoogle,
+    logout,
+    updateUserProfile,
+    addRoleToUser,
+    addSavedAddress,
+    removeSavedAddress,
+    setDefaultAddress,
   }), [
-      user, userProfile, isLoaded, isLoading, authError, 
-      updateUserProfile, addRoleToUser, addSavedAddress, removeSavedAddress, setDefaultAddress,
-      addFavoriteProduct, removeFavoriteProduct, addFavoriteSeller, removeFavoriteSeller
+    user,
+    userProfile,
+    isLoaded,
+    isLoading,
+    authError,
+    updateUserProfile,
+    addRoleToUser,
+    addSavedAddress,
+    removeSavedAddress,
+    setDefaultAddress,
+    loginWithEmail,
+    registerWithEmail,
+    loginWithGoogle,
+    logout,
   ]);
 
   return <UserContext.Provider value={value}>{children}</UserContext.Provider>;

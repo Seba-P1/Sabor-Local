@@ -1,8 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { createContext, useState, useEffect, useMemo, useContext, useCallback, useRef } from "react";
-import type { Product, CartItem, CartContextType, SelectedVariant } from "@/types";
+import { createContext, useState, useEffect, useMemo, useCallback, useRef } from "react";
+import type { Product, CartItem, CartContextType } from "@/types";
 import { useProducts } from "@/hooks/use-products";
 import { useToast } from "@/hooks/use-toast";
 import { useUser } from "@/hooks/use-user";
@@ -20,8 +20,9 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   
   const previousCartCountRef = useRef(0);
   const isInitialMountRef = useRef(true);
+  const toastTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Cargar carrito desde localStorage al montar
+  // Cargar carrito desde localStorage
   useEffect(() => {
     if (user) {
       try {
@@ -42,32 +43,50 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     isInitialMountRef.current = false;
   }, [user]);
 
-  // Guardar carrito en localStorage cuando cambia
+  // Guardar carrito en localStorage - DEBOUNCED
   useEffect(() => {
     if (user && !isInitialMountRef.current) {
-      try {
-        localStorage.setItem(`${CART_STORAGE_KEY}-${user.uid}`, JSON.stringify(cartItems));
-      } catch (error) {
-        console.error("Failed to save cart to localStorage:", error);
-      }
+      const timeoutId = setTimeout(() => {
+        try {
+          localStorage.setItem(`${CART_STORAGE_KEY}-${user.uid}`, JSON.stringify(cartItems));
+        } catch (error) {
+          console.error("Failed to save cart to localStorage:", error);
+        }
+      }, 100);
+
+      return () => clearTimeout(timeoutId);
     }
   }, [cartItems, user]);
 
-  // Mostrar toast solo cuando se AGREGAN productos
+  // Toast solo cuando se AGREGAN productos - DEBOUNCED
   useEffect(() => {
     if (isInitialMountRef.current || !user) return;
+
+    // Limpiar timeout anterior
+    if (toastTimeoutRef.current) {
+      clearTimeout(toastTimeoutRef.current);
+    }
 
     const currentCartCount = cartItems.reduce((acc, item) => acc + item.quantity, 0);
     const prevCount = previousCartCountRef.current;
 
     if (currentCartCount > prevCount) {
-      toast({
-        title: "¡Agregado!",
-        description: `Un producto fue agregado a tu carrito.`,
-      });
+      // Esperar 300ms antes de mostrar el toast
+      toastTimeoutRef.current = setTimeout(() => {
+        toast({
+          title: "¡Agregado!",
+          description: "Producto agregado a tu carrito.",
+        });
+      }, 300);
     }
 
     previousCartCountRef.current = currentCartCount;
+
+    return () => {
+      if (toastTimeoutRef.current) {
+        clearTimeout(toastTimeoutRef.current);
+      }
+    };
   }, [cartItems, user, toast]);
 
   const addToCart = useCallback(async (itemToAdd: CartItem) => {
@@ -87,7 +106,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
             toast({ 
               variant: 'destructive', 
               title: "Carrito de otro vendedor", 
-              description: "Solo puedes agregar productos de un mismo vendedor a la vez. Tu carrito ha sido vaciado." 
+              description: "Solo puedes agregar productos de un mismo vendedor." 
             });
         }
 
@@ -133,7 +152,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         toast({ 
           variant: 'destructive', 
           title: "Error", 
-          description: "No se pudo encontrar el producto para actualizar."
+          description: "No se pudo encontrar el producto."
         });
         return;
     }
@@ -142,7 +161,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         toast({ 
           variant: 'destructive', 
           title: 'Stock insuficiente',
-          description: `Solo quedan ${product.stock} unidades disponibles.`
+          description: `Solo quedan ${product.stock} unidades.`
         });
         return;
     }

@@ -1,16 +1,16 @@
+
 "use client";
 
-import { useContext, useMemo, useCallback, useRef } from "react";
+import { useContext, useMemo, useCallback } from "react";
 import { UserContext } from "@/context/auth-context";
 import type { UserContextType } from "@/types";
 import { doc, updateDoc, arrayRemove, arrayUnion } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { useToast } from "@/hooks/use-toast";
 
-/**
- * Hook ultra-estable que previene completamente los re-renders
- */
 export const useUser = (): UserContextType => {
   const context = useContext(UserContext);
+  const { toast } = useToast();
   
   if (context === undefined) {
     throw new Error(
@@ -19,87 +19,84 @@ export const useUser = (): UserContextType => {
     );
   }
   
-  // Usar useRef para mantener referencias estables de las funciones originales
-  const contextRef = useRef(context);
-  contextRef.current = context;
-
-  // Memoizar TODAS las funciones para mantener referencias estables
-  const removeFavoriteProduct = useCallback(async (compositeProductId: string) => {
-    if (!contextRef.current.user) {
-      console.error('User not authenticated');
-      return;
-    }
-    const userRef = doc(db, "users", contextRef.current.user.uid);
-    await updateDoc(userRef, {
-      "buyerProfile.favoriteProducts": arrayRemove(compositeProductId),
-    });
-  }, []); // ✅ SIN dependencias - referencia NUNCA cambia
-
   const addFavoriteProduct = useCallback(async (compositeProductId: string) => {
-    if (!contextRef.current.user) return;
-    const userRef = doc(db, "users", contextRef.current.user.uid);
-    await updateDoc(userRef, {
-      "buyerProfile.favoriteProducts": arrayUnion(compositeProductId),
-    });
-  }, []);
+    if (!context.user) return;
+    try {
+        const userRef = doc(db, "users", context.user.uid);
+        await updateDoc(userRef, {
+            "buyerProfile.favoriteProducts": arrayUnion(compositeProductId),
+        });
+        toast({ title: "¡Agregado!", description: "Producto agregado a favoritos." });
+    } catch (e) {
+        console.error("Error adding favorite product:", e);
+        toast({ variant: 'destructive', title: "Error", description: "No se pudo agregar el producto a favoritos." });
+    }
+  }, [context.user, toast]);
+
+  const removeFavoriteProduct = useCallback(async (compositeProductId: string) => {
+    if (!context.user) return;
+    try {
+        const userRef = doc(db, "users", context.user.uid);
+        await updateDoc(userRef, {
+            "buyerProfile.favoriteProducts": arrayRemove(compositeProductId),
+        });
+        toast({ title: "Eliminado", description: "Producto eliminado de favoritos." });
+    } catch (e) {
+        console.error("Error removing favorite product:", e);
+        toast({ variant: 'destructive', title: "Error", description: "No se pudo eliminar el producto de favoritos." });
+    }
+  }, [context.user, toast]);
 
   const addFavoriteSeller = useCallback(async (sellerId: string) => {
-    if (!contextRef.current.user) return;
-    const userRef = doc(db, "users", contextRef.current.user.uid);
-    await updateDoc(userRef, {
-      "buyerProfile.favoriteSellers": arrayUnion(sellerId),
-    });
-  }, []);
+    if (!context.user) return;
+    try {
+        const userRef = doc(db, "users", context.user.uid);
+        await updateDoc(userRef, {
+            "buyerProfile.favoriteSellers": arrayUnion(sellerId),
+        });
+        toast({ title: "¡Agregado!", description: "Vendedor agregado a favoritos." });
+    } catch (e) {
+        console.error("Error adding favorite seller:", e);
+        toast({ variant: 'destructive', title: "Error", description: "No se pudo agregar el vendedor a favoritos." });
+    }
+  }, [context.user, toast]);
 
   const removeFavoriteSeller = useCallback(async (sellerId: string) => {
-    if (!contextRef.current.user) return;
-    const userRef = doc(db, "users", contextRef.current.user.uid);
-    await updateDoc(userRef, {
-      "buyerProfile.favoriteSellers": arrayRemove(sellerId),
-    });
-  }, []);
+    if (!context.user) return;
+    try {
+        const userRef = doc(db, "users", context.user.uid);
+        await updateDoc(userRef, {
+            "buyerProfile.favoriteSellers": arrayRemove(sellerId),
+        });
+        toast({ title: "Eliminado", description: "Vendedor eliminado de favoritos." });
+    } catch (e) {
+        console.error("Error removing favorite seller:", e);
+        toast({ variant: 'destructive', title: "Error", description: "No se pudo eliminar el vendedor de favoritos." });
+    }
+  }, [context.user, toast]);
 
-  // Memoizar el objeto completo con dependencias MUY específicas
   const stableContext = useMemo(() => ({
-    // Estado - solo propiedades primitivas que realmente importan
-    user: context.user,
-    userProfile: context.userProfile,
-    isLoaded: context.isLoaded,
-    
-    // Funciones originales del contexto (estabilizadas por el contexto mismo)
-    login: context.login,
-    logout: context.logout,
-    register: context.register,
-    updateUserProfile: context.updateUserProfile,
-    updateUserAddresses: context.updateUserAddresses,
-    updateUserRole: context.updateUserRole,
-    
-    // Funciones optimizadas (referencias estables)
+    ...context,
     addFavoriteProduct,
     removeFavoriteProduct,
     addFavoriteSeller,
     removeFavoriteSeller,
   }), [
-    // ✅ DEPENDENCIAS MÍNIMAS - solo lo que realmente puede cambiar
-    context.user?.uid,        // Solo el UID, no el objeto user completo
-    context.userProfile?.id,  // Solo el ID del perfil
-    context.isLoaded,         // Estado de carga
-    // ❌ NO incluir: context, context.user, context.userProfile completos
-    // ❌ NO incluir: las funciones memoizadas (ya son estables)
+    context,
+    addFavoriteProduct,
+    removeFavoriteProduct,
+    addFavoriteSeller,
+    removeFavoriteSeller,
   ]);
 
   return stableContext;
 };
 
-/**
- * @deprecated Usar useUser en su lugar
- */
 export const useAuth = (): UserContextType => {
   if (process.env.NODE_ENV === 'development') {
     console.warn(
       "⚠️ DEPRECACIÓN: `useAuth` está obsoleto. " +
-      "Por favor, migra a `useUser` para evitar problemas futuros.\n" +
-      "Ejemplo: import { useUser } from '@/hooks/use-user';"
+      "Por favor, migra a `useUser` para evitar problemas futuros."
     );
   }
   
@@ -107,8 +104,7 @@ export const useAuth = (): UserContextType => {
   
   if (context === undefined) {
     throw new Error(
-      "useAuth debe ser usado dentro de un UserProvider. " +
-      "Asegúrate de envolver tu componente con <UserProvider>."
+      "useAuth debe ser usado dentro de un UserProvider."
     );
   }
   

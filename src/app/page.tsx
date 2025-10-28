@@ -18,42 +18,35 @@ import { ProductCard } from "@/components/product-card";
 import { usePublicFeed } from "@/hooks/use-public-feed";
 import type { PublicUserProfile } from "@/types";
 import { cn } from "@/lib/utils";
-import { useToast } from "@/hooks/use-toast";
 
 /**
  * Componente de tarjeta de vendedor
- * Memoizado para evitar re-renders innecesarios
+ * IMPORTANTE: No usar toast dentro para evitar re-renders
  */
 const SellerCard = React.memo(function SellerCard({ seller }: { seller: PublicUserProfile }) {
     const { userProfile, addFavoriteSeller, removeFavoriteSeller } = useUser();
-    const { toast } = useToast();
 
-    // Verificar si el vendedor está en favoritos
-    const isFavorited = useMemo(() =>
-        userProfile?.buyerProfile?.favoriteSellers?.includes(seller.id) ?? false,
-        [userProfile?.buyerProfile?.favoriteSellers, seller.id]
-    );
+    // Verificar favorito - MEMOIZADO para evitar cálculos innecesarios
+    const isFavorited = useMemo(() => {
+        const favorites = userProfile?.buyerProfile?.favoriteSellers || [];
+        return favorites.includes(seller.id);
+    }, [userProfile?.buyerProfile?.favoriteSellers, seller.id]);
 
-    // Manejar toggle de favorito
-    const handleFavoriteToggle = useCallback((e: React.MouseEvent) => {
+    // Handler optimizado con prevención de propagación
+    const handleFavoriteToggle = useCallback(async (e: React.MouseEvent) => {
         e.stopPropagation();
         e.preventDefault();
         
-        if (!userProfile) {
-            toast({
-                variant: "destructive",
-                title: "Inicia sesión",
-                description: "Debes iniciar sesión para guardar favoritos.",
-            });
-            return;
+        try {
+            if (isFavorited) {
+                await removeFavoriteSeller(seller.id);
+            } else {
+                await addFavoriteSeller(seller.id);
+            }
+        } catch (error) {
+            console.error("Error al actualizar favoritos:", error);
         }
-        
-        if (isFavorited) {
-            removeFavoriteSeller(seller.id);
-        } else {
-            addFavoriteSeller(seller.id);
-        }
-    }, [userProfile, isFavorited, seller.id, addFavoriteSeller, removeFavoriteSeller, toast]);
+    }, [isFavorited, seller.id, addFavoriteSeller, removeFavoriteSeller]);
     
     return (
         <div className="bg-transparent dark:bg-transparent border-transparent dark:border-transparent shadow-none hover:shadow-md transition-all h-28 w-full">
@@ -119,6 +112,9 @@ const SellerCard = React.memo(function SellerCard({ seller }: { seller: PublicUs
             </Link>
         </div>
     );
+}, (prevProps, nextProps) => {
+    // Custom comparison para evitar re-renders innecesarios
+    return prevProps.seller.id === nextProps.seller.id;
 });
 
 /**
@@ -127,7 +123,6 @@ const SellerCard = React.memo(function SellerCard({ seller }: { seller: PublicUs
 const HomeSkeleton = React.memo(function HomeSkeleton() {
     return (
         <div className="space-y-12">
-            {/* Skeleton de vendedores */}
             <div>
                 <Skeleton className="h-8 w-64 mb-6" />
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -148,7 +143,6 @@ const HomeSkeleton = React.memo(function HomeSkeleton() {
                 </div>
             </div>
             
-            {/* Skeleton de productos */}
             <div className="mt-8">
                 <Skeleton className="h-8 w-56 mb-8" />
                 <div className="flex flex-col gap-6">
@@ -180,45 +174,33 @@ const HomeSkeleton = React.memo(function HomeSkeleton() {
 
 /**
  * Contenido principal de la página Home
- * Separado del componente principal para evitar re-renders innecesarios
+ * CRÍTICO: Este componente NO debe re-renderizarse cuando se actualizan favoritos
  */
 const HomePageContent = React.memo(function HomePageContent() {
-    console.log('🔵 [HOME-PAGE] Componente montado/re-renderizado');
     const [searchQuery, setSearchQuery] = useState("");
     const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
     
     const { data: feedData, isLoading, error } = usePublicFeed();
 
-    useEffect(() => {
-        console.log('🟢 [HOME-PAGE] useEffect ejecutado');
-        
-        return () => {
-            console.log('🔴 [HOME-PAGE] Componente desmontado');
-        };
-    }, []);
-
-    // Memoizar el callback de búsqueda para evitar re-renders del Header
+    // Callbacks estables para evitar re-renders del Header
     const handleSearchChange = useCallback((value: string) => {
         setSearchQuery(value);
     }, []);
 
-    // Memoizar el callback de categoría
     const handleCategoryChange = useCallback((category: string | null) => {
         setSelectedCategory(category);
     }, []);
 
-    // Filtrado de productos y vendedores basado en búsqueda y categoría
+    // Filtrado memoizado
     const { filteredProducts, filteredSellers } = useMemo(() => {
         if (!feedData) return { filteredProducts: [], filteredSellers: [] };
 
         let tempProducts = feedData.products;
 
-        // Filtrar por categoría
         if (selectedCategory) {
             tempProducts = tempProducts.filter(product => product.category === selectedCategory);
         }
         
-        // Filtrar por búsqueda
         if (searchQuery) {
             const lowercasedQuery = searchQuery.toLowerCase();
             tempProducts = tempProducts.filter(product =>
@@ -229,7 +211,6 @@ const HomePageContent = React.memo(function HomePageContent() {
             );
         }
 
-        // Filtrar vendedores según productos filtrados
         const sellerIdsInFilteredProducts = new Set(tempProducts.map(p => p.seller.id));
         const tempSellers = feedData.sellers.filter(s => sellerIdsInFilteredProducts.has(s.id));
         
@@ -256,7 +237,6 @@ const HomePageContent = React.memo(function HomePageContent() {
                     </Alert>
                 ) : (
                     <>
-                        {/* Sección de vendedores */}
                         {filteredSellers.length > 0 && !selectedCategory && (
                             <section className="mb-8 sm:mb-16">
                                 <Carousel opts={{ align: "start", loop: false }} className="w-full">
@@ -284,7 +264,6 @@ const HomePageContent = React.memo(function HomePageContent() {
                             </section>
                         )}
 
-                        {/* Sección de categorías */}
                         <section className="mb-8 sm:mb-16">
                             <Carousel opts={{ align: "start", loop: false }} className="w-full">
                                 <div className="flex justify-between items-center mb-4 sm:mb-6">
@@ -324,12 +303,10 @@ const HomePageContent = React.memo(function HomePageContent() {
                             </Carousel>
                         </section>
                         
-                        {/* Título de productos */}
                         <h2 className="text-2xl font-bold font-headline mb-4 sm:mb-6 text-gray-900 dark:text-white">
                             {selectedCategory ? `Resultados para "${selectedCategory}"` : "Productos Destacados"}
                         </h2>
 
-                        {/* Lista de productos */}
                         {filteredProducts.length === 0 ? (
                             <div className="text-center py-20">
                                 <h2 className="text-2xl font-semibold text-gray-900 dark:text-white">
@@ -360,37 +337,17 @@ const HomePageContent = React.memo(function HomePageContent() {
 
 /**
  * Componente principal de la página Home
- * Decide qué renderizar según el estado de autenticación
  */
 export default function Home() {
     const { user, isLoaded } = useUser();
-    const { data: feedData, isLoading, error } = usePublicFeed();
-    
-    useEffect(() => {
-        console.log('Home: mounted');
-        return () => {
-            console.log('Home: unmounted');
-        };
-    }, []);
 
-    useEffect(() => {
-        console.log("🏠 [HOME] usePublicFeed ejecutado", { 
-            isLoading, 
-            hasData: !!feedData,
-            timestamp: Date.now() 
-        });
-    }, [feedData, isLoading]);
-
-    // Mostrar loader mientras carga la autenticación
     if (!isLoaded) {
         return <AuthLoader />;
     }
 
-    // Mostrar pantalla de oportunidad para usuarios no autenticados
     if (!user) {
         return <PantallaDeOportunidad />;
     }
     
-    // Renderizar contenido principal para usuarios autenticados
     return <HomePageContent />;
 }

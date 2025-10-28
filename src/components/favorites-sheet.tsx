@@ -1,10 +1,11 @@
+
 "use client";
 
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useUser } from '@/hooks/use-user';
 import { useProducts } from '@/hooks/use-products';
 import { useSellers } from '@/hooks/use-sellers';
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetClose } from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetClose, SheetDescription } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Heart, Loader2, Package, Store, Trash2, X, Search, Bike, Star, ChefHat } from 'lucide-react';
@@ -14,9 +15,6 @@ import { cn } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import React from 'react';
 
-/**
- * Componente de producto favorito individual
- */
 const FavoriteProductItem = React.memo(function FavoriteProductItem({ 
     product, 
     onRemove, 
@@ -131,9 +129,6 @@ const FavoriteProductItem = React.memo(function FavoriteProductItem({
     );
 });
 
-/**
- * Componente de vendedor favorito individual
- */
 const FavoriteSellerItem = React.memo(function FavoriteSellerItem({ 
     seller, 
     onRemove, 
@@ -235,9 +230,6 @@ const FavoriteSellerItem = React.memo(function FavoriteSellerItem({
     );
 });
 
-/**
- * Estado vacío con llamado a la acción
- */
 const EmptyState = React.memo(function EmptyState({ 
     title, 
     description, 
@@ -272,31 +264,19 @@ const EmptyState = React.memo(function EmptyState({
     );
 });
 
-/**
- * Sheet de favoritos ultra-estable que NO se cierra con re-renders
- */
 export function FavoritesSheet({ children }: { children: React.ReactNode }) {
     const { userProfile, removeFavoriteProduct, removeFavoriteSeller } = useUser();
     const { getProductById } = useProducts();
     const { getSellerById } = useSellers();
     
-    // Estado interno INDEPENDIENTE - no se resetea con re-renders
     const [favoriteProducts, setFavoriteProducts] = useState<Product[]>([]);
     const [favoriteSellers, setFavoriteSellers] = useState<PublicUserProfile[]>([]);
     const [isLoading, setIsLoading] = useState(false);
     const [isSheetOpen, setIsSheetOpen] = useState(false);
     const [activeTab, setActiveTab] = useState('products');
     
-    // Referencias para prevenir cierre durante operaciones
     const isOperatingRef = useRef(false);
-    const sheetOpenRef = useRef(false);
-    
-    // Sincronizar ref con estado
-    useEffect(() => {
-        sheetOpenRef.current = isSheetOpen;
-    }, [isSheetOpen]);
 
-    // IDs memoizados - solo cambian cuando realmente cambian los datos
     const productIds = useMemo(() => 
         userProfile?.buyerProfile?.favoriteProducts || [], 
         [userProfile?.buyerProfile?.favoriteProducts]
@@ -307,7 +287,6 @@ export function FavoritesSheet({ children }: { children: React.ReactNode }) {
         [userProfile?.buyerProfile?.favoriteSellers]
     );
 
-    // Cargar favoritos - versión ultra-estable
     useEffect(() => {
         if (!isSheetOpen) return;
 
@@ -317,10 +296,8 @@ export function FavoritesSheet({ children }: { children: React.ReactNode }) {
             if (!isMounted) return;
             
             setIsLoading(true);
-            isOperatingRef.current = true;
 
             try {
-                // Solo cargar si hay cambios reales
                 const productPromises = productIds.map(id => {
                     const [sellerId, productId] = id.split('_');
                     if (sellerId && productId) {
@@ -336,7 +313,7 @@ export function FavoritesSheet({ children }: { children: React.ReactNode }) {
                     Promise.all(sellerPromises),
                 ]);
 
-                if (isMounted && sheetOpenRef.current) {
+                if (isMounted) {
                     setFavoriteProducts(productResults.filter((p): p is Product => p !== null));
                     setFavoriteSellers(sellerResults.filter((s): s is PublicUserProfile => s !== null));
                 }
@@ -345,9 +322,6 @@ export function FavoritesSheet({ children }: { children: React.ReactNode }) {
             } finally {
                 if (isMounted) {
                     setIsLoading(false);
-                    setTimeout(() => {
-                        isOperatingRef.current = false;
-                    }, 500);
                 }
             }
         };
@@ -357,66 +331,64 @@ export function FavoritesSheet({ children }: { children: React.ReactNode }) {
         return () => {
             isMounted = false;
         };
-    }, [isSheetOpen, productIds.join(','), sellerIds.join(','), getProductById, getSellerById]);
+    }, [isSheetOpen, productIds, sellerIds, getProductById, getSellerById]);
 
     const handleCloseSheet = useCallback(() => {
-        if (isOperatingRef.current) return;
         setIsSheetOpen(false);
     }, []);
 
-    // Eliminar producto - NO afecta el estado del modal
+    const handleOpenChange = useCallback((open: boolean) => {
+        if (!open && isOperatingRef.current) {
+            return;
+        }
+        setIsSheetOpen(open);
+        if (!open) {
+            setActiveTab('products');
+        }
+    }, []);
+
     const handleRemoveProduct = useCallback(async (compositeId: string) => {
         isOperatingRef.current = true;
-        
-        // 1. Actualización OPTIMISTA local
         setFavoriteProducts(prev => 
             prev.filter(product => `${product.seller.id}_${product.id}` !== compositeId)
         );
         
-        // 2. Llamada a Firebase en segundo plano (NO await)
-        removeFavoriteProduct(compositeId)
-            .catch(error => {
-                console.error("Error eliminando favorito:", error);
-            })
-            .finally(() => {
-                // 3. Permitir cierre después de un delay seguro
-                setTimeout(() => {
-                    isOperatingRef.current = false;
-                }, 1000);
-            });
+        try {
+            await removeFavoriteProduct(compositeId);
+        } catch (error) {
+            console.error("Error eliminando favorito:", error);
+        } finally {
+            setTimeout(() => {
+                isOperatingRef.current = false;
+            }, 500);
+        }
     }, [removeFavoriteProduct]);
 
-    // Eliminar vendedor - NO afecta el estado del modal
     const handleRemoveSeller = useCallback(async (sellerId: string) => {
         isOperatingRef.current = true;
-        
         setFavoriteSellers(prev => prev.filter(seller => seller.id !== sellerId));
         
-        removeFavoriteSeller(sellerId)
-            .catch(error => {
-                console.error("Error eliminando vendedor favorito:", error);
-            })
-            .finally(() => {
-                setTimeout(() => {
-                    isOperatingRef.current = false;
-                }, 1000);
-            });
+        try {
+            await removeFavoriteSeller(sellerId);
+        } catch (error) {
+            console.error("Error eliminando vendedor favorito:", error);
+        } finally {
+            setTimeout(() => {
+                isOperatingRef.current = false;
+            }, 500);
+        }
     }, [removeFavoriteSeller]);
 
     const handleTabChange = useCallback((tab: string) => {
         setActiveTab(tab);
     }, []);
 
-    // Manejar apertura/cierre - CON PREVENCIÓN DE RE-RENDERS
-    const handleOpenChange = useCallback((open: boolean) => {
-        if (!open && isOperatingRef.current) {
-            return;
-        }
-        setIsSheetOpen(open);
-    }, []);
-
     return (
-        <Sheet open={isSheetOpen} onOpenChange={handleOpenChange} modal={true}>
+        <Sheet 
+            open={isSheetOpen} 
+            onOpenChange={handleOpenChange}
+            modal={true}
+        >
             <SheetTrigger asChild>{children}</SheetTrigger>
             <SheetContent 
                 className="flex w-full flex-col p-0 sm:max-w-lg bg-white dark:bg-[#0a0a0a] border-l border-gray-200 dark:border-[#1f1f1f]"
@@ -434,6 +406,7 @@ export function FavoritesSheet({ children }: { children: React.ReactNode }) {
                 
                 <SheetHeader className="sr-only">
                     <SheetTitle>Mis Favoritos</SheetTitle>
+                    <SheetDescription>Gestiona tus productos y vendedores favoritos</SheetDescription>
                 </SheetHeader>
 
                 <header className="sticky top-0 z-50 bg-white dark:bg-[#0a0a0a] border-b border-gray-200 dark:border-[#1f1f1f]">
@@ -547,7 +520,6 @@ export function FavoritesSheet({ children }: { children: React.ReactNode }) {
                         </main>
                     </ScrollArea>
                 </div>
-
             </SheetContent>
         </Sheet>
     );
