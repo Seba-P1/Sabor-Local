@@ -632,13 +632,13 @@ export default function ProductDetailPage() {
 
       {/* BOTÓN FIJO SOLO PARA MÓVIL */}
        <div className="fixed bottom-0 left-0 right-0 z-40 block md:hidden">
-         <div className="bg-background border-t border-transparent shadow-[0_-4px_12px_rgba(0,0,0,0.05)] dark:shadow-[0_-4px_12px_rgba(0,0,0,0.2)]">
-            <div className="p-4 space-y-2">
+         <div className="bg-background border-t border-border shadow-[0_-2px_8px_rgba(0,0,0,0.05)] dark:shadow-[0_-2px_8px_rgba(0,0,0,0.15)]">
+            <div className="px-3 py-2 space-y-1">
                 <div className="flex items-center justify-between">
-                     <label className="text-sm font-medium text-foreground">
+                     <label className="text-base font-medium text-foreground">
                         {quantity} {quantity > 1 ? 'Productos' : 'Producto'}
                      </label>
-                     <label className="text-sm font-bold text-foreground">
+                     <label className="text-base font-bold text-foreground">
                         {formatPrice(precioProducto * quantity)}
                      </label>
                 </div>
@@ -696,3 +696,4 @@ export default function ProductDetailPage() {
   );
 }
 
+    
