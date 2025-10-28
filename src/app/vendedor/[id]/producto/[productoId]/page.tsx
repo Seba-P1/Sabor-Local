@@ -369,8 +369,8 @@ export default function ProductDetailPage() {
       <main className="pt-14 md:pt-0">
         {/* LAYOUT PARA MÓVIL Y TABLET PEQUEÑA */}
         <div className="block md:hidden">
-          <button 
-            className="relative w-full aspect-square bg-gray-100 dark:bg-neutral-dark block"
+          <div
+            className="relative w-full aspect-square bg-gray-100 dark:bg-neutral-dark block cursor-zoom-in"
             onClick={() => setIsLightboxOpen(true)}
           >
             <Image 
@@ -389,7 +389,7 @@ export default function ProductDetailPage() {
             >
               <Heart className={cn('w-5 h-5 transition-all', isFavorited ? 'fill-white text-white' : 'text-white/80')} />
             </Button>
-          </button>
+          </div>
 
           <div className="px-4 py-5 space-y-4">
             <Link href={`/vendedor/${product.seller.id}`} className="block">
@@ -512,7 +512,7 @@ export default function ProductDetailPage() {
 
             <div className="grid grid-cols-12 gap-8">
               <div className="col-span-7">
-                <div className="flex gap-6">
+                 <div className="flex gap-6">
                   {imagenesProducto.length > 1 && (
                     <div className="flex flex-col gap-3 flex-shrink-0">
                       {imagenesProducto.map((imagen, index) => (
@@ -537,7 +537,7 @@ export default function ProductDetailPage() {
                     </div>
                   )}
                   <div className="flex-1">
-                    <button 
+                    <div 
                       className="relative aspect-square bg-gray-100 dark:bg-neutral-dark rounded-2xl overflow-hidden w-full h-full block cursor-zoom-in"
                       onClick={() => setIsLightboxOpen(true)}
                     >
@@ -548,7 +548,7 @@ export default function ProductDetailPage() {
                         className="w-full h-full object-contain"
                         priority
                       />
-                    </button>
+                    </div>
                   </div>
                 </div>
 
@@ -593,8 +593,8 @@ export default function ProductDetailPage() {
                       <p className="text-sm">{formatShippingPrice(precioEnvio)}</p>
                     </div>
                   </div>
-
-                  <div className="space-y-4">
+                  
+                   <div className="space-y-4">
                     <div className="space-y-3">
                       <label className="block text-sm font-semibold text-gray-900 dark:text-white">
                         Cantidad
@@ -698,7 +698,7 @@ export default function ProductDetailPage() {
 
       {/* BOTÓN FIJO SOLO PARA MÓVIL */}
       <div className="fixed bottom-0 left-0 right-0 z-40 block md:hidden pointer-events-none">
-        <div className="p-4 bg-gradient-to-t from-background via-background/80 to-transparent">
+         <div className="p-4 bg-gradient-to-t from-background via-background/80 to-transparent">
           <div className="pointer-events-auto">
             <Button 
               onClick={handleAddToCart}
@@ -727,6 +727,3 @@ export default function ProductDetailPage() {
     </div>
   );
 }
-
-
-    
