@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useMemo, useState, useCallback, useEffect } from "react";
@@ -49,9 +50,9 @@ const SellerCard = React.memo(function SellerCard({ seller }: { seller: PublicUs
     }, [isFavorited, seller.id, addFavoriteSeller, removeFavoriteSeller]);
     
     return (
-        <div className="bg-transparent dark:bg-transparent border-transparent dark:border-transparent shadow-none hover:shadow-md transition-all h-28 w-full">
-            <Link href={`/vendedor/${seller.id}`} className="flex items-start gap-3 p-3 h-full">
-                <div className="relative h-24 w-24 flex-shrink-0">
+        <div className="bg-transparent dark:bg-transparent border-transparent dark:border-transparent shadow-none hover:shadow-md transition-all h-24 w-full">
+            <Link href={`/vendedor/${seller.id}`} className="flex items-center gap-3 p-3 h-full">
+                <div className="relative h-full w-20 flex-shrink-0">
                     <Avatar className="h-full w-full rounded-xl border-2 border-gray-200 dark:border-neutral-border">
                         <AvatarImage 
                             src={seller.sellerProfile?.avatar || undefined} 
