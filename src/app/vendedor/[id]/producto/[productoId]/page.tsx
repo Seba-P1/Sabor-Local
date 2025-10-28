@@ -51,7 +51,7 @@ function ProductDetailPageSkeleton() {
 
 function RelatedProductCard({ product }: { product: Product }) {
     const formatPrice = (price: number) => {
-        return price.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0 });
+        return price.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0 }).replace(/\$\s/g, '$');
     };
 
   return (
@@ -237,7 +237,7 @@ export default function ProductDetailPage() {
   const precioEnvio = product?.seller?.sellerProfile?.shippingPrice;
   
   const formatPrice = (price: number) => {
-    return price.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0 });
+    return price.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0 }).replace(/\$\s/g, '$');
   };
 
   const formatShippingPrice = (price?: number) => {
@@ -339,6 +339,9 @@ export default function ProductDetailPage() {
           </Button>
 
           <div className="flex items-center gap-2">
+            <Button variant="ghost" size="icon" onClick={handleShare} className="relative p-2 bg-black/40 hover:bg-black/60 rounded-full transition-colors backdrop-blur-sm">
+                <Share2 className="w-5 h-5 text-white" />
+            </Button>
             <CartSheet>
                 <Button variant="ghost" size="icon" className="relative p-2 bg-black/40 hover:bg-black/60 rounded-full transition-colors backdrop-blur-sm">
                 <ShoppingCart className="w-5 h-5 text-white" />
@@ -536,14 +539,6 @@ export default function ProductDetailPage() {
                         <p className="text-sm">{formatShippingPrice(precioEnvio)}</p>
                       </div>
                     </div>
-                     <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={handleShare}
-                        className="p-2 rounded-full transition-colors"
-                      >
-                        <Share2 className="w-5 h-5 text-muted-foreground" />
-                      </Button>
                   </div>
                   
                    <div className="space-y-4">
@@ -629,10 +624,10 @@ export default function ProductDetailPage() {
          <div className="bg-background border-t border-border shadow-[0_-2px_10px_rgba(0,0,0,0.05)] dark:shadow-[0_-2px_10px_rgba(0,0,0,0.2)]">
             <div className="px-3 py-2 space-y-1">
                 <div className="flex items-center justify-between px-1">
-                     <label className="text-sm font-semibold text-foreground">
+                     <label className="text-base font-semibold text-foreground">
                         {quantity} {quantity > 1 ? 'Productos' : 'Producto'}
                      </label>
-                     <label className="text-sm font-semibold text-foreground">
+                     <label className="text-base font-semibold text-foreground">
                         {formatPrice(precioProducto * quantity)}
                      </label>
                 </div>
@@ -648,7 +643,7 @@ export default function ProductDetailPage() {
                             >
                                 <Minus className="h-4 w-4" />
                             </Button>
-                            <span className="text-base font-bold text-foreground w-6 text-center">{quantity}</span>
+                            <span className="text-sm font-bold text-foreground w-6 text-center">{quantity}</span>
                             <Button
                                 variant="ghost"
                                 size="icon"
