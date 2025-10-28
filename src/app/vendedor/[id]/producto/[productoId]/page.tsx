@@ -369,7 +369,7 @@ export default function ProductDetailPage() {
         {/* LAYOUT PARA MÓVIL Y TABLET PEQUEÑA */}
         <div className="block md:hidden">
            <div
-            className="relative w-full h-[38.4vw] max-h-[256px] bg-gray-100 dark:bg-neutral-dark block cursor-zoom-in rounded-b-3xl"
+            className="relative w-full h-[56.25vw] bg-gray-100 dark:bg-neutral-dark block cursor-zoom-in rounded-b-3xl"
             onClick={() => setIsLightboxOpen(true)}
           >
             <Image 
@@ -615,7 +615,7 @@ export default function ProductDetailPage() {
         </div>
 
         {relatedProducts && relatedProducts.length > 0 && (
-          <div className="px-4 md:px-8 py-8 bg-background mt-8 md:mt-12">
+          <div className="bg-background px-4 md:px-8 py-8 mt-8 md:mt-12">
             <div className="max-w-7xl mx-auto">
               <h2 className="text-xl md:text-2xl font-bold text-foreground mb-6 md:mb-8">
                 Productos relacionados
@@ -632,13 +632,13 @@ export default function ProductDetailPage() {
 
       {/* BOTÓN FIJO SOLO PARA MÓVIL */}
        <div className="fixed bottom-0 left-0 right-0 z-40 block md:hidden">
-         <div className="bg-background border-t border-border shadow-[0_-2px_8px_rgba(0,0,0,0.05)] dark:shadow-[0_-2px_8px_rgba(0,0,0,0.15)]">
+         <div className="bg-background border-t border-border shadow-[0_-2px_10px_rgba(0,0,0,0.1)] dark:shadow-[0_-2px_10px_rgba(0,0,0,0.25)]">
             <div className="px-3 py-2 space-y-1">
-                <div className="flex items-center justify-between">
-                     <label className="text-base font-medium text-foreground">
+                <div className="flex items-center justify-between px-1">
+                     <label className="text-sm font-medium text-foreground">
                         {quantity} {quantity > 1 ? 'Productos' : 'Producto'}
                      </label>
-                     <label className="text-base font-bold text-foreground">
+                     <label className="text-sm font-bold text-foreground">
                         {formatPrice(precioProducto * quantity)}
                      </label>
                 </div>
@@ -654,7 +654,7 @@ export default function ProductDetailPage() {
                             >
                                 <Minus className="h-4 w-4" />
                             </Button>
-                            <span className="text-base font-bold text-foreground w-5 text-center">{quantity}</span>
+                            <span className="text-sm font-bold text-foreground w-5 text-center">{quantity}</span>
                             <Button
                                 variant="ghost"
                                 size="icon"
