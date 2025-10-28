@@ -11,7 +11,7 @@ import type { Product } from '@/types';
 import { AuthLoader } from '@/components/auth-loader';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, ShoppingCart, Share2, Plus, Minus, Store, Heart, Truck, Shield, ArrowRight } from 'lucide-react';
+import { ArrowLeft, ShoppingCart, Share2, Plus, Minus, Store, Heart, Truck, Shield, ArrowRight, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { collection, query, where, limit, getDocs } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
@@ -82,6 +82,68 @@ function RelatedProductCard({ product }: { product: Product }) {
   );
 }
 
+function ImageLightbox({ images, selectedIndex, onClose, onSelectIndex }: { images: string[], selectedIndex: number, onClose: () => void, onSelectIndex: (index: number) => void }) {
+  const handleNext = () => {
+    onSelectIndex((selectedIndex + 1) % images.length);
+  };
+
+  const handlePrev = () => {
+    onSelectIndex((selectedIndex - 1 + images.length) % images.length);
+  };
+
+  return (
+    <div className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-center justify-center animate-in fade-in-0" onClick={onClose}>
+      <div className="relative w-full h-full max-w-4xl max-h-[90vh]" onClick={(e) => e.stopPropagation()}>
+        
+        {/* Close Button */}
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={onClose}
+          className="absolute -top-10 right-0 z-10 h-10 w-10 p-2 bg-white/10 hover:bg-white/20 rounded-full text-white"
+        >
+          <X className="h-6 w-6" />
+        </Button>
+        
+        {/* Image */}
+        <div className="relative w-full h-full flex items-center justify-center">
+            <Image
+                src={images[selectedIndex]}
+                alt={`Vista ampliada ${selectedIndex + 1}`}
+                fill
+                className="object-contain"
+            />
+        </div>
+
+        {/* Prev Button */}
+        {images.length > 1 && (
+            <Button
+                variant="ghost"
+                size="icon"
+                onClick={handlePrev}
+                className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 h-12 w-12 p-2 bg-white/10 hover:bg-white/20 rounded-full text-white"
+            >
+                <ChevronLeft className="h-8 w-8" />
+            </Button>
+        )}
+
+        {/* Next Button */}
+        {images.length > 1 && (
+            <Button
+                variant="ghost"
+                size="icon"
+                onClick={handleNext}
+                className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 h-12 w-12 p-2 bg-white/10 hover:bg-white/20 rounded-full text-white"
+            >
+                <ChevronRight className="h-8 w-8" />
+            </Button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+
 export default function ProductDetailPage() {
   const params = useParams();
   const router = useRouter();
@@ -97,6 +159,7 @@ export default function ProductDetailPage() {
   const [quantity, setQuantity] = useState(1);
   const [showToast, setShowToast] = useState(false);
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
+  const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   
   const vendedorId = params.id as string;
   const productoId = params.productoId as string;
@@ -253,6 +316,15 @@ export default function ProductDetailPage() {
   return (
     <div className="min-h-screen bg-white dark:bg-neutral-darkest pb-24">
       
+      {isLightboxOpen && (
+        <ImageLightbox 
+            images={imagenesProducto}
+            selectedIndex={selectedImageIndex}
+            onClose={() => setIsLightboxOpen(false)}
+            onSelectIndex={setSelectedImageIndex}
+        />
+      )}
+      
       {/* HEADER TRANSPARENTE CON BOTONES CIRCULARES */}
       <header className="fixed top-0 left-0 right-0 z-50">
         <div className="container mx-auto flex items-center justify-between px-4 py-3">
@@ -262,7 +334,7 @@ export default function ProductDetailPage() {
             onClick={() => router.back()}
             className="p-2 bg-black/40 hover:bg-black/60 rounded-full transition-colors backdrop-blur-sm"
           >
-            <ArrowLeft className="w-5 h-5 text-white" />
+            <ArrowLeft className="h-5 w-5 text-white" />
           </Button>
 
           <div className="flex items-center gap-2">
@@ -297,7 +369,10 @@ export default function ProductDetailPage() {
       <main className="pt-14 md:pt-0">
         {/* LAYOUT PARA MÓVIL Y TABLET PEQUEÑA */}
         <div className="block md:hidden">
-          <div className="relative w-full aspect-square bg-gray-100 dark:bg-neutral-dark">
+          <button 
+            className="relative w-full aspect-square bg-gray-100 dark:bg-neutral-dark block"
+            onClick={() => setIsLightboxOpen(true)}
+          >
             <Image 
               src={imagenesProducto[selectedImageIndex]} 
               alt={nombreProducto}
@@ -308,13 +383,13 @@ export default function ProductDetailPage() {
             <Button 
               size="icon"
               variant="ghost"
-              onClick={handleFavoriteToggle}
+              onClick={(e) => { e.stopPropagation(); handleFavoriteToggle(); }}
               className="absolute bottom-4 right-4 h-10 w-10 bg-black/30 backdrop-blur-sm rounded-full hover:bg-black/50"
               aria-label="Agregar a favoritos"
             >
               <Heart className={cn('w-5 h-5 transition-all', isFavorited ? 'fill-white text-white' : 'text-white/80')} />
             </Button>
-          </div>
+          </button>
 
           <div className="px-4 py-5 space-y-4">
             <Link href={`/vendedor/${product.seller.id}`} className="block">
@@ -462,7 +537,10 @@ export default function ProductDetailPage() {
                     </div>
                   )}
                   <div className="flex-1">
-                    <div className="relative aspect-square bg-gray-100 dark:bg-neutral-dark rounded-2xl overflow-hidden">
+                    <button 
+                      className="relative aspect-square bg-gray-100 dark:bg-neutral-dark rounded-2xl overflow-hidden w-full h-full block cursor-zoom-in"
+                      onClick={() => setIsLightboxOpen(true)}
+                    >
                       <Image 
                         src={imagenesProducto[selectedImageIndex]} 
                         alt={nombreProducto}
@@ -470,7 +548,7 @@ export default function ProductDetailPage() {
                         className="w-full h-full object-contain"
                         priority
                       />
-                    </div>
+                    </button>
                   </div>
                 </div>
 
@@ -650,3 +728,5 @@ export default function ProductDetailPage() {
   );
 }
 
+
+    
