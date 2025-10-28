@@ -215,12 +215,12 @@ export function ProductCard({ product }: ProductCardProps) {
           {canPurchase && !hasVariants && (
             <Button 
               onClick={handleAddToCart}
-              variant={isInCart ? "default" : "outline"}
+              variant="outline"
               size="icon" 
               className={cn(
                 "absolute -bottom-1 -right-1 w-7 h-7 rounded-full border-gray-300 dark:border-neutral-border/50 transition-colors z-10",
-                isInCart 
-                  ? "bg-primary border-primary text-white" 
+                isInCart
+                  ? "bg-primary border-primary text-white hover:bg-primary/90"
                   : "bg-black/50 backdrop-blur-sm text-white hover:bg-orange-500 hover:border-orange-500"
               )}
               aria-label="Agregar al carrito"
