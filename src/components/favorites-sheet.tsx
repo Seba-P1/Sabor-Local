@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
@@ -277,20 +276,12 @@ export function FavoritesSheet({ children }: { children: React.ReactNode }) {
     
     const isOperatingRef = useRef(false);
 
-    const productIds = useMemo(() => 
-        userProfile?.buyerProfile?.favoriteProducts || [], 
-        [userProfile?.buyerProfile?.favoriteProducts]
-    );
-    
-    const sellerIds = useMemo(() => 
-        userProfile?.buyerProfile?.favoriteSellers || [], 
-        [userProfile?.buyerProfile?.favoriteSellers]
-    );
-
     useEffect(() => {
         if (!isSheetOpen) return;
 
         let isMounted = true;
+        const productIds = userProfile?.buyerProfile?.favoriteProducts || [];
+        const sellerIds = userProfile?.buyerProfile?.favoriteSellers || [];
 
         const fetchFavorites = async () => {
             if (!isMounted) return;
@@ -331,7 +322,7 @@ export function FavoritesSheet({ children }: { children: React.ReactNode }) {
         return () => {
             isMounted = false;
         };
-    }, [isSheetOpen, productIds, sellerIds, getProductById, getSellerById]);
+    }, [isSheetOpen, userProfile, getProductById, getSellerById]);
 
     const handleCloseSheet = useCallback(() => {
         setIsSheetOpen(false);
@@ -403,17 +394,11 @@ export function FavoritesSheet({ children }: { children: React.ReactNode }) {
                     }
                 }}
             >
-                
-                <SheetHeader className="sr-only">
-                    <SheetTitle>Mis Favoritos</SheetTitle>
-                    <SheetDescription>Gestiona tus productos y vendedores favoritos</SheetDescription>
-                </SheetHeader>
-
-                <header className="sticky top-0 z-50 bg-white dark:bg-[#0a0a0a] border-b border-gray-200 dark:border-[#1f1f1f]">
+                <SheetHeader className="sticky top-0 z-50 bg-white dark:bg-[#0a0a0a] border-b border-gray-200 dark:border-[#1f1f1f]">
                     <div className="flex items-center justify-between px-3 py-3">
-                        <h1 className="text-lg font-bold text-gray-900 dark:text-white">
+                        <SheetTitle className="text-lg font-bold text-gray-900 dark:text-white">
                             Mis Favoritos
-                        </h1>
+                        </SheetTitle>
                         <SheetClose asChild>
                             <Button 
                                 type="button"
@@ -425,7 +410,7 @@ export function FavoritesSheet({ children }: { children: React.ReactNode }) {
                             </Button>
                         </SheetClose>
                     </div>
-                    
+                    <SheetDescription className="sr-only">Gestiona tus productos y vendedores favoritos</SheetDescription>
                     <div className="flex border-b border-gray-200 dark:border-[#1f1f1f]">
                         <button
                             type="button"
@@ -458,7 +443,7 @@ export function FavoritesSheet({ children }: { children: React.ReactNode }) {
                             )}
                         </button>
                     </div>
-                </header>
+                </SheetHeader>
 
                 <div className="flex-1 overflow-hidden">
                     <ScrollArea className="h-full">

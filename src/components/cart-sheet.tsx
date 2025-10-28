@@ -14,6 +14,7 @@ import {
   SheetHeader,
   SheetTitle,
   SheetTrigger,
+  SheetDescription,
 } from "@/components/ui/sheet";
 import { Separator } from "@/components/ui/separator";
 import { Trash2, Truck, Store, ArrowLeft, Loader2, ShoppingCart } from "lucide-react";
@@ -393,6 +394,9 @@ export function CartSheet({ children }: { children: ReactNode }) {
             {view === 'cart' && `Carrito (${cartItems.reduce((acc, item) => acc + item.quantity, 0)})`}
             {view === 'shipping' && 'Detalles de Entrega'}
           </SheetTitle>
+          <SheetDescription className="sr-only">
+            {view === 'cart' ? 'Revisa los productos en tu carrito.' : 'Configura los detalles de envío y pago.'}
+          </SheetDescription>
         </SheetHeader>
         
         {renderContent()}
