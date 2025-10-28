@@ -347,10 +347,6 @@ export default function ProductDetailPage() {
                 </Button>
             </FavoritesSheet>
 
-            <Button variant="ghost" size="icon" onClick={handleShare} className="p-2 bg-black/40 hover:bg-black/60 rounded-full transition-colors backdrop-blur-sm">
-              <Share2 className="w-5 h-5 text-white" />
-            </Button>
-
             <CartSheet>
                 <Button variant="ghost" size="icon" className="relative p-2 bg-black/40 hover:bg-black/60 rounded-full transition-colors backdrop-blur-sm">
                 <ShoppingCart className="w-5 h-5 text-white" />
@@ -544,12 +540,17 @@ export default function ProductDetailPage() {
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-3 text-muted-foreground">
-                    <Truck className="w-5 h-5" />
-                    <div>
-                      <p className="font-medium text-foreground">Costo de envío</p>
-                      <p className="text-sm">{formatShippingPrice(precioEnvio)}</p>
+                  <div className="flex items-center justify-between gap-3 text-muted-foreground">
+                    <div className="flex items-center gap-3">
+                      <Truck className="w-5 h-5" />
+                      <div>
+                        <p className="font-medium text-foreground">Costo de envío</p>
+                        <p className="text-sm">{formatShippingPrice(precioEnvio)}</p>
+                      </div>
                     </div>
+                    <Button variant="ghost" size="icon" onClick={handleShare} className="text-muted-foreground hover:text-foreground">
+                      <Share2 className="w-5 h-5" />
+                    </Button>
                   </div>
                   
                    <div className="space-y-4">
@@ -632,13 +633,13 @@ export default function ProductDetailPage() {
 
       {/* BOTÓN FIJO SOLO PARA MÓVIL */}
        <div className="fixed bottom-0 left-0 right-0 z-40 block md:hidden">
-         <div className="bg-background border-t border-border shadow-[0_-2px_10px_rgba(0,0,0,0.1)] dark:shadow-[0_-2px_10px_rgba(0,0,0,0.25)]">
+         <div className="bg-background border-t border-border shadow-[0_-2px_10px_rgba(0,0,0,0.05)] dark:shadow-[0_-2px_10px_rgba(0,0,0,0.2)]">
             <div className="px-3 py-2 space-y-1">
                 <div className="flex items-center justify-between px-1">
-                     <label className="text-sm font-medium text-foreground">
+                     <label className="text-sm font-semibold text-foreground">
                         {quantity} {quantity > 1 ? 'Productos' : 'Producto'}
                      </label>
-                     <label className="text-sm font-bold text-foreground">
+                     <label className="text-sm font-semibold text-foreground">
                         {formatPrice(precioProducto * quantity)}
                      </label>
                 </div>
@@ -650,17 +651,17 @@ export default function ProductDetailPage() {
                                 size="icon"
                                 onClick={decrementQuantity}
                                 disabled={quantity <= 1}
-                                className="h-7 w-7 rounded-full text-foreground hover:bg-muted active:bg-muted/80 disabled:opacity-50"
+                                className="h-7 w-7 rounded-full text-foreground bg-muted hover:bg-muted/80 active:bg-muted/90 disabled:opacity-50"
                             >
                                 <Minus className="h-4 w-4" />
                             </Button>
-                            <span className="text-sm font-bold text-foreground w-5 text-center">{quantity}</span>
+                            <span className="text-base font-bold text-foreground w-6 text-center">{quantity}</span>
                             <Button
                                 variant="ghost"
                                 size="icon"
                                 onClick={incrementQuantity}
                                 disabled={quantity >= stockProducto}
-                                className="h-7 w-7 rounded-full text-foreground hover:bg-muted active:bg-muted/80 disabled:opacity-50"
+                                className="h-7 w-7 rounded-full text-foreground bg-muted hover:bg-muted/80 active:bg-muted/90 disabled:opacity-50"
                             >
                                 <Plus className="h-4 w-4" />
                             </Button>
@@ -671,7 +672,7 @@ export default function ProductDetailPage() {
                         <Button 
                             onClick={handleAddToCart}
                             disabled={stockProducto === 0}
-                            className="w-full h-auto py-2 px-4 text-sm bg-primary text-primary-foreground shadow-lg hover:bg-primary/90 active:scale-95 rounded-full"
+                            className="w-full h-auto py-2.5 px-4 text-sm bg-primary text-primary-foreground shadow-lg hover:bg-primary/90 active:scale-95 rounded-full"
                         >
                         <ShoppingCart className="w-4 h-4 mr-2" />
                         Agregar
