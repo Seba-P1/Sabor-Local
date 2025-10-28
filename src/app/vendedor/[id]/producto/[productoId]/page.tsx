@@ -366,18 +366,18 @@ export default function ProductDetailPage() {
         </div>
       </header>
 
-      <main className="pt-14 md:pt-0">
+      <main className="md:pt-0">
         {/* LAYOUT PARA MÓVIL Y TABLET PEQUEÑA */}
         <div className="block md:hidden">
           <div
-            className="relative w-full aspect-square bg-gray-100 dark:bg-neutral-dark block cursor-zoom-in"
+            className="relative w-full aspect-square bg-gray-100 dark:bg-neutral-dark block cursor-zoom-in rounded-b-3xl"
             onClick={() => setIsLightboxOpen(true)}
           >
             <Image 
               src={imagenesProducto[selectedImageIndex]} 
               alt={nombreProducto}
               fill
-              className="w-full h-full object-cover"
+              className="w-full h-full object-cover rounded-b-3xl"
               priority
             />
             <Button 
@@ -552,7 +552,7 @@ export default function ProductDetailPage() {
                   </div>
                 </div>
 
-                <div className="mt-8 bg-background rounded-2xl p-6">
+                <div className="mt-8 bg-background p-6">
                   <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">Descripción del producto</h2>
                   <div className="prose prose-gray dark:prose-invert max-w-none">
                     <p className="text-gray-700 dark:text-gray-300 leading-relaxed text-lg">
@@ -698,12 +698,12 @@ export default function ProductDetailPage() {
 
       {/* BOTÓN FIJO SOLO PARA MÓVIL */}
       <div className="fixed bottom-0 left-0 right-0 z-40 block md:hidden pointer-events-none">
-         <div className="p-4 bg-gradient-to-t from-background via-background/80 to-transparent">
+         <div className="p-4 bg-gradient-to-t from-background via-background/80 to-transparent backdrop-blur-sm [mask-image:linear-gradient(to_top,black_60%,transparent_100%)]">
           <div className="pointer-events-auto">
             <Button 
               onClick={handleAddToCart}
               disabled={stockProducto === 0}
-              className="w-full flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 disabled:bg-gray-300 dark:disabled:bg-gray-700 disabled:cursor-not-allowed text-white font-bold py-4 px-6 rounded-xl transition-all active:scale-95 shadow-2xl shadow-primary/40 text-base h-14 backdrop-blur-sm bg-primary/90"
+              className="w-full flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 disabled:bg-gray-300 dark:disabled:bg-gray-700 disabled:cursor-not-allowed text-white font-bold py-2 px-6 rounded-full transition-all active:scale-95 shadow-2xl shadow-primary/40 text-base h-12"
             >
               <ShoppingCart className="w-5 h-5" />
               <span>
