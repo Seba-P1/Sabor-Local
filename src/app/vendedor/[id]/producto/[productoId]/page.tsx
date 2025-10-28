@@ -325,7 +325,6 @@ export default function ProductDetailPage() {
         />
       )}
       
-      {/* HEADER TRANSPARENTE CON BOTONES CIRCULARES */}
       <header className="fixed top-0 left-0 right-0 z-50">
         <div className="container mx-auto flex items-center justify-between px-4 py-3">
           <Button
@@ -370,7 +369,7 @@ export default function ProductDetailPage() {
         {/* LAYOUT PARA MÓVIL Y TABLET PEQUEÑA */}
         <div className="block md:hidden">
           <div
-            className="relative w-full h-[80vw] max-h-[400px] bg-gray-100 dark:bg-neutral-dark block cursor-zoom-in rounded-b-3xl"
+            className="relative w-full h-[60vw] max-h-[320px] bg-gray-100 dark:bg-neutral-dark block cursor-zoom-in rounded-b-3xl"
             onClick={() => setIsLightboxOpen(true)}
           >
             <Image 
@@ -496,7 +495,7 @@ export default function ProductDetailPage() {
         </div>
 
         {/* LAYOUT PARA PC Y TABLET GRANDE */}
-        <div className="hidden lg:block">
+        <div className="hidden md:block">
           <div className="max-w-7xl mx-auto px-8 py-8">
             <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 mb-6">
               <button onClick={() => router.back()} className="hover:text-gray-700 dark:hover:text-gray-300 transition-colors">
@@ -669,8 +668,8 @@ export default function ProductDetailPage() {
                       </Button>
                     </div>
                   </div>
-
-                  <div className="flex items-center gap-3 p-4 bg-gray-50 dark:bg-neutral-dark rounded-xl border border-gray-200 dark:border-neutral-border">
+                  
+                  <div className="flex items-center gap-3 p-4 bg-transparent">
                     <Shield className="w-5 h-5 text-primary" />
                     <p className="font-semibold text-gray-900 dark:text-white">Compra protegida</p>
                   </div>
@@ -703,7 +702,7 @@ export default function ProductDetailPage() {
             <Button 
               onClick={handleAddToCart}
               disabled={stockProducto === 0}
-              className="w-full flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 disabled:bg-gray-300 dark:disabled:bg-gray-700 disabled:cursor-not-allowed text-white font-bold py-2 px-6 rounded-full transition-all active:scale-95 shadow-2xl shadow-primary/40 text-base h-12"
+              className="w-full flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 disabled:bg-gray-300 dark:disabled:bg-gray-700 disabled:cursor-not-allowed text-primary-foreground font-bold py-2 px-6 rounded-full transition-all active:scale-95 shadow-2xl shadow-primary/40 text-base h-12"
             >
               <ShoppingCart className="w-5 h-5" />
               <span>
@@ -727,4 +726,3 @@ export default function ProductDetailPage() {
     </div>
   );
 }
-

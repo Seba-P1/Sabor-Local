@@ -35,8 +35,8 @@ export default {
         primary: {
           DEFAULT: 'hsl(var(--primary))',
           foreground: 'hsl(var(--primary-foreground))',
-          hover: '#ff8555',
-          dark: '#e65a2e',
+          hover: 'hsl(var(--primary) / 0.9)',
+          dark: 'hsl(var(--primary) / 0.8)',
         },
         secondary: {
           DEFAULT: 'hsl(var(--secondary))',
@@ -71,9 +71,10 @@ export default {
         'neutral-card': '#1f1f1f',
         'neutral-border': '#2a2a2a',
         'neutral-text': '#a1a1a1',
-        // Mantener naranja
+        
         'brand-orange': '#ff6b35',
         'brand-orange-hover': '#ff8555',
+
         surface: '#1e293b',
         surfaceLight: '#334155',
         textPrimary: '#f1f5f9',
