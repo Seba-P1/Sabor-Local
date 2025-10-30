@@ -56,7 +56,7 @@ function ActionPill({ icon, title, description, buttonText, onClick }: { icon: R
     return (
         <div className="bg-neutral-900 rounded-full shadow-xl flex items-center p-3 border border-neutral-700 animate-fade-in-blur">
             <div className="flex-grow flex items-center justify-between text-left px-2">
-                <div className="flex flex-col flex-grow">
+                 <div className="flex flex-col flex-grow">
                     <div className="flex items-center gap-2">
                         <div className="flex-shrink-0 text-orange-500 w-5 h-5 flex items-center justify-center">
                            {icon}
@@ -185,49 +185,51 @@ export function PantallaDeOportunidad() {
 
         {/* --- VISTA MÓVIL --- */}
         <div className="md:hidden">
-            <section className="w-full min-h-screen flex flex-col justify-between text-center px-4 pt-4 pb-8">
-                <div>
-                  <div className="mb-4">
-                    <Image
-                      src="/logo-dark.svg"
-                      alt="SaborLocal Logo"
-                      width={150}
-                      height={40}
-                      className="w-36 h-auto"
-                      priority
-                    />
-                  </div>
-                  <h1 className="text-lg font-bold leading-tight whitespace-nowrap">
-                      <span className="text-white">Tu comida casera </span>
-                      <span className="text-brand-orange">CERCA TUYO</span>
-                  </h1>
-                  <p className="text-sm text-neutral-text max-w-sm mx-auto">
-                    Te conectamos con cocineros de toda la localidad
-                  </p>
-                </div>
+            <section className="w-full min-h-screen flex flex-col justify-start text-center px-4 pt-4 pb-8">
+                <div className="flex-grow flex flex-col justify-between">
+                    <div>
+                        <div className="mb-4 flex justify-center">
+                            <Image
+                            src="/logo-dark.svg"
+                            alt="SaborLocal Logo"
+                            width={150}
+                            height={40}
+                            className="w-36 h-auto"
+                            priority
+                            />
+                        </div>
+                        <h1 className="text-lg font-bold leading-tight px-4 max-w-md mx-auto">
+                            <span className="text-white">Tu comida casera </span>
+                            <span className="text-brand-orange">CERCA TUYO</span>
+                        </h1>
+                        <p className="text-sm text-neutral-text max-w-sm mx-auto mt-2">
+                           Te conectamos con cocineros de toda la localidad
+                        </p>
+                    </div>
 
-                <div className="w-full max-w-md space-y-3">
-                     <ActionPill
-                        icon={<ShoppingBag className="w-5 h-5"/>}
-                        title="Quiero Comprar"
-                        description="Descubrí sabores únicos."
-                        buttonText="Comprar"
-                        onClick={() => handleNavigate('/')}
-                    />
-                     <ActionPill
-                        icon={<Utensils className="w-5 h-5"/>}
-                        title="Quiero Vender"
-                        description="Publicá tus platos."
-                        buttonText="Vender"
-                        onClick={() => handleNavigate('/dashboard/vendedor')}
-                    />
-                     <ActionPill
-                        icon={<Bike className="w-5 h-5"/>}
-                        title="Quiero Repartir"
-                        description="Generá ingresos extra."
-                        buttonText="Repartir"
-                        onClick={() => handleNavigate('/dashboard/repartidor')}
-                    />
+                    <div className="w-full max-w-md mx-auto space-y-3">
+                        <ActionPill
+                            icon={<ShoppingBag className="w-5 h-5"/>}
+                            title="Quiero Comprar"
+                            description="Descubrí sabores únicos."
+                            buttonText="Comprar"
+                            onClick={() => handleNavigate('/')}
+                        />
+                        <ActionPill
+                            icon={<Utensils className="w-5 h-5"/>}
+                            title="Quiero Vender"
+                            description="Publicá tus platos."
+                            buttonText="Vender"
+                            onClick={() => handleNavigate('/dashboard/vendedor')}
+                        />
+                        <ActionPill
+                            icon={<Bike className="w-5 h-5"/>}
+                            title="Quiero Repartir"
+                            description="Generá ingresos extra."
+                            buttonText="Repartir"
+                            onClick={() => handleNavigate('/dashboard/repartidor')}
+                        />
+                    </div>
                 </div>
             </section>
 
