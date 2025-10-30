@@ -7,7 +7,8 @@ import { Utensils, ShoppingBag, Bike, Search } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import React, { useRef, useState, useEffect } from "react";
+import React, from "react";
+import { useRef, useState, useEffect } from "react";
 
 // Componente para el botón de Ingresar
 function LoginButton() {
@@ -127,6 +128,32 @@ const AnimatedSubtitle = () => {
 
 export function PantallaDeOportunidad() {
   const router = useRouter();
+  const cardsRef = useRef<HTMLDivElement>(null);
+  const [isCardsVisible, setCardsVisible] = useState(false);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setCardsVisible(true);
+        }
+      },
+      {
+        threshold: 0.1, // Trigger when 10% of the element is visible
+      }
+    );
+
+    const currentRef = cardsRef.current;
+    if (currentRef) {
+      observer.observe(currentRef);
+    }
+
+    return () => {
+      if (currentRef) {
+        observer.unobserve(currentRef);
+      }
+    };
+  }, []);
 
   const handleNavigate = (path: string) => {
     router.push(`/login?redirect=${encodeURIComponent(path)}`);
@@ -163,7 +190,13 @@ export function PantallaDeOportunidad() {
           </section>
 
           <section id="cards-section" className="h-screen flex items-center justify-center px-6">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-6xl mx-auto animate-fade-in-blur">
+            <div
+              ref={cardsRef}
+              className={cn(
+                "grid grid-cols-1 md:grid-cols-3 gap-8 max-w-6xl mx-auto opacity-0",
+                isCardsVisible && "animate-fade-in-blur"
+              )}
+            >
               <ActionCard
                 icon={<ShoppingBag className="w-10 h-10" />}
                 title="Quiero Comprar"
@@ -217,7 +250,7 @@ export function PantallaDeOportunidad() {
 
         {/* --- VISTA MÓVIL --- */}
         <div className="md:hidden">
-            <section className="w-full min-h-screen flex flex-col text-center px-1.5 justify-between pb-4">
+            <section className="w-full min-h-screen flex flex-col px-1.5 justify-between pb-4">
                 <div className="pt-4">
                     <div className="mb-4 flex justify-center">
                         <Image
@@ -241,7 +274,7 @@ export function PantallaDeOportunidad() {
                    <AnimatedSubtitle />
                 </div>
 
-                <div className="pb-4 justify-end flex flex-col px-1.5 mt-10">
+                <div className="pb-4 justify-end flex flex-col px-1.5">
                     <div className="w-full max-w-md mx-auto space-y-3">
                         <ActionPill
                             icon={<ShoppingBag className="w-4 h-4"/>}
