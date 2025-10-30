@@ -133,12 +133,11 @@ export function PantallaDeOportunidad() {
   useEffect(() => {
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) {
-          setCardsVisible(true);
-        }
+        // Actualiza el estado basado en si el elemento está intersectando o no.
+        setCardsVisible(entry.isIntersecting);
       },
       {
-        threshold: 0.1, // Trigger when 10% of the element is visible
+        threshold: 0.1, // Se activa cuando al menos el 10% del elemento es visible
       }
     );
 
@@ -249,9 +248,9 @@ export function PantallaDeOportunidad() {
 
         {/* --- VISTA MÓVIL --- */}
         <div className="md:hidden">
-            <section className="w-full min-h-screen flex flex-col justify-between pb-4">
-                <div className="pt-4">
-                    <div className="mb-4 flex justify-center">
+            <section className="w-full min-h-screen flex flex-col justify-start pb-4">
+                <div className="pt-4 flex-grow flex flex-col">
+                    <div className="mb-4 flex justify-center px-1.5">
                         <Image
                         src="/logo-dark.svg"
                         alt="SaborLocal Logo"
@@ -261,16 +260,16 @@ export function PantallaDeOportunidad() {
                         priority
                         />
                     </div>
-                    <div className="max-w-md mx-auto px-4">
-                        <h1 className="text-2xl font-bold leading-tight text-center">
+                    <div className="max-w-md mx-auto px-1.5 text-center">
+                        <h1 className="text-2xl font-bold leading-tight">
                             <span className="text-white">Tu comida casera </span>
                             <span className="text-brand-orange">CERCA TUYO</span>
                         </h1>
                     </div>
-                </div>
-                
-                <div className="my-6">
-                   <AnimatedSubtitle />
+                    
+                    <div className="my-auto">
+                      <AnimatedSubtitle />
+                    </div>
                 </div>
 
                 <div className="pb-4 justify-end flex flex-col px-1.5">
