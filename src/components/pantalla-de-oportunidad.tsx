@@ -185,9 +185,9 @@ export function PantallaDeOportunidad() {
 
         {/* --- VISTA MÓVIL --- */}
         <div className="md:hidden">
-            <section className="w-full min-h-screen flex flex-col justify-start text-center px-4 pt-4 pb-8">
-                <div className="flex-grow flex flex-col justify-between">
-                    <div>
+            <section className="w-full min-h-screen flex flex-col justify-start text-center px-4 pt-4 pb-20">
+                <div className="flex-grow flex flex-col">
+                    <div className="flex-shrink-0">
                         <div className="mb-4 flex justify-center">
                             <Image
                             src="/logo-dark.svg"
@@ -207,28 +207,30 @@ export function PantallaDeOportunidad() {
                         </p>
                     </div>
 
-                    <div className="w-full max-w-md mx-auto space-y-3">
-                        <ActionPill
-                            icon={<ShoppingBag className="w-5 h-5"/>}
-                            title="Quiero Comprar"
-                            description="Descubrí sabores únicos."
-                            buttonText="Comprar"
-                            onClick={() => handleNavigate('/')}
-                        />
-                        <ActionPill
-                            icon={<Utensils className="w-5 h-5"/>}
-                            title="Quiero Vender"
-                            description="Publicá tus platos."
-                            buttonText="Vender"
-                            onClick={() => handleNavigate('/dashboard/vendedor')}
-                        />
-                        <ActionPill
-                            icon={<Bike className="w-5 h-5"/>}
-                            title="Quiero Repartir"
-                            description="Generá ingresos extra."
-                            buttonText="Repartir"
-                            onClick={() => handleNavigate('/dashboard/repartidor')}
-                        />
+                    <div className="flex-grow flex flex-col justify-end">
+                      <div className="w-full max-w-md mx-auto space-y-3">
+                          <ActionPill
+                              icon={<ShoppingBag className="w-5 h-5"/>}
+                              title="Quiero Comprar"
+                              description="Descubrí sabores únicos."
+                              buttonText="Comprar"
+                              onClick={() => handleNavigate('/')}
+                          />
+                          <ActionPill
+                              icon={<Utensils className="w-5 h-5"/>}
+                              title="Quiero Vender"
+                              description="Publicá tus platos."
+                              buttonText="Vender"
+                              onClick={() => handleNavigate('/dashboard/vendedor')}
+                          />
+                          <ActionPill
+                              icon={<Bike className="w-5 h-5"/>}
+                              title="Quiero Repartir"
+                              description="Generá ingresos extra."
+                              buttonText="Repartir"
+                              onClick={() => handleNavigate('/dashboard/repartidor')}
+                          />
+                      </div>
                     </div>
                 </div>
             </section>
