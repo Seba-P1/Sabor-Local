@@ -7,7 +7,7 @@ import { Utensils, ShoppingBag, Bike, Search } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import React, { useRef } from "react";
+import React, { useRef, useState, useEffect } from "react";
 
 // Componente para el botón de Ingresar
 function LoginButton() {
@@ -94,20 +94,33 @@ const HowItWorksContent = [
     },
 ];
 
-const AnimatedSubtitle = ({ text }: { text: string }) => {
-  const words = text.split(" ");
+const animatedTexts = [
+  "Te conectamos con cocineros de toda la localidad",
+  "Descubrí sabores únicos cerca tuyo",
+  "Apoyá el comercio local",
+  "Tu próximo plato favorito está acá"
+];
+
+const AnimatedSubtitle = () => {
+  const [index, setIndex] = useState(0);
+
+  useEffect(() => {
+    const intervalId = setInterval(() => {
+      setIndex((prevIndex) => (prevIndex + 1) % animatedTexts.length);
+    }, 3000); // Same duration as the CSS animation
+
+    return () => clearInterval(intervalId);
+  }, []);
+
   return (
-    <p className="text-sm text-neutral-text max-w-sm mx-auto text-center">
-      {words.map((word, i) => (
-        <span
-          key={i}
-          className="inline-block animate-fade-in-word"
-          style={{ animationDelay: `${i * 100}ms` }}
-        >
-          {word}&nbsp;
-        </span>
-      ))}
-    </p>
+    <div className="relative h-5 w-full text-center overflow-hidden">
+      <span
+        key={index}
+        className="absolute inset-0 text-sm text-neutral-text animate-slide-and-pause"
+      >
+        {animatedTexts[index]}
+      </span>
+    </div>
   );
 };
 
@@ -203,7 +216,7 @@ export function PantallaDeOportunidad() {
 
         {/* --- VISTA MÓVIL --- */}
         <div className="md:hidden">
-            <section className="w-full min-h-screen flex flex-col text-center pb-8">
+            <section className="w-full min-h-screen flex flex-col text-center pb-4">
                 <div className="flex-1 flex flex-col justify-between">
                     <div className="pt-4">
                         <div className="mb-4 flex justify-center">
@@ -225,10 +238,10 @@ export function PantallaDeOportunidad() {
                     </div>
                     
                     <div className="px-1.5">
-                       <AnimatedSubtitle text="Te conectamos con cocineros de toda la localidad" />
+                       <AnimatedSubtitle />
                     </div>
 
-                    <div className="pb-4">
+                    <div className="pb-4 justify-end flex flex-col">
                         <div className="w-full max-w-md mx-auto space-y-3 px-1.5">
                             <ActionPill
                                 icon={<ShoppingBag className="w-4 h-4"/>}
