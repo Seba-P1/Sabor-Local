@@ -3,43 +3,89 @@
 
 import { useRouter } from "next/navigation";
 import { Button } from "./ui/button";
-import { Utensils, ShoppingBag, Bike, LogIn } from "lucide-react";
+import { Utensils, ShoppingBag, Bike } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import React, { useRef } from "react";
 
+// Componente para el botón de Ingresar
 function LoginButton() {
-    const router = useRouter();
-    return (
-        <div className="absolute top-4 right-4 z-20">
-             <Button 
-                variant="ghost" 
-                size="sm"
-                onClick={() => router.push('/login')}
-                className="rounded-full bg-neutral-card/50 text-white hover:bg-neutral-card/70 backdrop-blur-sm border border-neutral-border"
-            >
-                <LogIn className="w-4 h-4 mr-2" />
-                Ingresar
-            </Button>
-        </div>
-    )
+  const cardsSectionRef = document.getElementById('cards-section');
+
+  const handleScrollToCards = () => {
+    cardsSectionRef?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  return (
+    <div className="absolute top-4 right-4 z-20 hidden md:block">
+      <Button
+        variant="ghost"
+        size="sm"
+        onClick={handleScrollToCards}
+        className="rounded-full bg-neutral-card/50 text-white hover:bg-neutral-card/70 backdrop-blur-sm border border-neutral-border"
+      >
+        Ingresar
+      </Button>
+    </div>
+  );
 }
 
+// Tarjeta de Acción para Escritorio
 function ActionCard({ icon, title, description, buttonText, onClick }: { icon: React.ReactNode, title: string, description: string, buttonText: string, onClick: () => void }) {
+  return (
+    <div className="bg-neutral-dark rounded-xl p-6 flex flex-col items-center text-center min-h-[280px] max-w-[360px] mx-auto w-full transition-all duration-300 hover:scale-[1.02] hover:shadow-xl hover:shadow-orange-500/10">
+      <div className="text-brand-orange mb-4">{icon}</div>
+      <h3 className="text-xl font-bold text-white mb-2">{title}</h3>
+      <p className="text-sm text-neutral-text mb-4 flex-grow">{description}</p>
+      <Button
+        onClick={onClick}
+        className="w-full bg-brand-orange hover:bg-brand-orange-hover text-white font-semibold py-2.5 px-4 rounded-lg transition-all duration-300 text-sm"
+      >
+        {buttonText}
+      </Button>
+    </div>
+  );
+}
+
+// Tarjeta de Acción tipo Píldora para Móvil
+function ActionPill({ icon, title, description, buttonText, onClick }: { icon: React.ReactNode, title: string, description: string, buttonText: string, onClick: () => void }) {
     return (
-        <div className="bg-neutral-dark rounded-xl p-6 flex flex-col items-center text-center min-h-[280px] max-w-[360px] mx-auto w-full transition-all duration-300 hover:scale-[1.02] hover:shadow-xl hover:shadow-orange-500/10">
-            <div className="text-brand-orange mb-4">{icon}</div>
-            <h3 className="text-xl font-bold text-white mb-2">{title}</h3>
-            <p className="text-sm text-neutral-text mb-4 flex-grow">{description}</p>
-            <Button 
-                onClick={onClick} 
-                className="w-full bg-brand-orange hover:bg-brand-orange-hover text-white font-semibold py-2.5 px-4 rounded-lg transition-all duration-300 text-sm"
-            >
-                {buttonText}
-            </Button>
+        <div className="bg-neutral-900 rounded-full shadow-xl flex items-center p-3 sm:p-4 border border-neutral-700 animate-fade-in-blur">
+            <div className="flex-shrink-0 ml-2 text-orange-500">
+                {icon}
+            </div>
+            <div className="flex-grow text-left px-4 sm:px-5">
+                <h3 className="text-white font-bold text-base sm:text-lg">{title}</h3>
+                <p className="text-neutral-400 text-xs sm:text-sm">{description}</p>
+            </div>
+            <div className="flex-shrink-0">
+                <Button onClick={onClick} className="bg-orange-600 text-white font-semibold rounded-full py-2 px-4 sm:py-3 sm:px-6 text-xs sm:text-sm hover:bg-orange-700 transition-colors duration-200 shadow-lg">
+                    {buttonText}
+                </Button>
+            </div>
         </div>
     );
 }
+
+// Contenido para la sección "¿Cómo funciona?"
+const HowItWorksContent = [
+    {
+        icon: <ShoppingBag className="w-6 h-6 text-white" />,
+        title: "Para el Comprador",
+        description: "Descubre y apoya a los emprendedores locales explorando una gran variedad de comidas caseras, postres y productos auténticos de tu ciudad. Compra de manera segura con Mercado Pago y elige la forma de entrega que prefieras.",
+    },
+    {
+        icon: <Utensils className="w-6 h-6 text-white" />,
+        title: "Para el Vendedor",
+        description: "Convierte tu pasión en un negocio digital sin complicaciones. Con SaborLocal-RC podés crear tu propia tienda online en minutos, subir fotos de tus platos, gestionar tu stock y mantener todo bajo control. Conecta tu cuenta de Mercado Pago y recibe tus ganancias de manera directa y segura.",
+    },
+    {
+        icon: <Bike className="w-6 h-6 text-white" />,
+        title: "Para el Repartidor",
+        description: "Si buscas una forma flexible de generar ingresos extra, SaborLocal te conecta con pedidos cerca de tu ubicación en tiempo real. Activa tu disponibilidad, elige los envíos que mejor se adapten a vos y gestiona tus entregas de manera sencilla desde la app.",
+    },
+];
 
 export function PantallaDeOportunidad() {
   const router = useRouter();
@@ -50,118 +96,170 @@ export function PantallaDeOportunidad() {
 
   return (
     <div className="w-full bg-neutral-darkest text-white selection:bg-brand-orange/30">
-      
-      <div className="absolute top-0 left-0 w-full h-screen bg-gradient-radial from-brand-orange/5 via-neutral-darkest to-neutral-darkest -z-0"></div>
+      <div className="absolute top-0 left-0 w-full h-full bg-gradient-radial from-brand-orange/5 via-neutral-darkest to-neutral-darkest -z-0"></div>
 
       <div className="relative z-10">
-
         <LoginButton />
 
-        <section className="w-full min-h-[40vh] flex flex-col items-center justify-center text-center px-4 pt-12 pb-8 md:pt-16">
-            <div className="mb-10 flex justify-center">
-              <Image 
-                src="/logo-dark.svg" 
+        {/* --- VISTA DE ESCRITORIO --- */}
+        <div className="hidden md:block">
+          <section className="w-full h-screen flex flex-col items-center justify-center text-center px-4">
+            <div className="mb-10">
+              <Image
+                src="/logo-dark.svg"
                 alt="SaborLocal Logo"
                 width={192}
                 height={48}
-                className="w-40 md:w-48 h-auto"
+                className="w-48 h-auto animate-fade-in-up"
                 priority
               />
             </div>
-            
-             <h1 className="text-4xl md:text-5xl font-bold mb-6 px-4 leading-tight">
-              <span className="text-white whitespace-nowrap">Tu comida casera,</span>
-              <br />
-              <span className="text-brand-orange">cerca tuyo</span>
+            <h1 className="text-6xl font-bold mb-6 leading-tight animate-fade-in-up" style={{ animationDelay: '200ms' }}>
+              <span className="text-white">Tu comida casera, </span>
+              <span className="text-brand-orange">CERCA TUYO</span>
             </h1>
-
-            <p className="text-base md:text-lg text-neutral-text max-w-2xl mx-auto px-4 mb-12">
+            <p className="text-lg text-neutral-text max-w-2xl mx-auto animate-fade-in-up" style={{ animationDelay: '400ms' }}>
               Conectamos a cocineros de tu barrio con quienes aman la buena comida.
             </p>
-        </section>
+          </section>
 
-        <section className="py-12 px-6">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-6xl mx-auto">
-              <ActionCard 
-                  icon={<ShoppingBag className="w-10 h-10" />}
-                  title="Quiero Comprar"
-                  description="Descubrí sabores únicos cerca tuyo."
-                  buttonText="Explorar Comidas"
-                  onClick={() => handleNavigate('/')}
+          <section id="cards-section" className="h-screen flex items-center justify-center px-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-6xl mx-auto animate-fade-in-up">
+              <ActionCard
+                icon={<ShoppingBag className="w-10 h-10" />}
+                title="Quiero Comprar"
+                description="Descubrí sabores únicos cerca tuyo."
+                buttonText="Explorar Comidas"
+                onClick={() => handleNavigate('/')}
               />
-              <ActionCard 
-                  icon={<Utensils className="w-10 h-10" />}
-                  title="Quiero Vender"
-                  description="Publicá tus platos y gestioná tu tienda."
-                  buttonText="Acceder al Panel"
-                  onClick={() => handleNavigate('/dashboard/vendedor')}
+              <ActionCard
+                icon={<Utensils className="w-10 h-10" />}
+                title="Quiero Vender"
+                description="Publicá tus platos y gestioná tu tienda."
+                buttonText="Acceder al Panel"
+                onClick={() => handleNavigate('/dashboard/vendedor')}
               />
-              <ActionCard 
-                  icon={<Bike className="w-10 h-10" />}
-                  title="Quiero Repartir"
-                  description="Generá ingresos en tu tiempo libre."
-                  buttonText="Ver Envíos Disponibles"
-                  onClick={() => handleNavigate('/dashboard/repartidor')}
+              <ActionCard
+                icon={<Bike className="w-10 h-10" />}
+                title="Quiero Repartir"
+                description="Generá ingresos en tu tiempo libre."
+                buttonText="Ver Envíos Disponibles"
+                onClick={() => handleNavigate('/dashboard/repartidor')}
               />
-          </div>
-        </section>
+            </div>
+          </section>
 
-        <section className="py-20 px-6 bg-neutral-darkest">
-            <div className="max-w-5xl mx-auto">
-                <h2 className="text-2xl md:text-3xl font-bold text-center text-white mb-12">
-                    ¿Cómo funciona SaborLocal?
-                </h2>
-                <div className="space-y-10">
+          <section className="h-screen flex flex-col items-center justify-center py-20 px-6 bg-neutral-darkest">
+            <div className="max-w-5xl mx-auto animate-fade-in-up">
+              <h2 className="text-3xl font-bold text-center text-white mb-12">
+                ¿Cómo funciona SaborLocal?
+              </h2>
+              <div className="space-y-10">
+                {HowItWorksContent.map((item, index) => (
+                  <React.Fragment key={item.title}>
                     <div className="flex gap-4 items-start">
                         <div className="w-12 h-12 rounded-full bg-gradient-to-br from-brand-orange to-brand-orange-hover flex items-center justify-center flex-shrink-0">
-                            <ShoppingBag className="w-6 h-6 text-white" />
+                            {item.icon}
                         </div>
                         <div>
-                            <h3 className="text-xl font-bold text-white mb-2">Para el Comprador</h3>
-                            <p className="text-neutral-text leading-relaxed">
-                                Descubre y apoya a los emprendedores locales explorando una gran variedad de comidas caseras, postres y productos auténticos de tu ciudad. Compra de manera segura con Mercado Pago y elige la forma de entrega que prefieras.
-                            </p>
+                            <h3 className="text-xl font-bold text-white mb-2">{item.title}</h3>
+                            <p className="text-neutral-text leading-relaxed">{item.description}</p>
                         </div>
                     </div>
-                    <div className="h-px bg-gradient-to-r from-transparent via-neutral-border to-transparent" />
-                    <div className="flex gap-4 items-start">
-                        <div className="w-12 h-12 rounded-full bg-gradient-to-br from-brand-orange to-brand-orange-hover flex items-center justify-center flex-shrink-0">
-                            <Utensils className="w-6 h-6 text-white" />
-                        </div>
-                        <div>
-                            <h3 className="text-xl font-bold text-white mb-2">Para el Vendedor</h3>
-                            <p className="text-neutral-text leading-relaxed">
-                                Convierte tu pasión en un negocio digital sin complicaciones. Con SaborLocal-RC podés crear tu propia tienda online en minutos, subir fotos de tus platos, gestionar tu stock y mantener todo bajo control. Conecta tu cuenta de Mercado Pago y recibe tus ganancias de manera directa y segura.
-                            </p>
-                        </div>
-                    </div>
-                    <div className="h-px bg-gradient-to-r from-transparent via-neutral-border to-transparent" />
-                    <div className="flex gap-4 items-start">
-                        <div className="w-12 h-12 rounded-full bg-gradient-to-br from-brand-orange to-brand-orange-hover flex items-center justify-center flex-shrink-0">
-                            <Bike className="w-6 h-6 text-white" />
-                        </div>
-                        <div>
-                            <h3 className="text-xl font-bold text-white mb-2">Para el Repartidor</h3>
-                            <p className="text-neutral-text leading-relaxed">
-                                Si buscas una forma flexible de generar ingresos extra, SaborLocal te conecta con pedidos cerca de tu ubicación en tiempo real. Activa tu disponibilidad, elige los envíos que mejor se adapten a vos y gestiona tus entregas de manera sencilla desde la app.
-                            </p>
-                        </div>
+                    {index < HowItWorksContent.length - 1 && (
+                      <div className="h-px bg-gradient-to-r from-transparent via-neutral-border to-transparent" />
+                    )}
+                  </React.Fragment>
+                ))}
+              </div>
+            </div>
+          </section>
+        </div>
+
+        {/* --- VISTA MÓVIL --- */}
+        <div className="md:hidden">
+            <section className="w-full min-h-screen flex flex-col items-center justify-start text-center px-4 pt-16 pb-8">
+                 <div className="mb-8">
+                  <Image
+                    src="/logo-dark.svg"
+                    alt="SaborLocal Logo"
+                    width={150}
+                    height={40}
+                    className="w-36 h-auto"
+                    priority
+                  />
+                </div>
+                <h1 className="text-4xl font-bold mb-4 leading-tight">
+                    <span className="text-white">Tu comida casera, </span>
+                    <span className="text-brand-orange">CERCA TUYO</span>
+                </h1>
+                <p className="text-base text-neutral-text max-w-sm mx-auto mb-10">
+                  Conectamos a cocineros de tu barrio con quienes aman la buena comida.
+                </p>
+
+                <div className="w-full max-w-md space-y-4">
+                     <ActionPill
+                        icon={<ShoppingBag className="w-6 h-6"/>}
+                        title="Quiero Comprar"
+                        description="Descubrí sabores únicos."
+                        buttonText="Comprar"
+                        onClick={() => handleNavigate('/')}
+                    />
+                     <ActionPill
+                        icon={<Utensils className="w-6 h-6"/>}
+                        title="Quiero Vender"
+                        description="Publicá tus platos."
+                        buttonText="Vender"
+                        onClick={() => handleNavigate('/dashboard/vendedor')}
+                    />
+                     <ActionPill
+                        icon={<Bike className="w-6 h-6"/>}
+                        title="Quiero Repartir"
+                        description="Generá ingresos extra."
+                        buttonText="Repartir"
+                        onClick={() => handleNavigate('/dashboard/repartidor')}
+                    />
+                </div>
+            </section>
+
+            <section className="py-20 px-6 bg-neutral-darkest">
+                <div className="max-w-5xl mx-auto animate-fade-in-up">
+                    <h2 className="text-2xl font-bold text-center text-white mb-12">
+                        ¿Cómo funciona SaborLocal?
+                    </h2>
+                    <div className="space-y-10">
+                        {HowItWorksContent.map((item, index) => (
+                           <React.Fragment key={item.title}>
+                                <div className="flex gap-4 items-start">
+                                    <div className="w-12 h-12 rounded-full bg-gradient-to-br from-brand-orange to-brand-orange-hover flex items-center justify-center flex-shrink-0">
+                                        {item.icon}
+                                    </div>
+                                    <div>
+                                        <h3 className="text-lg font-bold text-white mb-2">{item.title}</h3>
+                                        <p className="text-sm text-neutral-text leading-relaxed">{item.description}</p>
+                                    </div>
+                                </div>
+                                {index < HowItWorksContent.length - 1 && (
+                                <div className="h-px bg-gradient-to-r from-transparent via-neutral-border to-transparent" />
+                                )}
+                            </React.Fragment>
+                        ))}
                     </div>
                 </div>
-            </div>
-        </section>
+            </section>
+        </div>
 
         <footer className="w-full text-center p-8 bg-neutral-darkest">
-            <div className="container mx-auto text-sm text-neutral-text">
-                <div className="flex justify-center items-center gap-4 mb-3">
-                    <Link href="/legal/terminos" className="hover:text-brand-orange transition-colors">Términos y Condiciones</Link>
-                    <span className='text-textMuted'>•</span>
-                    <Link href="/legal/privacidad" className="hover:text-brand-orange transition-colors">Política de Privacidad</Link>
-                    <span className='text-textMuted'>•</span>
-                    <Link href="/legal" className="hover:text-brand-orange transition-colors">Ayuda</Link>
-                </div>
-                <p>&copy; 2025 SaborLocal-RC. Todos los derechos reservados.</p>
+          <div className="container mx-auto text-sm text-neutral-text">
+            <div className="flex flex-col sm:flex-row justify-center items-center gap-2 sm:gap-4 mb-3">
+              <Link href="/legal/terminos" className="hover:text-brand-orange transition-colors">Términos y Condiciones</Link>
+              <span className='hidden sm:inline text-textMuted'>•</span>
+              <Link href="/legal/privacidad" className="hover:text-brand-orange transition-colors">Política de Privacidad</Link>
+               <span className='hidden sm:inline text-textMuted'>•</span>
+              <Link href="/legal" className="hover:text-brand-orange transition-colors">Ayuda</Link>
             </div>
+            <p>&copy; 2025 SaborLocal-RC. Todos los derechos reservados.</p>
+          </div>
         </footer>
       </div>
     </div>
