@@ -200,11 +200,11 @@ export function PantallaDeOportunidad() {
                     <span className="text-white">Tu comida casera </span>
                     <span className="text-brand-orange">CERCA TUYO</span>
                 </h1>
-                <p className="text-sm text-neutral-text max-w-sm mx-auto mb-6 whitespace-nowrap">
+                <p className="text-sm text-neutral-text max-w-sm mx-auto mb-6">
                   Te conectamos con cocineros de toda la localidad
                 </p>
 
-                <div className="w-full max-w-md space-y-3">
+                <div className="w-full max-w-md space-y-3 mt-6">
                      <ActionPill
                         icon={<ShoppingBag className="w-5 h-5"/>}
                         title="Quiero Comprar"
