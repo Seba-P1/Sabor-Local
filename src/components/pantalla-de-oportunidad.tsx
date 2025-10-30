@@ -58,7 +58,7 @@ function ActionPill({ icon, title, description, buttonText, onClick }: { icon: R
             <div className="flex-grow flex items-center justify-between text-left px-2">
                 <div className="flex flex-col flex-grow">
                     <div className="flex items-center gap-2">
-                        <div className="flex-shrink-0 text-orange-500">
+                        <div className="flex-shrink-0 text-orange-500 w-5 h-5 flex items-center justify-center">
                            {icon}
                         </div>
                         <h3 className="text-white font-bold text-xs truncate">{title}</h3>
@@ -66,7 +66,7 @@ function ActionPill({ icon, title, description, buttonText, onClick }: { icon: R
                      <p className="text-neutral-400 text-xs mt-1 line-clamp-1">{description}</p>
                 </div>
                  <div className="flex-shrink-0 ml-3">
-                    <Button onClick={onClick} className="bg-orange-600 text-white font-semibold rounded-full py-2 px-3 min-w-[70px] text-xs hover:bg-orange-700 transition-colors duration-200 shadow-lg h-auto">
+                    <Button onClick={onClick} className="bg-orange-600 text-white font-semibold rounded-full py-2 px-3 min-w-[70px] text-xs hover:bg-orange-700 transition-colors duration-200 shadow-lg h-auto w-[80px]">
                         {buttonText}
                     </Button>
                 </div>
@@ -121,8 +121,8 @@ export function PantallaDeOportunidad() {
                 priority
               />
             </div>
-            <h1 className="text-6xl font-bold mb-6 leading-tight animate-fade-in-up" style={{ animationDelay: '200ms' }}>
-              <span className="text-white">Tu comida casera, </span>
+            <h1 className="text-6xl font-bold mb-6 leading-tight animate-fade-in-up whitespace-nowrap" style={{ animationDelay: '200ms' }}>
+              <span className="text-white">Tu comida casera </span>
               <span className="text-brand-orange">CERCA TUYO</span>
             </h1>
             <p className="text-lg text-neutral-text max-w-2xl mx-auto animate-fade-in-up" style={{ animationDelay: '400ms' }}>
@@ -185,26 +185,28 @@ export function PantallaDeOportunidad() {
 
         {/* --- VISTA MÓVIL --- */}
         <div className="md:hidden">
-            <section className="w-full min-h-screen flex flex-col items-center justify-start text-center px-4 pt-4 pb-8">
-                 <div className="mb-4">
-                  <Image
-                    src="/logo-dark.svg"
-                    alt="SaborLocal Logo"
-                    width={150}
-                    height={40}
-                    className="w-36 h-auto"
-                    priority
-                  />
+            <section className="w-full min-h-screen flex flex-col justify-between text-center px-4 pt-4 pb-8">
+                <div>
+                  <div className="mb-4">
+                    <Image
+                      src="/logo-dark.svg"
+                      alt="SaborLocal Logo"
+                      width={150}
+                      height={40}
+                      className="w-36 h-auto"
+                      priority
+                    />
+                  </div>
+                  <h1 className="text-lg font-bold leading-tight whitespace-nowrap">
+                      <span className="text-white">Tu comida casera </span>
+                      <span className="text-brand-orange">CERCA TUYO</span>
+                  </h1>
+                  <p className="text-sm text-neutral-text max-w-sm mx-auto">
+                    Te conectamos con cocineros de toda la localidad
+                  </p>
                 </div>
-                <h1 className="text-lg font-bold leading-tight">
-                    <span className="text-white">Tu comida casera </span>
-                    <span className="text-brand-orange">CERCA TUYO</span>
-                </h1>
-                <p className="text-sm text-neutral-text max-w-sm mx-auto">
-                  Te conectamos con cocineros de toda la localidad
-                </p>
 
-                <div className="w-full max-w-md space-y-3 mt-10">
+                <div className="w-full max-w-md space-y-3">
                      <ActionPill
                         icon={<ShoppingBag className="w-5 h-5"/>}
                         title="Quiero Comprar"
