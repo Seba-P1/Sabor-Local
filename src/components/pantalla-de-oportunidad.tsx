@@ -11,10 +11,13 @@ import React, { useRef } from "react";
 
 // Componente para el botón de Ingresar
 function LoginButton() {
-  const cardsSectionRef = document.getElementById('cards-section');
+  const cardsSectionRef = useRef<HTMLElement | null>(null);
 
   const handleScrollToCards = () => {
-    cardsSectionRef?.scrollIntoView({ behavior: 'smooth' });
+    if (!cardsSectionRef.current) {
+      cardsSectionRef.current = document.getElementById('cards-section');
+    }
+    cardsSectionRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
   return (
@@ -55,12 +58,12 @@ function ActionPill({ icon, title, description, buttonText, onClick }: { icon: R
             <div className="flex-shrink-0 ml-2 text-orange-500">
                 {icon}
             </div>
-            <div className="flex-grow text-left px-4 sm:px-5">
-                <h3 className="text-white font-bold text-base sm:text-lg">{title}</h3>
+            <div className="flex-grow text-left px-3 sm:px-5">
+                <h3 className="text-white font-bold text-sm sm:text-base truncate">{title}</h3>
                 <p className="text-neutral-400 text-xs sm:text-sm">{description}</p>
             </div>
             <div className="flex-shrink-0">
-                <Button onClick={onClick} className="bg-orange-600 text-white font-semibold rounded-full py-2 px-4 sm:py-3 sm:px-6 text-xs sm:text-sm hover:bg-orange-700 transition-colors duration-200 shadow-lg">
+                <Button onClick={onClick} className="bg-orange-600 text-white font-semibold rounded-full py-2 px-3 sm:py-3 sm:px-6 text-xs sm:text-sm hover:bg-orange-700 transition-colors duration-200 shadow-lg min-w-[80px]">
                     {buttonText}
                 </Button>
             </div>
@@ -115,7 +118,7 @@ export function PantallaDeOportunidad() {
               />
             </div>
             <h1 className="text-6xl font-bold mb-6 leading-tight animate-fade-in-up" style={{ animationDelay: '200ms' }}>
-              <span className="text-white">Tu comida casera, </span>
+              <span className="text-white">Tu comida casera </span>
               <span className="text-brand-orange">CERCA TUYO</span>
             </h1>
             <p className="text-lg text-neutral-text max-w-2xl mx-auto animate-fade-in-up" style={{ animationDelay: '400ms' }}>
@@ -178,8 +181,8 @@ export function PantallaDeOportunidad() {
 
         {/* --- VISTA MÓVIL --- */}
         <div className="md:hidden">
-            <section className="w-full min-h-screen flex flex-col items-center justify-start text-center px-4 pt-16 pb-8">
-                 <div className="mb-8">
+            <section className="w-full min-h-screen flex flex-col items-center justify-start text-center px-4 pt-12 pb-8">
+                 <div className="mb-6">
                   <Image
                     src="/logo-dark.svg"
                     alt="SaborLocal Logo"
@@ -189,31 +192,31 @@ export function PantallaDeOportunidad() {
                     priority
                   />
                 </div>
-                <h1 className="text-4xl font-bold mb-4 leading-tight">
-                    <span className="text-white">Tu comida casera, </span>
+                <h1 className="text-3xl font-bold mb-4 leading-tight">
+                    <span className="text-white">Tu comida casera </span>
                     <span className="text-brand-orange">CERCA TUYO</span>
                 </h1>
-                <p className="text-base text-neutral-text max-w-sm mx-auto mb-10">
+                <p className="text-sm text-neutral-text max-w-sm mx-auto mb-10">
                   Conectamos a cocineros de tu barrio con quienes aman la buena comida.
                 </p>
 
                 <div className="w-full max-w-md space-y-4">
                      <ActionPill
-                        icon={<ShoppingBag className="w-6 h-6"/>}
+                        icon={<ShoppingBag className="w-5 h-5"/>}
                         title="Quiero Comprar"
                         description="Descubrí sabores únicos."
                         buttonText="Comprar"
                         onClick={() => handleNavigate('/')}
                     />
                      <ActionPill
-                        icon={<Utensils className="w-6 h-6"/>}
+                        icon={<Utensils className="w-5 h-5"/>}
                         title="Quiero Vender"
                         description="Publicá tus platos."
                         buttonText="Vender"
                         onClick={() => handleNavigate('/dashboard/vendedor')}
                     />
                      <ActionPill
-                        icon={<Bike className="w-6 h-6"/>}
+                        icon={<Bike className="w-5 h-5"/>}
                         title="Quiero Repartir"
                         description="Generá ingresos extra."
                         buttonText="Repartir"
