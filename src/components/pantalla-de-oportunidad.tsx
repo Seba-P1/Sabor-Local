@@ -55,17 +55,21 @@ function ActionCard({ icon, title, description, buttonText, onClick }: { icon: R
 function ActionPill({ icon, title, description, buttonText, onClick }: { icon: React.ReactNode, title: string, description: string, buttonText: string, onClick: () => void }) {
     return (
         <div className="bg-neutral-900 rounded-full shadow-xl flex items-center p-3 sm:p-4 border border-neutral-700 animate-fade-in-blur">
-            <div className="flex-shrink-0 ml-2 text-orange-500">
-                {icon}
-            </div>
-            <div className="flex-grow text-left px-3 sm:px-5">
-                <h3 className="text-white font-bold text-sm sm:text-base truncate">{title}</h3>
-                <p className="text-neutral-400 text-xs sm:text-sm">{description}</p>
-            </div>
-            <div className="flex-shrink-0">
-                <Button onClick={onClick} className="bg-orange-600 text-white font-semibold rounded-full py-2 px-3 sm:py-3 sm:px-6 text-xs sm:text-sm hover:bg-orange-700 transition-colors duration-200 shadow-lg min-w-[80px]">
-                    {buttonText}
-                </Button>
+            <div className="flex-grow flex items-center justify-between text-left px-3 sm:px-4">
+                <div className="flex flex-col flex-grow">
+                    <div className="flex items-center gap-3">
+                        <div className="flex-shrink-0 text-orange-500">
+                           {icon}
+                        </div>
+                        <h3 className="text-white font-bold text-sm truncate">{title}</h3>
+                    </div>
+                     <p className="text-neutral-400 text-xs mt-1 truncate">{description}</p>
+                </div>
+                 <div className="flex-shrink-0 ml-3">
+                    <Button onClick={onClick} className="bg-orange-600 text-white font-semibold rounded-full py-2 px-3 sm:py-3 min-w-[80px] text-xs sm:text-sm hover:bg-orange-700 transition-colors duration-200 shadow-lg">
+                        {buttonText}
+                    </Button>
+                </div>
             </div>
         </div>
     );
@@ -181,8 +185,8 @@ export function PantallaDeOportunidad() {
 
         {/* --- VISTA MÓVIL --- */}
         <div className="md:hidden">
-            <section className="w-full min-h-screen flex flex-col items-center justify-start text-center px-4 pt-12 pb-8">
-                 <div className="mb-6">
+            <section className="w-full min-h-screen flex flex-col items-center justify-start text-center px-4 pt-8 pb-8">
+                 <div className="mb-4">
                   <Image
                     src="/logo-dark.svg"
                     alt="SaborLocal Logo"
@@ -192,11 +196,11 @@ export function PantallaDeOportunidad() {
                     priority
                   />
                 </div>
-                <h1 className="text-3xl font-bold mb-4 leading-tight">
+                <h1 className="text-2xl font-bold leading-tight">
                     <span className="text-white">Tu comida casera </span>
                     <span className="text-brand-orange">CERCA TUYO</span>
                 </h1>
-                <p className="text-sm text-neutral-text max-w-sm mx-auto mb-10">
+                <p className="text-sm text-neutral-text max-w-sm mx-auto mb-8">
                   Conectamos a cocineros de tu barrio con quienes aman la buena comida.
                 </p>
 
