@@ -34,22 +34,41 @@ function LoginButton() {
   );
 }
 
-// Tarjeta de Acción para Escritorio
-function ActionCard({ icon, title, description, buttonText, onClick }: { icon: React.ReactNode, title: string, description: string, buttonText: string, onClick: () => void }) {
+// Tarjeta de Acción 3D para Escritorio
+function ActionCard3D({ icon, title, description, buttonText, onClick }: { icon: React.ReactNode, title: string, description: string, buttonText: string, onClick: () => void }) {
   return (
-    <div className="bg-neutral-dark rounded-xl p-6 flex flex-col items-center text-center min-h-[280px] max-w-[360px] mx-auto w-full transition-all duration-300 hover:scale-[1.02] hover:shadow-xl hover:shadow-orange-500/10">
-      <div className="text-brand-orange mb-4">{icon}</div>
-      <h3 className="text-xl font-bold text-white mb-2">{title}</h3>
-      <p className="text-sm text-neutral-text mb-4 flex-grow">{description}</p>
-      <Button
-        onClick={onClick}
-        className="w-full bg-brand-orange hover:bg-brand-orange-hover text-white font-semibold py-2.5 px-4 rounded-lg transition-all duration-300 text-sm"
-      >
-        {buttonText}
-      </Button>
+    <div className="card-3d">
+      <div className="content-3d">
+        <div className="back-3d">
+          <div className="back-content-3d">
+            <div className="text-primary">{icon}</div>
+            <strong className="text-white text-lg font-bold">{title}</strong>
+          </div>
+        </div>
+        <div className="front-3d">
+          <div className="img-3d">
+            <div className="circle-3d"></div>
+            <div className="circle-3d" id="right-3d"></div>
+            <div className="circle-3d" id="bottom-3d"></div>
+          </div>
+          <div className="front-content-3d">
+            <small className="badge-3d">{title}</small>
+            <div className="description-3d">
+                <p className="text-sm text-white mb-4">{description}</p>
+                <Button
+                    onClick={onClick}
+                    className="w-full bg-primary hover:bg-primary/90 text-white font-semibold py-2.5 px-4 rounded-lg transition-all duration-300 text-sm"
+                >
+                    {buttonText}
+                </Button>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
+
 
 // Tarjeta de Acción tipo Píldora para Móvil
 function ActionPill({ icon, title, description, buttonText, onClick }: { icon: React.ReactNode, title: string, description: string, buttonText: string, onClick: () => void }) {
@@ -133,11 +152,10 @@ export function PantallaDeOportunidad() {
   useEffect(() => {
     const observer = new IntersectionObserver(
       ([entry]) => {
-        // Actualiza el estado basado en si el elemento está intersectando o no.
         setCardsVisible(entry.isIntersecting);
       },
       {
-        threshold: 0.1, // Se activa cuando al menos el 10% del elemento es visible
+        threshold: 0.1, 
       }
     );
 
@@ -195,21 +213,21 @@ export function PantallaDeOportunidad() {
                 isCardsVisible && "animate-fade-in-blur"
               )}
             >
-              <ActionCard
+              <ActionCard3D
                 icon={<ShoppingBag className="w-10 h-10" />}
                 title="Quiero Comprar"
                 description="Descubrí sabores únicos cerca tuyo."
                 buttonText="Explorar Comidas"
                 onClick={() => handleNavigate('/')}
               />
-              <ActionCard
+              <ActionCard3D
                 icon={<Utensils className="w-10 h-10" />}
                 title="Quiero Vender"
                 description="Publicá tus platos y gestioná tu tienda."
                 buttonText="Acceder al Panel"
                 onClick={() => handleNavigate('/dashboard/vendedor')}
               />
-              <ActionCard
+              <ActionCard3D
                 icon={<Bike className="w-10 h-10" />}
                 title="Quiero Repartir"
                 description="Generá ingresos en tu tiempo libre."
@@ -250,7 +268,7 @@ export function PantallaDeOportunidad() {
         <div className="md:hidden">
             <section className="w-full min-h-screen flex flex-col justify-start pb-4">
                 <div className="pt-4 flex-grow flex flex-col">
-                    <div className="mb-4 flex justify-center px-1.5">
+                    <div className="mb-4 flex justify-center">
                         <Image
                         src="/logo-dark.svg"
                         alt="SaborLocal Logo"
@@ -260,7 +278,7 @@ export function PantallaDeOportunidad() {
                         priority
                         />
                     </div>
-                    <div className="max-w-md mx-auto px-1.5 text-center">
+                    <div className="text-center px-1.5">
                         <h1 className="text-2xl font-bold leading-tight">
                             <span className="text-white">Tu comida casera </span>
                             <span className="text-brand-orange">CERCA TUYO</span>
@@ -272,7 +290,7 @@ export function PantallaDeOportunidad() {
                     </div>
                 </div>
 
-                <div className="pb-4 justify-end flex flex-col px-1.5">
+                <div className="pb-4 justify-end flex flex-col">
                     <div className="w-full max-w-md mx-auto space-y-3 px-1.5">
                         <ActionPill
                             icon={<ShoppingBag className="w-4 h-4"/>}
