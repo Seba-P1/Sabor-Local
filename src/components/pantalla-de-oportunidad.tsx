@@ -185,7 +185,7 @@ export function PantallaDeOportunidad() {
 
         {/* --- VISTA MÓVIL --- */}
         <div className="md:hidden">
-            <section className="w-full min-h-screen flex flex-col justify-start text-center px-4 pt-4 pb-12">
+            <section className="w-full min-h-screen flex flex-col text-center px-2 pt-4 pb-12">
                 <div className="flex-grow flex flex-col">
                     <div className="flex-shrink-0">
                         <div className="mb-4 flex justify-center">
@@ -199,12 +199,12 @@ export function PantallaDeOportunidad() {
                             />
                         </div>
                         <div className="max-w-md mx-auto">
-                            <h1 className="text-xl font-bold leading-tight">
+                            <h1 className="text-2xl font-bold leading-tight">
                                 <span className="text-white">Tu comida casera </span>
                                 <span className="text-brand-orange">CERCA TUYO</span>
                             </h1>
                             <p className="text-sm text-neutral-text max-w-sm mx-auto mt-2">
-                               Te conectamos con cocineros de toda la localidad
+                                Te conectamos con cocineros de toda la localidad
                             </p>
                         </div>
                     </div>
