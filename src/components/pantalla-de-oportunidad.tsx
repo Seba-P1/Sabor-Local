@@ -126,7 +126,7 @@ export function PantallaDeOportunidad() {
               <span className="text-brand-orange">CERCA TUYO</span>
             </h1>
             <p className="text-lg text-neutral-text max-w-2xl mx-auto animate-fade-in-up" style={{ animationDelay: '400ms' }}>
-              Conectamos a cocineros de tu barrio con quienes aman la buena comida. 
+              Te conectamos con cocineros de tu barrio con quienes aman la buena comida.
             </p>
           </section>
 
@@ -185,8 +185,8 @@ export function PantallaDeOportunidad() {
 
         {/* --- VISTA MÓVIL --- */}
         <div className="md:hidden">
-            <section className="w-full min-h-screen flex flex-col text-center px-1.5 pt-4 pb-8">
-                <div className="flex-grow flex flex-col justify-start">
+            <section className="w-full min-h-screen flex flex-col text-center pb-8">
+                <div className="flex-grow flex flex-col justify-start pt-4">
                     <div className="flex-shrink-0">
                         <div className="mb-4 flex justify-center">
                             <Image
@@ -198,7 +198,7 @@ export function PantallaDeOportunidad() {
                             priority
                             />
                         </div>
-                        <div className="max-w-md mx-auto">
+                        <div className="max-w-md mx-auto px-1.5">
                             <h1 className="text-2xl font-bold leading-tight">
                                 <span className="text-white">Tu comida casera </span>
                                 <span className="text-brand-orange">CERCA TUYO</span>
@@ -211,7 +211,7 @@ export function PantallaDeOportunidad() {
                 </div>
 
                 <div className="flex flex-col justify-end pb-4">
-                    <div className="w-full max-w-md mx-auto space-y-3">
+                    <div className="w-full max-w-md mx-auto space-y-3 px-1.5">
                         <ActionPill
                             icon={<ShoppingBag className="w-4 h-4"/>}
                             title="Quiero Comprar"
