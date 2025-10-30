@@ -3,7 +3,7 @@
 
 import { useRouter } from "next/navigation";
 import { Button } from "./ui/button";
-import { Utensils, ShoppingBag, Bike } from "lucide-react";
+import { Utensils, ShoppingBag, Bike, Search } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
@@ -185,8 +185,8 @@ export function PantallaDeOportunidad() {
 
         {/* --- VISTA MÓVIL --- */}
         <div className="md:hidden">
-            <section className="w-full min-h-screen flex flex-col items-center justify-start text-center px-4 pt-8 pb-8">
-                 <div className="mb-4 mt-4">
+            <section className="w-full min-h-screen flex flex-col items-center justify-start text-center px-4 pt-4 pb-8">
+                 <div className="mb-4">
                   <Image
                     src="/logo-dark.svg"
                     alt="SaborLocal Logo"
@@ -196,15 +196,15 @@ export function PantallaDeOportunidad() {
                     priority
                   />
                 </div>
-                <h1 className="text-lg font-bold leading-tight whitespace-nowrap">
+                <h1 className="text-lg font-bold leading-tight">
                     <span className="text-white">Tu comida casera </span>
                     <span className="text-brand-orange">CERCA TUYO</span>
                 </h1>
-                <p className="text-sm text-neutral-text max-w-sm mx-auto mb-6">
+                <p className="text-sm text-neutral-text max-w-sm mx-auto">
                   Te conectamos con cocineros de toda la localidad
                 </p>
 
-                <div className="w-full max-w-md space-y-3 mt-6">
+                <div className="w-full max-w-md space-y-3 mt-10">
                      <ActionPill
                         icon={<ShoppingBag className="w-5 h-5"/>}
                         title="Quiero Comprar"
