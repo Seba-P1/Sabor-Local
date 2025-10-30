@@ -148,21 +148,22 @@ export function PantallaDeOportunidad() {
                 alt="SaborLocal Logo"
                 width={192}
                 height={48}
-                className="w-48 h-auto animate-fade-in-up"
+                className="w-48 h-auto animate-fade-in-blur"
+                style={{ animationDelay: '100ms' }}
                 priority
               />
             </div>
-            <h1 className="text-6xl font-bold mb-6 leading-tight animate-fade-in-up whitespace-nowrap" style={{ animationDelay: '200ms' }}>
+            <h1 className="text-6xl font-bold mb-6 leading-tight animate-fade-in-blur whitespace-nowrap" style={{ animationDelay: '300ms' }}>
               <span className="text-white">Tu comida casera </span>
               <span className="text-brand-orange">CERCA TUYO</span>
             </h1>
-            <p className="text-lg text-neutral-text max-w-2xl mx-auto animate-fade-in-up" style={{ animationDelay: '400ms' }}>
+            <p className="text-lg text-neutral-text max-w-2xl mx-auto animate-fade-in-blur" style={{ animationDelay: '500ms' }}>
               Te conectamos con cocineros de toda la localidad
             </p>
           </section>
 
           <section id="cards-section" className="h-screen flex items-center justify-center px-6">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-6xl mx-auto animate-fade-in-up">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-6xl mx-auto animate-fade-in-blur">
               <ActionCard
                 icon={<ShoppingBag className="w-10 h-10" />}
                 title="Quiero Comprar"
@@ -188,7 +189,7 @@ export function PantallaDeOportunidad() {
           </section>
 
           <section className="h-screen flex flex-col items-center justify-center py-20 px-6 bg-neutral-darkest">
-            <div className="max-w-5xl mx-auto animate-fade-in-up">
+            <div className="max-w-5xl mx-auto animate-fade-in-blur">
               <h2 className="text-3xl font-bold text-center text-white mb-12">
                 ¿Cómo funciona SaborLocal?
               </h2>
@@ -216,7 +217,7 @@ export function PantallaDeOportunidad() {
 
         {/* --- VISTA MÓVIL --- */}
         <div className="md:hidden">
-            <section className="w-full min-h-screen flex flex-col text-center pb-4 px-1.5 justify-between">
+            <section className="w-full min-h-screen flex flex-col text-center px-1.5 justify-between pb-4">
                 <div className="pt-4">
                     <div className="mb-4 flex justify-center">
                         <Image
@@ -236,11 +237,11 @@ export function PantallaDeOportunidad() {
                     </div>
                 </div>
                 
-                <div className="px-1.5">
+                <div className="my-6">
                    <AnimatedSubtitle />
                 </div>
 
-                <div className="pb-4 justify-end flex flex-col px-1.5">
+                <div className="pb-4 justify-end flex flex-col px-1.5 mt-10">
                     <div className="w-full max-w-md mx-auto space-y-3">
                         <ActionPill
                             icon={<ShoppingBag className="w-4 h-4"/>}
@@ -268,7 +269,7 @@ export function PantallaDeOportunidad() {
             </section>
 
             <section className="py-20 px-6 bg-neutral-darkest">
-                <div className="max-w-5xl mx-auto animate-fade-in-up">
+                <div className="max-w-5xl mx-auto animate-fade-in-blur">
                     <h2 className="text-2xl font-bold text-center text-white mb-12">
                         ¿Cómo funciona SaborLocal?
                     </h2>

@@ -152,8 +152,6 @@
 
   .animate-fade-in-up {
       animation: fade-in-up 0.6s cubic-bezier(0.215, 0.610, 0.355, 1.000) both;
-      animation-timeline: view();
-      animation-range: entry 25% cover 50%;
   }
 
   @keyframes fade-in-blur {
