@@ -196,11 +196,11 @@ export function PantallaDeOportunidad() {
                     priority
                   />
                 </div>
-                <h1 className="text-xl font-bold leading-tight">
+                <h1 className="text-lg font-bold leading-tight whitespace-nowrap">
                     <span className="text-white">Tu comida casera </span>
                     <span className="text-brand-orange">CERCA TUYO</span>
                 </h1>
-                <p className="text-sm text-neutral-text max-w-sm mx-auto mb-6">
+                <p className="text-sm text-neutral-text max-w-sm mx-auto mb-6 whitespace-nowrap">
                   Te conectamos con cocineros de toda la localidad
                 </p>
 
