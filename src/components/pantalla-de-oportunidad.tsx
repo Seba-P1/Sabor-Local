@@ -58,7 +58,7 @@ function ActionPill({ icon, title, description, buttonText, onClick }: { icon: R
             <div className="flex-grow flex items-center justify-between text-left px-2">
                  <div className="flex flex-col flex-grow">
                     <div className="flex items-center gap-2">
-                        <div className="flex-shrink-0 text-orange-500 w-5 h-5 flex items-center justify-center">
+                        <div className="flex-shrink-0 text-orange-500 w-4 h-4 flex items-center justify-center">
                            {icon}
                         </div>
                         <h3 className="text-white font-bold text-xs truncate">{title}</h3>
@@ -126,7 +126,7 @@ export function PantallaDeOportunidad() {
               <span className="text-brand-orange">CERCA TUYO</span>
             </h1>
             <p className="text-lg text-neutral-text max-w-2xl mx-auto animate-fade-in-up" style={{ animationDelay: '400ms' }}>
-              Conectamos a cocineros de tu barrio con quienes aman la buena comida.
+              Conectamos a cocineros de tu barrio con quienes aman la buena comida. 
             </p>
           </section>
 
@@ -185,7 +185,7 @@ export function PantallaDeOportunidad() {
 
         {/* --- VISTA MÓVIL --- */}
         <div className="md:hidden">
-            <section className="w-full min-h-screen flex flex-col text-center px-1 pt-4 pb-8">
+            <section className="w-full min-h-screen flex flex-col text-center px-1.5 pt-4 pb-8">
                 <div className="flex-grow flex flex-col justify-start">
                     <div className="flex-shrink-0">
                         <div className="mb-4 flex justify-center">
@@ -210,24 +210,24 @@ export function PantallaDeOportunidad() {
                     </div>
                 </div>
 
-                <div className="flex flex-col justify-end mt-10 pb-4">
+                <div className="flex flex-col justify-end pb-4">
                     <div className="w-full max-w-md mx-auto space-y-3">
                         <ActionPill
-                            icon={<ShoppingBag className="w-5 h-5"/>}
+                            icon={<ShoppingBag className="w-4 h-4"/>}
                             title="Quiero Comprar"
                             description="Descubrí sabores únicos."
                             buttonText="Comprar"
                             onClick={() => handleNavigate('/')}
                         />
                         <ActionPill
-                            icon={<Utensils className="w-5 h-5"/>}
+                            icon={<Utensils className="w-4 h-4"/>}
                             title="Quiero Vender"
                             description="Publicá tus platos."
                             buttonText="Vender"
                             onClick={() => handleNavigate('/dashboard/vendedor')}
                         />
                         <ActionPill
-                            icon={<Bike className="w-5 h-5"/>}
+                            icon={<Bike className="w-4 h-4"/>}
                             title="Quiero Repartir"
                             description="Generá ingresos extra."
                             buttonText="Repartir"
