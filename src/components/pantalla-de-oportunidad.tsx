@@ -94,6 +94,24 @@ const HowItWorksContent = [
     },
 ];
 
+const AnimatedSubtitle = ({ text }: { text: string }) => {
+  const words = text.split(" ");
+  return (
+    <p className="text-sm text-neutral-text max-w-sm mx-auto text-center">
+      {words.map((word, i) => (
+        <span
+          key={i}
+          className="inline-block animate-fade-in-word"
+          style={{ animationDelay: `${i * 100}ms` }}
+        >
+          {word}&nbsp;
+        </span>
+      ))}
+    </p>
+  );
+};
+
+
 export function PantallaDeOportunidad() {
   const router = useRouter();
 
@@ -126,7 +144,7 @@ export function PantallaDeOportunidad() {
               <span className="text-brand-orange">CERCA TUYO</span>
             </h1>
             <p className="text-lg text-neutral-text max-w-2xl mx-auto animate-fade-in-up" style={{ animationDelay: '400ms' }}>
-              Te conectamos con cocineros de tu barrio con quienes aman la buena comida.
+              Te conectamos con cocineros de toda la localidad
             </p>
           </section>
 
@@ -186,8 +204,8 @@ export function PantallaDeOportunidad() {
         {/* --- VISTA MÓVIL --- */}
         <div className="md:hidden">
             <section className="w-full min-h-screen flex flex-col text-center pb-8">
-                <div className="flex-grow flex flex-col justify-start pt-4">
-                    <div className="flex-shrink-0">
+                <div className="flex-1 flex flex-col justify-between">
+                    <div className="pt-4">
                         <div className="mb-4 flex justify-center">
                             <Image
                             src="/logo-dark.svg"
@@ -203,36 +221,37 @@ export function PantallaDeOportunidad() {
                                 <span className="text-white">Tu comida casera </span>
                                 <span className="text-brand-orange">CERCA TUYO</span>
                             </h1>
-                            <p className="text-sm text-neutral-text max-w-sm mx-auto mt-2">
-                                Te conectamos con cocineros de toda la localidad
-                            </p>
                         </div>
                     </div>
-                </div>
+                    
+                    <div className="px-1.5">
+                       <AnimatedSubtitle text="Te conectamos con cocineros de toda la localidad" />
+                    </div>
 
-                <div className="flex flex-col justify-end pb-4">
-                    <div className="w-full max-w-md mx-auto space-y-3 px-1.5">
-                        <ActionPill
-                            icon={<ShoppingBag className="w-4 h-4"/>}
-                            title="Quiero Comprar"
-                            description="Descubrí sabores únicos."
-                            buttonText="Comprar"
-                            onClick={() => handleNavigate('/')}
-                        />
-                        <ActionPill
-                            icon={<Utensils className="w-4 h-4"/>}
-                            title="Quiero Vender"
-                            description="Publicá tus platos."
-                            buttonText="Vender"
-                            onClick={() => handleNavigate('/dashboard/vendedor')}
-                        />
-                        <ActionPill
-                            icon={<Bike className="w-4 h-4"/>}
-                            title="Quiero Repartir"
-                            description="Generá ingresos extra."
-                            buttonText="Repartir"
-                            onClick={() => handleNavigate('/dashboard/repartidor')}
-                        />
+                    <div className="pb-4">
+                        <div className="w-full max-w-md mx-auto space-y-3 px-1.5">
+                            <ActionPill
+                                icon={<ShoppingBag className="w-4 h-4"/>}
+                                title="Quiero Comprar"
+                                description="Descubrí sabores únicos."
+                                buttonText="Comprar"
+                                onClick={() => handleNavigate('/')}
+                            />
+                            <ActionPill
+                                icon={<Utensils className="w-4 h-4"/>}
+                                title="Quiero Vender"
+                                description="Publicá tus platos."
+                                buttonText="Vender"
+                                onClick={() => handleNavigate('/dashboard/vendedor')}
+                            />
+                            <ActionPill
+                                icon={<Bike className="w-4 h-4"/>}
+                                title="Quiero Repartir"
+                                description="Generá ingresos extra."
+                                buttonText="Repartir"
+                                onClick={() => handleNavigate('/dashboard/repartidor')}
+                            />
+                        </div>
                     </div>
                 </div>
             </section>
