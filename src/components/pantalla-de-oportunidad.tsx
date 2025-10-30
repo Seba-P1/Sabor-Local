@@ -7,8 +7,7 @@ import { Utensils, ShoppingBag, Bike, Search } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import React, from "react";
-import { useRef, useState, useEffect } from "react";
+import React, { useRef, useState, useEffect } from "react";
 
 // Componente para el botón de Ingresar
 function LoginButton() {
@@ -250,7 +249,7 @@ export function PantallaDeOportunidad() {
 
         {/* --- VISTA MÓVIL --- */}
         <div className="md:hidden">
-            <section className="w-full min-h-screen flex flex-col px-1.5 justify-between pb-4">
+            <section className="w-full min-h-screen flex flex-col justify-between pb-4">
                 <div className="pt-4">
                     <div className="mb-4 flex justify-center">
                         <Image
@@ -262,8 +261,8 @@ export function PantallaDeOportunidad() {
                         priority
                         />
                     </div>
-                    <div className="max-w-md mx-auto">
-                        <h1 className="text-2xl font-bold leading-tight">
+                    <div className="max-w-md mx-auto px-4">
+                        <h1 className="text-2xl font-bold leading-tight text-center">
                             <span className="text-white">Tu comida casera </span>
                             <span className="text-brand-orange">CERCA TUYO</span>
                         </h1>
@@ -275,7 +274,7 @@ export function PantallaDeOportunidad() {
                 </div>
 
                 <div className="pb-4 justify-end flex flex-col px-1.5">
-                    <div className="w-full max-w-md mx-auto space-y-3">
+                    <div className="w-full max-w-md mx-auto space-y-3 px-1.5">
                         <ActionPill
                             icon={<ShoppingBag className="w-4 h-4"/>}
                             title="Quiero Comprar"
@@ -302,7 +301,7 @@ export function PantallaDeOportunidad() {
             </section>
 
             <section className="py-20 px-6 bg-neutral-darkest">
-                <div className="max-w-5xl mx-auto animate-fade-in-blur">
+                <div className="max-w-5xl mx-auto">
                     <h2 className="text-2xl font-bold text-center text-white mb-12">
                         ¿Cómo funciona SaborLocal?
                     </h2>
