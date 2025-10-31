@@ -10,6 +10,7 @@ import { OrderProvider } from '@/context/order-context';
 import { ShippingAlertProvider } from '@/context/shipping-alert-context';
 import { RatingProvider } from '@/context/rating-context';
 import { CartProvider } from '@/context/cart-context';
+import { FirebaseErrorListener } from '@/components/FirebaseErrorListener';
 
 const MemoizedThemeProvider = React.memo(ThemeProvider);
 const MemoizedUserProvider = React.memo(UserProvider);
@@ -34,6 +35,7 @@ export function RootProvider({ children }: { children: ReactNode }) {
       disableTransitionOnChange
     >
       <MemoizedUserProvider>
+        <FirebaseErrorListener />
         <MemoizedSellerProvider>
           <MemoizedProductProvider>
             <MemoizedOrderProvider>

@@ -7,6 +7,7 @@ import type { UserContextType } from "@/types";
 import { doc, updateDoc, arrayRemove, arrayUnion } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useToast } from "@/hooks/use-toast";
+import { handleFirestoreError } from "@/lib/firebase-error-handler";
 
 export const useUser = (): UserContextType => {
   const context = useContext(UserContext);
@@ -21,58 +22,66 @@ export const useUser = (): UserContextType => {
   
   const addFavoriteProduct = useCallback(async (compositeProductId: string) => {
     if (!context.user) return;
-    try {
-        const userRef = doc(db, "users", context.user.uid);
-        await updateDoc(userRef, {
-            "buyerProfile.favoriteProducts": arrayUnion(compositeProductId),
-        });
-        toast({ title: "¡Agregado!", description: "Producto agregado a favoritos." });
-    } catch (e) {
-        console.error("Error adding favorite product:", e);
-        toast({ variant: 'destructive', title: "Error", description: "No se pudo agregar el producto a favoritos." });
-    }
+    const userRef = doc(db, "users", context.user.uid);
+    updateDoc(userRef, {
+      "buyerProfile.favoriteProducts": arrayUnion(compositeProductId),
+    }).then(() => {
+      toast({ title: "¡Agregado!", description: "Producto agregado a favoritos." });
+    }).catch(err => {
+      handleFirestoreError(err, {
+        path: userRef.path,
+        operation: 'update',
+        requestResourceData: { 'buyerProfile.favoriteProducts': 'add ' + compositeProductId }
+      });
+    });
   }, [context.user, toast]);
 
   const removeFavoriteProduct = useCallback(async (compositeProductId: string) => {
     if (!context.user) return;
-    try {
-        const userRef = doc(db, "users", context.user.uid);
-        await updateDoc(userRef, {
-            "buyerProfile.favoriteProducts": arrayRemove(compositeProductId),
-        });
-        toast({ title: "Eliminado", description: "Producto eliminado de favoritos." });
-    } catch (e) {
-        console.error("Error removing favorite product:", e);
-        toast({ variant: 'destructive', title: "Error", description: "No se pudo eliminar el producto de favoritos." });
-    }
+    const userRef = doc(db, "users", context.user.uid);
+    updateDoc(userRef, {
+      "buyerProfile.favoriteProducts": arrayRemove(compositeProductId),
+    }).then(() => {
+       toast({ title: "Eliminado", description: "Producto eliminado de favoritos." });
+    }).catch(err => {
+      handleFirestoreError(err, {
+        path: userRef.path,
+        operation: 'update',
+        requestResourceData: { 'buyerProfile.favoriteProducts': 'remove ' + compositeProductId }
+      });
+    });
   }, [context.user, toast]);
 
   const addFavoriteSeller = useCallback(async (sellerId: string) => {
     if (!context.user) return;
-    try {
-        const userRef = doc(db, "users", context.user.uid);
-        await updateDoc(userRef, {
-            "buyerProfile.favoriteSellers": arrayUnion(sellerId),
-        });
-        toast({ title: "¡Agregado!", description: "Vendedor agregado a favoritos." });
-    } catch (e) {
-        console.error("Error adding favorite seller:", e);
-        toast({ variant: 'destructive', title: "Error", description: "No se pudo agregar el vendedor a favoritos." });
-    }
+    const userRef = doc(db, "users", context.user.uid);
+    updateDoc(userRef, {
+      "buyerProfile.favoriteSellers": arrayUnion(sellerId),
+    }).then(() => {
+      toast({ title: "¡Agregado!", description: "Vendedor agregado a favoritos." });
+    }).catch(err => {
+      handleFirestoreError(err, {
+        path: userRef.path,
+        operation: 'update',
+        requestResourceData: { 'buyerProfile.favoriteSellers': 'add ' + sellerId }
+      });
+    });
   }, [context.user, toast]);
 
   const removeFavoriteSeller = useCallback(async (sellerId: string) => {
     if (!context.user) return;
-    try {
-        const userRef = doc(db, "users", context.user.uid);
-        await updateDoc(userRef, {
-            "buyerProfile.favoriteSellers": arrayRemove(sellerId),
-        });
-        toast({ title: "Eliminado", description: "Vendedor eliminado de favoritos." });
-    } catch (e) {
-        console.error("Error removing favorite seller:", e);
-        toast({ variant: 'destructive', title: "Error", description: "No se pudo eliminar el vendedor de favoritos." });
-    }
+    const userRef = doc(db, "users", context.user.uid);
+    updateDoc(userRef, {
+      "buyerProfile.favoriteSellers": arrayRemove(sellerId),
+    }).then(() => {
+      toast({ title: "Eliminado", description: "Vendedor eliminado de favoritos." });
+    }).catch(err => {
+      handleFirestoreError(err, {
+        path: userRef.path,
+        operation: 'update',
+        requestResourceData: { 'buyerProfile.favoriteSellers': 'remove ' + sellerId }
+      });
+    });
   }, [context.user, toast]);
 
   const stableContext = useMemo(() => ({
@@ -110,5 +119,3 @@ export const useAuth = (): UserContextType => {
   
   return context;
 };
-
-    
