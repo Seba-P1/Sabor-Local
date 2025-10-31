@@ -56,6 +56,7 @@ import { Timestamp, collection, getDocs, query, onSnapshot, where, doc, getDoc, 
 import { WorkingHoursManager } from "@/components/working-hours-manager";
 import { db } from "@/lib/firebase";
 import { uploadImage, deleteImage } from "@/lib/storage";
+import { NotificationsModal } from '@/components/notifications-modal';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -804,7 +805,7 @@ return (
     <div className="container mx-auto px-4 md:px-6 py-4 md:py-8">
       
       {/* Mobile Header */}
-      <div className={cn("md:hidden fixed top-0 left-0 right-0 z-50 transition-transform duration-300", isHeaderVisible ? 'translate-y-0' : '-translate-y-full')}>
+      <div className={cn("fixed top-0 left-0 right-0 z-50 transition-transform duration-300 md:hidden", isHeaderVisible ? 'translate-y-0' : '-translate-y-full')}>
           <div className="container mx-auto flex items-center justify-between h-16 px-4">
               <Button
                   variant="ghost"
@@ -824,14 +825,7 @@ return (
                   >
                       <Home className="w-5 h-5 text-foreground" />
                   </Button>
-                  <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => toast({ title: "Próximamente", description: "El panel de notificaciones está en desarrollo."})}
-                      className="h-10 w-10 p-2 rounded-full bg-background/60 backdrop-blur-sm"
-                  >
-                      <Bell className="w-5 h-5 text-foreground" />
-                  </Button>
+                  <NotificationsModal />
               </div>
           </div>
       </div>

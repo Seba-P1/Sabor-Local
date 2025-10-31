@@ -368,4 +368,40 @@
     }
   }
 
+  /* Notificaciones */
+  @keyframes slide-down-fade {
+    from {
+      opacity: 0;
+      transform: translateY(-10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes slide-up-fade {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  
+  @keyframes pulse-sm {
+    0%, 100% {
+        transform: scale(1);
+    }
+    50% {
+        transform: scale(1.15);
+    }
+  }
+
+  .animate-pulse-sm {
+    animation: pulse-sm 1.5s ease-in-out;
+  }
+
 }

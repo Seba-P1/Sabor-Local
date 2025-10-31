@@ -247,6 +247,18 @@ export interface Rating {
     createdAt: string;
 }
 
+export interface Notification {
+    id: string;
+    sellerId: string;
+    type: 'new_sale' | 'new_order' | 'order_modified' | 'pending_shipment' | 'shipment_sent' | 'shipment_delivered' | 'product_modified' | 'product_created' | 'product_deleted' | 'payment_received' | 'payment_pending' | 'cancellation_request' | 'stock_low';
+    title: string;
+    message: string;
+    metadata?: { [key: string]: any };
+    isRead: boolean;
+    createdAt: Timestamp;
+    priority: 'high' | 'medium' | 'low';
+}
+
 export interface UserContextType {
   user: FirebaseUser | null;
   userProfile: UserProfile | null;
