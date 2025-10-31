@@ -1,12 +1,9 @@
-
 "use client";
 
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { 
-  getFirestore, 
   collection, 
   query, 
-  where, 
   orderBy, 
   limit, 
   onSnapshot, 
@@ -14,12 +11,14 @@ import {
   updateDoc, 
   writeBatch, 
   getDocs,
+  where,
   Timestamp
 } from 'firebase/firestore';
 import { formatDistanceToNow } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { db } from '@/lib/firebase';
 import { useUser } from '@/hooks/use-user';
+import { useRouter } from 'next/navigation';
 import { 
   Bell, 
   ShoppingCart, 
@@ -66,11 +65,11 @@ const NotificationIcon = React.memo(({ type }: { type: Notification['type'] }) =
       return <Package {...iconProps} className="text-orange-500" />;
     case 'product_modified':
     case 'order_modified':
-      return <Edit {...iconProps} className="text-blue-500" />;
+      return <Edit {...iconProps} className="text-orange-500" />;
     case 'pending_shipment':
       return <Clock {...iconProps} className="text-yellow-500" />;
     case 'shipment_sent':
-      return <Truck {...iconProps} className="text-blue-600" />;
+      return <Truck {...iconProps} className="text-orange-600" />;
     case 'shipment_delivered':
       return <CheckCircle {...iconProps} className="text-green-600" />;
     case 'payment_received':
@@ -113,7 +112,12 @@ const filterTabs = [
 ];
 
 // --- Componente: Item de Notificación Individual ---
-const NotificationItem = React.memo(({ notification, onMarkAsRead }: { notification: Notification, onMarkAsRead: (id: string) => void }) => {
+const NotificationItem = React.memo(({ notification, onMarkAsRead, onClose }: { 
+  notification: Notification, 
+  onMarkAsRead: (id: string) => void,
+  onClose: () => void
+}) => {
+  const router = useRouter();
   
   const priorityClasses: { [key in Notification['priority']]: string } = {
     high: 'border-red-500',
@@ -125,7 +129,16 @@ const NotificationItem = React.memo(({ notification, onMarkAsRead }: { notificat
     if (!notification.isRead) {
       onMarkAsRead(notification.id);
     }
-    // Lógica de redirección
+    
+    // Cerrar modal
+    onClose();
+    
+    // Redirección según el tipo y metadata
+    if (notification.metadata?.orderId) {
+      router.push(`/dashboard/vendedor?tab=sales#order-${notification.metadata.orderId}`);
+    } else if (notification.metadata?.productId) {
+      router.push(`/dashboard/vendedor?tab=products#product-${notification.metadata.productId}`);
+    }
   };
 
   return (
@@ -133,8 +146,8 @@ const NotificationItem = React.memo(({ notification, onMarkAsRead }: { notificat
       onClick={handleItemClick}
       className={cn(
         "relative flex items-start gap-4 p-4 cursor-pointer transition-all duration-200 ease-in-out border-b border-border/50",
-        !notification.isRead ? "bg-primary/5 hover:bg-primary/10" : "opacity-80 hover:bg-muted/50",
-        !notification.isRead && `border-l-4 ${priorityClasses[notification.priority] || 'border-primary'}`
+        !notification.isRead ? "bg-orange-50/50 dark:bg-orange-950/20 hover:bg-orange-100/50 dark:hover:bg-orange-950/30" : "opacity-80 hover:bg-muted/50",
+        !notification.isRead && `border-l-4 ${priorityClasses[notification.priority] || 'border-orange-500'}`
       )}
       role="listitem"
       aria-label={`Notificación: ${notification.title}`}
@@ -151,16 +164,12 @@ const NotificationItem = React.memo(({ notification, onMarkAsRead }: { notificat
             {formatTimeAgo(notification.createdAt)}
           </span>
         </div>
-        <p className="text-sm text-muted-foreground mt-1 truncate">
+        <p className="text-sm text-muted-foreground mt-1 line-clamp-2">
           {notification.message}
         </p>
-        <a 
-          href="#" 
-          onClick={(e) => { e.stopPropagation(); handleItemClick(); }} 
-          className="text-xs text-primary font-medium hover:underline mt-2 inline-block"
-        >
+        <span className="text-xs text-orange-600 dark:text-orange-400 font-medium hover:underline mt-2 inline-block">
           Ver detalles &rarr;
-        </a>
+        </span>
       </div>
     </li>
   );
@@ -170,6 +179,7 @@ NotificationItem.displayName = 'NotificationItem';
 // --- Componente Principal: Modal de Notificaciones ---
 export function NotificationsModal() {
   const { user } = useUser();
+  const router = useRouter();
   
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -180,6 +190,7 @@ export function NotificationsModal() {
   const [currentFilter, setCurrentFilter] = useState('all');
   
   const modalRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
   
   // Efecto: Listener de Notificaciones en Tiempo Real
   useEffect(() => {
@@ -187,7 +198,6 @@ export function NotificationsModal() {
     
     setIsLoading(true);
     
-    // Asumiendo que las notificaciones del vendedor están en una subcolección de su documento de usuario
     const collectionPath = `users/${user.uid}/notifications`;
     
     const q = query(
@@ -258,6 +268,11 @@ export function NotificationsModal() {
     }
   }, [user, unreadCount]);
 
+  const handleViewAllNotifications = useCallback(() => {
+    setIsModalOpen(false);
+    router.push('/notificaciones');
+  }, [router]);
+
   useClickOutside(modalRef, () => setIsModalOpen(false));
 
   const filteredNotifications = useMemo(() => {
@@ -286,104 +301,151 @@ export function NotificationsModal() {
 
   return (
     <div className="relative">
+      {/* Overlay para mobile */}
+      {isModalOpen && (
+        <div 
+          className="fixed inset-0 bg-black/20 backdrop-blur-sm z-40 md:hidden"
+          onClick={() => setIsModalOpen(false)}
+        />
+      )}
+
       {/* Botón de la Campana */}
       <Button
-        variant="ghost" size="icon"
+        ref={buttonRef}
+        variant="ghost" 
+        size="icon"
         onClick={toggleModal}
         aria-label={`Ver notificaciones (${unreadCount} no leídas)`}
-        className="h-10 w-10 p-2 rounded-full bg-background/60 backdrop-blur-sm"
+        className="relative h-10 w-10 p-2 rounded-full bg-background/60 backdrop-blur-sm hover:bg-background/80 transition-all"
       >
         <Bell className="h-5 w-5 text-foreground" />
         {unreadCount > 0 && (
           <span 
-            className={cn(
-              "absolute top-1 right-1 block h-4 w-4 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center border-2 border-background",
-              unreadCount > 0 && "animate-pulse-sm"
-            )}
+            className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white border-2 border-background animate-pulse"
           >
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}
       </Button>
       
-      {/* Modal */}
+      {/* Modal - FIXED positioning para evitar problemas */}
       <div
         ref={modalRef}
         className={cn(
-          "fixed md:absolute z-50 bg-background shadow-2xl rounded-t-2xl md:rounded-lg border border-border transition-all duration-300 ease-in-out",
-          "w-full max-w-full md:w-[450px] max-h-[80vh] md:max-h-[600px] flex flex-col",
-          "bottom-0 left-0 right-0 md:top-14 md:right-0 md:left-auto md:bottom-auto",
+          "fixed z-50 bg-background shadow-2xl border border-border transition-all duration-300 ease-in-out flex flex-col",
+          // Mobile: Bottom sheet
+          "bottom-0 left-0 right-0 rounded-t-2xl max-h-[85vh]",
+          // Tablet & Desktop: Dropdown desde el botón
+          "md:absolute md:bottom-auto md:left-auto md:right-0 md:top-[calc(100%+0.5rem)] md:w-[420px] md:max-h-[600px] md:rounded-xl",
+          // Estados de visibilidad
           isModalOpen 
-            ? 'transform translate-y-0 opacity-100' 
-            : 'transform translate-y-full md:translate-y-[-10px] opacity-0 pointer-events-none'
+            ? 'translate-y-0 opacity-100 pointer-events-auto' 
+            : 'translate-y-full md:translate-y-0 md:scale-95 opacity-0 pointer-events-none'
         )}
         role="dialog"
         aria-modal="true"
         aria-labelledby="notifications-title"
       >
-        <div className="flex justify-between items-center p-4 border-b border-border flex-shrink-0">
+        {/* Header */}
+        <div className="flex justify-between items-center p-4 border-b border-border flex-shrink-0 bg-background sticky top-0 z-10">
           <div className="flex items-baseline gap-2">
             <h3 id="notifications-title" className="text-lg font-bold text-foreground">Notificaciones</h3>
-            {unreadCount > 0 && <span className="text-sm font-medium text-muted-foreground">({unreadCount} nuevas)</span>}
+            {unreadCount > 0 && <span className="text-sm font-medium text-muted-foreground">({unreadCount})</span>}
           </div>
-          <Button 
-            variant="link"
-            onClick={handleMarkAllAsRead}
-            disabled={unreadCount === 0}
-            className="text-xs h-auto p-0 text-primary"
-          >
-            Marcar todas como leídas
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button 
+              variant="ghost"
+              size="sm"
+              onClick={handleMarkAllAsRead}
+              disabled={unreadCount === 0}
+              className="text-xs h-auto p-2 text-orange-600 hover:text-orange-700 hover:bg-orange-50 dark:hover:bg-orange-950/20 disabled:opacity-50"
+            >
+              Marcar leídas
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setIsModalOpen(false)}
+              className="h-8 w-8 md:hidden"
+            >
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
         </div>
         
-        <div className="flex border-b border-border bg-muted/50 flex-shrink-0">
+        {/* Tabs de Filtro */}
+        <div className="flex border-b border-border bg-muted/30 flex-shrink-0 overflow-x-auto">
           {filterTabs.map(tab => (
             <button
               key={tab.key}
               onClick={() => setCurrentFilter(tab.key)}
               className={cn(
-                "flex-1 py-2.5 px-3 text-sm font-medium text-center transition-colors duration-200 relative",
+                "flex-1 min-w-[80px] py-2.5 px-3 text-sm font-medium text-center transition-all duration-200 relative whitespace-nowrap",
                 currentFilter === tab.key 
-                  ? 'text-primary' 
-                  : 'text-muted-foreground hover:text-foreground'
+                  ? 'text-orange-600 dark:text-orange-400' 
+                  : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
               )}
             >
               {tab.label}
-              {currentFilter === tab.key && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary animate-slide-in" />}
+              {currentFilter === tab.key && (
+                <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-orange-600 dark:bg-orange-400" />
+              )}
             </button>
           ))}
         </div>
 
-        <div className="flex-grow overflow-y-auto">
+        {/* Lista de Notificaciones */}
+        <div className="flex-grow overflow-y-auto overscroll-contain">
           {isLoading ? (
-            <div className="flex flex-col items-center justify-center h-full text-muted-foreground p-8">
-              <Loader2 className="animate-spin" size={24} />
-              <span className="mt-2 text-sm">Cargando...</span>
+            <div className="flex flex-col items-center justify-center h-48 text-muted-foreground p-8">
+              <Loader2 className="animate-spin mb-2" size={32} />
+              <span className="text-sm">Cargando notificaciones...</span>
             </div>
           ) : error ? (
             <div className="p-8 text-center text-destructive">
-              <AlertTriangle className="mx-auto" size={30} />
-              <p className="mt-2 text-sm">{error}</p>
+              <AlertTriangle className="mx-auto mb-2" size={32} />
+              <p className="text-sm font-medium">{error}</p>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="mt-4"
+                onClick={() => window.location.reload()}
+              >
+                Reintentar
+              </Button>
             </div>
           ) : sortedAndFilteredNotifications.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-full text-muted-foreground p-8">
-              <Inbox size={32} />
-              <span className="mt-4 font-medium">Todo al día</span>
-              <p className="text-sm text-center">No tienes notificaciones {currentFilter !== 'all' ? `en esta categoría` : ''}.</p>
+            <div className="flex flex-col items-center justify-center h-48 text-muted-foreground p-8">
+              <Inbox size={40} className="mb-3 opacity-50" />
+              <span className="font-medium text-base">Todo al día</span>
+              <p className="text-sm text-center mt-1">
+                No tienes notificaciones {currentFilter !== 'all' ? 'en esta categoría' : 'nuevas'}.
+              </p>
             </div>
           ) : (
-            <ul role="list" className="divide-y divide-border/50">
+            <ul role="list">
               {sortedAndFilteredNotifications.map(notif => (
-                <NotificationItem key={notif.id} notification={notif} onMarkAsRead={handleMarkAsRead} />
+                <NotificationItem 
+                  key={notif.id} 
+                  notification={notif} 
+                  onMarkAsRead={handleMarkAsRead}
+                  onClose={() => setIsModalOpen(false)}
+                />
               ))}
             </ul>
           )}
         </div>
         
-        <div className="flex justify-center items-center p-3 border-t border-border bg-muted/50 flex-shrink-0 rounded-b-lg">
-          <a href="#" className="text-sm font-medium text-primary hover:underline">
+        {/* Footer */}
+        <div className="flex justify-center items-center p-3 border-t border-border bg-muted/30 flex-shrink-0">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleViewAllNotifications}
+            className="text-sm font-medium text-orange-600 hover:text-orange-700 hover:bg-orange-50 dark:hover:bg-orange-950/20"
+          >
             Ver todas las notificaciones
-          </a>
+          </Button>
         </div>
       </div>
     </div>
