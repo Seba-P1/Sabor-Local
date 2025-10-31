@@ -16,9 +16,9 @@ export default function VendedorLayout({
         <Header />
       </div>
       
-      {/* Botón de retorno solo en móvil (<768px) */}
+      {/* Botón de retorno solo en móvil (<768px) - Eliminado para evitar duplicados */}
       <div className="md:hidden">
-        <BackButton />
+        {/* <BackButton /> */}
       </div>
       
       <main className="min-h-screen">
