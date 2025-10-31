@@ -26,6 +26,7 @@ import { Skeleton } from "./ui/skeleton";
 import { cn } from "@/lib/utils";
 import { FavoritesSheet } from "./favorites-sheet";
 import { PREDEFINED_CATEGORIES } from "@/lib/constants";
+import { NotificationsModal } from "./notifications-modal";
 
 interface HeaderProps {
   searchQuery?: string;
@@ -156,6 +157,7 @@ const ActionButtons = React.memo(function ActionButtons() {
 
   return (
       <div className="flex items-center gap-1 p-1">
+        <NotificationsModal />
         <FavoritesSheet>
           <Button 
             type="button"

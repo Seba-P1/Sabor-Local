@@ -191,8 +191,8 @@ function GeneralRating({ order, roleToRate, onRated }: { order: Order, roleToRat
     return (
         <Card className="bg-accent/10 border-accent/20 p-4 mt-4">
             <CardHeader className="p-0 pb-2">
-                <CardTitle className="text-base">¡Valora al {ratedRole}!</CardTitle>
-                <CardDescription className="text-sm">Califica tu experiencia con {ratedUser?.name || `el ${ratedRole}`}.</CardDescription>
+                <CardTitle className="text-base">¡Valora al ${ratedRole}!</CardTitle>
+                <CardDescription className="text-sm">Califica tu experiencia con ${ratedUser?.name || `el ${ratedRole}`}.</CardDescription>
             </CardHeader>
             <CardContent className="p-0 flex flex-col gap-4">
                 <div className="flex items-center gap-1 my-2 self-center">
@@ -831,14 +831,14 @@ return (
       </div>
 
       {/* Title alignment for mobile */}
-      <div className="pt-16 md:pt-0 mb-4">
-        <h1 className="text-2xl sm:text-3xl font-bold font-headline md:hidden text-left">
+      <div className="pt-16 md:pt-8 mb-4">
+        <h1 className="text-2xl sm:text-3xl font-bold font-headline md:block text-left">
             Panel de Vendedor
         </h1>
       </div>
       
       {/* Title for desktop */}
-      <h1 className="text-2xl sm:text-3xl font-bold font-headline mb-4 hidden md:block">Panel de Vendedor</h1>
+      <h1 className="text-2xl sm:text-3xl font-bold font-headline mb-4 hidden">Panel de Vendedor</h1>
       
       <Card className="mb-4 sm:mb-6 p-4">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4">

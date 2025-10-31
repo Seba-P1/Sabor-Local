@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
@@ -301,7 +302,6 @@ export function NotificationsModal() {
 
   return (
     <>
-      {/* Botón de la Campana - RELATIVO */}
       <div className="relative">
         <Button
           ref={buttonRef}
@@ -321,32 +321,24 @@ export function NotificationsModal() {
           )}
         </Button>
 
-        {/* Modal - Posicionamiento correcto según resolución */}
         {isModalOpen && (
           <>
-            {/* Overlay para mobile */}
             <div 
-              className="fixed inset-0 bg-black/20 backdrop-blur-sm z-40 md:hidden"
+              className="fixed inset-0 bg-black/20 backdrop-blur-sm z-40 md:hidden animate-fade-in-0"
               onClick={() => setIsModalOpen(false)}
             />
             
-            {/* Contenedor del Modal */}
             <div
               ref={modalRef}
               className={cn(
                 "bg-background shadow-2xl border border-border flex flex-col",
-                // Mobile: Bottom sheet FIXED
-                "fixed bottom-0 left-0 right-0 z-50 rounded-t-2xl max-h-[85vh]",
-                // Tablet & Desktop: Dropdown ABSOLUTE desde este contenedor
-                "md:absolute md:bottom-auto md:left-auto md:right-0 md:top-[calc(100%+0.5rem)] md:w-[380px] lg:w-[420px] md:max-h-[600px] md:rounded-xl",
-                // Animación de entrada
-                "animate-slide-up-fade md:animate-slide-down-fade"
+                "fixed bottom-0 left-0 right-0 z-50 rounded-t-2xl max-h-[85vh] animate-slide-up-fade",
+                "md:absolute md:bottom-auto md:left-auto md:right-0 md:top-[calc(100%+0.5rem)] md:w-[380px] lg:w-[420px] md:max-h-[600px] md:rounded-xl md:animate-slide-down-fade"
               )}
               role="dialog"
               aria-modal="true"
               aria-labelledby="notifications-title"
             >
-              {/* Header */}
               <div className="flex justify-between items-center p-3 md:p-4 border-b border-border flex-shrink-0 bg-background">
                 <div className="flex items-baseline gap-2">
                   <h3 id="notifications-title" className="text-base md:text-lg font-bold text-foreground">Notificaciones</h3>
@@ -373,7 +365,6 @@ export function NotificationsModal() {
                 </div>
               </div>
               
-              {/* Tabs de Filtro */}
               <div className="flex border-b border-border bg-muted/30 flex-shrink-0 overflow-x-auto">
                 {filterTabs.map(tab => (
                   <button
@@ -394,7 +385,6 @@ export function NotificationsModal() {
                 ))}
               </div>
 
-              {/* Lista de Notificaciones */}
               <div className="flex-grow overflow-y-auto overscroll-contain">
                 {isLoading ? (
                   <div className="flex flex-col items-center justify-center h-40 md:h-48 text-muted-foreground p-6 md:p-8">
@@ -436,7 +426,6 @@ export function NotificationsModal() {
                 )}
               </div>
               
-              {/* Footer */}
               <div className="flex justify-center items-center p-2.5 md:p-3 border-t border-border bg-muted/30 flex-shrink-0">
                 <Button
                   variant="ghost"
