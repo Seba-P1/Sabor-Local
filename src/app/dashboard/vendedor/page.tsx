@@ -786,13 +786,13 @@ return (
     <div className="container mx-auto px-4 md:px-6 py-4 md:py-8">
       
       {/* Mobile Header */}
-      <header className="md:hidden fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-sm border-b border-border">
+      <div className="md:hidden fixed top-0 left-0 right-0 z-50">
           <div className="container mx-auto flex items-center justify-between h-16 px-4">
               <Button
                   variant="ghost"
                   size="icon"
                   onClick={() => router.back()}
-                  className="h-10 w-10 p-2 rounded-full"
+                  className="h-10 w-10 p-2 rounded-full bg-background/60 backdrop-blur-sm"
               >
                   <ArrowLeft className="w-5 h-5 text-foreground" />
               </Button>
@@ -802,7 +802,7 @@ return (
                       variant="ghost"
                       size="icon"
                       onClick={() => router.push('/')}
-                      className="h-10 w-10 p-2 rounded-full"
+                      className="h-10 w-10 p-2 rounded-full bg-background/60 backdrop-blur-sm"
                   >
                       <Home className="w-5 h-5 text-foreground" />
                   </Button>
@@ -810,13 +810,13 @@ return (
                       variant="ghost"
                       size="icon"
                       onClick={() => toast({ title: "Próximamente", description: "El panel de notificaciones está en desarrollo."})}
-                      className="h-10 w-10 p-2 rounded-full"
+                      className="h-10 w-10 p-2 rounded-full bg-background/60 backdrop-blur-sm"
                   >
                       <Bell className="w-5 h-5 text-foreground" />
                   </Button>
               </div>
           </div>
-      </header>
+      </div>
 
       {/* Title alignment for mobile */}
       <div className="pt-16 md:pt-0 mb-4">
