@@ -36,7 +36,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { PlusCircle, UtensilsCrossed, Upload, User as UserIcon, Trash2, Edit, ShoppingBag, Contact, Truck, Store, Package, Clock, CheckCircle, XCircle, CookingPot, Phone, Settings, Link as LinkIcon, CheckCircle2, Send, Bell, UserCheck, Star, MessageSquareQuote, Copy, Timer, Loader2, ImageIcon, Pencil, MoreVertical, Eye, Plus, AlertCircle, Check } from "lucide-react";
+import { PlusCircle, UtensilsCrossed, Upload, User as UserIcon, Trash2, Edit, ShoppingBag, Contact, Truck, Store, Package, Clock, CheckCircle, XCircle, CookingPot, Phone, Settings, Link as LinkIcon, CheckCircle2, Send, Bell, UserCheck, Star, MessageSquareQuote, Copy, Timer, Loader2, ImageIcon, Pencil, MoreVertical, Eye, Plus, AlertCircle, Check, Home, ArrowLeft } from "lucide-react";
 import type { Product, Seller, Order, OrderStatus, SellerType, ShippingAlert, Rating, OrderItem, UserProfile, VariantGroup, VariantOption, Buyer, TimeShift, DayOfWeek } from "@/types";
 import { useProducts } from "@/hooks/use-products";
 import { useOrders } from "@/hooks/use-orders";
@@ -784,11 +784,48 @@ const isManuallyOpen = userProfile?.sellerProfile?.manualStatus === 'open';
 
 return (
     <div className="container mx-auto px-4 md:px-6 py-4 md:py-8">
-      <div className="relative h-16 flex items-center justify-center md:hidden">
-        <h1 className="text-xl font-bold font-headline text-center w-full">
+      
+      {/* Mobile Header */}
+      <header className="md:hidden fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-sm border-b border-border">
+          <div className="container mx-auto flex items-center justify-between h-16 px-4">
+              <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => router.back()}
+                  className="h-10 w-10 p-2 rounded-full"
+              >
+                  <ArrowLeft className="w-5 h-5 text-foreground" />
+              </Button>
+
+              <div className="flex items-center gap-2">
+                  <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => router.push('/')}
+                      className="h-10 w-10 p-2 rounded-full"
+                  >
+                      <Home className="w-5 h-5 text-foreground" />
+                  </Button>
+                  <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => toast({ title: "Próximamente", description: "El panel de notificaciones está en desarrollo."})}
+                      className="h-10 w-10 p-2 rounded-full"
+                  >
+                      <Bell className="w-5 h-5 text-foreground" />
+                  </Button>
+              </div>
+          </div>
+      </header>
+
+      {/* Title alignment for mobile */}
+      <div className="pt-16 md:pt-0 mb-4">
+        <h1 className="text-2xl sm:text-3xl font-bold font-headline md:hidden text-left">
             Panel de Vendedor
         </h1>
       </div>
+      
+      {/* Title for desktop */}
       <h1 className="text-2xl sm:text-3xl font-bold font-headline mb-4 hidden md:block">Panel de Vendedor</h1>
       
       <Card className="mb-4 sm:mb-6 p-4">
