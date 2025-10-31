@@ -50,6 +50,28 @@ service cloud.firestore {
       match /products/{productId} {
         allow read, write: if request.auth != null && request.auth.uid == userId;
       }
+
+      // ======================================================
+      //  NOTIFICACIONES (subcolección /users/{userId}/notifications)
+      // ======================================================
+      match /notifications/{notificationId} {
+        // Solo el propietario puede leer sus notificaciones
+        allow read: if request.auth != null && request.auth.uid == userId;
+        
+        // CLOUD FUNCTIONS pueden crear notificaciones (request.auth == null para funciones admin)
+        // O el mismo usuario puede crearlas (ej. para testing)
+        allow create: if request.auth == null || 
+                         (request.auth != null && request.auth.uid == userId);
+        
+        // Solo el propietario puede actualizar sus notificaciones (marcar como leídas)
+        allow update: if request.auth != null && 
+                         request.auth.uid == userId &&
+                         // Solo puede modificar el campo isRead
+                         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead']);
+        
+        // Solo el propietario puede eliminar sus notificaciones
+        allow delete: if request.auth != null && request.auth.uid == userId;
+      }
     }
 
     // ======================================================
