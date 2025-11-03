@@ -234,28 +234,20 @@ function MercadoPagoConnectCard({ seller, onConnect }: { seller: UserProfile | n
     if (seller?.sellerProfile?.mp_access_token) return null;
 
     return (
-        <div className="bg-gradient-to-r from-primary/20 to-orange-400/20 border border-primary/30 rounded-xl p-4">
-            <div className="flex items-start gap-3">
-                <div className="flex-shrink-0 w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center">
-                    <AlertCircle className="w-5 h-5 text-primary" />
-                </div>
-                <div className="flex-1 min-w-0">
-                    <h3 className="text-foreground font-bold text-sm mb-1">
-                        Mercado Pago
-                    </h3>
-                    <p className="text-xs text-muted-foreground leading-relaxed mb-3">
-                        Conectá tu cuenta para recibir pagos de forma automática y segura.
-                    </p>
-                    <Button 
-                        size="sm"
-                        onClick={onConnect} 
-                        className="text-xs font-semibold py-1.5 px-3 h-auto"
-                        disabled={!seller?.sellerProfile}
-                    >
-                        {seller?.sellerProfile ? 'Conectar con Mercado Pago' : 'Guarda tu perfil para conectar'}
-                    </Button>
-                </div>
-            </div>
+        <div className="mx-4 mb-4 p-4 rounded-2xl bg-orange-100 dark:bg-neutral-800 border border-orange-200 dark:border-transparent flex items-start space-x-3">
+             <AlertCircle className="w-6 h-6 text-orange-500 dark:text-orange-400 mt-1 flex-shrink-0" />
+             <div>
+                <h4 className="font-bold text-gray-800 dark:text-white">Mercado Pago</h4>
+                <p className="text-sm text-gray-600 dark:text-neutral-400">Conectá tu cuenta para recibir pagos de forma automática y segura.</p>
+                <Button 
+                    size="sm"
+                    onClick={onConnect} 
+                    className="mt-3 bg-orange-500 text-white font-semibold py-2 px-4 rounded-lg text-sm shadow hover:bg-orange-600"
+                    disabled={!seller?.sellerProfile}
+                >
+                    {seller?.sellerProfile ? 'Conectar con Mercado Pago' : 'Guarda tu perfil para conectar'}
+                </Button>
+             </div>
         </div>
     );
 }
@@ -324,8 +316,6 @@ export default function SellerDashboardPage() {
   const [activeTab, setActiveTab] = useState("profile");
   const [sellerActiveAlerts, setSellerActiveAlerts] = useState<ShippingAlert[]>([]);
   const [isUploading, setIsUploading] = useState(false);
-  const [isHeaderVisible, setIsHeaderVisible] = useState(true);
-  const lastScrollY = useRef(0);
   
   const {
     register: registerSeller,
@@ -489,22 +479,6 @@ export default function SellerDashboardPage() {
       fetchRatings();
     }
   }, [user, ratingsLoaded, getRatingsForUser, userProfile]);
-
-  useEffect(() => {
-    const handleScroll = () => {
-      const currentScrollY = window.scrollY;
-      // Show header if scrolling up or at the top
-      setIsHeaderVisible(lastScrollY.current > currentScrollY || currentScrollY < 10);
-      lastScrollY.current = currentScrollY;
-    };
-    
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    
-    return () => {
-      window.removeEventListener('scroll', handleScroll);
-    };
-  }, []);
-
 
   const {
     register: registerProduct,
@@ -802,79 +776,100 @@ const isMpConnected = !!userProfile?.sellerProfile?.mp_access_token;
 const isManuallyOpen = userProfile?.sellerProfile?.manualStatus === 'open';
 
 return (
-    <div className="container mx-auto px-4 md:px-6 py-4 md:py-8">
+    <div className="bg-background dark:bg-neutral-darkest min-h-screen">
       
-      {/* Mobile Header */}
-      <div className={cn("fixed top-0 left-0 right-0 z-50 transition-transform duration-300 md:hidden", isHeaderVisible ? 'translate-y-0' : '-translate-y-full')}>
-          <div className="container mx-auto flex items-center justify-between h-16 px-4">
-              <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => router.back()}
-                  className="h-10 w-10 p-2 rounded-full bg-background/60 backdrop-blur-sm"
-              >
-                  <ArrowLeft className="w-5 h-5 text-foreground" />
-              </Button>
-
-              <div className="flex items-center gap-2">
+      {/* Mobile Header (Hidden, logic moved into the main component) */}
+      <div className="md:hidden">
+          <div className="fixed top-0 left-0 right-0 z-50 transition-transform duration-300">
+              <div className="container mx-auto flex items-center justify-between h-16 px-4">
                   <Button
                       variant="ghost"
                       size="icon"
-                      onClick={() => router.push('/')}
+                      onClick={() => router.back()}
                       className="h-10 w-10 p-2 rounded-full bg-background/60 backdrop-blur-sm"
                   >
-                      <Home className="w-5 h-5 text-foreground" />
+                      <ArrowLeft className="w-5 h-5 text-foreground" />
                   </Button>
-                  <NotificationsModal>
+
+                  <div className="flex items-center gap-2">
                     <Button
                         variant="ghost"
                         size="icon"
+                        onClick={() => router.push('/')}
                         className="h-10 w-10 p-2 rounded-full bg-background/60 backdrop-blur-sm"
                     >
-                        <Bell className="w-5 h-5 text-foreground" />
+                        <Home className="w-5 h-5 text-foreground" />
                     </Button>
-                </NotificationsModal>
+                    <NotificationsModal>
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-10 w-10 p-2 rounded-full bg-background/60 backdrop-blur-sm"
+                        >
+                            <Bell className="w-5 h-5 text-foreground" />
+                        </Button>
+                    </NotificationsModal>
+                  </div>
               </div>
           </div>
       </div>
-
-      {/* Title alignment for mobile and desktop */}
-      <div className="pt-16 md:pt-24 mb-4">
-        <h1 className="text-2xl sm:text-3xl font-bold font-headline text-left">
-            Panel de Vendedor
-        </h1>
-      </div>
       
-      <Card className="mb-4 sm:mb-6 p-4">
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-4 w-full">
-                <Avatar className="h-14 w-14 sm:h-16 sm:w-16 flex-shrink-0">
+      {/* New Header Banner */}
+      <div className="bg-background dark:bg-neutral-darkest pt-8 rounded-b-3xl text-foreground dark:text-white md:pt-24">
+        <div className="container mx-auto">
+            {/* Title for Desktop */}
+            <h1 className="text-3xl font-bold px-4 mt-2 hidden md:block">Panel de Vendedor</h1>
+            
+            {/* Mobile Nav */}
+             <nav className="flex md:hidden justify-between items-center px-4 py-3">
+                <Button variant="ghost" size="icon" className="text-white" onClick={() => router.back()}>
+                    <ArrowLeft className="w-6 h-6"/>
+                </Button>
+                 <div className="flex items-center gap-2">
+                     <Button variant="ghost" size="icon" className="text-white" onClick={() => router.push('/')}>
+                        <Home className="w-6 h-6"/>
+                     </Button>
+                    <NotificationsModal>
+                        <Button variant="ghost" size="icon" className="text-white">
+                           <Bell className="w-6 h-6"/>
+                        </Button>
+                    </NotificationsModal>
+                </div>
+            </nav>
+
+            {/* Title for Mobile */}
+            <h2 className="text-3xl font-bold px-4 mt-2 md:hidden">Panel de Vendedor</h2>
+
+            {/* Profile Info */}
+            <div className="flex items-center space-x-4 px-4 pb-10 pt-6">
+                <Avatar className="h-16 w-16 rounded-full border-2 border-white/80 dark:border-neutral-border">
                     <AvatarImage src={userProfile?.sellerProfile?.avatar || user?.photoURL || undefined} alt="Perfil" />
                     <AvatarFallback><UserIcon /></AvatarFallback>
                 </Avatar>
-                <div className="flex-grow min-w-0">
-                    <h2 className="text-base sm:text-lg font-bold truncate">
-                      {displaySeller.storeName}
-                    </h2>
-                    <p className="text-xs sm:text-sm text-muted-foreground truncate">
-                      {user?.email}
-                    </p>
+                <div>
+                    <h3 className="text-xl font-bold">{displaySeller.storeName}</h3>
+                    <p className="text-sm text-muted-foreground dark:text-orange-100">{user?.email}</p>
                 </div>
             </div>
-            
+        </div>
+      </div>
+
+      {/* Floating Availability Card */}
+      <div className="container mx-auto">
+        <div className="mx-4 -mt-8 mb-4 p-4 px-6 rounded-full bg-card dark:bg-neutral-800 shadow-lg z-10 relative flex justify-between items-center">
+            <span className="font-medium text-lg">Disponibilidad</span>
             {userProfile?.sellerProfile && (
-                <div className="flex items-center justify-between w-full sm:w-auto mt-4 sm:mt-0 pt-4 sm:pt-0 border-t sm:border-none border-border gap-2">
-                    <Label htmlFor="availability-switch" className="font-medium text-xs sm:text-sm">Disponibilidad</Label>
-                    <Switch
-                        id="availability-switch"
-                        checked={isManuallyOpen}
-                        onCheckedChange={handleAvailabilityToggle}
-                        className="data-[state=checked]:bg-primary data-[state=unchecked]:bg-input"
-                    />
-                </div>
+              <Switch
+                  id="availability-switch"
+                  checked={isManuallyOpen}
+                  onCheckedChange={handleAvailabilityToggle}
+                  className="data-[state=checked]:bg-primary data-[state=unchecked]:bg-input"
+              />
             )}
         </div>
-      </Card>
+      </div>
+      
+      <div className="container mx-auto px-4 md:px-6 py-4 md:py-8">
 
       {!userProfile?.sellerProfile && (
         <div className="mb-4 sm:mb-6">
@@ -1680,6 +1675,7 @@ return (
             </TabsContent>
         </div>
       </Tabs>
+      </div>
     </div>
   );
 }
@@ -1737,3 +1733,6 @@ function VariantOptions({ groupIndex, control }: { groupIndex: number, control: 
         </div>
     );
 }
+
+
+    
