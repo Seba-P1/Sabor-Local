@@ -235,19 +235,21 @@ function MercadoPagoConnectCard({ seller, onConnect }: { seller: UserProfile | n
 
     return (
         <div className="mx-4 mb-4 p-4 rounded-2xl bg-orange-100 dark:bg-neutral-800 border border-orange-200 dark:border-transparent flex flex-col items-center space-y-3 text-center">
-             <AlertCircle className="w-6 h-6 text-orange-500 dark:text-orange-400 flex-shrink-0" />
-             <div>
+             <div className="flex items-center gap-2">
+                <AlertCircle className="w-6 h-6 text-orange-500 dark:text-orange-400 flex-shrink-0" />
                 <h4 className="font-bold text-gray-800 dark:text-white">Mercado Pago</h4>
+             </div>
+             <div>
                 <p className="text-sm text-gray-600 dark:text-neutral-400">Conectá tu cuenta para recibir pagos de forma automática y segura.</p>
-                </div>
-                <Button 
-                    size="sm"
-                    onClick={onConnect} 
-                    className="mt-3 bg-orange-500 text-white font-semibold py-2 px-4 rounded-full text-sm shadow hover:bg-orange-600"
-                    disabled={!seller?.sellerProfile}
-                >
-                    {seller?.sellerProfile ? 'Conectar' : 'Guarda tu perfil para conectar'}
-                </Button>
+             </div>
+             <Button 
+                size="sm"
+                onClick={onConnect} 
+                className="mt-3 bg-orange-500 text-white font-semibold py-2 px-4 rounded-full text-sm shadow hover:bg-orange-600 w-auto"
+                disabled={!seller?.sellerProfile}
+             >
+                {seller?.sellerProfile ? 'Conectar' : 'Guarda tu perfil para conectar'}
+             </Button>
         </div>
     );
 }
@@ -317,6 +319,29 @@ export default function SellerDashboardPage() {
   const [sellerActiveAlerts, setSellerActiveAlerts] = useState<ShippingAlert[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   
+  // State for scroll animation
+  const [isHeaderVisible, setIsHeaderVisible] = useState(true);
+  const lastScrollY = useRef(0);
+
+  const handleScroll = useCallback(() => {
+    const currentScrollY = window.scrollY;
+    if (currentScrollY > lastScrollY.current && currentScrollY > 100) {
+      // Scrolling down
+      setIsHeaderVisible(false);
+    } else {
+      // Scrolling up
+      setIsHeaderVisible(true);
+    }
+    lastScrollY.current = currentScrollY;
+  }, []);
+
+  useEffect(() => {
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+    };
+  }, [handleScroll]);
+  
   const {
     register: registerSeller,
     handleSubmit: handleSellerSubmit,
@@ -377,7 +402,7 @@ export default function SellerDashboardPage() {
         variant: "destructive"
       });
     } finally {
-      setIsUploading(false);
+      setIsUploading(true);
     }
   };
 
@@ -406,7 +431,7 @@ export default function SellerDashboardPage() {
         variant: "destructive"
       });
     } finally {
-        setIsUploading(false);
+        setIsUploading(true);
     }
   };
 
@@ -778,44 +803,45 @@ const isManuallyOpen = userProfile?.sellerProfile?.manualStatus === 'open';
 return (
     <div className="bg-background dark:bg-neutral-darkest min-h-screen">
       
-      <div className="md:hidden">
-          <div className="fixed top-0 left-0 right-0 z-50 transition-transform duration-300">
-              <div className="container mx-auto flex items-center justify-between h-16 px-4">
-                  <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => router.back()}
-                      className="h-10 w-10 p-2 rounded-full bg-background/60 backdrop-blur-sm"
-                  >
-                      <ArrowLeft className="w-5 h-5 text-foreground" />
-                  </Button>
+      <div className={cn(
+          "md:hidden fixed top-0 left-0 right-0 z-50 transition-all duration-300",
+          isHeaderVisible ? "translate-y-0 opacity-100" : "-translate-y-full opacity-0"
+      )}>
+          <div className="container mx-auto flex items-center justify-between h-16 px-4">
+              <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => router.back()}
+                  className="h-10 w-10 p-2 rounded-full bg-background/60 backdrop-blur-sm"
+              >
+                  <ArrowLeft className="w-5 h-5 text-foreground" />
+              </Button>
 
-                  <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2">
+                <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => router.push('/')}
+                    className="h-10 w-10 p-2 rounded-full bg-background/60 backdrop-blur-sm"
+                >
+                    <Home className="w-5 h-5 text-foreground" />
+                </Button>
+                <NotificationsModal>
                     <Button
                         variant="ghost"
                         size="icon"
-                        onClick={() => router.push('/')}
                         className="h-10 w-10 p-2 rounded-full bg-background/60 backdrop-blur-sm"
                     >
-                        <Home className="w-5 h-5 text-foreground" />
+                        <Bell className="w-5 h-5 text-foreground" />
                     </Button>
-                    <NotificationsModal>
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-10 w-10 p-2 rounded-full bg-background/60 backdrop-blur-sm"
-                        >
-                            <Bell className="w-5 h-5 text-foreground" />
-                        </Button>
-                    </NotificationsModal>
-                  </div>
+                </NotificationsModal>
               </div>
           </div>
       </div>
       
-      <div className="bg-background dark:bg-neutral-darkest pt-16 md:pt-24 rounded-b-3xl text-foreground dark:text-white">
+      <div className="bg-primary pt-8 rounded-b-3xl text-white">
         <div className="container mx-auto">
-            <h1 className="text-3xl font-bold px-4 mt-2 hidden md:block">Panel de Vendedor</h1>
+            <h1 className="text-3xl font-bold px-4 mt-2 hidden md:block md:pt-24">Panel de Vendedor</h1>
             <h2 className="text-2xl xs:text-3xl font-bold px-4 mt-2 md:hidden">Panel de Vendedor</h2>
 
             <div className="flex items-center space-x-4 px-4 pb-10 pt-6">
@@ -825,14 +851,14 @@ return (
                 </Avatar>
                 <div>
                     <h3 className="text-xl font-bold">{displaySeller.storeName}</h3>
-                    <p className="text-sm text-muted-foreground dark:text-orange-100">{user?.email}</p>
+                    <p className="text-sm text-orange-100">{user?.email}</p>
                 </div>
             </div>
         </div>
       </div>
 
       <div className="container mx-auto">
-        <div className="mx-4 -mt-8 mb-4 p-4 px-6 rounded-full bg-card dark:bg-neutral-800 shadow-lg z-10 relative flex justify-between items-center">
+        <div className="mx-4 -mt-8 mb-4 p-4 px-6 rounded-full bg-card dark:bg-neutral-800 shadow-lg dark:shadow-black/20 z-10 relative flex justify-between items-center">
             <span className="font-medium text-lg">Disponibilidad</span>
             {userProfile?.sellerProfile && (
               <Switch
@@ -1709,6 +1735,5 @@ function VariantOptions({ groupIndex, control }: { groupIndex: number, control: 
         </div>
     );
 }
-
 
     
