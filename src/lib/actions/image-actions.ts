@@ -2,7 +2,7 @@
 "use server";
 
 import { adminApp } from "@/lib/auth/admin";
-import { getStorage, ref, uploadBytes, getDownloadURL, deleteObject } from "firebase-admin/storage";
+import { getStorage, getDownloadURL } from "firebase-admin/storage";
 import { nanoid } from "nanoid";
 
 const storage = getStorage(adminApp);
@@ -17,7 +17,6 @@ interface UploadResult {
 export async function uploadAndProcessImage(formData: FormData): Promise<UploadResult> {
   const imageFile = formData.get("image") as File | null;
   const userId = formData.get("userId") as string;
-  const oldImageUrl = formData.get("oldImageUrl") as string | null;
   let uploadPath = formData.get("path") as string | `banners/${string}`;
   
   if (!imageFile) {
@@ -30,19 +29,6 @@ export async function uploadAndProcessImage(formData: FormData): Promise<UploadR
   // Si no se especifica una ruta, usar la de banners por defecto.
   if (!uploadPath) {
       uploadPath = `banners/${userId}`;
-  }
-
-  // Si había una imagen antigua, eliminarla PRIMERO.
-  if (oldImageUrl) {
-    try {
-      const oldImageRef = ref(storage, oldImageUrl);
-      await deleteObject(oldImageRef);
-      console.log(`[Server Action] Imagen antigua eliminada: ${oldImageUrl}`);
-    } catch (error: any) {
-      if (error.code !== 404) { // No es un error si el archivo no existía.
-        console.error("[Server Action] Error al eliminar la imagen antigua:", error);
-      }
-    }
   }
 
   const imageId = nanoid();
@@ -70,6 +56,6 @@ export async function uploadAndProcessImage(formData: FormData): Promise<UploadR
 
   } catch (error: any) {
     console.error(`[Server Action] Error al subir la imagen a Firebase Storage:`, error);
-    return { success: false, message: "Error del servidor al procesar la imagen." };
+    return { success: false, message: "Error del servidor al procesar la imagen. Detalles: " + error.message };
   }
 }

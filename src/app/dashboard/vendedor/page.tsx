@@ -406,22 +406,13 @@ export default function SellerDashboardPage() {
     if (!user) return;
     const file = e.target.files?.[0];
     if (!file) return;
-    
-    // 1. Validaciones en el cliente
+
     if (file.size > MAX_FILE_SIZE) {
-      toast({
-        title: "Error: Archivo muy grande",
-        description: "La imagen no puede superar los 8MB.",
-        variant: "destructive"
-      });
+      toast({ title: "Error: Archivo muy grande", description: "La imagen no puede superar los 8MB.", variant: "destructive" });
       return;
     }
     if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
-      toast({
-        title: "Error: Formato no soportado",
-        description: "Solo se admiten archivos de imagen (JPG, PNG, WebP, HEIC).",
-        variant: "destructive"
-      });
+      toast({ title: "Error: Formato no soportado", description: "Solo se admiten archivos de imagen (JPG, PNG, WebP, HEIC).", variant: "destructive" });
       return;
     }
   
@@ -429,7 +420,6 @@ export default function SellerDashboardPage() {
     console.log('[handleBannerChange] Iniciando subida de banner...');
     
     try {
-      // 2. Comprimir la imagen
       console.log('[handleBannerChange] Comprimiendo imagen...');
       const compressedFile = await compressImage(file);
       console.log('[handleBannerChange] Imagen comprimida. Procediendo a subir...');
@@ -437,11 +427,7 @@ export default function SellerDashboardPage() {
       const formData = new FormData();
       formData.append("image", compressedFile);
       formData.append("userId", user.uid);
-      if (userProfile?.sellerProfile?.bannerUrl) {
-        formData.append("oldImageUrl", userProfile.sellerProfile.bannerUrl);
-      }
-
-      // 3. Subir la nueva imagen usando la Server Action
+      
       console.log('[handleBannerChange] Subiendo nueva imagen a través de Server Action...');
       const result = await uploadAndProcessImage(formData);
 
@@ -449,7 +435,6 @@ export default function SellerDashboardPage() {
         throw new Error(result.message || "Error en el servidor al subir la imagen.");
       }
       
-      // 4. Actualizar el perfil del usuario en Firestore (si es necesario)
       console.log(`[handleBannerChange] Imagen subida. URL: ${result.imageUrl}`);
       console.log('[handleBannerChange] Actualizando perfil en Firestore...');
       await updateUserProfile({
@@ -458,25 +443,17 @@ export default function SellerDashboardPage() {
         }
       });
   
-      toast({
-        title: "¡Éxito!",
-        description: "El banner de portada se actualizó correctamente."
-      });
+      toast({ title: "¡Éxito!", description: "El banner de portada se actualizó correctamente." });
       console.log('[handleBannerChange] Proceso completado exitosamente.');
   
     } catch (error: any) {
       console.error('[handleBannerChange] Error en el proceso de subida:', error);
-      toast({
-        title: "Error al actualizar",
-        description: error.message || "No se pudo actualizar el banner. Por favor, intenta de nuevo.",
-        variant: "destructive"
-      });
+      toast({ title: "Error al actualizar", description: error.message || "No se pudo actualizar el banner. Por favor, intenta de nuevo.", variant: "destructive" });
     } finally {
-      // 5. Asegurarse de que el estado de carga siempre se reinicie
       setIsUploading(false);
       console.log('[handleBannerChange] Finalizado. Estado de carga reseteado.');
     }
-  }, [user, userProfile, toast, updateUserProfile]);
+  }, [user, toast, updateUserProfile]);
 
   const handleRemoveBanner = async () => {
     if (!user || !userProfile?.sellerProfile?.bannerUrl) return;
@@ -926,10 +903,10 @@ return (
           </div>
       </div>
       
-      <div className="bg-primary md:bg-transparent text-white md:text-foreground pt-8 md:pt-24 rounded-b-3xl">
+      <div className="md:bg-transparent text-white md:text-foreground pt-8 md:pt-24 rounded-b-3xl bg-primary">
         <div className="container mx-auto">
             <h1 className="text-3xl font-bold px-4 hidden md:block">Panel de Vendedor</h1>
-            <h2 className="text-2xl xs:text-3xl font-bold px-4 text-center md:hidden mt-3">Panel de Vendedor</h2>
+            <h2 className="text-2xl xs:text-3xl font-bold px-4 text-center mt-3 md:hidden">Panel de Vendedor</h2>
 
             <div className="flex items-center space-x-4 px-4 pb-10 pt-4">
                 <Avatar className="h-16 w-16 rounded-full border-2 border-white/80 dark:border-neutral-border">
@@ -938,7 +915,7 @@ return (
                 </Avatar>
                 <div>
                     <h3 className="text-xl font-bold">{displaySeller.storeName}</h3>
-                    <p className="text-sm text-orange-100 md:text-muted-foreground">{user?.email}</p>
+                    <p className="text-sm md:text-muted-foreground text-orange-100">{user?.email}</p>
                 </div>
             </div>
         </div>
