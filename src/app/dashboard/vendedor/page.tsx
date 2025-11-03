@@ -320,14 +320,19 @@ export default function SellerDashboardPage() {
   const [isUploading, setIsUploading] = useState(false);
   
   const [isHeaderVisible, setIsHeaderVisible] = useState(true);
+  const lastScrollY = useRef(0);
 
   const handleScroll = useCallback(() => {
     const currentScrollY = window.scrollY;
-    if (currentScrollY > 50) {
-      setIsHeaderVisible(false);
-    } else {
+    
+    if (currentScrollY <= 50) {
       setIsHeaderVisible(true);
-    }
+    } else if (currentScrollY > lastScrollY.current) {
+      // Scrolling down
+      setIsHeaderVisible(false);
+    } 
+    
+    lastScrollY.current = currentScrollY;
   }, []);
 
   useEffect(() => {
@@ -834,7 +839,7 @@ return (
           </div>
       </div>
       
-      <div className="bg-primary pt-12 md:pt-24 rounded-b-3xl text-white">
+      <div className="bg-primary md:bg-transparent text-white md:text-foreground pt-12 md:pt-24 rounded-b-3xl">
         <div className="container mx-auto">
             <h1 className="text-3xl font-bold px-4 hidden md:block">Panel de Vendedor</h1>
             <h2 className="text-2xl xs:text-3xl font-bold px-4 text-center md:hidden mt-3">Panel de Vendedor</h2>
@@ -846,7 +851,7 @@ return (
                 </Avatar>
                 <div>
                     <h3 className="text-xl font-bold">{displaySeller.storeName}</h3>
-                    <p className="text-sm text-orange-100">{user?.email}</p>
+                    <p className="text-sm text-orange-100 md:text-muted-foreground">{user?.email}</p>
                 </div>
             </div>
         </div>
@@ -1730,3 +1735,5 @@ function VariantOptions({ groupIndex, control }: { groupIndex: number, control: 
         </div>
     );
 }
+
+    
