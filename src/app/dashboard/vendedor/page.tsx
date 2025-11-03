@@ -234,7 +234,7 @@ function MercadoPagoConnectCard({ seller, onConnect }: { seller: UserProfile | n
     if (seller?.sellerProfile?.mp_access_token) return null;
 
     return (
-        <div className="mx-4 mb-4 p-4 rounded-2xl bg-orange-100 dark:bg-neutral-800 border border-orange-200 dark:border-transparent flex flex-col items-center space-y-3 text-center">
+        <div className="mx-4 mb-4 p-4 rounded-2xl bg-orange-100 dark:bg-neutral-800 flex flex-col items-center space-y-3 text-center">
              <div className="flex items-center gap-2">
                 <AlertCircle className="w-6 h-6 text-orange-500 dark:text-orange-400 flex-shrink-0" />
                 <h4 className="font-bold text-gray-800 dark:text-white">Mercado Pago</h4>
@@ -841,8 +841,8 @@ return (
       
       <div className="bg-primary pt-8 rounded-b-3xl text-white">
         <div className="container mx-auto">
-            <h1 className="text-3xl font-bold px-4 mt-2 hidden md:block md:pt-24">Panel de Vendedor</h1>
-            <h2 className="text-2xl xs:text-3xl font-bold px-4 mt-2 md:hidden">Panel de Vendedor</h2>
+            <h1 className="text-3xl font-bold px-4 hidden md:block md:pt-24">Panel de Vendedor</h1>
+            <h2 className="text-2xl xs:text-3xl font-bold px-4 text-center md:hidden">Panel de Vendedor</h2>
 
             <div className="flex items-center space-x-4 px-4 pb-10 pt-6">
                 <Avatar className="h-16 w-16 rounded-full border-2 border-white/80 dark:border-neutral-border">
@@ -1575,11 +1575,11 @@ return (
                             </div>
                         )}
                     </Card>
-                    <Button onClick={handleNewProductClick} className="w-full font-bold py-3 text-sm active:scale-95 shadow-lg shadow-primary/20" disabled={!userProfile?.sellerProfile}>
-                        <Plus className="w-5 h-5" />
-                        Agregar Producto
-                    </Button>
                 </div>
+                <Button onClick={handleNewProductClick} className="w-full font-bold py-3 text-sm active:scale-95 shadow-lg shadow-primary/20" disabled={!userProfile?.sellerProfile}>
+                    <Plus className="w-5 h-5" />
+                    Agregar Producto
+                </Button>
 
                 {productsLoading ? (
                      <div className="flex items-center justify-center p-10 mt-6">
@@ -1735,5 +1735,3 @@ function VariantOptions({ groupIndex, control }: { groupIndex: number, control: 
         </div>
     );
 }
-
-    
