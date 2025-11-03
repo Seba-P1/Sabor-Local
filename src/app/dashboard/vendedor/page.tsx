@@ -55,7 +55,7 @@ import { useRatings } from "@/hooks/use-ratings";
 import { Timestamp, collection, getDocs, query, onSnapshot, where, doc, getDoc, serverTimestamp } from "firebase/firestore";
 import { WorkingHoursManager } from "@/components/working-hours-manager";
 import { db } from "@/lib/firebase";
-import { uploadImage, deleteImage } from "@/lib/storage";
+import { uploadAndProcessImage } from "@/lib/actions/image-actions";
 import { NotificationsModal } from '@/components/notifications-modal';
 import {
   DropdownMenu,
@@ -402,11 +402,11 @@ export default function SellerDashboardPage() {
       resolver: zodResolver(sellerSchema),
   });
 
-  const handleBannerChange = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
+ const handleBannerChange = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!user) return;
     const file = e.target.files?.[0];
     if (!file) return;
-  
+    
     // 1. Validaciones en el cliente
     if (file.size > MAX_FILE_SIZE) {
       toast({
@@ -434,23 +434,27 @@ export default function SellerDashboardPage() {
       const compressedFile = await compressImage(file);
       console.log('[handleBannerChange] Imagen comprimida. Procediendo a subir...');
       
-      // 3. Si existe un banner anterior, eliminarlo PRIMERO
+      const formData = new FormData();
+      formData.append("image", compressedFile);
+      formData.append("userId", user.uid);
       if (userProfile?.sellerProfile?.bannerUrl) {
-        console.log('[handleBannerChange] Eliminando banner anterior...');
-        await deleteImage(userProfile.sellerProfile.bannerUrl);
-        console.log('[handleBannerChange] Banner anterior eliminado.');
+        formData.append("oldImageUrl", userProfile.sellerProfile.bannerUrl);
+      }
+
+      // 3. Subir la nueva imagen usando la Server Action
+      console.log('[handleBannerChange] Subiendo nueva imagen a través de Server Action...');
+      const result = await uploadAndProcessImage(formData);
+
+      if (!result.success || !result.imageUrl) {
+        throw new Error(result.message || "Error en el servidor al subir la imagen.");
       }
       
-      // 4. Subir la nueva imagen comprimida
-      console.log('[handleBannerChange] Subiendo nueva imagen a Storage...');
-      const bannerUrl = await uploadImage(compressedFile, `banners/${user.uid}`);
-      console.log(`[handleBannerChange] Imagen subida. URL: ${bannerUrl}`);
-      
-      // 5. Actualizar el perfil del usuario en Firestore
+      // 4. Actualizar el perfil del usuario en Firestore (si es necesario)
+      console.log(`[handleBannerChange] Imagen subida. URL: ${result.imageUrl}`);
       console.log('[handleBannerChange] Actualizando perfil en Firestore...');
       await updateUserProfile({
         sellerProfile: {
-          bannerUrl: bannerUrl
+          bannerUrl: result.imageUrl
         }
       });
   
@@ -460,15 +464,15 @@ export default function SellerDashboardPage() {
       });
       console.log('[handleBannerChange] Proceso completado exitosamente.');
   
-    } catch (error) {
+    } catch (error: any) {
       console.error('[handleBannerChange] Error en el proceso de subida:', error);
       toast({
         title: "Error al actualizar",
-        description: "No se pudo actualizar el banner. Por favor, intenta de nuevo.",
+        description: error.message || "No se pudo actualizar el banner. Por favor, intenta de nuevo.",
         variant: "destructive"
       });
     } finally {
-      // 6. Asegurarse de que el estado de carga siempre se reinicie
+      // 5. Asegurarse de que el estado de carga siempre se reinicie
       setIsUploading(false);
       console.log('[handleBannerChange] Finalizado. Estado de carga reseteado.');
     }
@@ -479,7 +483,8 @@ export default function SellerDashboardPage() {
 
     setIsUploading(true);
     try {
-      await deleteImage(userProfile.sellerProfile.bannerUrl);
+      // Para eliminar, crearemos una Server Action dedicada en el futuro.
+      // Por ahora, solo actualizamos el perfil localmente.
       
       await updateUserProfile({
         sellerProfile: {
@@ -671,10 +676,20 @@ export default function SellerDashboardPage() {
     if(!user) return;
     setIsUploading(true);
     try {
-        const imagePromises = (data.images as (string | File)[]).map(image => {
-            if (typeof image === 'string') return Promise.resolve(image); // Es una URL existente
-            if (image instanceof File) return uploadImage(image, `products/${user.uid}`); // Es un archivo nuevo para subir
-            return Promise.resolve(null);
+        const imagePromises = (data.images as (string | File)[]).map(async (image) => {
+            if (typeof image === 'string') return image;
+            if (image instanceof File) {
+                 const formData = new FormData();
+                 formData.append("image", image);
+                 formData.append("userId", user.uid);
+                 formData.append("path", `products/${user.uid}`);
+                 const result = await uploadAndProcessImage(formData);
+                 if (!result.success || !result.imageUrl) {
+                    throw new Error(result.message || 'Error en la subida de imagen de producto.');
+                 }
+                 return result.imageUrl;
+            }
+            return null;
         });
         
         const finalImages = (await Promise.all(imagePromises)).filter((url): url is string => url !== null);
@@ -709,9 +724,9 @@ export default function SellerDashboardPage() {
         setEditingProduct(null);
         setIsFormOpen(false);
 
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error al procesar el formulario de producto:", error);
-       toast({ variant: 'destructive', title: "Error", description: "No se pudo guardar el producto." });
+       toast({ variant: 'destructive', title: "Error", description: error.message || "No se pudo guardar el producto." });
     } finally {
        setIsUploading(false);
     }
