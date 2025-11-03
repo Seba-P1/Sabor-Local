@@ -842,7 +842,7 @@ return (
       <div className="bg-primary pt-8 rounded-b-3xl text-white">
         <div className="container mx-auto">
             <h1 className="text-3xl font-bold px-4 hidden md:block md:pt-24">Panel de Vendedor</h1>
-            <h2 className="text-2xl xs:text-3xl font-bold px-4 text-center md:hidden">Panel de Vendedor</h2>
+            <h2 className="text-2xl xs:text-3xl font-bold px-4 text-center md:hidden mt-2">Panel de Vendedor</h2>
 
             <div className="flex items-center space-x-4 px-4 pb-10 pt-6">
                 <Avatar className="h-16 w-16 rounded-full border-2 border-white/80 dark:border-neutral-border">
