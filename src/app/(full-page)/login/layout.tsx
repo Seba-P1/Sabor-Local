@@ -23,7 +23,7 @@ export default function LoginLayout({
       disableTransitionOnChange
     >
       <UserProvider>
-        <div className="h-screen overflow-hidden">
+        <div className="min-h-screen overflow-hidden">
           {children}
         </div>
       </UserProvider>
