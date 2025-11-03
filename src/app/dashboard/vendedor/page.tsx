@@ -373,19 +373,16 @@ export default function SellerDashboardPage() {
   const [isUploading, setIsUploading] = useState(false);
   
   const [isHeaderVisible, setIsHeaderVisible] = useState(true);
-  const lastScrollY = useRef(0);
-
+  
   const handleScroll = useCallback(() => {
-    const currentScrollY = window.scrollY;
-    
-    if (currentScrollY <= 50) {
-      setIsHeaderVisible(true);
-    } else {
-      setIsHeaderVisible(false);
-    } 
-    
-    lastScrollY.current = currentScrollY;
+      const currentScrollY = window.scrollY;
+      if (currentScrollY > 50) {
+          setIsHeaderVisible(false);
+      } else {
+          setIsHeaderVisible(true);
+      }
   }, []);
+
 
   useEffect(() => {
     window.addEventListener('scroll', handleScroll, { passive: true });
@@ -405,23 +402,23 @@ export default function SellerDashboardPage() {
       resolver: zodResolver(sellerSchema),
   });
 
-  const handleBannerChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleBannerChange = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!user) return;
     const file = e.target.files?.[0];
     if (!file) return;
   
+    // 1. Validaciones en el cliente
     if (file.size > MAX_FILE_SIZE) {
       toast({
-        title: "Error",
+        title: "Error: Archivo muy grande",
         description: "La imagen no puede superar los 8MB.",
         variant: "destructive"
       });
       return;
     }
-  
     if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
       toast({
-        title: "Error",
+        title: "Error: Formato no soportado",
         description: "Solo se admiten archivos de imagen (JPG, PNG, WebP, HEIC).",
         variant: "destructive"
       });
@@ -429,14 +426,28 @@ export default function SellerDashboardPage() {
     }
   
     setIsUploading(true);
+    console.log('[handleBannerChange] Iniciando subida de banner...');
+    
     try {
+      // 2. Comprimir la imagen
+      console.log('[handleBannerChange] Comprimiendo imagen...');
+      const compressedFile = await compressImage(file);
+      console.log('[handleBannerChange] Imagen comprimida. Procediendo a subir...');
+      
+      // 3. Si existe un banner anterior, eliminarlo PRIMERO
       if (userProfile?.sellerProfile?.bannerUrl) {
+        console.log('[handleBannerChange] Eliminando banner anterior...');
         await deleteImage(userProfile.sellerProfile.bannerUrl);
+        console.log('[handleBannerChange] Banner anterior eliminado.');
       }
       
-      const compressedFile = await compressImage(file);
+      // 4. Subir la nueva imagen comprimida
+      console.log('[handleBannerChange] Subiendo nueva imagen a Storage...');
       const bannerUrl = await uploadImage(compressedFile, `banners/${user.uid}`);
+      console.log(`[handleBannerChange] Imagen subida. URL: ${bannerUrl}`);
       
+      // 5. Actualizar el perfil del usuario en Firestore
+      console.log('[handleBannerChange] Actualizando perfil en Firestore...');
       await updateUserProfile({
         sellerProfile: {
           bannerUrl: bannerUrl
@@ -444,20 +455,24 @@ export default function SellerDashboardPage() {
       });
   
       toast({
-        title: "Banner actualizado",
-        description: "La imagen de portada se actualizó correctamente."
+        title: "¡Éxito!",
+        description: "El banner de portada se actualizó correctamente."
       });
+      console.log('[handleBannerChange] Proceso completado exitosamente.');
+  
     } catch (error) {
-      console.error('Error al subir banner:', error);
+      console.error('[handleBannerChange] Error en el proceso de subida:', error);
       toast({
-        title: "Error",
-        description: "No se pudo actualizar el banner.",
+        title: "Error al actualizar",
+        description: "No se pudo actualizar el banner. Por favor, intenta de nuevo.",
         variant: "destructive"
       });
     } finally {
+      // 6. Asegurarse de que el estado de carga siempre se reinicie
       setIsUploading(false);
+      console.log('[handleBannerChange] Finalizado. Estado de carga reseteado.');
     }
-  };
+  }, [user, userProfile, toast, updateUserProfile]);
 
   const handleRemoveBanner = async () => {
     if (!user || !userProfile?.sellerProfile?.bannerUrl) return;
@@ -896,7 +911,7 @@ return (
           </div>
       </div>
       
-      <div className="bg-primary md:bg-transparent text-white md:text-foreground pt-12 md:pt-24 rounded-b-3xl">
+      <div className="bg-primary md:bg-transparent text-white md:text-foreground pt-8 md:pt-24 rounded-b-3xl">
         <div className="container mx-auto">
             <h1 className="text-3xl font-bold px-4 hidden md:block">Panel de Vendedor</h1>
             <h2 className="text-2xl xs:text-3xl font-bold px-4 text-center md:hidden mt-3">Panel de Vendedor</h2>
@@ -1750,4 +1765,3 @@ return (
     </div>
   );
 }
-

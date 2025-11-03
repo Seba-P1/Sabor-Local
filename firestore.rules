@@ -1,3 +1,4 @@
+
 rules_version = '2';
 
 service cloud.firestore {
@@ -50,6 +51,15 @@ service cloud.firestore {
       match /products/{productId} {
         allow read, write: if request.auth != null && request.auth.uid == userId;
       }
+      
+      // Subcolección para los banners del vendedor
+      match /banners/{imageId} {
+        allow write: if request.auth != null && request.auth.uid == userId
+                    && request.resource.size < 5 * 1024 * 1024 // Max 5MB
+                    && request.resource.contentType.matches('image/.*');
+        allow read: if true; // Banners son públicos
+      }
+
 
       // ======================================================
       //  NOTIFICACIONES (subcolección /users/{userId}/notifications)

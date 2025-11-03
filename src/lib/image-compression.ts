@@ -15,17 +15,21 @@ const options = {
  * @returns El archivo de imagen comprimido.
  */
 export async function compressImage(file: File): Promise<File> {
+  console.log(`[compressImage] Tamaño original: ${(file.size / 1024 / 1024).toFixed(2)} MB`);
+  const startTime = Date.now();
+
   try {
-    // console.log(`Tamaño original: ${(file.size / 1024 / 1024).toFixed(2)} MB`);
-    
     const compressedFile = await imageCompression(file, options);
+    const endTime = Date.now();
     
-    // console.log(`Tamaño comprimido: ${(compressedFile.size / 1024 / 1024).toFixed(2)} MB`);
-    // console.log(`Reducción de tamaño del ${(100 - (compressedFile.size / file.size) * 100).toFixed(2)}%`);
+    console.log(`[compressImage] Tamaño comprimido: ${(compressedFile.size / 1024 / 1024).toFixed(2)} MB`);
+    console.log(`[compressImage] Reducción de tamaño del ${(100 - (compressedFile.size / file.size) * 100).toFixed(2)}%`);
+    console.log(`[compressImage] Tiempo de compresión: ${endTime - startTime} ms`);
     
     return compressedFile;
   } catch (error) {
-    console.error('Error durante la compresión de la imagen:', error);
+    const endTime = Date.now();
+    console.error(`[compressImage] Error durante la compresión (${endTime - startTime} ms):`, error);
     // Si la compresión falla, devuelve el archivo original
     // para no interrumpir el flujo del usuario.
     return file;

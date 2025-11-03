@@ -1,6 +1,7 @@
 
 import { ref, uploadBytes, getDownloadURL, deleteObject } from "firebase/storage";
 import { storage } from "./firebase";
+import { nanoid } from "nanoid";
 
 /**
  * Sube un archivo a Firebase Storage y devuelve su URL de descarga.
@@ -13,16 +14,22 @@ export async function uploadImage(file: File, path: string): Promise<string> {
     throw new Error("No se proporcionó ningún archivo para subir.");
   }
 
-  const storageRef = ref(storage, `${path}/${Date.now()}_${file.name}`);
+  const imageId = nanoid();
+  const fileExtension = file.name.split('.').pop() || 'webp';
+  const fileName = `${imageId}.${fileExtension}`;
+  const storageRef = ref(storage, `${path}/${fileName}`);
+  
+  console.log(`[uploadImage] Iniciando subida de '${file.name}' a la ruta: ${storageRef.fullPath}`);
 
   try {
     const snapshot = await uploadBytes(storageRef, file);
     const downloadURL = await getDownloadURL(snapshot.ref);
-    console.log(`Imagen subida exitosamente: ${downloadURL}`);
+    console.log(`[uploadImage] Imagen subida exitosamente. URL: ${downloadURL}`);
     return downloadURL;
   } catch (error) {
-    console.error("Error al subir la imagen a Firebase Storage:", error);
-    throw new Error("No se pudo subir la imagen.");
+    console.error(`[uploadImage] Error al subir la imagen a Firebase Storage en ${storageRef.fullPath}:`, error);
+    // Re-lanzamos el error para que sea capturado por el llamador (handleBannerChange)
+    throw new Error("No se pudo subir la imagen a Firebase.");
   }
 }
 
@@ -32,21 +39,27 @@ export async function uploadImage(file: File, path: string): Promise<string> {
  */
 export async function deleteImage(url: string): Promise<void> {
   if (!url) {
-    console.warn("Se intentó eliminar una imagen sin proporcionar URL.");
+    console.warn("[deleteImage] Se intentó eliminar una imagen sin proporcionar URL.");
     return;
   }
+  
+  console.log(`[deleteImage] Intentando eliminar imagen con URL: ${url}`);
 
   try {
-    const imageRef = ref(storage, url);
+    // Extrae la ruta del archivo desde la URL de Firebase Storage
+    const imagePath = new URL(url).pathname.split('/o/')[1].split('?')[0];
+    const decodedPath = decodeURIComponent(imagePath);
+    const imageRef = ref(storage, decodedPath);
+
     await deleteObject(imageRef);
-    console.log(`Imagen eliminada exitosamente: ${url}`);
+    console.log(`[deleteImage] Imagen en ruta '${decodedPath}' eliminada exitosamente.`);
   } catch (error: any) {
-    // Si la imagen ya no existe (error 'storage/object-not-found'), no es un error crítico.
     if (error.code === 'storage/object-not-found') {
-      console.warn(`La imagen a eliminar no se encontró en Storage (puede haber sido eliminada previamente): ${url}`);
+      console.warn(`[deleteImage] La imagen a eliminar no se encontró en Storage (puede haber sido eliminada previamente): ${url}`);
     } else {
-      console.error("Error al eliminar la imagen de Firebase Storage:", error);
-      throw new Error("No se pudo eliminar la imagen anterior.");
+      console.error(`[deleteImage] Error al eliminar la imagen de Firebase Storage:`, error);
+      // No lanzamos un error crítico aquí, para no interrumpir flujos como la subida de una nueva imagen
+      // si la eliminación de la antigua falla.
     }
   }
 }
