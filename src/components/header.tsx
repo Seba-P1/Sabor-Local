@@ -157,7 +157,19 @@ const ActionButtons = React.memo(function ActionButtons() {
 
   return (
       <div className="flex items-center gap-1 p-1">
-        <NotificationsModal />
+        <NotificationsModal>
+            <Button 
+              type="button"
+              variant="ghost" 
+              size="icon" 
+              className="h-8 w-8 sm:h-9 sm:w-9 rounded-full"
+              aria-label="Ver notificaciones"
+            >
+              <Bell className="h-5 w-5" />
+              <span className="sr-only">Ver notificaciones</span>
+            </Button>
+        </NotificationsModal>
+        
         <FavoritesSheet>
           <Button 
             type="button"
@@ -438,6 +450,3 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery }
 }, (prevProps, nextProps) => {
     return prevProps.searchQuery === nextProps.searchQuery;
 });
-
-
-    
