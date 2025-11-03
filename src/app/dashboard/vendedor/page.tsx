@@ -839,7 +839,7 @@ return (
       </div>
 
       {/* Title alignment for mobile and desktop */}
-      <div className="pt-16 md:pt-8 mb-4">
+      <div className="pt-16 md:pt-24 mb-4">
         <h1 className="text-2xl sm:text-3xl font-bold font-headline text-left">
             Panel de Vendedor
         </h1>
