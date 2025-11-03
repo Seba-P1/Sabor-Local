@@ -234,20 +234,20 @@ function MercadoPagoConnectCard({ seller, onConnect }: { seller: UserProfile | n
     if (seller?.sellerProfile?.mp_access_token) return null;
 
     return (
-        <div className="mx-4 mb-4 p-4 rounded-2xl bg-orange-100 dark:bg-neutral-800 border border-orange-200 dark:border-transparent flex items-start space-x-3">
-             <AlertCircle className="w-6 h-6 text-orange-500 dark:text-orange-400 mt-1 flex-shrink-0" />
+        <div className="mx-4 mb-4 p-4 rounded-2xl bg-orange-100 dark:bg-neutral-800 border border-orange-200 dark:border-transparent flex flex-col items-center space-y-3 text-center">
+             <AlertCircle className="w-6 h-6 text-orange-500 dark:text-orange-400 flex-shrink-0" />
              <div>
                 <h4 className="font-bold text-gray-800 dark:text-white">Mercado Pago</h4>
                 <p className="text-sm text-gray-600 dark:text-neutral-400">Conectá tu cuenta para recibir pagos de forma automática y segura.</p>
+                </div>
                 <Button 
                     size="sm"
                     onClick={onConnect} 
-                    className="mt-3 bg-orange-500 text-white font-semibold py-2 px-4 rounded-lg text-sm shadow hover:bg-orange-600"
+                    className="mt-3 bg-orange-500 text-white font-semibold py-2 px-4 rounded-full text-sm shadow hover:bg-orange-600"
                     disabled={!seller?.sellerProfile}
                 >
-                    {seller?.sellerProfile ? 'Conectar con Mercado Pago' : 'Guarda tu perfil para conectar'}
+                    {seller?.sellerProfile ? 'Conectar' : 'Guarda tu perfil para conectar'}
                 </Button>
-             </div>
         </div>
     );
 }
@@ -778,7 +778,6 @@ const isManuallyOpen = userProfile?.sellerProfile?.manualStatus === 'open';
 return (
     <div className="bg-background dark:bg-neutral-darkest min-h-screen">
       
-      {/* Mobile Header (Hidden, logic moved into the main component) */}
       <div className="md:hidden">
           <div className="fixed top-0 left-0 right-0 z-50 transition-transform duration-300">
               <div className="container mx-auto flex items-center justify-between h-16 px-4">
@@ -814,33 +813,11 @@ return (
           </div>
       </div>
       
-      {/* New Header Banner */}
-      <div className="bg-background dark:bg-neutral-darkest pt-8 rounded-b-3xl text-foreground dark:text-white md:pt-24">
+      <div className="bg-background dark:bg-neutral-darkest pt-16 md:pt-24 rounded-b-3xl text-foreground dark:text-white">
         <div className="container mx-auto">
-            {/* Title for Desktop */}
             <h1 className="text-3xl font-bold px-4 mt-2 hidden md:block">Panel de Vendedor</h1>
-            
-            {/* Mobile Nav */}
-             <nav className="flex md:hidden justify-between items-center px-4 py-3">
-                <Button variant="ghost" size="icon" className="text-white" onClick={() => router.back()}>
-                    <ArrowLeft className="w-6 h-6"/>
-                </Button>
-                 <div className="flex items-center gap-2">
-                     <Button variant="ghost" size="icon" className="text-white" onClick={() => router.push('/')}>
-                        <Home className="w-6 h-6"/>
-                     </Button>
-                    <NotificationsModal>
-                        <Button variant="ghost" size="icon" className="text-white">
-                           <Bell className="w-6 h-6"/>
-                        </Button>
-                    </NotificationsModal>
-                </div>
-            </nav>
+            <h2 className="text-2xl xs:text-3xl font-bold px-4 mt-2 md:hidden">Panel de Vendedor</h2>
 
-            {/* Title for Mobile */}
-            <h2 className="text-3xl font-bold px-4 mt-2 md:hidden">Panel de Vendedor</h2>
-
-            {/* Profile Info */}
             <div className="flex items-center space-x-4 px-4 pb-10 pt-6">
                 <Avatar className="h-16 w-16 rounded-full border-2 border-white/80 dark:border-neutral-border">
                     <AvatarImage src={userProfile?.sellerProfile?.avatar || user?.photoURL || undefined} alt="Perfil" />
@@ -854,7 +831,6 @@ return (
         </div>
       </div>
 
-      {/* Floating Availability Card */}
       <div className="container mx-auto">
         <div className="mx-4 -mt-8 mb-4 p-4 px-6 rounded-full bg-card dark:bg-neutral-800 shadow-lg z-10 relative flex justify-between items-center">
             <span className="font-medium text-lg">Disponibilidad</span>
