@@ -20,7 +20,7 @@ export default function LoginPage() {
 
       {/* Login Form Container */}
       <div className="relative z-10 w-full max-w-sm">
-        <div className="bg-neutral-darkest/80 backdrop-blur-sm border border-border/20 p-6 rounded-lg shadow-2xl">
+        <div className="bg-neutral-darkest/80 backdrop-blur-sm border border-border/20 p-6 sm:py-8 rounded-lg shadow-2xl">
           <div className="grid gap-2 text-center mb-4">
             <Link href="/" className="mb-1">
                 <Image src="/logo-dark.svg" alt="SaborLocalRC" width={150} height={40} className="object-contain mx-auto" />

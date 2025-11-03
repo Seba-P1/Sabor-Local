@@ -95,21 +95,21 @@ export function UserAuthForm() {
               {errors.email && <p className="text-sm text-destructive">{errors.email.message}</p>}
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="password">Contraseña</Label>
-              <Input id="password" type="password" disabled={isFormDisabled} {...register("password")} />
-              {errors.password && <p className="text-sm text-destructive">{errors.password.message}</p>}
-              {activeTab === 'login' && (
-                <div className="flex justify-end">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="password">Contraseña</Label>
+                {activeTab === 'login' && (
                   <Link
                     href="/forgot-password"
-                    className="text-sm text-blue-500 hover:text-blue-600 underline-offset-4 hover:underline"
+                    className="text-sm text-primary hover:text-primary/80 underline-offset-4 hover:underline"
                   >
                     ¿Olvidaste tu contraseña?
                   </Link>
-                </div>
-              )}
+                )}
+              </div>
+              <Input id="password" type="password" disabled={isFormDisabled} {...register("password")} />
+              {errors.password && <p className="text-sm text-destructive">{errors.password.message}</p>}
             </div>
-            <Button type="submit" disabled={isFormDisabled} className="mt-2">
+            <Button type="submit" disabled={isFormDisabled} className="mt-2 bg-primary hover:bg-primary/90">
               {isFormDisabled && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               {activeTab === 'login' ? 'Ingresar' : 'Crear cuenta'}
             </Button>
