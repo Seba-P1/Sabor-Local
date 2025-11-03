@@ -825,20 +825,25 @@ return (
                   >
                       <Home className="w-5 h-5 text-foreground" />
                   </Button>
-                  <NotificationsModal />
+                  <NotificationsModal>
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-10 w-10 p-2 rounded-full bg-background/60 backdrop-blur-sm"
+                    >
+                        <Bell className="w-5 h-5 text-foreground" />
+                    </Button>
+                </NotificationsModal>
               </div>
           </div>
       </div>
 
-      {/* Title alignment for mobile */}
+      {/* Title alignment for mobile and desktop */}
       <div className="pt-16 md:pt-8 mb-4">
-        <h1 className="text-2xl sm:text-3xl font-bold font-headline md:block text-left">
+        <h1 className="text-2xl sm:text-3xl font-bold font-headline text-left">
             Panel de Vendedor
         </h1>
       </div>
-      
-      {/* Title for desktop */}
-      <h1 className="text-2xl sm:text-3xl font-bold font-headline mb-4 hidden">Panel de Vendedor</h1>
       
       <Card className="mb-4 sm:mb-6 p-4">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
