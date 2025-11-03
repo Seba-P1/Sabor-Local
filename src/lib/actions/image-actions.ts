@@ -5,9 +5,6 @@ import { adminApp } from "@/lib/auth/admin";
 import { getStorage, getDownloadURL } from "firebase-admin/storage";
 import { nanoid } from "nanoid";
 
-const storage = getStorage(adminApp);
-const bucket = storage.bucket(process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET);
-
 interface UploadResult {
     success: boolean;
     imageUrl?: string;
@@ -18,6 +15,17 @@ export async function uploadAndProcessImage(formData: FormData): Promise<UploadR
   const imageFile = formData.get("image") as File | null;
   const userId = formData.get("userId") as string;
   let uploadPath = formData.get("path") as string | `banners/${string}`;
+
+  // 1. Validar la configuración del servidor primero
+  const bucketName = process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
+  if (!bucketName) {
+    const errorMessage = "La configuración del servidor es incorrecta: falta el nombre del bucket de almacenamiento.";
+    console.error(`[Server Action] ${errorMessage}`);
+    return { success: false, message: errorMessage };
+  }
+
+  const storage = getStorage(adminApp);
+  const bucket = storage.bucket(bucketName);
   
   if (!imageFile) {
     return { success: false, message: "No se proporcionó ningún archivo." };
@@ -26,7 +34,6 @@ export async function uploadAndProcessImage(formData: FormData): Promise<UploadR
     return { success: false, message: "No se proporcionó el ID de usuario." };
   }
 
-  // Si no se especifica una ruta, usar la de banners por defecto.
   if (!uploadPath) {
       uploadPath = `banners/${userId}`;
   }
@@ -39,7 +46,6 @@ export async function uploadAndProcessImage(formData: FormData): Promise<UploadR
   try {
     const buffer = Buffer.from(await imageFile.arrayBuffer());
     
-    // Subir el buffer al bucket de Firebase Storage
     const file = bucket.file(filePath);
     await file.save(buffer, {
       metadata: {
@@ -47,7 +53,6 @@ export async function uploadAndProcessImage(formData: FormData): Promise<UploadR
       },
     });
 
-    // Obtener la URL pública de la imagen subida
     const downloadURL = await getDownloadURL(file);
     
     console.log(`[Server Action] Imagen subida exitosamente a ${filePath}. URL: ${downloadURL}`);
@@ -56,6 +61,11 @@ export async function uploadAndProcessImage(formData: FormData): Promise<UploadR
 
   } catch (error: any) {
     console.error(`[Server Action] Error al subir la imagen a Firebase Storage:`, error);
-    return { success: false, message: "Error del servidor al procesar la imagen. Detalles: " + error.message };
+    // Devuelve un mensaje más específico si es un error de API de Google
+    if (error.response && error.response.data) {
+       const detailedError = JSON.stringify(error.response.data);
+       return { success: false, message: "Error del servidor al procesar la imagen. Detalles: " + detailedError };
+    }
+    return { success: false, message: "Error del servidor al procesar la imagen." };
   }
 }

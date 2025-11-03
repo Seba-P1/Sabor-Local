@@ -375,13 +375,14 @@ export default function SellerDashboardPage() {
   const [isHeaderVisible, setIsHeaderVisible] = useState(true);
   
   const handleScroll = useCallback(() => {
-      const currentScrollY = window.scrollY;
-      if (currentScrollY > 50) {
-          setIsHeaderVisible(false);
-      } else {
-          setIsHeaderVisible(true);
-      }
-  }, []);
+    const currentScrollY = window.scrollY;
+    // Ocultar si el scroll es > 50px, mostrar solo si es < 50px
+    if (currentScrollY > 50) {
+      if (isHeaderVisible) setIsHeaderVisible(false);
+    } else {
+      if (!isHeaderVisible) setIsHeaderVisible(true);
+    }
+  }, [isHeaderVisible]);
 
 
   useEffect(() => {
@@ -402,11 +403,11 @@ export default function SellerDashboardPage() {
       resolver: zodResolver(sellerSchema),
   });
 
- const handleBannerChange = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleBannerChange = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!user) return;
     const file = e.target.files?.[0];
     if (!file) return;
-
+  
     if (file.size > MAX_FILE_SIZE) {
       toast({ title: "Error: Archivo muy grande", description: "La imagen no puede superar los 8MB.", variant: "destructive" });
       return;
@@ -430,7 +431,7 @@ export default function SellerDashboardPage() {
       
       console.log('[handleBannerChange] Subiendo nueva imagen a través de Server Action...');
       const result = await uploadAndProcessImage(formData);
-
+  
       if (!result.success || !result.imageUrl) {
         throw new Error(result.message || "Error en el servidor al subir la imagen.");
       }
