@@ -65,16 +65,15 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { compressImage } from "@/lib/image-compression";
 
-const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
-const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
+const MAX_FILE_SIZE = 8 * 1024 * 1024; // 8MB
+const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp", "image/heic"];
 
 const imageSchema = z.union([
   z.string().url("URL inválida"),
   z.any().refine(
-    (file) => file instanceof File && file.size <= MAX_FILE_SIZE, `El tamaño máximo es 5MB.`
-  ).refine(
-    (file) => file instanceof File && ACCEPTED_IMAGE_TYPES.includes(file.type), "Formato de imagen no válido."
+    (file) => file instanceof File, "Debe ser un archivo."
   )
 ]);
 
@@ -296,6 +295,60 @@ function ActiveShippingAlertCard({ alert }: { alert: ShippingAlert }) {
   )
 }
 
+function VariantOptions({ groupIndex, control }: { groupIndex: number, control: any }) {
+    const { fields, append, remove } = useFieldArray({
+        control,
+        name: `variants.${groupIndex}.options`
+    });
+
+    return (
+        <div className="space-y-3">
+             <Label>Opciones</Label>
+            {fields.map((optionField, optionIndex) => (
+                <div key={optionField.id} className="grid grid-cols-12 gap-2 items-center">
+                    <div className="col-span-5 space-y-1">
+                        <Input
+                            placeholder="Nombre Opción"
+                            {...control.register(`variants.${groupIndex}.options.${optionIndex}.label`)}
+                        />
+                    </div>
+                    <div className="col-span-3 space-y-1">
+                        <Input
+                            type="number"
+                            placeholder="Stock"
+                            {...control.register(`variants.${groupIndex}.options.${optionIndex}.stock`)}
+                        />
+                    </div>
+                    <div className="col-span-3 space-y-1 relative">
+                         <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">$</span>
+                        <Input
+                            type="number"
+                            placeholder="Precio Extra"
+                            className="pl-6"
+                            {...control.register(`variants.${groupIndex}.options.${optionIndex}.extraUnitPrice`)}
+                        />
+                    </div>
+                     <div className="col-span-1 flex justify-end">
+                        <Button type="button" variant="ghost" size="icon" onClick={() => remove(optionIndex)}>
+                            <Trash2 className="h-4 w-4 text-destructive" />
+                        </Button>
+                    </div>
+                </div>
+            ))}
+             <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="mt-2"
+                onClick={() => append({ id: crypto.randomUUID(), label: '', stock: 0, extraUnitPrice: 0 })}
+            >
+                <PlusCircle className="mr-2"/>
+                Agregar Opción
+            </Button>
+        </div>
+    );
+}
+
 export default function SellerDashboardPage() {
   const { user, userProfile, updateUserProfile, addRoleToUser, isLoading: isAuthLoading } = useUser();
   const router = useRouter();
@@ -327,8 +380,7 @@ export default function SellerDashboardPage() {
     
     if (currentScrollY <= 50) {
       setIsHeaderVisible(true);
-    } else if (currentScrollY > lastScrollY.current) {
-      // Scrolling down
+    } else {
       setIsHeaderVisible(false);
     } 
     
@@ -361,7 +413,7 @@ export default function SellerDashboardPage() {
     if (file.size > MAX_FILE_SIZE) {
       toast({
         title: "Error",
-        description: "La imagen no puede superar los 5MB.",
+        description: "La imagen no puede superar los 8MB.",
         variant: "destructive"
       });
       return;
@@ -370,7 +422,7 @@ export default function SellerDashboardPage() {
     if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
       toast({
         title: "Error",
-        description: "Solo se admiten archivos de imagen (JPG, PNG, WebP).",
+        description: "Solo se admiten archivos de imagen (JPG, PNG, WebP, HEIC).",
         variant: "destructive"
       });
       return;
@@ -382,7 +434,8 @@ export default function SellerDashboardPage() {
         await deleteImage(userProfile.sellerProfile.bannerUrl);
       }
       
-      const bannerUrl = await uploadImage(file, `banners/${user.uid}`);
+      const compressedFile = await compressImage(file);
+      const bannerUrl = await uploadImage(compressedFile, `banners/${user.uid}`);
       
       await updateUserProfile({
         sellerProfile: {
@@ -601,10 +654,11 @@ export default function SellerDashboardPage() {
 
   const onProductSubmit: SubmitHandler<ProductFormValues> = useCallback(async (data) => {
     if(!user) return;
+    setIsUploading(true);
     try {
         const imagePromises = (data.images as (string | File)[]).map(image => {
-            if (typeof image === 'string') return Promise.resolve(image);
-            if (image instanceof File) return uploadImage(image, `products/${user.uid}`);
+            if (typeof image === 'string') return Promise.resolve(image); // Es una URL existente
+            if (image instanceof File) return uploadImage(image, `products/${user.uid}`); // Es un archivo nuevo para subir
             return Promise.resolve(null);
         });
         
@@ -612,6 +666,7 @@ export default function SellerDashboardPage() {
 
         if (finalImages.length === 0) {
             toast({ variant: 'destructive', title: "Error", description: "Debes subir al menos una imagen." });
+            setIsUploading(false);
             return;
         }
         
@@ -642,6 +697,8 @@ export default function SellerDashboardPage() {
     } catch (error) {
       console.error("Error al procesar el formulario de producto:", error);
        toast({ variant: 'destructive', title: "Error", description: "No se pudo guardar el producto." });
+    } finally {
+       setIsUploading(false);
     }
   }, [user, editingProduct, addProduct, updateProduct, resetProductForm, toast]);
 
@@ -973,30 +1030,39 @@ return (
                             variant="outline"
                             className="w-full"
                             onClick={() => fileInputRef.current?.click()}
+                            disabled={isUploading}
                           >
-                            <Upload className="mr-2"/>
-                            Agregar imágenes
+                            {isUploading ? <Loader2 className="mr-2 animate-spin"/> : <Upload className="mr-2"/>}
+                            {isUploading ? 'Procesando imágenes...' : 'Agregar imágenes'}
                           </Button>
                           <Input
                               type="file"
                               multiple
                               className="hidden"
                               ref={fileInputRef}
-                              onChange={(e) => {
+                              onChange={async (e) => {
+                                setIsUploading(true);
                                 const files = Array.from(e.target.files || []);
-                                files.forEach(file => {
+                                for (const file of files) {
                                   if (file.size > MAX_FILE_SIZE) {
-                                    toast({ variant: 'destructive', title: "Archivo muy grande", description: `La imagen ${file.name} supera los 5MB.`});
-                                    return;
+                                    toast({ variant: 'destructive', title: "Archivo muy grande", description: `La imagen ${file.name} supera los 8MB.`});
+                                    continue;
                                   }
                                   if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
                                      toast({ variant: 'destructive', title: "Formato no válido", description: `La imagen ${file.name} no es un formato válido.`});
-                                    return;
+                                     continue;
                                   }
-                                  appendImage(file);
-                                });
+                                  try {
+                                    const compressedFile = await compressImage(file);
+                                    appendImage(compressedFile);
+                                  } catch (error) {
+                                    toast({ variant: 'destructive', title: "Error de compresión", description: `No se pudo procesar ${file.name}.`});
+                                  }
+                                }
+                                setIsUploading(false);
                               }}
-                              accept="image/png, image/jpeg, image/webp"
+                              accept={ACCEPTED_IMAGE_TYPES.join(',')}
+                              disabled={isUploading}
                           />
                           {productErrors.images && <p className="text-sm text-destructive">{productErrors.images.message as string}</p>}
                       </div>
@@ -1114,7 +1180,10 @@ return (
                   </div>
                   <DialogFooter className="border-t flex-shrink-0 bg-background">
                       <Button type="button" variant="ghost" onClick={handleCloseDialog}>Cerrar</Button>
-                      <Button type="submit">{editingProduct ? 'Guardar Cambios' : 'Agregar Producto'}</Button>
+                      <Button type="submit" disabled={isUploading}>
+                        {isUploading && <Loader2 className="mr-2 animate-spin" />}
+                        {isUploading ? 'Guardando...' : (editingProduct ? 'Guardar Cambios' : 'Agregar Producto')}
+                      </Button>
                   </DialogFooter>
                </form>
           </DialogContent>
@@ -1682,58 +1751,3 @@ return (
   );
 }
 
-function VariantOptions({ groupIndex, control }: { groupIndex: number, control: any }) {
-    const { fields, append, remove } = useFieldArray({
-        control,
-        name: `variants.${groupIndex}.options`
-    });
-
-    return (
-        <div className="space-y-3">
-             <Label>Opciones</Label>
-            {fields.map((optionField, optionIndex) => (
-                <div key={optionField.id} className="grid grid-cols-12 gap-2 items-center">
-                    <div className="col-span-5 space-y-1">
-                        <Input
-                            placeholder="Nombre Opción"
-                            {...control.register(`variants.${groupIndex}.options.${optionIndex}.label`)}
-                        />
-                    </div>
-                    <div className="col-span-3 space-y-1">
-                        <Input
-                            type="number"
-                            placeholder="Stock"
-                            {...control.register(`variants.${groupIndex}.options.${optionIndex}.stock`)}
-                        />
-                    </div>
-                    <div className="col-span-3 space-y-1 relative">
-                         <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">$</span>
-                        <Input
-                            type="number"
-                            placeholder="Precio Extra"
-                            className="pl-6"
-                            {...control.register(`variants.${groupIndex}.options.${optionIndex}.extraUnitPrice`)}
-                        />
-                    </div>
-                     <div className="col-span-1 flex justify-end">
-                        <Button type="button" variant="ghost" size="icon" onClick={() => remove(optionIndex)}>
-                            <Trash2 className="h-4 w-4 text-destructive" />
-                        </Button>
-                    </div>
-                </div>
-            ))}
-             <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="mt-2"
-                onClick={() => append({ id: crypto.randomUUID(), label: '', stock: 0, extraUnitPrice: 0 })}
-            >
-                <PlusCircle className="mr-2"/>
-                Agregar Opción
-            </Button>
-        </div>
-    );
-}
-
-    
