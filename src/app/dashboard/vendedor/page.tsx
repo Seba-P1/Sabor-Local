@@ -1,5 +1,5 @@
 
-"use client";
+      "use client";
 
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { useForm, type SubmitHandler, Controller, useFieldArray } from "react-hook-form";
@@ -319,20 +319,15 @@ export default function SellerDashboardPage() {
   const [sellerActiveAlerts, setSellerActiveAlerts] = useState<ShippingAlert[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   
-  // State for scroll animation
   const [isHeaderVisible, setIsHeaderVisible] = useState(true);
-  const lastScrollY = useRef(0);
 
   const handleScroll = useCallback(() => {
     const currentScrollY = window.scrollY;
-    if (currentScrollY > lastScrollY.current && currentScrollY > 100) {
-      // Scrolling down
+    if (currentScrollY > 50) {
       setIsHeaderVisible(false);
     } else {
-      // Scrolling up
       setIsHeaderVisible(true);
     }
-    lastScrollY.current = currentScrollY;
   }, []);
 
   useEffect(() => {
@@ -402,7 +397,7 @@ export default function SellerDashboardPage() {
         variant: "destructive"
       });
     } finally {
-      setIsUploading(true);
+      setIsUploading(false);
     }
   };
 
@@ -431,7 +426,7 @@ export default function SellerDashboardPage() {
         variant: "destructive"
       });
     } finally {
-        setIsUploading(true);
+        setIsUploading(false);
     }
   };
 
@@ -839,9 +834,9 @@ return (
           </div>
       </div>
       
-      <div className="bg-primary pt-8 rounded-b-3xl text-white">
+      <div className="bg-primary pt-12 md:pt-24 rounded-b-3xl text-white">
         <div className="container mx-auto">
-            <h1 className="text-3xl font-bold px-4 hidden md:block md:pt-24">Panel de Vendedor</h1>
+            <h1 className="text-3xl font-bold px-4 hidden md:block">Panel de Vendedor</h1>
             <h2 className="text-2xl xs:text-3xl font-bold px-4 text-center md:hidden mt-3">Panel de Vendedor</h2>
 
             <div className="flex items-center space-x-4 px-4 pb-10 pt-4">
@@ -1735,5 +1730,3 @@ function VariantOptions({ groupIndex, control }: { groupIndex: number, control: 
         </div>
     );
 }
-
-    
