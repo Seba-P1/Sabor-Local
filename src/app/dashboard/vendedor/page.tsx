@@ -904,7 +904,7 @@ return (
           </div>
       </div>
       
-      <div className="md:bg-transparent text-white md:text-foreground pt-8 md:pt-24 rounded-b-3xl bg-primary">
+      <div className="md:bg-transparent text-white md:text-foreground pt-8 md:pt-24 rounded-b-3xl" style={{ backgroundColor: '#FF2301' }}>
         <div className="container mx-auto">
             <h1 className="text-3xl font-bold px-4 hidden md:block">Panel de Vendedor</h1>
             <h2 className="text-2xl xs:text-3xl font-bold px-4 text-center mt-3 md:hidden">Panel de Vendedor</h2>
