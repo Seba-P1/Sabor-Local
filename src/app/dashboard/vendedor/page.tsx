@@ -407,7 +407,7 @@ export default function SellerDashboardPage() {
     if (!user) return;
     const file = e.target.files?.[0];
     if (!file) return;
-  
+
     if (file.size > MAX_FILE_SIZE) {
       toast({ title: "Error: Archivo muy grande", description: "La imagen no puede superar los 8MB.", variant: "destructive" });
       return;
@@ -416,22 +416,22 @@ export default function SellerDashboardPage() {
       toast({ title: "Error: Formato no soportado", description: "Solo se admiten archivos de imagen (JPG, PNG, WebP, HEIC).", variant: "destructive" });
       return;
     }
-  
+
     setIsUploading(true);
     console.log('[handleBannerChange] Iniciando subida de banner...');
-    
+
     try {
       console.log('[handleBannerChange] Comprimiendo imagen...');
       const compressedFile = await compressImage(file);
       console.log('[handleBannerChange] Imagen comprimida. Procediendo a subir...');
-      
+
       const formData = new FormData();
       formData.append("image", compressedFile);
       formData.append("userId", user.uid);
       
       console.log('[handleBannerChange] Subiendo nueva imagen a través de Server Action...');
       const result = await uploadAndProcessImage(formData);
-  
+
       if (!result.success || !result.imageUrl) {
         throw new Error(result.message || "Error en el servidor al subir la imagen.");
       }
@@ -443,10 +443,10 @@ export default function SellerDashboardPage() {
           bannerUrl: result.imageUrl
         }
       });
-  
+
       toast({ title: "¡Éxito!", description: "El banner de portada se actualizó correctamente." });
       console.log('[handleBannerChange] Proceso completado exitosamente.');
-  
+
     } catch (error: any) {
       console.error('[handleBannerChange] Error en el proceso de subida:', error);
       toast({ title: "Error al actualizar", description: error.message || "No se pudo actualizar el banner. Por favor, intenta de nuevo.", variant: "destructive" });
@@ -455,6 +455,7 @@ export default function SellerDashboardPage() {
       console.log('[handleBannerChange] Finalizado. Estado de carga reseteado.');
     }
   }, [user, toast, updateUserProfile]);
+
 
   const handleRemoveBanner = async () => {
     if (!user || !userProfile?.sellerProfile?.bannerUrl) return;
@@ -904,7 +905,7 @@ return (
           </div>
       </div>
       
-      <div className="md:bg-transparent text-white md:text-foreground pt-8 md:pt-24 rounded-b-3xl" style={{ backgroundColor: '#FF2301' }}>
+      <div className="bg-primary text-white md:text-foreground pt-8 md:pt-24 rounded-b-3xl">
         <div className="container mx-auto">
             <h1 className="text-3xl font-bold px-4 hidden md:block">Panel de Vendedor</h1>
             <h2 className="text-2xl xs:text-3xl font-bold px-4 text-center mt-3 md:hidden">Panel de Vendedor</h2>

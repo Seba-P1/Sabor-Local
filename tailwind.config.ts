@@ -72,8 +72,8 @@ export default {
         'neutral-border': '#2a2a2a',
         'neutral-text': '#a1a1a1',
         
-        'brand-orange': '#ff6b35',
-        'brand-orange-hover': '#ff8555',
+        'brand-orange': '#FF2301',
+        'brand-orange-hover': '#E01E00',
 
         surface: '#1e293b',
         surfaceLight: '#334155',
