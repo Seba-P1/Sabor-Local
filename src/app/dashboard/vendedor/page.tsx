@@ -407,20 +407,18 @@ export default function SellerDashboardPage() {
     if (!user) return;
     const file = e.target.files?.[0];
     if (!file) return;
-
-    if (file.size > MAX_FILE_SIZE) {
-      toast({ title: "Error: Archivo muy grande", description: "La imagen no puede superar los 8MB.", variant: "destructive" });
-      return;
-    }
-    if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
-      toast({ title: "Error: Formato no soportado", description: "Solo se admiten archivos de imagen (JPG, PNG, WebP, HEIC).", variant: "destructive" });
-      return;
-    }
-
-    setIsUploading(true);
+    
     console.log('[handleBannerChange] Iniciando subida de banner...');
+    setIsUploading(true);
 
     try {
+      if (file.size > MAX_FILE_SIZE) {
+        throw new Error("La imagen no puede superar los 8MB.");
+      }
+      if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
+        throw new Error("Solo se admiten archivos de imagen (JPG, PNG, WebP, HEIC).");
+      }
+      
       console.log('[handleBannerChange] Comprimiendo imagen...');
       const compressedFile = await compressImage(file);
       console.log('[handleBannerChange] Imagen comprimida. Procediendo a subir...');
@@ -878,9 +876,9 @@ return (
                   variant="ghost"
                   size="icon"
                   onClick={() => router.back()}
-                  className="h-10 w-10 p-2 rounded-full bg-background/60 backdrop-blur-sm"
+                  className="h-10 w-10 p-2 rounded-full bg-transparent active:bg-black/20"
               >
-                  <ArrowLeft className="w-5 h-5 text-foreground" />
+                  <ArrowLeft className="w-5 h-5 text-white" />
               </Button>
 
               <div className="flex items-center gap-2">
@@ -888,17 +886,17 @@ return (
                     variant="ghost"
                     size="icon"
                     onClick={() => router.push('/')}
-                    className="h-10 w-10 p-2 rounded-full bg-background/60 backdrop-blur-sm"
+                    className="h-10 w-10 p-2 rounded-full bg-transparent active:bg-black/20"
                 >
-                    <Home className="w-5 h-5 text-foreground" />
+                    <Home className="w-5 h-5 text-white" />
                 </Button>
                 <NotificationsModal>
                     <Button
                         variant="ghost"
                         size="icon"
-                        className="h-10 w-10 p-2 rounded-full bg-background/60 backdrop-blur-sm"
+                        className="h-10 w-10 p-2 rounded-full bg-transparent active:bg-black/20"
                     >
-                        <Bell className="w-5 h-5 text-foreground" />
+                        <Bell className="w-5 h-5 text-white" />
                     </Button>
                 </NotificationsModal>
               </div>
