@@ -17,7 +17,7 @@ import {
   SheetDescription,
 } from "@/components/ui/sheet";
 import { Separator } from "@/components/ui/separator";
-import { Trash2, Truck, Store, ArrowLeft, Loader2, ShoppingCart } from "lucide-react";
+import { Trash2, Truck, Store, ArrowLeft, Loader2, ShoppingCart, MapPin } from "lucide-react";
 import type { ReactNode } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useMemo, useEffect, useCallback, useRef } from "react";
@@ -25,10 +25,17 @@ import { RadioGroup, RadioGroupItem } from "./ui/radio-group";
 import { Label } from "./ui/label";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 import { useSellers } from "@/hooks/use-sellers";
-import type { PublicUserProfile } from "@/types";
+import type { PublicUserProfile, SavedAddress } from "@/types";
 import { useRouter } from "next/navigation";
 import { CartItemDisplay } from "./cart-item-display";
 import { getCartItemIdentifier } from "@/lib/utils";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 type CartView = 'cart' | 'shipping' | 'payment';
 
@@ -47,6 +54,30 @@ export function CartSheet({ children }: { children: ReactNode }) {
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [sellerInfo, setSellerInfo] = useState<PublicUserProfile | null>(null);
+  
+  const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
+  const [selectedAddressId, setSelectedAddressId] = useState<string>('new');
+  
+  // Cargar direcciones del usuario y establecer la predeterminada
+  useEffect(() => {
+    if (userProfile?.buyerProfile?.savedAddresses) {
+      const addresses = userProfile.buyerProfile.savedAddresses;
+      setSavedAddresses(addresses);
+      const defaultAddress = addresses.find(addr => addr.isDefault);
+      if (defaultAddress) {
+        setSelectedAddressId(defaultAddress.id);
+        setDeliveryAddress(`${defaultAddress.street} ${defaultAddress.streetNumber}`);
+      } else if (addresses.length > 0) {
+        // Si no hay predeterminada, selecciona la primera
+        setSelectedAddressId(addresses[0].id);
+        setDeliveryAddress(`${addresses[0].street} ${addresses[0].streetNumber}`);
+      } else {
+        setSelectedAddressId('new');
+        setDeliveryAddress('');
+      }
+    }
+  }, [userProfile?.buyerProfile?.savedAddresses, isSheetOpen]);
+
 
   // Cargar información del vendedor cuando cambia el carrito
   useEffect(() => {
@@ -84,6 +115,19 @@ export function CartSheet({ children }: { children: ReactNode }) {
       isOperatingRef.current = false;
     }, 500);
   }, []);
+  
+  // Actualizar dirección cuando cambia la selección
+  const handleAddressSelectionChange = (addressId: string) => {
+    setSelectedAddressId(addressId);
+    if (addressId === 'new') {
+      setDeliveryAddress('');
+    } else {
+      const selectedAddr = savedAddresses.find(addr => addr.id === addressId);
+      if (selectedAddr) {
+        setDeliveryAddress(`${selectedAddr.street} ${selectedAddr.streetNumber}`);
+      }
+    }
+  };
 
   // Procesar pago con Mercado Pago
   const handleGoToPayment = useCallback(async () => {
@@ -274,14 +318,34 @@ export function CartSheet({ children }: { children: ReactNode }) {
 
           {/* Campo de dirección para delivery */}
           {shippingOption === 'delivery' && (
-            <div className="mt-4">
-              <Label htmlFor="address">Dirección de envío</Label>
-              <Input 
-                id="address" 
-                value={deliveryAddress} 
-                onChange={(e) => setDeliveryAddress(e.target.value)} 
-                placeholder="Ej: Av. San Martín 1234" 
-              />
+             <div className="mt-4 space-y-2">
+              <Label htmlFor="address-select">Dirección de envío</Label>
+               <Select value={selectedAddressId} onValueChange={handleAddressSelectionChange}>
+                <SelectTrigger id="address-select">
+                  <SelectValue placeholder="Selecciona una dirección" />
+                </SelectTrigger>
+                <SelectContent>
+                  {savedAddresses.map(addr => (
+                    <SelectItem key={addr.id} value={addr.id}>
+                       <div className="flex items-center gap-2">
+                        <MapPin className="w-4 h-4 text-muted-foreground"/>
+                        <span>{addr.label}: {addr.street} {addr.streetNumber}</span>
+                       </div>
+                    </SelectItem>
+                  ))}
+                  <SelectItem value="new">Usar una dirección nueva</SelectItem>
+                </SelectContent>
+              </Select>
+              
+              {selectedAddressId === 'new' && (
+                <Input 
+                  id="address" 
+                  value={deliveryAddress} 
+                  onChange={(e) => setDeliveryAddress(e.target.value)} 
+                  placeholder="Ej: Av. San Martín 1234"
+                  className="mt-2"
+                />
+              )}
             </div>
           )}
           
@@ -405,5 +469,3 @@ export function CartSheet({ children }: { children: ReactNode }) {
     </Sheet>
   );
 }
-
-    
