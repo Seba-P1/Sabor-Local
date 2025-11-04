@@ -19,6 +19,7 @@ import { useToast } from '@/hooks/use-toast';
 import { CartSheet } from '@/components/cart-sheet';
 import { useUser } from '@/hooks/use-user';
 import { FavoritesSheet } from '@/components/favorites-sheet';
+import { Badge } from '@/components/ui/badge';
 
 function ProductDetailPageSkeleton() {
   return (
@@ -152,7 +153,7 @@ export default function ProductDetailPage() {
   const { getProductById } = useProducts();
   const { addToCart, cartCount } = useCart();
   const { toast } = useToast();
-  const { userProfile, addFavoriteProduct, removeFavoriteProduct } = useUser();
+  const { user, userProfile, addFavoriteProduct, removeFavoriteProduct } = useUser();
 
   const [product, setProduct] = useState<Product | null>(null);
   const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
@@ -228,6 +229,8 @@ export default function ProductDetailPage() {
     fetchProduct();
   }, [vendedorId, productoId, getProductById]);
 
+  const isOwnProduct = user?.uid === product?.sellerId;
+
   const nombreProducto = product?.name || 'Producto sin nombre';
   const precioProducto = product?.basePrice || 0;
   const stockProducto = product?.stock || 0;
@@ -280,7 +283,7 @@ export default function ProductDetailPage() {
   };
 
   const handleAddToCart = () => {
-      if(!product || stockProducto === 0) return;
+      if(!product || stockProducto === 0 || isOwnProduct) return;
       addToCart({
           productId: product.id,
           productName: product.name,
@@ -547,60 +550,66 @@ export default function ProductDetailPage() {
                   </div>
                   
                    <div className="space-y-4">
-                    <div className="space-y-3">
-                      <label className="block text-sm font-semibold text-foreground">
-                        Cantidad
-                      </label>
-                      <div className="flex items-center gap-4">
-                        <div className="flex items-center bg-muted rounded-xl border border-border">
-                          <Button 
-                            variant="ghost"
-                            size="icon"
-                            onClick={decrementQuantity}
-                            disabled={quantity <= 1}
-                            className="p-3 hover:bg-accent rounded-l-xl transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                          >
-                            <Minus className="w-5 h-5 text-foreground" />
-                          </Button>
+                    {isOwnProduct ? (
+                      <Badge variant="outline" className="w-full justify-center py-4 text-sm">Es tu producto</Badge>
+                    ) : (
+                      <>
+                        <div className="space-y-3">
+                          <label className="block text-sm font-semibold text-foreground">
+                            Cantidad
+                          </label>
+                          <div className="flex items-center gap-4">
+                            <div className="flex items-center bg-muted rounded-xl border border-border">
+                              <Button 
+                                variant="ghost"
+                                size="icon"
+                                onClick={decrementQuantity}
+                                disabled={quantity <= 1}
+                                className="p-3 hover:bg-accent rounded-l-xl transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                              >
+                                <Minus className="w-5 h-5 text-foreground" />
+                              </Button>
 
-                          <div className="px-6 py-3 min-w-[60px] text-center">
-                            <span className="text-lg font-bold text-foreground">
-                              {quantity}
-                            </span>
+                              <div className="px-6 py-3 min-w-[60px] text-center">
+                                <span className="text-lg font-bold text-foreground">
+                                  {quantity}
+                                </span>
+                              </div>
+
+                              <Button 
+                                variant="ghost"
+                                size="icon"
+                                onClick={incrementQuantity}
+                                disabled={quantity >= stockProducto}
+                                className="p-3 hover:bg-accent rounded-r-xl transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                              >
+                                <Plus className="w-5 h-5 text-foreground" />
+                              </Button>
+                            </div>
+
+                            <div>
+                              <p className="text-sm text-muted-foreground">
+                                Total
+                              </p>
+                              <p className="text-xl font-bold text-foreground">
+                                {formatPrice(precioProducto * quantity)}
+                              </p>
+                            </div>
                           </div>
-
-                          <Button 
-                            variant="ghost"
-                            size="icon"
-                            onClick={incrementQuantity}
-                            disabled={quantity >= stockProducto}
-                            className="p-3 hover:bg-accent rounded-r-xl transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                          >
-                            <Plus className="w-5 h-5 text-foreground" />
-                          </Button>
                         </div>
 
-                        <div>
-                          <p className="text-sm text-muted-foreground">
-                            Total
-                          </p>
-                          <p className="text-xl font-bold text-foreground">
-                            {formatPrice(precioProducto * quantity)}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <Button 
-                      onClick={handleAddToCart}
-                      disabled={stockProducto === 0}
-                      className="w-full flex items-center justify-center gap-3 bg-primary hover:bg-primary/90 disabled:bg-gray-300 dark:disabled:bg-gray-700 disabled:cursor-not-allowed text-white font-bold py-4 px-6 rounded-xl transition-all active:scale-95 shadow-lg shadow-primary/30 text-lg h-14"
-                    >
-                      <ShoppingCart className="w-6 h-6" />
-                      <span>
-                        {stockProducto > 0 ? 'Agregar al carrito' : 'Sin stock disponible'}
-                      </span>
-                    </Button>
+                        <Button 
+                          onClick={handleAddToCart}
+                          disabled={stockProducto === 0 || isOwnProduct}
+                          className="w-full flex items-center justify-center gap-3 bg-primary hover:bg-primary/90 disabled:bg-gray-300 dark:disabled:bg-gray-700 disabled:cursor-not-allowed text-white font-bold py-4 px-6 rounded-xl transition-all active:scale-95 shadow-lg shadow-primary/30 text-lg h-14"
+                        >
+                          <ShoppingCart className="w-6 h-6" />
+                          <span>
+                            {stockProducto > 0 ? 'Agregar al carrito' : 'Sin stock disponible'}
+                          </span>
+                        </Button>
+                      </>
+                    )}
                   </div>
                 </div>
               </div>
@@ -626,49 +635,61 @@ export default function ProductDetailPage() {
 
        <div className="fixed bottom-0 left-0 right-0 z-40 bg-background border-t border-border shadow-[0_-4px_12px_rgba(0,0,0,0.08)] dark:shadow-[0_-4px_12px_rgba(0,0,0,0.2)]">
          <div className="px-3 py-2 space-y-1">
-            <div className="flex items-center justify-between px-1">
-                 <label className="text-lg font-semibold text-foreground">
-                    {quantity} {quantity > 1 ? 'Productos' : 'Producto'}
-                 </label>
-                 <label className="text-lg font-semibold text-foreground">
-                    {formatPrice(precioProducto * quantity)}
-                 </label>
-            </div>
-            <div className="flex items-center justify-between gap-2">
-                <div className="flex-shrink-0">
-                    <div className="flex items-center gap-1">
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={decrementQuantity}
-                            disabled={quantity <= 1}
-                            className="h-9 w-9 rounded-full text-foreground bg-muted hover:bg-muted/80 active:bg-muted/90 disabled:opacity-50"
-                        >
-                            <Minus className="h-4 w-4" />
-                        </Button>
-                        <span className="text-sm font-bold text-foreground w-6 text-center">{quantity}</span>
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={incrementQuantity}
-                            disabled={quantity >= stockProducto}
-                            className="h-9 w-9 rounded-full text-foreground bg-muted hover:bg-muted/80 active:bg-muted/90 disabled:opacity-50"
-                        >
-                            <Plus className="h-4 w-4" />
-                        </Button>
+            {isOwnProduct ? (
+                <div className='text-center py-3'>
+                    <Badge variant="outline" className="text-sm">Es tu producto</Badge>
+                </div>
+            ) : stockProducto > 0 ? (
+                <>
+                    <div className="flex items-center justify-between px-1">
+                        <label className="text-lg font-semibold text-foreground">
+                            {quantity} {quantity > 1 ? 'Productos' : 'Producto'}
+                        </label>
+                        <label className="text-lg font-semibold text-foreground">
+                            {formatPrice(precioProducto * quantity)}
+                        </label>
                     </div>
+                    <div className="flex items-center justify-between gap-2">
+                        <div className="flex-shrink-0">
+                            <div className="flex items-center gap-1">
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    onClick={decrementQuantity}
+                                    disabled={quantity <= 1}
+                                    className="h-9 w-9 rounded-full text-foreground bg-muted hover:bg-muted/80 active:bg-muted/90 disabled:opacity-50"
+                                >
+                                    <Minus className="h-4 w-4" />
+                                </Button>
+                                <span className="text-sm font-bold text-foreground w-6 text-center">{quantity}</span>
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    onClick={incrementQuantity}
+                                    disabled={quantity >= stockProducto}
+                                    className="h-9 w-9 rounded-full text-foreground bg-muted hover:bg-muted/80 active:bg-muted/90 disabled:opacity-50"
+                                >
+                                    <Plus className="h-4 w-4" />
+                                </Button>
+                            </div>
+                        </div>
+                        <div className="flex-1">
+                            <Button 
+                                onClick={handleAddToCart}
+                                disabled={stockProducto === 0 || isOwnProduct}
+                                className="w-full h-auto py-2.5 px-4 text-sm bg-primary text-primary-foreground shadow-lg hover:bg-primary/90 active:scale-95 rounded-full"
+                            >
+                            <ShoppingCart className="w-4 h-4 mr-2" />
+                            Agregar
+                            </Button>
+                        </div>
+                    </div>
+                </>
+            ) : (
+                <div className='text-center py-3'>
+                    <Badge variant="destructive" className="text-sm">Producto Agotado</Badge>
                 </div>
-                <div className="flex-1">
-                    <Button 
-                        onClick={handleAddToCart}
-                        disabled={stockProducto === 0}
-                        className="w-full h-auto py-2.5 px-4 text-sm bg-primary text-primary-foreground shadow-lg hover:bg-primary/90 active:scale-95 rounded-full"
-                    >
-                    <ShoppingCart className="w-4 h-4 mr-2" />
-                    Agregar
-                    </Button>
-                </div>
-            </div>
+            )}
         </div>
       </div>
 
@@ -686,3 +707,4 @@ export default function ProductDetailPage() {
     </div>
   );
 }
+
