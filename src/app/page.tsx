@@ -241,7 +241,7 @@ const HomePageContent = React.memo(function HomePageContent() {
                         {filteredSellers.length > 0 && !selectedCategory && (
                             <section className="mb-8 sm:mb-16">
                                 <Carousel opts={{ align: "start", loop: false }} className="w-full">
-                                    <div className="flex justify-between items-center mb-4">
+                                    <div className="flex justify-between items-center mb-0">
                                         <h2 className="text-xl sm:text-2xl font-bold font-headline flex items-center gap-3 text-gray-900 dark:text-white whitespace-nowrap">
                                             <ChefHat className="h-6 w-6 text-primary" />
                                             Cocineros de acá
@@ -267,7 +267,7 @@ const HomePageContent = React.memo(function HomePageContent() {
 
                         <section className="mb-8 sm:mb-16">
                             <Carousel opts={{ align: "start", loop: false }} className="w-full">
-                                <div className="flex justify-between items-center mb-4">
+                                <div className="flex justify-between items-center mb-3">
                                     <h2 className="text-xl sm:text-2xl font-bold font-headline flex items-center gap-3 text-gray-900 dark:text-white whitespace-nowrap">
                                         <Tag className="h-6 w-6 text-primary" />
                                         Categorías
@@ -304,7 +304,7 @@ const HomePageContent = React.memo(function HomePageContent() {
                             </Carousel>
                         </section>
                         
-                        <h2 className="text-xl sm:text-2xl font-bold font-headline mb-4 text-gray-900 dark:text-white whitespace-nowrap">
+                        <h2 className="text-xl sm:text-2xl font-bold font-headline mb-0 text-gray-900 dark:text-white whitespace-nowrap">
                             {selectedCategory ? `Resultados para "${selectedCategory}"` : "Productos Destacados"}
                         </h2>
 
