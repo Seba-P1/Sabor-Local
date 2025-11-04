@@ -301,7 +301,7 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
   const { theme } = useTheme();
   const [mounted, setMounted] = useState(false);
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
+  const [scrolled, setScrolled] = useState(!startTransparent);
   
   const isTransparent = startTransparent && !scrolled;
 
@@ -312,10 +312,9 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
         const handleScroll = () => {
           setScrolled(window.scrollY > 10);
         };
+        handleScroll();
         window.addEventListener('scroll', handleScroll);
         return () => window.removeEventListener('scroll', handleScroll);
-    } else {
-        setScrolled(true);
     }
   }, [startTransparent]);
   
@@ -356,7 +355,7 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
   const ActionButtonWrapper = ({ children }: { children: React.ReactNode }) => (
     <div className={cn(
       "transition-all duration-300 rounded-full",
-      isTransparent ? "bg-transparent text-white" : "text-foreground"
+      isTransparent ? "text-white" : "text-foreground"
     )}>
       {children}
     </div>
@@ -379,11 +378,11 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
           <div className={cn(
             "relative w-full sm:max-w-xl transition-all duration-300", 
             isMobileSearchOpen ? 'block' : 'hidden sm:block',
-            isTransparent ? "bg-white/10 backdrop-blur-sm rounded-full text-white" : "bg-muted rounded-full text-foreground"
+            isTransparent ? "bg-white/10 backdrop-blur-sm rounded-full" : "bg-background border rounded-full"
           )}>
             <Search className={cn(
                 "absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5",
-                isTransparent ? "opacity-70" : "opacity-50"
+                isTransparent ? "text-white/70" : "text-muted-foreground"
             )} />
             
             <div className={cn(
@@ -411,7 +410,10 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
                 type="button"
                 variant="ghost" 
                 size="icon" 
-                className="absolute right-1 top-1/2 -translate-y-1/2 rounded-full h-8 w-8" 
+                className={cn(
+                  "absolute right-1 top-1/2 -translate-y-1/2 rounded-full h-8 w-8",
+                   isTransparent ? "text-white" : "text-foreground"
+                )}
                 onClick={() => setIsMobileSearchOpen(false)}
                 aria-label="Cerrar búsqueda"
               >
