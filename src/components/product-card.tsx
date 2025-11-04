@@ -259,7 +259,7 @@ export function ProductCard({ product }: ProductCardProps) {
 
           {/* PRECIO y CONTROLES expandidos */}
           <div className="flex items-center justify-between gap-1 mt-1">
-            <span className="text-base font-bold text-primary">
+            <span className="text-base font-bold text-foreground">
               {formatPrice(product.basePrice)}
             </span>
             
