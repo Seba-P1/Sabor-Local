@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useParams, useRouter } from "next/navigation";
@@ -21,6 +22,7 @@ import { CartSheet } from "@/components/cart-sheet";
 import { useCart } from "@/hooks/use-cart";
 import { useUser } from "@/hooks/use-user";
 import { FavoritesSheet } from "@/components/favorites-sheet";
+import { Header } from "@/components/header";
 
 const dayTranslations: Record<DayOfWeek, string> = {
   monday: "Lunes",
@@ -201,6 +203,7 @@ export default function SellerProfilePage() {
 
   return (
     <div className="flex flex-col min-h-screen bg-white dark:bg-neutral-darkest">
+      <Header startTransparent={true} />
       <div className="w-full">
         {/* BANNER */}
         <div className="relative w-full h-48 sm:h-56 bg-gray-100 dark:bg-muted">
@@ -217,47 +220,6 @@ export default function SellerProfilePage() {
             )}
             <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent" />
         </div>
-
-        {/* HEADER CON BOTONES FIJOS */}
-        <header className="fixed top-0 left-0 right-0 z-50">
-            <div className="container mx-auto flex items-center justify-between px-4 py-3">
-            <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => router.back()}
-                className="p-2 bg-transparent active:bg-black/20 rounded-full transition-colors"
-            >
-                <ArrowLeft className="w-5 h-5 text-white" />
-            </Button>
-
-            <div className="flex items-center gap-2">
-                <FavoritesSheet>
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        className="p-2 bg-transparent active:bg-black/20 rounded-full transition-colors"
-                    >
-                        <Heart className="w-5 h-5 text-white" />
-                    </Button>
-                </FavoritesSheet>
-
-                <Button variant="ghost" size="icon" onClick={handleShare} className="p-2 bg-transparent active:bg-black/20 rounded-full transition-colors">
-                <Share2 className="w-5 h-5 text-white" />
-                </Button>
-
-                <CartSheet>
-                    <Button variant="ghost" size="icon" className="relative p-2 bg-transparent active:bg-black/20 rounded-full transition-colors">
-                    <ShoppingCart className="w-5 h-5 text-white" />
-                    {cartCount > 0 && (
-                        <span className="absolute -top-1 -right-1 w-5 h-5 bg-primary text-white text-xs font-bold rounded-full flex items-center justify-center">
-                        {cartCount}
-                        </span>
-                    )}
-                    </Button>
-                </CartSheet>
-            </div>
-            </div>
-        </header>
 
         {/* TARJETA DE PERFIL CON AVATAR SUPERPUESTO */}
         <div className="relative z-10 w-full max-w-4xl mx-auto px-4 -mt-20">
