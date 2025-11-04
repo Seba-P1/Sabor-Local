@@ -190,8 +190,8 @@ function GeneralRating({ order, roleToRate, onRated }: { order: Order, roleToRat
     return (
         <Card className="bg-accent/10 border-accent/20 p-4 mt-4">
             <CardHeader className="p-0 pb-2">
-                <CardTitle className="text-base">¡Valora al ${ratedRole}!</CardTitle>
-                <CardDescription className="text-sm">Califica tu experiencia con ${ratedUser?.name || `el ${ratedRole}`}.</CardDescription>
+                <CardTitle className="text-base">¡Valora al ${"ratedRole"}!</CardTitle>
+                <CardDescription className="text-sm">Califica tu experiencia con ${"ratedUser?.name || `el ${ratedRole}`"}.</CardDescription>
             </CardHeader>
             <CardContent className="p-0 flex flex-col gap-4">
                 <div className="flex items-center gap-1 my-2 self-center">
@@ -407,7 +407,7 @@ export default function SellerDashboardPage() {
     if (!user) return;
     const file = e.target.files?.[0];
     if (!file) return;
-    
+
     console.log('[handleBannerChange] Iniciando subida de banner...');
     setIsUploading(true);
 

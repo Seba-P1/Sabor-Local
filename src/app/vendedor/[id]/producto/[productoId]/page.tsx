@@ -333,14 +333,14 @@ export default function ProductDetailPage() {
             variant="ghost"
             size="icon"
             onClick={() => router.back()}
-            className="p-2 bg-black/40 hover:bg-black/60 rounded-full transition-colors backdrop-blur-sm"
+            className="p-2 bg-transparent active:bg-black/20 rounded-full transition-colors"
           >
             <ArrowLeft className="h-5 w-5 text-white" />
           </Button>
 
           <div className="flex items-center gap-2">
             <CartSheet>
-                <Button variant="ghost" size="icon" className="relative p-2 bg-black/40 hover:bg-black/60 rounded-full transition-colors backdrop-blur-sm">
+                <Button variant="ghost" size="icon" className="relative p-2 bg-transparent active:bg-black/20 rounded-full transition-colors">
                 <ShoppingCart className="w-5 h-5 text-white" />
                 {cartCount > 0 && (
                     <span className="absolute -top-1 -right-1 w-5 h-5 bg-primary text-white text-xs font-bold rounded-full flex items-center justify-center">
