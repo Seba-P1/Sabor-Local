@@ -906,7 +906,6 @@ return (
       <div className="bg-primary text-white md:text-foreground pt-8 md:pt-24 rounded-b-3xl">
         <div className="container mx-auto">
             <h1 className="text-3xl font-bold px-4 hidden md:block">Panel de Vendedor</h1>
-            <h2 className="text-2xl xs:text-3xl font-bold px-4 text-center mt-3 md:hidden">Panel de Vendedor</h2>
 
             <div className="flex items-center space-x-4 px-4 pb-10 pt-4">
                 <Avatar className="h-16 w-16 rounded-full border-2 border-white/80 dark:border-neutral-border">
@@ -918,6 +917,7 @@ return (
                     <p className="text-sm md:text-muted-foreground text-orange-100">{user?.email}</p>
                 </div>
             </div>
+            <h2 className="text-2xl font-bold px-4 text-left mt-4 md:hidden">Panel de Vendedor</h2>
         </div>
       </div>
 
@@ -1724,7 +1724,7 @@ return (
                                             </DropdownMenu>
                                         </div>
                                        <div className="flex flex-col items-start justify-between gap-1 mt-auto">
-                                            <div className="text-primary font-bold text-lg">
+                                            <div className="text-foreground font-bold text-lg">
                                                 {formatPrice(product.basePrice)}
                                             </div>
                                             <div className="flex items-center gap-1.5">
