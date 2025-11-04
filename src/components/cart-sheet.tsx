@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import Image from "next/image";
@@ -267,7 +268,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
           </div>
           <Button 
             type="button"
-            className="w-full sm:w-auto" 
+            className="w-full sm:w-auto rounded-full" 
             onClick={() => setView('shipping')} 
             disabled={cartItems.length === 0}
           >
@@ -404,7 +405,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
             finalTotalPrice <= 0 || 
             !sellerInfo?.sellerProfile?.mp_access_token
           }
-          className="w-full sm:w-auto"
+          className="w-full sm:w-auto rounded-full"
         >
           {isProcessing && <Loader2 className="mr-2 animate-spin"/>}
           {sellerInfo?.sellerProfile?.mp_access_token ? 'Ir a Pagar' : 'Vendedor no disponible'}

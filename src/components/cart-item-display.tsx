@@ -108,11 +108,11 @@ export function CartItemDisplay({ item, onOperationStart, onOperationEnd }: Cart
 
         <div className="flex items-center space-x-2 mt-2">
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => handleUpdateQuantity(item.quantity - 1)}>
+            <Button variant="outline" size="icon" className="h-7 w-7 rounded-full" onClick={() => handleUpdateQuantity(item.quantity - 1)}>
               <Minus className="h-3 w-3" />
             </Button>
             <span className="font-bold text-base">{item.quantity}</span>
-            <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => handleUpdateQuantity(item.quantity + 1)}>
+            <Button variant="outline" size="icon" className="h-7 w-7 rounded-full" onClick={() => handleUpdateQuantity(item.quantity + 1)}>
               <Plus className="h-3 w-3" />
             </Button>
           </div>
