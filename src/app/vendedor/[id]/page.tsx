@@ -4,7 +4,7 @@
 import { useParams, useRouter } from "next/navigation";
 import { ProductCard } from "@/components/product-card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { User, Truck, Star, Info, Clock, MessageSquare, ChefHat, Store, Pizza, Coffee, Cake, UtensilsCrossed, ArrowLeft, Share2, Heart, ShoppingCart } from "lucide-react";
+import { User, Truck, Star, Info, Clock, MessageSquare, ChefHat, Store, Pizza, Coffee, Cake, UtensilsCrossed, ArrowLeft, Share2, Heart, ShoppingCart, Bike } from "lucide-react";
 import { AuthLoader } from "@/components/auth-loader";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { Card, CardContent } from "@/components/ui/card";
@@ -321,7 +321,7 @@ export default function SellerProfilePage() {
                     
                     {/* Envío - MÁS A LA DERECHA */}
                     <div className="flex items-center gap-1.5 text-xs sm:text-sm text-muted-foreground">
-                      <Truck className="h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground flex-shrink-0" />
+                      <Bike className="h-4 w-4 sm:h-5 sm:w-5 text-green-500 flex-shrink-0" />
                       <span>{formatShippingPrice(sellerProfile?.shippingPrice)}</span>
                     </div>
                   </div>
@@ -338,7 +338,7 @@ export default function SellerProfilePage() {
                     size="sm"
                     className="flex items-center gap-1.5 bg-card hover:bg-muted border-border text-foreground px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all"
                   >
-                    <Truck className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                    <Bike className="w-3.5 h-3.5 sm:w-4 sm:w-4 text-green-500" />
                     <span>Delivery</span>
                   </Button>
 
@@ -348,7 +348,7 @@ export default function SellerProfilePage() {
                     size="sm"
                     className="flex items-center gap-1.5 bg-card hover:bg-muted border-border text-foreground px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all"
                   >
-                    <Store className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                    <Store className="w-3.5 h-3.5 sm:w-4 sm:w-4" />
                     <span>Retiro</span>
                   </Button>
 
