@@ -74,7 +74,7 @@ const AnimatedSearchPlaceholder = React.memo(function AnimatedSearchPlaceholder(
     <div className="relative h-5 w-28 overflow-hidden">
       <span
         key={shuffledKeywords[keywordIndex]}
-        className="absolute inset-0 text-sm text-gray-500 dark:text-muted-foreground animate-slide-and-pause"
+        className="absolute inset-0 text-sm text-white/70 animate-slide-and-pause"
       >
         {shuffledKeywords[keywordIndex]}
       </span>
@@ -156,13 +156,13 @@ const ActionButtons = React.memo(function ActionButtons() {
   ];
 
   return (
-      <div className="flex items-center gap-1 p-1">
+      <div className="flex items-center gap-1 p-1 text-white">
         <NotificationsModal>
             <Button 
               type="button"
               variant="ghost" 
               size="icon" 
-              className="h-8 w-8 sm:h-9 sm:w-9 rounded-full"
+              className="h-8 w-8 sm:h-9 sm:w-9 rounded-full text-white hover:bg-white/10"
               aria-label="Ver notificaciones"
             >
               <Bell className="h-5 w-5" />
@@ -175,7 +175,7 @@ const ActionButtons = React.memo(function ActionButtons() {
             type="button"
             variant="ghost" 
             size="icon" 
-            className="h-8 w-8 sm:h-9 sm:w-9 rounded-full"
+            className="h-8 w-8 sm:h-9 sm:w-9 rounded-full text-white hover:bg-white/10"
             aria-label="Ver favoritos"
           >
             <Heart className="h-5 w-5" />
@@ -188,7 +188,7 @@ const ActionButtons = React.memo(function ActionButtons() {
             type="button"
             variant="ghost" 
             size="icon" 
-            className="relative h-8 w-8 sm:h-9 sm:w-9 rounded-full"
+            className="relative h-8 w-8 sm:h-9 sm:w-9 rounded-full text-white hover:bg-white/10"
             aria-label="Ver carrito"
           >
             <ShoppingCart className="h-5 w-5" />
@@ -332,23 +332,11 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery }
     
     const logoClass = "object-contain max-w-[120px] sm:max-w-[150px]";
     
-    if (theme === 'dark') {
-      return (
-        <Image 
-          src="/logo-dark.svg" 
-          alt="SaborLocalRC" 
-          width={150} 
-          height={40} 
-          className={logoClass} 
-          priority 
-          style={{height: 'auto'}} 
-        />
-      );
-    }
-    
+    const logoSrc = (theme === 'light' && !scrolled) ? "/logo.png" : "/logo-dark.svg";
+
     return (
       <Image 
-        src="/logo.png" 
+        src={logoSrc} 
         alt="SaborLocalRC" 
         width={150} 
         height={40} 
@@ -362,7 +350,7 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery }
   const ActionButtonWrapper = ({ children }: { children: React.ReactNode }) => (
     <div className={cn(
       "transition-all duration-300 rounded-full",
-      scrolled ? "bg-background/80 backdrop-blur-sm" : "bg-transparent"
+      scrolled ? "bg-background/80 backdrop-blur-sm text-foreground" : "bg-transparent text-white"
     )}>
       {children}
     </div>
@@ -386,19 +374,19 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery }
           <div className={cn(
             "relative w-full sm:max-w-xl transition-all duration-300", 
             isMobileSearchOpen ? 'block' : 'hidden sm:block',
-            scrolled ? "bg-background/80 backdrop-blur-sm rounded-full" : ""
+            scrolled ? "bg-background/80 backdrop-blur-sm rounded-full text-foreground" : "bg-white/10 backdrop-blur-sm rounded-full text-white"
           )}>
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-500 dark:text-muted-foreground" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 opacity-70" />
             
             <div className="absolute left-10 top-1/2 -translate-y-1/2 h-5 flex items-center overflow-hidden pointer-events-none">
-              <span className='text-sm text-gray-500 dark:text-muted-foreground mr-1'>Buscar</span>
+              <span className={cn('text-sm mr-1', scrolled ? 'text-muted-foreground' : 'text-white/70')}>Buscar</span>
               <AnimatedSearchPlaceholder />
             </div>
             
             <Input
               type="search"
               placeholder=""
-              className="w-full pl-10 h-10 rounded-full bg-transparent border-none focus:bg-transparent focus:ring-0"
+              className={cn("w-full pl-10 h-10 rounded-full bg-transparent border-none focus:bg-transparent focus:ring-0", scrolled ? "text-foreground" : "text-white placeholder:text-white/70")}
               value={searchQuery || ''}
               onChange={(e) => setSearchQuery ? setSearchQuery(e.target.value) : null}
               autoFocus={isMobileSearchOpen}

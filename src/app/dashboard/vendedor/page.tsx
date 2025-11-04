@@ -906,18 +906,17 @@ return (
       <div className="bg-primary text-white md:text-foreground pt-8 md:pt-24 rounded-b-3xl">
         <div className="container mx-auto">
             <h1 className="text-3xl font-bold px-4 hidden md:block">Panel de Vendedor</h1>
-
+            <h2 className="text-2xl font-bold px-4 text-left mt-4 md:hidden">Panel de Vendedor</h2>
             <div className="flex items-center space-x-4 px-4 pb-10 pt-4">
                 <Avatar className="h-16 w-16 rounded-full border-2 border-white/80 dark:border-neutral-border">
                     <AvatarImage src={userProfile?.sellerProfile?.avatar || user?.photoURL || undefined} alt="Perfil" />
                     <AvatarFallback><UserIcon /></AvatarFallback>
                 </Avatar>
                 <div>
-                    <h3 className="text-xl font-bold">{displaySeller.storeName}</h3>
+                    <h3 className="text-xl font-bold text-white">{displaySeller.storeName}</h3>
                     <p className="text-sm md:text-muted-foreground text-orange-100">{user?.email}</p>
                 </div>
             </div>
-            <h2 className="text-2xl font-bold px-4 text-left mt-4 md:hidden">Panel de Vendedor</h2>
         </div>
       </div>
 
