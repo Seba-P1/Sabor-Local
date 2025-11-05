@@ -17,6 +17,10 @@ export default {
         body: ['Montserrat', 'sans-serif'],
         headline: ['Montserrat', 'sans-serif'],
         code: ['monospace'],
+        'open-sans': ['"Open Sans"', 'sans-serif'],
+        'red-hat': ['"Red Hat Display"', 'sans-serif'],
+        lato: ['"Lato"', 'sans-serif'],
+        'nunito-sans': ['"Nunito Sans"', 'sans-serif'],
       },
       boxShadow: {
         'card-primary': '0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.24)',

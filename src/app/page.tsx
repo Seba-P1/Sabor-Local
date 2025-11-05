@@ -66,7 +66,7 @@ const SellerCard = React.memo(function SellerCard({ seller }: { seller: PublicUs
                 </div>
                 
                 <div className="flex-grow min-w-0 flex flex-col h-full pt-1">
-                    <p className="font-semibold text-xl leading-tight truncate text-gray-900 dark:text-white">
+                    <p className="font-semibold text-md leading-tight truncate text-gray-900 dark:text-white">
                         {seller.sellerProfile?.storeName || seller.name}
                     </p>
                     
@@ -79,7 +79,7 @@ const SellerCard = React.memo(function SellerCard({ seller }: { seller: PublicUs
                             <div className="flex items-center gap-2 text-gray-800 dark:text-gray-200">
                                 <div className="flex items-center gap-1">
                                     <Star className="h-4 w-4 text-yellow-400 fill-yellow-400" />
-                                    <span className="text-xs font-bold">
+                                    <span className="text-xs font-semibold">
                                         {(seller.sellerProfile?.reputation?.count ?? 0) > 0 
                                             ? (seller.sellerProfile?.reputation?.average ?? 0).toFixed(1) 
                                             : '0.0'}
@@ -87,8 +87,8 @@ const SellerCard = React.memo(function SellerCard({ seller }: { seller: PublicUs
                                 </div>
                                 <span className="text-gray-400 dark:text-gray-600">-</span>
                                 <div className="flex items-center gap-1">
-                                    <Bike className="h-4 w-4 text-primary" />
-                                    <span className="text-xs font-bold">
+                                    <Bike className="h-4 w-4 text-green-500" />
+                                    <span className="text-xs font-semibold">
                                         ${seller.sellerProfile?.shippingPrice || 0}
                                     </span>
                                 </div>

@@ -300,7 +300,7 @@ export default function SellerProfilePage() {
                   {/* Columna derecha: Nombre, calificaciones y envío - MÁS A LA DERECHA */}
                   <div className="flex-grow flex flex-col justify-center items-start space-y-1.5 pl-4 sm:pl-6"> {/* Aumentado padding-left */}
                     {/* NOMBRE DEL LOCAL - MÁS GRANDE Y MÁS A LA DERECHA */}
-                    <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold font-headline text-foreground leading-tight w-full break-words">
+                    <h1 className="text-xl sm:text-3xl md:text-4xl font-semibold font-headline text-foreground leading-tight w-full break-words">
                       {sellerProfile?.storeName || seller.name}
                     </h1>
                     

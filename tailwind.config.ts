@@ -14,8 +14,8 @@ export default {
         'xs': '375px',
       },
       fontFamily: {
-        body: ['Montserrat', 'sans-serif'],
-        headline: ['Montserrat', 'sans-serif'],
+        body: ['Open Sans', 'sans-serif'],
+        headline: ['Open Sans', 'sans-serif'],
         code: ['monospace'],
       },
       boxShadow: {
