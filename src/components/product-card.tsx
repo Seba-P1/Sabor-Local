@@ -234,7 +234,7 @@ export function ProductCard({ product }: ProductCardProps) {
         <div className="flex-1 min-w-0 flex flex-col justify-between py-0">
           <div className="space-y-0 flex-1 overflow-hidden">
             {/* TÍTULO más grande y pegado al borde */}
-            <h3 className="text-base font-bold text-gray-900 dark:text-white leading-tight line-clamp-1">
+            <h3 className="text-base font-semibold text-gray-900 dark:text-white leading-tight line-clamp-1">
               {product.name}
             </h3>
             
@@ -244,7 +244,7 @@ export function ProductCard({ product }: ProductCardProps) {
               className="flex items-center gap-1 hover:underline text-left -mt-0.5"
             >
               <Store className="w-3.5 h-3.5 text-gray-500 dark:text-neutral-text flex-shrink-0" />
-              <span className="text-sm text-primary truncate font-medium">
+              <span className="text-xs text-primary truncate font-medium">
                 {product.seller.sellerProfile?.storeName || product.seller.name}
               </span>
             </button>
@@ -259,7 +259,7 @@ export function ProductCard({ product }: ProductCardProps) {
 
           {/* PRECIO y CONTROLES expandidos */}
           <div className="flex items-center justify-between gap-1 mt-1">
-            <span className="text-base font-bold text-foreground">
+            <span className="text-base font-semibold text-foreground">
               {formatPrice(product.basePrice)}
             </span>
             
@@ -279,7 +279,7 @@ export function ProductCard({ product }: ProductCardProps) {
                         <Minus className="w-3 h-3" />
                       </Button>
                       
-                      <span className="w-5 text-center text-sm font-bold tabular-nums text-gray-900 dark:text-white">
+                      <span className="w-5 text-center text-sm font-semibold tabular-nums text-gray-900 dark:text-white">
                         {localQuantity}
                       </span>
                       
