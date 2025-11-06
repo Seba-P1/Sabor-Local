@@ -301,23 +301,24 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
   const { theme } = useTheme();
   const [mounted, setMounted] = useState(false);
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(!startTransparent);
+  const [scrolled, setScrolled] = useState(false);
   
-  const isTransparent = startTransparent && !scrolled;
-
   useEffect(() => {
     setMounted(true);
     
-    if (startTransparent) {
-        const handleScroll = () => {
-          setScrolled(window.scrollY > 10);
-        };
-        handleScroll();
-        window.addEventListener('scroll', handleScroll);
-        return () => window.removeEventListener('scroll', handleScroll);
-    }
-  }, [startTransparent]);
+    const handleScroll = () => {
+      setScrolled(window.scrollY > 10);
+    };
+    // Set initial state
+    handleScroll();
+    
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
   
+  const isHeaderStatic = startTransparent && !scrolled;
+  const showSolidBackground = !isHeaderStatic;
+
   const handleLogoClick = useCallback((e: React.MouseEvent<HTMLAnchorElement>) => {
     if (router.pathname === '/') {
       e.preventDefault();
@@ -337,7 +338,7 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
     }
     
     const logoClass = "object-contain max-w-[120px] sm:max-w-[150px]";
-    const logoSrc = isTransparent || theme === 'dark' ? "/logo-dark.svg" : "/logo.png";
+    const logoSrc = isHeaderStatic || theme === 'dark' ? "/logo-dark.svg" : "/logo.png";
 
 
     return (
@@ -356,7 +357,7 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
   const ActionButtonWrapper = ({ children }: { children: React.ReactNode }) => (
     <div className={cn(
       "transition-all duration-300 rounded-full",
-      isTransparent ? "text-white" : "text-foreground"
+      isHeaderStatic ? "text-white" : "text-foreground"
     )}>
       {children}
     </div>
@@ -364,10 +365,13 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
   
   return (
     <header className={cn(
-      "fixed top-0 z-50 w-full transition-all duration-300 rounded-b-xl border-b", 
-      isTransparent 
-        ? "bg-transparent border-b-transparent shadow-none" 
-        : "bg-background border-border shadow-md"
+      "fixed top-0 z-50 w-full transition-all duration-300 rounded-b-xl border-b",
+      // Comportamiento dinámico para móvil y tablet
+      !scrolled ? "border-transparent shadow-none" : "border-border shadow-md",
+      // Comportamiento estático para PC, siempre visible
+      "lg:border-border lg:shadow-md",
+      // Fondo
+      showSolidBackground ? "bg-background" : "bg-transparent"
     )}>
       <div className="container mx-auto flex h-16 sm:h-20 items-center justify-between gap-1 px-2 sm:px-4">
         
@@ -385,14 +389,20 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
             "relative w-full sm:max-w-xl transition-all duration-300", 
             isMobileSearchOpen ? 'block' : 'hidden sm:block'
           )}>
+            <div
+              className={cn(
+                "absolute inset-0 rounded-full transition-colors",
+                showSolidBackground ? "bg-background border border-input" : "bg-white/10 border border-white/20"
+              )}
+            />
             <Search className={cn(
-                "absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5",
-                isTransparent ? "text-white/70" : "text-muted-foreground"
+                "absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 pointer-events-none",
+                showSolidBackground ? "text-muted-foreground" : "text-white/70"
             )} />
             
             <div className={cn(
                 "absolute left-10 top-1/2 -translate-y-1/2 h-5 flex items-center overflow-hidden pointer-events-none",
-                isTransparent ? "text-white/70" : "text-muted-foreground"
+                showSolidBackground ? "text-muted-foreground" : "text-white/70"
             )}>
               <span className='text-sm mr-1'>Buscar</span>
               <AnimatedSearchPlaceholder />
@@ -402,10 +412,8 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
               type="search"
               placeholder=""
               className={cn(
-                "w-full pl-10 h-10 rounded-full border bg-background focus:bg-background focus:ring-0",
-                 isTransparent 
-                  ? "bg-white/10 backdrop-blur-sm border-white/20 text-white placeholder:text-white/70" 
-                  : "bg-background border-input text-foreground placeholder:text-muted-foreground"
+                "relative w-full pl-10 h-10 rounded-full bg-transparent border-none focus:ring-0",
+                showSolidBackground ? "text-foreground" : "text-white placeholder:text-white/70"
               )}
               value={searchQuery || ''}
               onChange={(e) => setSearchQuery ? setSearchQuery(e.target.value) : null}
@@ -419,7 +427,7 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
                 size="icon" 
                 className={cn(
                   "absolute right-1 top-1/2 -translate-y-1/2 rounded-full h-8 w-8",
-                   isTransparent ? "text-white" : "text-foreground"
+                   showSolidBackground ? "text-foreground" : "text-white"
                 )}
                 onClick={() => setIsMobileSearchOpen(false)}
                 aria-label="Cerrar búsqueda"
