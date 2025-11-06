@@ -99,7 +99,7 @@ const AnimatedMenuDots = ({ isOpen }: { isOpen: boolean }) => {
   // Animación de caída y rebote con squash and stretch
   const dropAnimation = useCallback(async (control: any, delay: number, yPos: number) => {
     await control.start({
-      y: [-20, yPos + 2, yPos - 1, yPos],
+      y: [-10, yPos + 2, yPos - 1, yPos],
       scaleY: [1, 0.8, 1.1, 1],
       scaleX: [1, 1.1, 0.9, 1],
       opacity: [0, 1, 1, 1],
@@ -114,8 +114,9 @@ const AnimatedMenuDots = ({ isOpen }: { isOpen: boolean }) => {
 
   // Animación de subida
   const riseAnimation = useCallback(async (control: any, delay: number) => {
+    if (!mounted) return;
     await control.start({
-      y: -20,
+      y: -10,
       opacity: 0,
       transition: {
         duration: 0.3,
@@ -123,7 +124,7 @@ const AnimatedMenuDots = ({ isOpen }: { isOpen: boolean }) => {
         ease: "easeIn"
       }
     });
-  }, []);
+  }, [mounted]);
   
   // Ciclo de animación constante
   useEffect(() => {
@@ -176,8 +177,8 @@ const AnimatedMenuDots = ({ isOpen }: { isOpen: boolean }) => {
           transition: { duration: 0.4 }
         });
       });
-      // Inicia el ciclo de caída de nuevo
-      setAnimationCycle(prev => prev + 1);
+      // Inicia el ciclo de caída de nuevo si no está ya en curso por el renderizado inicial
+       if(mounted) setAnimationCycle(prev => prev + 1);
     }
   }, [isOpen, controls, containerControls, mounted]);
 
@@ -487,7 +488,7 @@ const ActionButtons = React.memo(function ActionButtons() {
                 type="button"
                 variant="ghost" 
                 size="icon" 
-                className="relative h-9 w-9 rounded-full flex-shrink-0"
+                className="relative h-9 w-9 rounded-full flex-shrink-0 overflow-hidden"
                 aria-label="Menú de usuario"
               >
                 <AnimatedMenuDots isOpen={menuOpen} />
