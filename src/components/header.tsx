@@ -97,6 +97,7 @@ const AnimatedMenuDots = ({ isOpen }: { isOpen: boolean }) => {
     setIsMounted(true);
   }, []);
 
+  // Animación de caída
   const dropAnimation = useCallback(async (control: any, delay: number, yPos: number) => {
     await control.start({
       y: [-10, yPos + 2, yPos - 1, yPos],
@@ -112,6 +113,7 @@ const AnimatedMenuDots = ({ isOpen }: { isOpen: boolean }) => {
     });
   }, []);
 
+  // Animación de subida
   const riseAnimation = useCallback(async (control: any, delay: number) => {
     if(!isMounted) return;
     await control.start({
@@ -557,25 +559,24 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
   const { theme } = useTheme();
   const [mounted, setMounted] = useState(false);
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
+  const [scrolled, setScrolled] = useState(!startTransparent);
   const [searchIconAnimating, setSearchIconAnimating] = useState(false);
   
   useEffect(() => {
     setMounted(true);
     
+    if (!startTransparent) {
+      setScrolled(true);
+      return;
+    }
+    
     const handleScroll = () => {
       setScrolled(window.scrollY > 10);
     };
     
-    // Solo aplicar el listener si startTransparent es true
-    if (startTransparent) {
-        handleScroll(); // Check initial state
-        window.addEventListener('scroll', handleScroll, { passive: true });
-        return () => window.removeEventListener('scroll', handleScroll);
-    } else {
-        // Si no empieza transparente, siempre se considera "scrolled"
-        setScrolled(true);
-    }
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
   }, [startTransparent]);
   
   const showSolidBackground = !startTransparent || scrolled;
@@ -605,11 +606,12 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
     }
     
     const logoClass = "object-contain max-w-[120px] sm:max-w-[150px]";
-    const logoSrc = !showSolidBackground && startTransparent && theme !== 'light' ? "/logo-dark.svg" : "/logo.png";
+    const logoSrc = theme === 'dark' ? "/logo-dark.svg" : "/logo.png";
+    const transparentLogoSrc = "/logo-dark.svg";
 
     return (
       <Image 
-        src={logoSrc} 
+        src={!showSolidBackground ? transparentLogoSrc : logoSrc} 
         alt="SaborLocalRC" 
         width={150} 
         height={40} 
@@ -623,7 +625,7 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
   const ActionButtonWrapper = ({ children }: { children: React.ReactNode }) => (
     <div className={cn(
       "transition-all duration-300 rounded-full",
-      !showSolidBackground && startTransparent ? "text-white" : "text-foreground"
+      !showSolidBackground ? "text-white" : "text-foreground"
     )}>
       {children}
     </div>
@@ -634,7 +636,6 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
       "fixed top-0 z-50 w-full transition-all duration-300",
       showSolidBackground ? "bg-background shadow-md lg:border-b" : "bg-transparent shadow-none",
       showSolidBackground ? "border-border" : "border-transparent",
-      showSolidBackground ? "rounded-b-xl" : ""
     )}>
       <div className="container mx-auto flex h-16 sm:h-20 items-center justify-between gap-1 px-2 sm:px-4">
         
