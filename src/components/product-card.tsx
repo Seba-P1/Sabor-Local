@@ -186,7 +186,7 @@ export function ProductCard({ product }: ProductCardProps) {
       <div className="flex gap-3 h-[88px]">
         {/* IMAGEN más grande */}
         <div className="relative flex-shrink-0">
-          <div className="w-20 h-20 rounded-2xl overflow-hidden bg-gray-200 dark:bg-[#0f0f0f]">
+          <div className="w-20 h-20 rounded-lg overflow-hidden bg-muted">
             <Image
               src={product.images[0]}
               alt={product.name}
