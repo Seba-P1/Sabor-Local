@@ -98,6 +98,7 @@ const AnimatedMenuDots = ({ isOpen }: { isOpen: boolean }) => {
   }, []);
 
   const dropAnimation = useCallback(async (control: any, delay: number, yPos: number) => {
+    if(!mounted) return;
     await control.start({
       y: [-10, yPos + 2, yPos - 1, yPos],
       scaleY: [1, 0.8, 1.1, 1],
@@ -110,7 +111,7 @@ const AnimatedMenuDots = ({ isOpen }: { isOpen: boolean }) => {
         ease: "easeInOut"
       }
     });
-  }, []);
+  }, [mounted]);
   
   const riseAnimation = useCallback(async (control: any, delay: number) => {
     if(!mounted) return;
@@ -186,7 +187,7 @@ const AnimatedMenuDots = ({ isOpen }: { isOpen: boolean }) => {
 
   return (
     <motion.div
-      className="relative w-5 h-5"
+      className="relative w-5 h-5 overflow-hidden"
       animate={containerControls}
     >
       {[0, 1, 2].map(i => (
@@ -554,16 +555,10 @@ ActionButtons.displayName = 'ActionButtons';
 
 export const Header = React.memo(function Header({ searchQuery, setSearchQuery, startTransparent = false }: HeaderProps) {
   const router = useRouter();
-  const { theme } = useTheme();
-  const [mounted, setMounted] = useState(false);
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(!startTransparent);
+  const [scrolled, setScrolled] = useState(false);
   const [searchIconAnimating, setSearchIconAnimating] = useState(false);
   
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
   useEffect(() => {
     if (!startTransparent) {
       setScrolled(true);
@@ -580,7 +575,6 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
     return () => window.removeEventListener('scroll', handleScroll);
   }, [startTransparent]);
   
-  const showSolidBackground = !startTransparent || scrolled;
 
   const handleSearchClick = () => {
     setSearchIconAnimating(true);
@@ -602,16 +596,11 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
   }, [router, setSearchQuery]);
 
   const renderLogo = () => {
-    if (!mounted) {
-      return <Skeleton className="h-9 w-32" />;
-    }
-    
-    const logoSrc = theme === 'dark' ? "/logo-dark.svg" : "/logo.png";
-    const transparentLogoSrc = "/logo-dark.svg"; // Always use dark logo on transparent header
-
+    // Always use dark logo on transparent header or when dark theme is active
+    const logoSrc = "/logo-dark.svg";
     return (
       <Image 
-        src={showSolidBackground ? logoSrc : transparentLogoSrc} 
+        src={logoSrc}
         alt="SaborLocalRC" 
         width={150} 
         height={40} 
@@ -623,26 +612,22 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
   };
   
   const ActionButtonWrapper = ({ children }: { children: React.ReactNode }) => (
-    <div className={cn(
-      "transition-colors duration-300 rounded-full text-foreground",
-      !showSolidBackground && "text-white"
-    )}>
+    <div className="text-foreground">
       {children}
     </div>
   );
   
   return (
     <header className={cn(
-      "fixed top-0 z-50 w-full transition-all duration-300",
-      showSolidBackground 
-        ? "bg-background shadow-md border-b border-border rounded-b-xl" 
-        : "bg-transparent shadow-none border-b border-transparent rounded-b-xl"
+      "fixed top-0 z-50 w-full transition-all duration-300 bg-background rounded-b-xl",
+      scrolled 
+        ? "shadow-md border-b border-border" 
+        : "shadow-none border-b border-transparent"
     )}>
       <div className="container mx-auto flex h-16 sm:h-20 items-center justify-between gap-1 px-2 sm:px-4">
         
         <div className={cn(
           "flex-shrink-0 transition-all duration-300 ease-in-out",
-          !showSolidBackground && "text-white", 
           isMobileSearchOpen && 'hidden sm:block'
         )}>
           <Link href="/" onClick={handleLogoClick} className="flex items-center">
@@ -657,18 +642,15 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
           )}>
              <div
               className={cn(
-                "absolute inset-0 rounded-full transition-colors border",
-                showSolidBackground ? "bg-background border-input" : "bg-white/10 border-white/20"
+                "absolute inset-0 rounded-full transition-colors border bg-background border-input"
               )}
             />
             <Search className={cn(
-                "absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 pointer-events-none",
-                showSolidBackground ? "text-muted-foreground" : "text-white/70"
+                "absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 pointer-events-none text-muted-foreground"
             )} />
             
             <div className={cn(
-                "absolute left-10 top-1/2 -translate-y-1/2 h-5 flex items-center overflow-hidden pointer-events-none",
-                showSolidBackground ? "text-muted-foreground" : "text-white/70"
+                "absolute left-10 top-1/2 -translate-y-1/2 h-5 flex items-center overflow-hidden pointer-events-none text-muted-foreground"
             )}>
               <span className='text-sm mr-1'>Buscar</span>
               <AnimatedSearchPlaceholder />
@@ -678,8 +660,7 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
               type="search"
               placeholder=""
               className={cn(
-                "relative w-full pl-10 h-10 rounded-full bg-transparent border-none focus:ring-0",
-                showSolidBackground ? "text-foreground" : "text-white placeholder:text-white/70"
+                "relative w-full pl-10 h-10 rounded-full bg-transparent border-none focus:ring-0 text-foreground"
               )}
               value={searchQuery || ''}
               onChange={(e) => setSearchQuery ? setSearchQuery(e.target.value) : null}
@@ -692,8 +673,7 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
                 variant="ghost" 
                 size="icon" 
                 className={cn(
-                  "absolute right-1 top-1/2 -translate-y-1/2 rounded-full h-8 w-8",
-                   showSolidBackground ? "text-foreground" : "text-white"
+                  "absolute right-1 top-1/2 -translate-y-1/2 rounded-full h-8 w-8 text-foreground"
                 )}
                 onClick={() => setIsMobileSearchOpen(false)}
                 aria-label="Cerrar búsqueda"
@@ -717,7 +697,7 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
            <div className="flex items-center gap-1">
              {!isMobileSearchOpen && setSearchQuery !== undefined && (
               <div className="sm:hidden">
-                <div className={cn("transition-colors duration-300 rounded-full", showSolidBackground ? "text-foreground" : "text-white")}>
+                <div className="transition-colors duration-300 rounded-full text-foreground">
                   <Button 
                     type="button"
                     variant="ghost" 
@@ -743,9 +723,9 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
               </div>
             )}
              <div className={cn(isMobileSearchOpen && "hidden sm:flex", "flex items-center")}>
-               <div className={cn("transition-colors duration-300 rounded-full", showSolidBackground ? "text-foreground" : "text-white")}>
+               <ActionButtonWrapper>
                 <ActionButtons />
-              </div>
+              </ActionButtonWrapper>
             </div>
           </div>
         </div>
