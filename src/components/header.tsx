@@ -51,8 +51,12 @@ const shuffleArray = (array: string[]): string[] => {
 };
 
 const AnimatedSearchPlaceholder = React.memo(() => {
-    const [shuffledKeywords] = useState(() => shuffleArray([...searchKeywords]));
+    const [shuffledKeywords, setShuffledKeywords] = useState<string[]>([]);
     const [keywordIndex, setKeywordIndex] = useState(0);
+
+    useEffect(() => {
+        setShuffledKeywords(shuffleArray([...searchKeywords]));
+    }, []);
 
     useEffect(() => {
         if (shuffledKeywords.length === 0) return;
@@ -368,7 +372,7 @@ const ActionButtons = React.memo(function ActionButtons() {
               type="button"
               variant="ghost" 
               size="icon" 
-              className="h-8 w-8 sm:h-9 sm:w-9 rounded-full"
+              className="h-8 w-8 sm:h-9 sm:w-9 rounded-full hover:bg-neutral-200/60 dark:hover:bg-neutral-800/60"
               aria-label="Ver notificaciones"
               onClick={handleBellClick}
             >
@@ -391,7 +395,7 @@ const ActionButtons = React.memo(function ActionButtons() {
             type="button"
             variant="ghost" 
             size="icon" 
-            className="h-8 w-8 sm:h-9 sm:w-9 rounded-full"
+            className="h-8 w-8 sm:h-9 sm:w-9 rounded-full hover:bg-neutral-200/60 dark:hover:bg-neutral-800/60"
             aria-label="Ver favoritos"
             onClick={handleHeartClick}
           >
@@ -427,7 +431,7 @@ const ActionButtons = React.memo(function ActionButtons() {
             type="button"
             variant="ghost" 
             size="icon" 
-            className="relative h-8 w-8 sm:h-9 sm:w-9 rounded-full overflow-visible"
+            className="relative h-8 w-8 sm:h-9 sm:w-9 rounded-full overflow-visible hover:bg-neutral-200/60 dark:hover:bg-neutral-800/60"
             aria-label="Ver carrito"
             onClick={handleCartClick}
           >
@@ -479,7 +483,7 @@ const ActionButtons = React.memo(function ActionButtons() {
                 type="button"
                 variant="ghost" 
                 size="icon" 
-                className="relative h-9 w-9 rounded-full flex-shrink-0 overflow-hidden"
+                className="relative h-9 w-9 rounded-full flex-shrink-0 overflow-hidden hover:bg-neutral-200/60 dark:hover:bg-neutral-800/60"
                 aria-label="Menú de usuario"
               >
                 <AnimatedMenuDots isOpen={menuOpen} />
@@ -557,7 +561,7 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
   const router = useRouter();
   const { theme } = useTheme();
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(!startTransparent);
+  const [scrolled, setScrolled] = useState(false);
   const [searchIconAnimating, setSearchIconAnimating] = useState(false);
   
   useEffect(() => {
@@ -571,7 +575,7 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
-    handleScroll(); // Set initial state
+    handleScroll();
     
     return () => window.removeEventListener('scroll', handleScroll);
   }, [startTransparent]);
@@ -608,7 +612,7 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
           alt="SaborLocalRC" 
           width={150} 
           height={40} 
-          className={cn("object-contain max-w-[120px] sm:max-w-[150px]", isDark ? "block" : "hidden")}
+          className={cn("object-contain max-w-[120px] sm:max-w-[150px] hidden dark:block")}
           priority 
           style={{height: 'auto'}} 
         />
@@ -617,7 +621,7 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
           alt="SaborLocalRC" 
           width={150} 
           height={40} 
-          className={cn("object-contain max-w-[120px] sm:max-w-[150px]", isDark ? "hidden" : "block")}
+          className={cn("object-contain max-w-[120px] sm:max-w-[150px] block dark:hidden")}
           priority 
           style={{height: 'auto'}} 
         />
@@ -626,7 +630,7 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
   };
   
   const ActionButtonWrapper = ({ children }: { children: React.ReactNode }) => (
-    <div className="text-foreground">
+    <div className={cn("text-foreground", !scrolled && startTransparent && "text-foreground")}>
       {children}
     </div>
   );
