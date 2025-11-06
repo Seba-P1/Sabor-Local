@@ -91,10 +91,10 @@ AnimatedSearchPlaceholder.displayName = 'AnimatedSearchPlaceholder';
 const AnimatedMenuDots = ({ isOpen }: { isOpen: boolean }) => {
   const controls = [useAnimation(), useAnimation(), useAnimation()];
   const containerControls = useAnimation();
-  const [mounted, setMounted] = useState(false);
+  const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
-    setMounted(true);
+    setIsMounted(true);
   }, []);
 
   // Animación de caída
@@ -115,7 +115,7 @@ const AnimatedMenuDots = ({ isOpen }: { isOpen: boolean }) => {
 
   // Animación de subida
   const riseAnimation = useCallback(async (control: any, delay: number) => {
-    if(!mounted) return;
+    if(!isMounted) return;
     await control.start({
       y: -10,
       opacity: 0,
@@ -125,10 +125,10 @@ const AnimatedMenuDots = ({ isOpen }: { isOpen: boolean }) => {
         ease: "easeIn"
       }
     });
-  }, [mounted]);
+  }, [isMounted]);
   
   useEffect(() => {
-    if (!mounted) return;
+    if (!isMounted) return;
 
     let isCancelled = false;
     
@@ -150,7 +150,7 @@ const AnimatedMenuDots = ({ isOpen }: { isOpen: boolean }) => {
       runCycle();
     };
 
-    if (mounted) {
+    if (isMounted) {
       runCycle();
     }
     
@@ -158,10 +158,10 @@ const AnimatedMenuDots = ({ isOpen }: { isOpen: boolean }) => {
       isCancelled = true;
     }
 
-  }, [mounted, isOpen, controls, dropAnimation, riseAnimation]);
+  }, [isMounted, isOpen, controls, dropAnimation, riseAnimation]);
   
   useEffect(() => {
-    if (!mounted) return;
+    if (!isMounted) return;
 
     if (isOpen) {
       containerControls.start({ rotate: 180, transition: { duration: 0.4 } });
@@ -186,7 +186,7 @@ const AnimatedMenuDots = ({ isOpen }: { isOpen: boolean }) => {
         });
       });
     }
-  }, [isOpen, controls, containerControls, mounted]);
+  }, [isOpen, controls, containerControls, isMounted]);
 
   return (
     <motion.div
@@ -561,23 +561,26 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
   const { theme } = useTheme();
   const [mounted, setMounted] = useState(false);
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
+  const [scrolled, setScrolled] = useState(!startTransparent);
   const [searchIconAnimating, setSearchIconAnimating] = useState(false);
   
   useEffect(() => {
     setMounted(true);
-    
+  }, []);
+
+  useEffect(() => {
     if (!startTransparent) {
       setScrolled(true);
       return;
     }
-    
+
     const handleScroll = () => {
       setScrolled(window.scrollY > 10);
     };
     
-    handleScroll();
     window.addEventListener('scroll', handleScroll, { passive: true });
+    handleScroll(); // Set initial state
+    
     return () => window.removeEventListener('scroll', handleScroll);
   }, [startTransparent]);
   
@@ -608,7 +611,6 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
     }
     
     const logoClass = "object-contain max-w-[120px] sm:max-w-[150px]";
-    // Always use dark logo for transparent header, and theme-based for solid header
     const logoSrc = theme === 'dark' ? "/logo-dark.svg" : "/logo.png";
     const transparentLogoSrc = "/logo-dark.svg";
 
@@ -637,7 +639,9 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
   return (
     <header className={cn(
       "fixed top-0 z-50 w-full transition-all duration-300 rounded-b-xl",
-      showSolidBackground ? "bg-background shadow-md border-b border-border" : "bg-transparent shadow-none border-b border-transparent",
+      showSolidBackground 
+        ? "bg-background shadow-md border-b border-border" 
+        : "bg-transparent shadow-none border-b border-transparent"
     )}>
       <div className="container mx-auto flex h-16 sm:h-20 items-center justify-between gap-1 px-2 sm:px-4">
         

@@ -220,7 +220,7 @@ const HomePageContent = React.memo(function HomePageContent() {
 
     return (
         <>
-            <Header searchQuery={searchQuery} setSearchQuery={handleSearchChange} />
+            <Header searchQuery={searchQuery} setSearchQuery={handleSearchChange} startTransparent={true} />
             
             <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 pt-24">
                 {isLoading ? (
