@@ -8,7 +8,6 @@ import { useUser } from "@/hooks/use-user";
 import { useCart } from "@/hooks/use-cart";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -52,8 +51,8 @@ const shuffleArray = (array: string[]): string[] => {
 };
 
 const AnimatedSearchPlaceholder = React.memo(() => {
-  const [keywordIndex, setKeywordIndex] = useState(0);
   const [shuffledKeywords] = useState(() => shuffleArray([...searchKeywords]));
+  const [keywordIndex, setKeywordIndex] = useState(0);
 
   useEffect(() => {
     if (shuffledKeywords.length === 0) return;
@@ -114,6 +113,7 @@ const AnimatedMenuDots = ({ isOpen }: { isOpen: boolean }) => {
   }, []);
 
   const riseAnimation = useCallback(async (control: any, delay: number) => {
+    if(!isMounted) return;
     await control.start({
       y: -10,
       opacity: 0,
@@ -123,7 +123,7 @@ const AnimatedMenuDots = ({ isOpen }: { isOpen: boolean }) => {
         ease: "easeIn"
       }
     });
-  }, []);
+  }, [isMounted]);
   
   useEffect(() => {
     if (!isMounted) return;
@@ -145,7 +145,6 @@ const AnimatedMenuDots = ({ isOpen }: { isOpen: boolean }) => {
         riseAnimation(controls[2], 0.0)
       ]);
       if (isCancelled || isOpen) return;
-      // Loop
       runCycle();
     };
 
@@ -568,11 +567,13 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
       setScrolled(window.scrollY > 10);
     };
     
+    // Solo aplicar el listener si startTransparent es true
     if (startTransparent) {
-        handleScroll();
+        handleScroll(); // Check initial state
         window.addEventListener('scroll', handleScroll, { passive: true });
         return () => window.removeEventListener('scroll', handleScroll);
     } else {
+        // Si no empieza transparente, siempre se considera "scrolled"
         setScrolled(true);
     }
   }, [startTransparent]);
@@ -588,17 +589,15 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
   };
 
   const handleLogoClick = useCallback((e: React.MouseEvent<HTMLAnchorElement>) => {
-    if (router.pathname === '/') {
+    if (window.location.pathname === '/') {
       e.preventDefault();
       if (setSearchQuery) {
         setSearchQuery('');
       }
     } else {
-      if (setSearchQuery) {
-        setSearchQuery('');
-      }
+      router.push('/');
     }
-  }, [router.pathname, setSearchQuery]);
+  }, [router, setSearchQuery]);
 
   const renderLogo = () => {
     if (!mounted) {
@@ -606,7 +605,7 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
     }
     
     const logoClass = "object-contain max-w-[120px] sm:max-w-[150px]";
-    const logoSrc = !showSolidBackground || theme === 'dark' ? "/logo-dark.svg" : "/logo.png";
+    const logoSrc = !showSolidBackground && startTransparent && theme !== 'light' ? "/logo-dark.svg" : "/logo.png";
 
     return (
       <Image 
@@ -624,7 +623,7 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
   const ActionButtonWrapper = ({ children }: { children: React.ReactNode }) => (
     <div className={cn(
       "transition-all duration-300 rounded-full",
-      !showSolidBackground ? "text-white" : "text-foreground"
+      !showSolidBackground && startTransparent ? "text-white" : "text-foreground"
     )}>
       {children}
     </div>
@@ -634,7 +633,7 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
     <header className={cn(
       "fixed top-0 z-50 w-full transition-all duration-300",
       showSolidBackground ? "bg-background shadow-md lg:border-b" : "bg-transparent shadow-none",
-      showSolidBackground && scrolled ? "border-border" : "border-transparent",
+      showSolidBackground ? "border-border" : "border-transparent",
       showSolidBackground ? "rounded-b-xl" : ""
     )}>
       <div className="container mx-auto flex h-16 sm:h-20 items-center justify-between gap-1 px-2 sm:px-4">
