@@ -90,6 +90,11 @@ const AnimatedMenuDots = ({ isOpen }: { isOpen: boolean }) => {
   const controls = [useAnimation(), useAnimation(), useAnimation()];
   const containerControls = useAnimation();
   const [animationCycle, setAnimationCycle] = useState(0);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   // Animación de caída y rebote con squash and stretch
   const dropAnimation = useCallback(async (control: any, delay: number, yPos: number) => {
@@ -122,7 +127,7 @@ const AnimatedMenuDots = ({ isOpen }: { isOpen: boolean }) => {
   
   // Ciclo de animación constante
   useEffect(() => {
-    if (isOpen) return;
+    if (isOpen || !mounted) return;
 
     const runCycle = async () => {
       await Promise.all([
@@ -140,10 +145,12 @@ const AnimatedMenuDots = ({ isOpen }: { isOpen: boolean }) => {
     };
 
     runCycle();
-  }, [animationCycle, isOpen, controls, dropAnimation, riseAnimation]);
+  }, [animationCycle, isOpen, controls, dropAnimation, riseAnimation, mounted]);
   
   // Animación de clic: rotación, amalgama y cambio de color
   useEffect(() => {
+    if (!mounted) return;
+
     if (isOpen) {
       // Amalgamar y girar a naranja
       containerControls.start({ rotate: 180, transition: { duration: 0.4 } });
@@ -172,7 +179,7 @@ const AnimatedMenuDots = ({ isOpen }: { isOpen: boolean }) => {
       // Inicia el ciclo de caída de nuevo
       setAnimationCycle(prev => prev + 1);
     }
-  }, [isOpen, controls, containerControls]);
+  }, [isOpen, controls, containerControls, mounted]);
 
   return (
     <motion.div
@@ -182,7 +189,7 @@ const AnimatedMenuDots = ({ isOpen }: { isOpen: boolean }) => {
       {[0, 1, 2].map(i => (
         <motion.div
           key={i}
-          className="absolute left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-current"
+          className="absolute left-1/2 -translate-x-1/2 w-1 h-1 rounded-full"
           style={{
              backgroundColor: "hsl(var(--foreground))",
              y: 9
@@ -633,7 +640,9 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
   return (
     <header className={cn(
       "fixed top-0 z-50 w-full transition-all duration-300",
-      showSolidBackground ? "bg-background shadow-md rounded-b-xl lg:border-b border-border" : "bg-transparent border-b-transparent shadow-none"
+      showSolidBackground ? "bg-background shadow-md lg:border-b" : "bg-transparent shadow-none",
+      showSolidBackground && scrolled ? "border-border" : "border-transparent",
+      showSolidBackground ? "rounded-b-xl" : ""
     )}>
       <div className="container mx-auto flex h-16 sm:h-20 items-center justify-between gap-1 px-2 sm:px-4">
         
