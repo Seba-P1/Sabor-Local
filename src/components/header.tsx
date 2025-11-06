@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LogOut, Search, ShoppingCart, User as UserIcon, Store, ClipboardList, Bike, HelpCircle, Moon, Sun, X, MapPin, Heart, Bell } from "lucide-react";
+import { LogOut, Search, ShoppingCart, User as UserIcon, Store, ClipboardList, Bike, HelpCircle, Moon, Sun, X, MapPin, Heart, Bell, MoreVertical } from "lucide-react";
 import { useUser } from "@/hooks/use-user";
 import { useCart } from "@/hooks/use-cart";
 import { Button } from "@/components/ui/button";
@@ -218,15 +218,7 @@ const ActionButtons = React.memo(function ActionButtons() {
                 className="relative h-9 w-9 rounded-full flex-shrink-0"
                 aria-label="Menú de usuario"
               >
-                <Avatar className="h-9 w-9">
-                  <AvatarImage 
-                    src={user.photoURL || userProfile?.avatar || ''} 
-                    alt={user.displayName || "Usuario"} 
-                  />
-                  <AvatarFallback>
-                    {userProfile?.name?.[0].toUpperCase() ?? <UserIcon/>}
-                  </AvatarFallback>
-                </Avatar>
+                <MoreVertical className="h-5 w-5" />
               </Button>
             </DropdownMenuTrigger>
             
@@ -309,7 +301,8 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
     const handleScroll = () => {
       setScrolled(window.scrollY > 10);
     };
-    // Set initial state
+    
+    // Set initial state based on current scroll position
     handleScroll();
     
     window.addEventListener('scroll', handleScroll, { passive: true });
@@ -365,12 +358,11 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
   
   return (
     <header className={cn(
-      "fixed top-0 z-50 w-full transition-all duration-300 rounded-b-xl border-b",
-      // Comportamiento dinámico para móvil y tablet
-      !scrolled ? "border-transparent shadow-none" : "border-border shadow-md",
-      // Comportamiento estático para PC, siempre visible
+      "fixed top-0 z-50 w-full transition-all duration-300",
       "lg:border-border lg:shadow-md",
-      // Fondo
+      !scrolled ? "lg:border-border lg:shadow-md" : "border-border shadow-md",
+      // Mobile & Tablet specific behavior
+      !scrolled ? "border-transparent shadow-none" : "border-border shadow-md",
       showSolidBackground ? "bg-background" : "bg-transparent"
     )}>
       <div className="container mx-auto flex h-16 sm:h-20 items-center justify-between gap-1 px-2 sm:px-4">
@@ -391,8 +383,8 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
           )}>
             <div
               className={cn(
-                "absolute inset-0 rounded-full transition-colors",
-                showSolidBackground ? "bg-background border border-input" : "bg-white/10 border border-white/20"
+                "absolute inset-0 rounded-full transition-colors border",
+                showSolidBackground ? "bg-background border-input" : "bg-white/10 border-white/20"
               )}
             />
             <Search className={cn(
