@@ -358,12 +358,12 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
   
   return (
     <header className={cn(
-      "fixed top-0 z-50 w-full transition-all duration-300",
-      "lg:border-border lg:shadow-md",
-      !scrolled ? "lg:border-border lg:shadow-md" : "border-border shadow-md",
+      "fixed top-0 z-50 w-full transition-all duration-300 rounded-b-xl",
+      "lg:border-b lg:shadow-md",
+      scrolled ? "border-border shadow-md" : "border-b-transparent shadow-none",
       // Mobile & Tablet specific behavior
-      !scrolled ? "border-transparent shadow-none" : "border-border shadow-md",
-      showSolidBackground ? "bg-background" : "bg-transparent"
+      showSolidBackground ? "bg-background" : "bg-transparent",
+       "lg:border-border lg:shadow-md"
     )}>
       <div className="container mx-auto flex h-16 sm:h-20 items-center justify-between gap-1 px-2 sm:px-4">
         
@@ -376,12 +376,12 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
           </Link>
         </div>
 
-        <div className="flex-1 w-full flex justify-center">
-          <div className={cn(
+        <div className={cn("flex-1 w-full flex justify-center sm:justify-end", !isMobileSearchOpen && "sm:justify-center")}>
+           <div className={cn(
             "relative w-full sm:max-w-xl transition-all duration-300", 
             isMobileSearchOpen ? 'block' : 'hidden sm:block'
           )}>
-            <div
+             <div
               className={cn(
                 "absolute inset-0 rounded-full transition-colors border",
                 showSolidBackground ? "bg-background border-input" : "bg-white/10 border-white/20"
@@ -428,30 +428,29 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
               </Button>
             )}
           </div>
-
-          {!isMobileSearchOpen && setSearchQuery !== undefined && (
-            <div className="sm:hidden">
+          
+           <div className="flex items-center gap-1">
+             {!isMobileSearchOpen && setSearchQuery !== undefined && (
+              <div className="sm:hidden">
+                <ActionButtonWrapper>
+                  <Button 
+                    type="button"
+                    variant="ghost" 
+                    size="icon" 
+                    className="h-8 w-8 rounded-full" 
+                    onClick={() => setIsMobileSearchOpen(true)}
+                    aria-label="Abrir búsqueda"
+                  >
+                    <Search className="h-5 w-5"/>
+                  </Button>
+                </ActionButtonWrapper>
+              </div>
+            )}
+             <div className={cn(isMobileSearchOpen && "hidden sm:flex", "flex items-center")}>
               <ActionButtonWrapper>
-                <Button 
-                  type="button"
-                  variant="ghost" 
-                  size="icon" 
-                  className="h-8 w-8 rounded-full" 
-                  onClick={() => setIsMobileSearchOpen(true)}
-                  aria-label="Abrir búsqueda"
-                >
-                  <Search className="h-5 w-5"/>
-                </Button>
+                <ActionButtons />
               </ActionButtonWrapper>
             </div>
-          )}
-        </div>
-        
-        <div className={cn("flex flex-shrink-0 items-center justify-end gap-1 sm:gap-1")}>
-          <div className={cn(isMobileSearchOpen && "hidden sm:flex", "flex items-center")}>
-            <ActionButtonWrapper>
-              <ActionButtons />
-            </ActionButtonWrapper>
           </div>
         </div>
 

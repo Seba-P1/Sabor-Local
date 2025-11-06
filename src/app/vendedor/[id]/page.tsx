@@ -374,7 +374,7 @@ export default function SellerProfilePage() {
       <main className="mt-4"> {/* Añadido margen superior para compensar header fijo */}
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-6">
             <Tabs defaultValue="menu" className="w-full">
-                 <div className="overflow-x-auto whitespace-nowrap [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                 <div className="overflow-x-auto whitespace-nowrap scrollbar-hide">
                     <TabsList className="w-full grid grid-cols-4 gap-0 h-auto p-0 bg-transparent border-b border-border shadow-none">
                         <TabsTrigger value="menu" className="text-xs xs:text-sm sm:text-base px-2 py-2 xs:px-3 xs:py-2.5 whitespace-nowrap bg-transparent shadow-none rounded-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:text-muted-foreground/80 transition-colors">Menú</TabsTrigger>
                         <TabsTrigger value="info" className="text-xs xs:text-sm sm:text-base px-2 py-2 xs:px-3 xs:py-2.5 whitespace-nowrap bg-transparent shadow-none rounded-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:text-muted-foreground/80 transition-colors">Info</TabsTrigger>
@@ -453,5 +453,3 @@ export default function SellerProfilePage() {
     </div>
   );
 } 
-
-    
