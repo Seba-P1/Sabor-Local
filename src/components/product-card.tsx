@@ -181,7 +181,7 @@ export function ProductCard({ product }: ProductCardProps) {
   return (
     <div 
       onClick={() => router.push(`/vendedor/${product.sellerId}/producto/${product.id}`)}
-      className="bg-transparent border border-transparent rounded-xl p-3 hover:bg-gray-100/50 dark:hover:bg-[#1a1a1a]/50 transition-all cursor-pointer"
+      className="bg-transparent border border-transparent rounded-xl p-1 hover:bg-gray-100/50 dark:hover:bg-[#1a1a1a]/50 transition-all cursor-pointer"
     >
       <div className="flex gap-3 h-[88px]">
         {/* IMAGEN más grande */}

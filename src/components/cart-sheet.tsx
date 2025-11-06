@@ -18,7 +18,7 @@ import {
   SheetDescription,
 } from "@/components/ui/sheet";
 import { Separator } from "@/components/ui/separator";
-import { Trash2, Truck, Store, ArrowLeft, Loader2, ShoppingCart, MapPin } from "lucide-react";
+import { Trash2, Bike, Store, ArrowLeft, Loader2, ShoppingCart, MapPin } from "lucide-react";
 import type { ReactNode } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useMemo, useEffect, useCallback, useRef } from "react";
@@ -297,7 +297,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
               className="flex items-center gap-4 rounded-md border p-4 cursor-pointer hover:bg-accent has-[[data-state=checked]]:border-primary"
             >
               <RadioGroupItem value="delivery" id="delivery" />
-              <Truck />
+              <Bike className="text-green-500" />
               <div className="flex flex-col">
                 <span>Envío a domicilio</span>
                 <span className="text-sm text-muted-foreground">Recibí tu pedido en tu puerta.</span>
@@ -309,7 +309,13 @@ export function CartSheet({ children }: { children: ReactNode }) {
               className="flex items-center gap-4 rounded-md border p-4 cursor-pointer hover:bg-accent has-[[data-state=checked]]:border-primary"
             >
               <RadioGroupItem value="pickup" id="pickup" />
-              <Store />
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M4 21V10.083C4 9.54807 4.19532 9.03456 4.54593 8.65345L9.6133 3.19597C10.5186 2.22234 11.967 1.63751 13.483 1.66691C16.107 1.71691 18.239 3.86491 18.273 6.48891V7H20V21H18M18 10H15V7C15 5.34315 13.6569 4 12 4C11.3333 4 11 4.33333 10 5L6 9.3V21" stroke="hsl(var(--foreground))" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M18 21V11C18 10.4477 18.4477 10 19 10C19.5523 10 20 10.4477 20 11V21" stroke="hsl(var(--primary))" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="hsl(var(--primary) / 0.1)"/>
+                <path d="M2 21H22" stroke="hsl(var(--foreground))" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M15 21V17C15 16.4477 14.5523 16 14 16H10C9.44772 16 9 16.4477 9 17V21" stroke="hsl(var(--foreground))" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="hsl(var(--foreground) / 0.1)"/>
+              </svg>
+
               <div className="flex flex-col">
                 <span>Retirar en el local</span>
                 <span className="text-sm text-muted-foreground">Buscá tu pedido cuando esté listo.</span>

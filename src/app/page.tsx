@@ -239,9 +239,9 @@ const HomePageContent = React.memo(function HomePageContent() {
                 ) : (
                     <>
                         {filteredSellers.length > 0 && !selectedCategory && (
-                            <section className="mb-6 sm:mb-8">
+                            <section className="mb-3 sm:mb-8">
                                 <Carousel opts={{ align: "start", loop: false }} className="w-full">
-                                    <div className="flex justify-between items-center mb-2">
+                                    <div className="flex justify-between items-center mb-0">
                                         <h2 className="text-xl sm:text-2xl font-bold font-headline flex items-center gap-3 text-gray-900 dark:text-white whitespace-nowrap">
                                             <ChefHat className="h-6 w-6 text-primary" />
                                             Cocineros de acá
