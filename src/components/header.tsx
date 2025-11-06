@@ -87,164 +87,113 @@ const AnimatedSearchPlaceholder = () => {
 
 // Componente de puntos animados premium para el menú
 const AnimatedMenuDots = ({ isOpen }: { isOpen: boolean }) => {
-  const controls1 = useAnimation();
-  const controls2 = useAnimation();
-  const controls3 = useAnimation();
+  const controls = [useAnimation(), useAnimation(), useAnimation()];
   const containerControls = useAnimation();
   const [animationCycle, setAnimationCycle] = useState(0);
 
   // Animación de caída y rebote con squash and stretch
-  const dropAnimation = async (control: any, delay: number) => {
+  const dropAnimation = useCallback(async (control: any, delay: number, yPos: number) => {
     await control.start({
-      y: [0, 14, 11, 14],
-      scaleY: [1, 0.7, 1.1, 1],
-      scaleX: [1, 1.2, 0.9, 1],
+      y: [-20, yPos + 2, yPos - 1, yPos],
+      scaleY: [1, 0.8, 1.1, 1],
+      scaleX: [1, 1.1, 0.9, 1],
+      opacity: [0, 1, 1, 1],
       transition: {
         duration: 0.6,
         delay,
-        times: [0, 0.5, 0.7, 1],
-        ease: [0.34, 1.56, 0.64, 1]
+        times: [0, 0.6, 0.8, 1],
+        ease: "easeInOut"
       }
     });
-  };
+  }, []);
 
   // Animación de subida
-  const riseAnimation = async (control: any, delay: number) => {
+  const riseAnimation = useCallback(async (control: any, delay: number) => {
     await control.start({
-      y: 0,
-      scaleY: 1,
-      scaleX: 1,
+      y: -20,
+      opacity: 0,
       transition: {
-        duration: 0.4,
+        duration: 0.3,
         delay,
-        ease: [0.22, 1, 0.36, 1]
+        ease: "easeIn"
       }
     });
-  };
-
-  // Ciclo de animación continuo
+  }, []);
+  
+  // Ciclo de animación constante
   useEffect(() => {
     if (isOpen) return;
 
     const runCycle = async () => {
-      // Reset
       await Promise.all([
-        controls1.start({ y: 0, scaleY: 1, scaleX: 1 }),
-        controls2.start({ y: 0, scaleY: 1, scaleX: 1 }),
-        controls3.start({ y: 0, scaleY: 1, scaleX: 1 })
+        dropAnimation(controls[0], 0.0, 3),
+        dropAnimation(controls[1], 0.1, 9),
+        dropAnimation(controls[2], 0.2, 15)
       ]);
-
-      // Caída con rebote
+      await new Promise(resolve => setTimeout(resolve, 2000));
       await Promise.all([
-        dropAnimation(controls1, 0),
-        dropAnimation(controls2, 0.15),
-        dropAnimation(controls3, 0.3)
+        riseAnimation(controls[0], 0.2),
+        riseAnimation(controls[1], 0.1),
+        riseAnimation(controls[2], 0.0)
       ]);
-
-      // Pausa
-      await new Promise(resolve => setTimeout(resolve, 400));
-
-      // Subida
-      await Promise.all([
-        riseAnimation(controls1, 0),
-        riseAnimation(controls2, 0.1),
-        riseAnimation(controls3, 0.2)
-      ]);
-
-      await new Promise(resolve => setTimeout(resolve, 200));
-      
       setAnimationCycle(prev => prev + 1);
     };
 
     runCycle();
-  }, [animationCycle, isOpen, controls1, controls2, controls3]);
-
-  // Animación de clic: rotación y transformación a esfera naranja
-  const handleClick = async () => {
-    if (isOpen) return;
-
-    await containerControls.start({
-      rotate: 360,
-      transition: { duration: 0.6, ease: "easeInOut" }
-    });
-  };
-
-  if (isOpen) {
-    return (
-      <motion.div 
-        className="relative w-5 h-5"
-        initial={{ scale: 0, rotate: 0 }}
-        animate={{ 
-          scale: 1,
-          rotate: 360,
-          transition: { duration: 0.5, ease: "easeOut" }
-        }}
-      >
-        <motion.div
-          className="absolute inset-0"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-        >
-          <motion.div
-            className="absolute inset-[2px] rounded-full"
-            style={{
-              background: 'radial-gradient(circle, hsl(var(--primary)) 0%, hsl(var(--primary) / 0.8) 70%, hsl(var(--primary) / 0.5) 100%)',
-            }}
-            animate={{
-              scale: [1, 1.05, 1],
-            }}
-            transition={{
-              duration: 1.5,
-              repeat: Infinity,
-              ease: "easeInOut"
-            }}
-          />
-          {/* Brillo interno */}
-          <motion.div
-            className="absolute inset-[25%] rounded-full bg-white/30 blur-sm"
-            animate={{
-              scale: [1, 1.1, 1],
-              opacity: [0.3, 0.4, 0.3]
-            }}
-            transition={{
-              duration: 2,
-              repeat: Infinity,
-              ease: "easeInOut"
-            }}
-          />
-        </motion.div>
-      </motion.div>
-    );
-  }
+  }, [animationCycle, isOpen, controls, dropAnimation, riseAnimation]);
+  
+  // Animación de clic: rotación, amalgama y cambio de color
+  useEffect(() => {
+    if (isOpen) {
+      // Amalgamar y girar a naranja
+      containerControls.start({ rotate: 180, transition: { duration: 0.4 } });
+      controls.forEach((control, i) => {
+        control.start({
+          y: 9, // centro
+          backgroundColor: "hsl(var(--primary))",
+          transition: { duration: 0.2, delay: i * 0.05 }
+        });
+      });
+      // Volver a posición pero en naranja
+      setTimeout(() => {
+        controls[0].start({ y: 3, transition: { type: 'spring', stiffness: 300, damping: 15 } });
+        controls[1].start({ y: 9, transition: { type: 'spring', stiffness: 300, damping: 15 } });
+        controls[2].start({ y: 15, transition: { type: 'spring', stiffness: 300, damping: 15 } });
+      }, 250);
+    } else {
+      // Girar y volver a negro/blanco
+      containerControls.start({ rotate: 0, transition: { duration: 0.4 } });
+      controls.forEach((control) => {
+        control.start({
+          backgroundColor: "hsl(var(--foreground))",
+          transition: { duration: 0.4 }
+        });
+      });
+      // Inicia el ciclo de caída de nuevo
+      setAnimationCycle(prev => prev + 1);
+    }
+  }, [isOpen, controls, containerControls]);
 
   return (
-    <motion.div 
+    <motion.div
       className="relative w-5 h-5"
       animate={containerControls}
-      onClick={handleClick}
     >
-      {/* Punto 1 - Superior */}
-      <motion.div
-        className="absolute left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-current"
-        style={{ top: '3px' }}
-        animate={controls1}
-      />
-      
-      {/* Punto 2 - Medio */}
-      <motion.div
-        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-1 h-1 rounded-full bg-current"
-        animate={controls2}
-      />
-      
-      {/* Punto 3 - Inferior */}
-      <motion.div
-        className="absolute left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-current"
-        style={{ bottom: '3px' }}
-        animate={controls3}
-      />
+      {[0, 1, 2].map(i => (
+        <motion.div
+          key={i}
+          className="absolute left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-current"
+          style={{
+             backgroundColor: "hsl(var(--foreground))",
+             y: 9
+          }}
+          animate={controls[i]}
+        />
+      ))}
     </motion.div>
   );
 };
+
 
 // Partículas del carrito
 const CartParticles = () => {
@@ -683,8 +632,8 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
   
   return (
     <header className={cn(
-      "fixed top-0 z-50 w-full transition-all duration-300 lg:border-b",
-      showSolidBackground ? "bg-background border-border shadow-md rounded-b-xl" : "bg-transparent border-b-transparent shadow-none"
+      "fixed top-0 z-50 w-full transition-all duration-300",
+      showSolidBackground ? "bg-background shadow-md rounded-b-xl lg:border-b border-border" : "bg-transparent border-b-transparent shadow-none"
     )}>
       <div className="container mx-auto flex h-16 sm:h-20 items-center justify-between gap-1 px-2 sm:px-4">
         
@@ -803,4 +752,3 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
 }, (prevProps, nextProps) => {
     return prevProps.searchQuery === nextProps.searchQuery && prevProps.startTransparent === nextProps.startTransparent;
 });
-
