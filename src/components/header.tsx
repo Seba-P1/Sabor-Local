@@ -21,12 +21,13 @@ import { Badge } from "@/components/ui/badge";
 import { CartSheet } from "./cart-sheet";
 import Image from "next/image";
 import { useTheme } from "next-themes";
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { Skeleton } from "./ui/skeleton";
 import { cn } from "@/lib/utils";
 import { FavoritesSheet } from "./favorites-sheet";
 import { PREDEFINED_CATEGORIES } from "@/lib/constants";
 import { NotificationsModal } from "./notifications-modal";
+import { motion, useAnimation, AnimatePresence } from "framer-motion";
 
 interface HeaderProps {
   searchQuery?: string;
@@ -84,12 +85,215 @@ const AnimatedSearchPlaceholder = () => {
   );
 };
 
+// Componente de puntos animados premium para el menú
+const AnimatedMenuDots = ({ isOpen }: { isOpen: boolean }) => {
+  const controls1 = useAnimation();
+  const controls2 = useAnimation();
+  const controls3 = useAnimation();
+  const containerControls = useAnimation();
+  const [animationCycle, setAnimationCycle] = useState(0);
+
+  // Animación de caída y rebote con squash and stretch
+  const dropAnimation = async (control: any, delay: number) => {
+    await control.start({
+      y: [0, 14, 11, 14],
+      scaleY: [1, 0.7, 1.1, 1],
+      scaleX: [1, 1.2, 0.9, 1],
+      transition: {
+        duration: 0.6,
+        delay,
+        times: [0, 0.5, 0.7, 1],
+        ease: [0.34, 1.56, 0.64, 1]
+      }
+    });
+  };
+
+  // Animación de subida
+  const riseAnimation = async (control: any, delay: number) => {
+    await control.start({
+      y: 0,
+      scaleY: 1,
+      scaleX: 1,
+      transition: {
+        duration: 0.4,
+        delay,
+        ease: [0.22, 1, 0.36, 1]
+      }
+    });
+  };
+
+  // Ciclo de animación continuo
+  useEffect(() => {
+    if (isOpen) return;
+
+    const runCycle = async () => {
+      // Reset
+      await Promise.all([
+        controls1.start({ y: 0, scaleY: 1, scaleX: 1 }),
+        controls2.start({ y: 0, scaleY: 1, scaleX: 1 }),
+        controls3.start({ y: 0, scaleY: 1, scaleX: 1 })
+      ]);
+
+      // Caída con rebote
+      await Promise.all([
+        dropAnimation(controls1, 0),
+        dropAnimation(controls2, 0.15),
+        dropAnimation(controls3, 0.3)
+      ]);
+
+      // Pausa
+      await new Promise(resolve => setTimeout(resolve, 400));
+
+      // Subida
+      await Promise.all([
+        riseAnimation(controls1, 0),
+        riseAnimation(controls2, 0.1),
+        riseAnimation(controls3, 0.2)
+      ]);
+
+      await new Promise(resolve => setTimeout(resolve, 200));
+      
+      setAnimationCycle(prev => prev + 1);
+    };
+
+    runCycle();
+  }, [animationCycle, isOpen, controls1, controls2, controls3]);
+
+  // Animación de clic: rotación y transformación a esfera naranja
+  const handleClick = async () => {
+    if (isOpen) return;
+
+    await containerControls.start({
+      rotate: 360,
+      transition: { duration: 0.6, ease: "easeInOut" }
+    });
+  };
+
+  if (isOpen) {
+    return (
+      <motion.div 
+        className="relative w-5 h-5"
+        initial={{ scale: 0, rotate: 0 }}
+        animate={{ 
+          scale: 1,
+          rotate: 360,
+          transition: { duration: 0.5, ease: "easeOut" }
+        }}
+      >
+        <motion.div
+          className="absolute inset-0"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+        >
+          <motion.div
+            className="absolute inset-[2px] rounded-full"
+            style={{
+              background: 'radial-gradient(circle, hsl(var(--primary)) 0%, hsl(var(--primary) / 0.8) 70%, hsl(var(--primary) / 0.5) 100%)',
+            }}
+            animate={{
+              scale: [1, 1.05, 1],
+            }}
+            transition={{
+              duration: 1.5,
+              repeat: Infinity,
+              ease: "easeInOut"
+            }}
+          />
+          {/* Brillo interno */}
+          <motion.div
+            className="absolute inset-[25%] rounded-full bg-white/30 blur-sm"
+            animate={{
+              scale: [1, 1.1, 1],
+              opacity: [0.3, 0.4, 0.3]
+            }}
+            transition={{
+              duration: 2,
+              repeat: Infinity,
+              ease: "easeInOut"
+            }}
+          />
+        </motion.div>
+      </motion.div>
+    );
+  }
+
+  return (
+    <motion.div 
+      className="relative w-5 h-5"
+      animate={containerControls}
+      onClick={handleClick}
+    >
+      {/* Punto 1 - Superior */}
+      <motion.div
+        className="absolute left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-current"
+        style={{ top: '3px' }}
+        animate={controls1}
+      />
+      
+      {/* Punto 2 - Medio */}
+      <motion.div
+        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-1 h-1 rounded-full bg-current"
+        animate={controls2}
+      />
+      
+      {/* Punto 3 - Inferior */}
+      <motion.div
+        className="absolute left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-current"
+        style={{ bottom: '3px' }}
+        animate={controls3}
+      />
+    </motion.div>
+  );
+};
+
+// Partículas del carrito
+const CartParticles = () => {
+  return (
+    <div className="absolute inset-0 pointer-events-none">
+      {[0, 1, 2, 3].map((i) => (
+        <motion.div
+          key={i}
+          className="absolute w-1.5 h-1.5 rounded-full"
+          style={{
+            background: i % 3 === 0 ? '#3B82F6' : i % 3 === 1 ? '#60A5FA' : '#2563EB',
+            left: '50%',
+            top: '-5px',
+          }}
+          initial={{ y: -10, x: -3, opacity: 0, scale: 0 }}
+          animate={{
+            y: [0, 10, 8],
+            x: [(i - 1.5) * 3, (i - 1.5) * 2, (i - 1.5) * 2],
+            opacity: [0, 1, 0],
+            scale: [0, 1, 0.8],
+          }}
+          transition={{
+            duration: 0.8,
+            delay: i * 0.1,
+            ease: [0.34, 1.56, 0.64, 1]
+          }}
+        />
+      ))}
+    </div>
+  );
+};
+
 const ActionButtons = React.memo(function ActionButtons() {
   const { user, userProfile, isLoading, logout } = useUser();
   const { cartCount, clearCart } = useCart();
   const router = useRouter();
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
+  
+  // Estados para controlar las animaciones y apertura de modales
+  const [bellAnimating, setBellAnimating] = useState(false);
+  const [heartAnimating, setHeartAnimating] = useState(false);
+  const [cartAnimating, setCartAnimating] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  
+  // Referencias para abrir los modales después de la animación
+  const notificationTriggerRef = useRef<HTMLButtonElement>(null);
+  const favoritesTriggerRef = useRef<HTMLButtonElement>(null);
+  const cartTriggerRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     setMounted(true);
@@ -100,6 +304,42 @@ const ActionButtons = React.memo(function ActionButtons() {
     await logout();
     router.push('/login');
   }, [clearCart, logout, router]);
+
+  const handleBellClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setBellAnimating(true);
+    
+    // Abrir modal después de la animación
+    setTimeout(() => {
+      setBellAnimating(false);
+      notificationTriggerRef.current?.click();
+    }, 800);
+  };
+
+  const handleHeartClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setHeartAnimating(true);
+    
+    // Abrir modal después de la animación
+    setTimeout(() => {
+      setHeartAnimating(false);
+      favoritesTriggerRef.current?.click();
+    }, 1200);
+  };
+
+  const handleCartClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setCartAnimating(true);
+    
+    // Abrir modal después de la animación completa
+    setTimeout(() => {
+      setCartAnimating(false);
+      cartTriggerRef.current?.click();
+    }, 1000);
+  };
 
   const menuOptions = [
     {
@@ -159,41 +399,108 @@ const ActionButtons = React.memo(function ActionButtons() {
 
   return (
       <div className="flex items-center gap-1 p-1">
-        <NotificationsModal>
+        {/* Botón de notificaciones con trigger oculto */}
+        <div className="relative">
+          <motion.div
+            animate={bellAnimating ? {
+              rotate: [0, 15, -15, 10, -10, 5, -5, 0],
+            } : {}}
+            transition={{
+              duration: 0.8,
+              ease: "easeInOut"
+            }}
+          >
             <Button 
               type="button"
               variant="ghost" 
               size="icon" 
-              className="h-8 w-8 sm:h-9 sm:w-9 rounded-full hover:bg-black/10 dark:hover:bg-white/10"
+              className="h-8 w-8 sm:h-9 sm:w-9 rounded-full hover:bg-transparent"
               aria-label="Ver notificaciones"
+              onClick={handleBellClick}
             >
               <Bell className="h-5 w-5" />
               <span className="sr-only">Ver notificaciones</span>
             </Button>
-        </NotificationsModal>
+          </motion.div>
+          
+          {/* Trigger oculto para el modal */}
+          <NotificationsModal>
+            <button 
+              ref={notificationTriggerRef}
+              className="hidden"
+              aria-hidden="true"
+            />
+          </NotificationsModal>
+        </div>
         
-        <FavoritesSheet>
+        {/* Botón de favoritos */}
+        <div className="relative">
           <Button 
             type="button"
             variant="ghost" 
             size="icon" 
-            className="h-8 w-8 sm:h-9 sm:w-9 rounded-full hover:bg-black/10 dark:hover:bg-white/10"
+            className="h-8 w-8 sm:h-9 sm:w-9 rounded-full hover:bg-transparent"
             aria-label="Ver favoritos"
+            onClick={handleHeartClick}
           >
-            <Heart className="h-5 w-5" />
+            <motion.div
+              animate={heartAnimating ? {
+                scale: [1, 1.4, 1.2, 1.4, 1],
+              } : {}}
+              transition={{
+                duration: 1.2,
+                times: [0, 0.2, 0.4, 0.6, 1],
+                ease: "easeInOut"
+              }}
+            >
+              <Heart className={cn(
+                "h-5 w-5 transition-colors",
+                heartAnimating && "fill-red-500 text-red-500"
+              )} />
+            </motion.div>
             <span className="sr-only">Ver favoritos</span>
           </Button>
-        </FavoritesSheet>
+          
+          {/* Trigger oculto para el modal */}
+          <FavoritesSheet>
+            <button 
+              ref={favoritesTriggerRef}
+              className="hidden"
+              aria-hidden="true"
+            />
+          </FavoritesSheet>
+        </div>
 
-        <CartSheet>
+        {/* Botón de carrito */}
+        <div className="relative">
           <Button 
             type="button"
             variant="ghost" 
             size="icon" 
-            className="relative h-8 w-8 sm:h-9 sm:w-9 rounded-full hover:bg-black/10 dark:hover:bg-white/10"
+            className="relative h-8 w-8 sm:h-9 sm:w-9 rounded-full hover:bg-transparent overflow-visible"
             aria-label="Ver carrito"
+            onClick={handleCartClick}
           >
-            <ShoppingCart className="h-5 w-5" />
+            <motion.div
+              animate={cartAnimating ? {
+                x: [0, -3, 3, -2, 2, 0],
+                rotate: [0, 0, 0, 10, 10, 0],
+                y: [0, 0, 0, -2, -2, 0],
+              } : {}}
+              transition={{
+                duration: 1,
+                times: [0, 0.2, 0.4, 0.6, 0.8, 1],
+                ease: "easeInOut"
+              }}
+            >
+              <ShoppingCart className="h-5 w-5" />
+            </motion.div>
+            
+            {/* Partículas del carrito */}
+            <AnimatePresence>
+              {cartAnimating && <CartParticles />}
+            </AnimatePresence>
+            
             {cartCount > 0 && (
               <Badge 
                 variant="destructive" 
@@ -204,12 +511,21 @@ const ActionButtons = React.memo(function ActionButtons() {
             )}
             <span className="sr-only">Ver carrito</span>
           </Button>
-        </CartSheet>
+          
+          {/* Trigger oculto para el modal */}
+          <CartSheet>
+            <button 
+              ref={cartTriggerRef}
+              className="hidden"
+              aria-hidden="true"
+            />
+          </CartSheet>
+        </div>
         
         {isLoading ? (
           <Skeleton className="h-9 w-9 rounded-full" />
         ) : user ? (
-          <DropdownMenu>
+          <DropdownMenu onOpenChange={setMenuOpen}>
             <DropdownMenuTrigger asChild>
               <Button 
                 type="button"
@@ -218,7 +534,7 @@ const ActionButtons = React.memo(function ActionButtons() {
                 className="relative h-9 w-9 rounded-full flex-shrink-0"
                 aria-label="Menú de usuario"
               >
-                <MoreVertical className="h-5 w-5" />
+                <AnimatedMenuDots isOpen={menuOpen} />
               </Button>
             </DropdownMenuTrigger>
             
@@ -294,6 +610,7 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
   const [mounted, setMounted] = useState(false);
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [searchIconAnimating, setSearchIconAnimating] = useState(false);
   
   useEffect(() => {
     setMounted(true);
@@ -302,15 +619,24 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
       setScrolled(window.scrollY > 10);
     };
     
-    // Set initial state based on current scroll position
-    handleScroll();
-    
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+    if (startTransparent) {
+        handleScroll(); // Set initial state
+        window.addEventListener('scroll', handleScroll, { passive: true });
+        return () => window.removeEventListener('scroll', handleScroll);
+    } else {
+        setScrolled(true);
+    }
+  }, [startTransparent]);
   
-  const isHeaderStatic = startTransparent && !scrolled;
-  const showSolidBackground = !isHeaderStatic;
+  const showSolidBackground = !startTransparent || scrolled;
+
+  const handleSearchClick = () => {
+    setSearchIconAnimating(true);
+    setTimeout(() => {
+      setIsMobileSearchOpen(true);
+      setSearchIconAnimating(false);
+    }, 500);
+  };
 
   const handleLogoClick = useCallback((e: React.MouseEvent<HTMLAnchorElement>) => {
     if (router.pathname === '/') {
@@ -331,8 +657,7 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
     }
     
     const logoClass = "object-contain max-w-[120px] sm:max-w-[150px]";
-    const logoSrc = isHeaderStatic || theme === 'dark' ? "/logo-dark.svg" : "/logo.png";
-
+    const logoSrc = !showSolidBackground || theme === 'dark' ? "/logo-dark.svg" : "/logo.png";
 
     return (
       <Image 
@@ -350,7 +675,7 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
   const ActionButtonWrapper = ({ children }: { children: React.ReactNode }) => (
     <div className={cn(
       "transition-all duration-300 rounded-full",
-      isHeaderStatic ? "text-white" : "text-foreground"
+      !showSolidBackground ? "text-white" : "text-foreground"
     )}>
       {children}
     </div>
@@ -358,12 +683,8 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
   
   return (
     <header className={cn(
-      "fixed top-0 z-50 w-full transition-all duration-300 rounded-b-xl",
-      "lg:border-b lg:shadow-md",
-      scrolled ? "border-border shadow-md" : "border-b-transparent shadow-none",
-      // Mobile & Tablet specific behavior
-      showSolidBackground ? "bg-background" : "bg-transparent",
-       "lg:border-border lg:shadow-md"
+      "fixed top-0 z-50 w-full transition-all duration-300 lg:border-b",
+      showSolidBackground ? "bg-background border-border shadow-md rounded-b-xl" : "bg-transparent border-b-transparent shadow-none"
     )}>
       <div className="container mx-auto flex h-16 sm:h-20 items-center justify-between gap-1 px-2 sm:px-4">
         
@@ -424,7 +745,18 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
                 onClick={() => setIsMobileSearchOpen(false)}
                 aria-label="Cerrar búsqueda"
               >
-                <X className="h-5 w-5"/>
+                <motion.div
+                  animate={{
+                    opacity: [1, 0, 1],
+                  }}
+                  transition={{
+                    duration: 2,
+                    repeat: Infinity,
+                    ease: "easeInOut"
+                  }}
+                >
+                  <X className="h-5 w-5"/>
+                </motion.div>
               </Button>
             )}
           </div>
@@ -438,10 +770,21 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
                     variant="ghost" 
                     size="icon" 
                     className="h-8 w-8 rounded-full" 
-                    onClick={() => setIsMobileSearchOpen(true)}
+                    onClick={handleSearchClick}
                     aria-label="Abrir búsqueda"
                   >
-                    <Search className="h-5 w-5"/>
+                    <motion.div
+                      animate={searchIconAnimating ? {
+                        rotate: 360,
+                        scale: [1, 1.2, 1]
+                      } : {}}
+                      transition={{
+                        duration: 0.5,
+                        ease: "easeInOut"
+                      }}
+                    >
+                      <Search className="h-5 w-5"/>
+                    </motion.div>
                   </Button>
                 </ActionButtonWrapper>
               </div>
@@ -460,3 +803,4 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
 }, (prevProps, nextProps) => {
     return prevProps.searchQuery === nextProps.searchQuery && prevProps.startTransparent === nextProps.startTransparent;
 });
+
