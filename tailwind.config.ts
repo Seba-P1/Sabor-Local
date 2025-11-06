@@ -14,8 +14,8 @@ export default {
         'xs': '375px',
       },
       fontFamily: {
-        body: ['Open Sans', 'sans-serif'],
-        headline: ['Open Sans', 'sans-serif'],
+        body: ['Nunito Sans', 'sans-serif'],
+        headline: ['Nunito Sans', 'sans-serif'],
         code: ['monospace'],
       },
       boxShadow: {

@@ -362,7 +362,7 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
   );
   
   return (
-    <header className={cn("fixed top-0 z-50 w-full transition-colors duration-300", isTransparent ? "bg-transparent" : "bg-background shadow-sm")}>
+    <header className={cn("fixed top-0 z-50 w-full transition-colors duration-300 rounded-b-xl", isTransparent ? "bg-transparent" : "bg-background shadow-md")}>
       <div className="container mx-auto flex h-16 sm:h-20 items-center justify-between gap-1 px-2 sm:px-4">
         
         <div className={cn(
