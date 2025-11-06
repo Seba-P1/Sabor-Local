@@ -123,9 +123,9 @@ const SellerCard = React.memo(function SellerCard({ seller }: { seller: PublicUs
  */
 const HomeSkeleton = React.memo(function HomeSkeleton() {
     return (
-        <div className="space-y-12">
+        <div className="space-y-8">
             <div>
-                <Skeleton className="h-8 w-64 mb-6" />
+                <Skeleton className="h-8 w-64 mb-4" />
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {[...Array(3)].map((_, i) => (
                         <Card 
@@ -144,9 +144,9 @@ const HomeSkeleton = React.memo(function HomeSkeleton() {
                 </div>
             </div>
             
-            <div className="mt-8">
-                <Skeleton className="h-8 w-56 mb-8" />
-                <div className="flex flex-col gap-6">
+            <div className="mt-6">
+                <Skeleton className="h-8 w-56 mb-4" />
+                <div className="flex flex-col gap-4">
                     {[...Array(3)].map((_, i) => (
                         <Card 
                             key={i} 
@@ -226,7 +226,7 @@ const HomePageContent = React.memo(function HomePageContent() {
                 {isLoading ? (
                     <HomeSkeleton />
                 ) : error ? (
-                    <Alert variant="destructive" className="mb-8 sm:mb-12">
+                    <Alert variant="destructive" className="mb-8">
                         <AlertCircle className="h-4 w-4" />
                         <AlertTitle>Error al Cargar Datos</AlertTitle>
                         <AlertDescription>
@@ -239,7 +239,7 @@ const HomePageContent = React.memo(function HomePageContent() {
                 ) : (
                     <>
                         {filteredSellers.length > 0 && !selectedCategory && (
-                            <section className="mb-6 sm:mb-12">
+                            <section className="mb-6 sm:mb-8">
                                 <Carousel opts={{ align: "start", loop: false }} className="w-full">
                                     <div className="flex justify-between items-center mb-2">
                                         <h2 className="text-xl sm:text-2xl font-bold font-headline flex items-center gap-3 text-gray-900 dark:text-white whitespace-nowrap">
@@ -265,7 +265,7 @@ const HomePageContent = React.memo(function HomePageContent() {
                             </section>
                         )}
 
-                        <section className="mb-6 sm:mb-12">
+                        <section className="mb-6 sm:mb-8">
                             <Carousel opts={{ align: "start", loop: false }} className="w-full">
                                 <div className="flex justify-between items-center mb-2">
                                     <h2 className="text-xl sm:text-2xl font-bold font-headline flex items-center gap-3 text-gray-900 dark:text-white whitespace-nowrap">
@@ -304,7 +304,7 @@ const HomePageContent = React.memo(function HomePageContent() {
                             </Carousel>
                         </section>
                         
-                        <h2 className="text-xl sm:text-2xl font-bold font-headline mb-3 text-gray-900 dark:text-white whitespace-nowrap">
+                        <h2 className="text-xl sm:text-2xl font-bold font-headline mb-2 text-gray-900 dark:text-white whitespace-nowrap">
                             {selectedCategory ? `Resultados para "${selectedCategory}"` : "Productos Destacados"}
                         </h2>
 
@@ -320,7 +320,7 @@ const HomePageContent = React.memo(function HomePageContent() {
                                 </p>
                             </div>
                         ) : (
-                            <div className="flex flex-col gap-3">
+                            <div className="flex flex-col gap-2">
                                 {filteredProducts.map((product) => (
                                     <ProductCard 
                                         key={`${product.id}-${product.seller.id}`} 
@@ -352,5 +352,3 @@ export default function Home() {
     
     return <HomePageContent />;
 }
-
-    
