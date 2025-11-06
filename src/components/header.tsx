@@ -39,7 +39,7 @@ const searchKeywords = PREDEFINED_CATEGORIES.filter(c =>
   !["Bebidas", "Guarniciones", "Sin Tacc"].includes(c)
 );
 
-const shuffleArray = (array: string[]) => {
+const shuffleArray = (array: string[]): string[] => {
   let currentIndex = array.length, randomIndex;
   while (currentIndex !== 0) {
     randomIndex = Math.floor(Math.random() * currentIndex);
@@ -51,14 +51,9 @@ const shuffleArray = (array: string[]) => {
   return array;
 };
 
-const AnimatedSearchPlaceholder = () => {
-  const { theme } = useTheme();
-  const [shuffledKeywords, setShuffledKeywords] = useState<string[]>([]);
+const AnimatedSearchPlaceholder = React.memo(() => {
   const [keywordIndex, setKeywordIndex] = useState(0);
-
-  useEffect(() => {
-    setShuffledKeywords(shuffleArray([...searchKeywords]));
-  }, []);
+  const [shuffledKeywords] = useState(() => shuffleArray([...searchKeywords]));
 
   useEffect(() => {
     if (shuffledKeywords.length === 0) return;
@@ -67,7 +62,7 @@ const AnimatedSearchPlaceholder = () => {
     }, 3000);
 
     return () => clearInterval(interval);
-  }, [shuffledKeywords]);
+  }, [shuffledKeywords.length]);
 
   if (shuffledKeywords.length === 0) {
     return null;
@@ -75,28 +70,34 @@ const AnimatedSearchPlaceholder = () => {
 
   return (
     <div className="relative h-5 w-28 overflow-hidden">
-      <span
-        key={shuffledKeywords[keywordIndex]}
-        className="absolute inset-0 text-sm animate-slide-and-pause"
-      >
-        {shuffledKeywords[keywordIndex]}
-      </span>
+      <AnimatePresence>
+        <motion.span
+          key={shuffledKeywords[keywordIndex]}
+          initial={{ y: "100%", opacity: 0 }}
+          animate={{ y: "0%", opacity: 1 }}
+          exit={{ y: "-100%", opacity: 0 }}
+          transition={{ duration: 0.5, ease: "easeInOut" }}
+          className="absolute inset-0 text-sm"
+        >
+          {shuffledKeywords[keywordIndex]}
+        </motion.span>
+      </AnimatePresence>
     </div>
   );
-};
+});
+AnimatedSearchPlaceholder.displayName = 'AnimatedSearchPlaceholder';
+
 
 // Componente de puntos animados premium para el menú
 const AnimatedMenuDots = ({ isOpen }: { isOpen: boolean }) => {
   const controls = [useAnimation(), useAnimation(), useAnimation()];
   const containerControls = useAnimation();
-  const [animationCycle, setAnimationCycle] = useState(0);
-  const [mounted, setMounted] = useState(false);
+  const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
-    setMounted(true);
+    setIsMounted(true);
   }, []);
 
-  // Animación de caída y rebote con squash and stretch
   const dropAnimation = useCallback(async (control: any, delay: number, yPos: number) => {
     await control.start({
       y: [-10, yPos + 2, yPos - 1, yPos],
@@ -112,9 +113,7 @@ const AnimatedMenuDots = ({ isOpen }: { isOpen: boolean }) => {
     });
   }, []);
 
-  // Animación de subida
   const riseAnimation = useCallback(async (control: any, delay: number) => {
-    if (!mounted) return;
     await control.start({
       y: -10,
       opacity: 0,
@@ -124,52 +123,58 @@ const AnimatedMenuDots = ({ isOpen }: { isOpen: boolean }) => {
         ease: "easeIn"
       }
     });
-  }, [mounted]);
+  }, []);
   
-  // Ciclo de animación constante
   useEffect(() => {
-    if (isOpen || !mounted) return;
+    if (!isMounted) return;
 
+    let isCancelled = false;
+    
     const runCycle = async () => {
+      if (isCancelled || isOpen) return;
       await Promise.all([
         dropAnimation(controls[0], 0.0, 3),
         dropAnimation(controls[1], 0.1, 9),
         dropAnimation(controls[2], 0.2, 15)
       ]);
       await new Promise(resolve => setTimeout(resolve, 2000));
+      if (isCancelled || isOpen) return;
       await Promise.all([
         riseAnimation(controls[0], 0.2),
         riseAnimation(controls[1], 0.1),
         riseAnimation(controls[2], 0.0)
       ]);
-      setAnimationCycle(prev => prev + 1);
+      if (isCancelled || isOpen) return;
+      // Loop
+      runCycle();
     };
 
     runCycle();
-  }, [animationCycle, isOpen, controls, dropAnimation, riseAnimation, mounted]);
+    
+    return () => {
+      isCancelled = true;
+    }
+
+  }, [isMounted, isOpen, controls, dropAnimation, riseAnimation]);
   
-  // Animación de clic: rotación, amalgama y cambio de color
   useEffect(() => {
-    if (!mounted) return;
+    if (!isMounted) return;
 
     if (isOpen) {
-      // Amalgamar y girar a naranja
       containerControls.start({ rotate: 180, transition: { duration: 0.4 } });
       controls.forEach((control, i) => {
         control.start({
-          y: 9, // centro
+          y: 9,
           backgroundColor: "hsl(var(--primary))",
           transition: { duration: 0.2, delay: i * 0.05 }
         });
       });
-      // Volver a posición pero en naranja
       setTimeout(() => {
         controls[0].start({ y: 3, transition: { type: 'spring', stiffness: 300, damping: 15 } });
         controls[1].start({ y: 9, transition: { type: 'spring', stiffness: 300, damping: 15 } });
         controls[2].start({ y: 15, transition: { type: 'spring', stiffness: 300, damping: 15 } });
       }, 250);
     } else {
-      // Girar y volver a negro/blanco
       containerControls.start({ rotate: 0, transition: { duration: 0.4 } });
       controls.forEach((control) => {
         control.start({
@@ -177,10 +182,8 @@ const AnimatedMenuDots = ({ isOpen }: { isOpen: boolean }) => {
           transition: { duration: 0.4 }
         });
       });
-      // Inicia el ciclo de caída de nuevo si no está ya en curso por el renderizado inicial
-       if(mounted) setAnimationCycle(prev => prev + 1);
     }
-  }, [isOpen, controls, containerControls, mounted]);
+  }, [isOpen, controls, containerControls, isMounted]);
 
   return (
     <motion.div
@@ -241,13 +244,11 @@ const ActionButtons = React.memo(function ActionButtons() {
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
   
-  // Estados para controlar las animaciones y apertura de modales
   const [bellAnimating, setBellAnimating] = useState(false);
   const [heartAnimating, setHeartAnimating] = useState(false);
   const [cartAnimating, setCartAnimating] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   
-  // Referencias para abrir los modales después de la animación
   const notificationTriggerRef = useRef<HTMLButtonElement>(null);
   const favoritesTriggerRef = useRef<HTMLButtonElement>(null);
   const cartTriggerRef = useRef<HTMLButtonElement>(null);
@@ -267,7 +268,6 @@ const ActionButtons = React.memo(function ActionButtons() {
     e.stopPropagation();
     setBellAnimating(true);
     
-    // Abrir modal después de la animación
     setTimeout(() => {
       setBellAnimating(false);
       notificationTriggerRef.current?.click();
@@ -279,7 +279,6 @@ const ActionButtons = React.memo(function ActionButtons() {
     e.stopPropagation();
     setHeartAnimating(true);
     
-    // Abrir modal después de la animación
     setTimeout(() => {
       setHeartAnimating(false);
       favoritesTriggerRef.current?.click();
@@ -291,7 +290,6 @@ const ActionButtons = React.memo(function ActionButtons() {
     e.stopPropagation();
     setCartAnimating(true);
     
-    // Abrir modal después de la animación completa
     setTimeout(() => {
       setCartAnimating(false);
       cartTriggerRef.current?.click();
@@ -356,7 +354,6 @@ const ActionButtons = React.memo(function ActionButtons() {
 
   return (
       <div className="flex items-center gap-1 p-1">
-        {/* Botón de notificaciones con trigger oculto */}
         <div className="relative">
           <motion.div
             animate={bellAnimating ? {
@@ -380,7 +377,6 @@ const ActionButtons = React.memo(function ActionButtons() {
             </Button>
           </motion.div>
           
-          {/* Trigger oculto para el modal */}
           <NotificationsModal>
             <button 
               ref={notificationTriggerRef}
@@ -390,7 +386,6 @@ const ActionButtons = React.memo(function ActionButtons() {
           </NotificationsModal>
         </div>
         
-        {/* Botón de favoritos */}
         <div className="relative">
           <Button 
             type="button"
@@ -418,7 +413,6 @@ const ActionButtons = React.memo(function ActionButtons() {
             <span className="sr-only">Ver favoritos</span>
           </Button>
           
-          {/* Trigger oculto para el modal */}
           <FavoritesSheet>
             <button 
               ref={favoritesTriggerRef}
@@ -428,7 +422,6 @@ const ActionButtons = React.memo(function ActionButtons() {
           </FavoritesSheet>
         </div>
 
-        {/* Botón de carrito */}
         <div className="relative">
           <Button 
             type="button"
@@ -453,7 +446,6 @@ const ActionButtons = React.memo(function ActionButtons() {
               <ShoppingCart className="h-5 w-5" />
             </motion.div>
             
-            {/* Partículas del carrito */}
             <AnimatePresence>
               {cartAnimating && <CartParticles />}
             </AnimatePresence>
@@ -469,7 +461,6 @@ const ActionButtons = React.memo(function ActionButtons() {
             <span className="sr-only">Ver carrito</span>
           </Button>
           
-          {/* Trigger oculto para el modal */}
           <CartSheet>
             <button 
               ref={cartTriggerRef}
@@ -560,6 +551,7 @@ const ActionButtons = React.memo(function ActionButtons() {
       </div>
   );
 });
+ActionButtons.displayName = 'ActionButtons';
 
 export const Header = React.memo(function Header({ searchQuery, setSearchQuery, startTransparent = false }: HeaderProps) {
   const router = useRouter();
@@ -577,7 +569,7 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
     };
     
     if (startTransparent) {
-        handleScroll(); // Set initial state
+        handleScroll();
         window.addEventListener('scroll', handleScroll, { passive: true });
         return () => window.removeEventListener('scroll', handleScroll);
     } else {
@@ -762,3 +754,4 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
 }, (prevProps, nextProps) => {
     return prevProps.searchQuery === nextProps.searchQuery && prevProps.startTransparent === nextProps.startTransparent;
 });
+Header.displayName = 'Header';
