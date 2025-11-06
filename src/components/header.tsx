@@ -91,13 +91,12 @@ AnimatedSearchPlaceholder.displayName = 'AnimatedSearchPlaceholder';
 const AnimatedMenuDots = ({ isOpen }: { isOpen: boolean }) => {
   const controls = [useAnimation(), useAnimation(), useAnimation()];
   const containerControls = useAnimation();
-  const [isMounted, setIsMounted] = useState(false);
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    setIsMounted(true);
+    setMounted(true);
   }, []);
 
-  // Animación de caída
   const dropAnimation = useCallback(async (control: any, delay: number, yPos: number) => {
     await control.start({
       y: [-10, yPos + 2, yPos - 1, yPos],
@@ -112,10 +111,9 @@ const AnimatedMenuDots = ({ isOpen }: { isOpen: boolean }) => {
       }
     });
   }, []);
-
-  // Animación de subida
+  
   const riseAnimation = useCallback(async (control: any, delay: number) => {
-    if(!isMounted) return;
+    if(!mounted) return;
     await control.start({
       y: -10,
       opacity: 0,
@@ -125,10 +123,10 @@ const AnimatedMenuDots = ({ isOpen }: { isOpen: boolean }) => {
         ease: "easeIn"
       }
     });
-  }, [isMounted]);
+  }, [mounted]);
   
   useEffect(() => {
-    if (!isMounted) return;
+    if (!mounted) return;
 
     let isCancelled = false;
     
@@ -150,7 +148,7 @@ const AnimatedMenuDots = ({ isOpen }: { isOpen: boolean }) => {
       runCycle();
     };
 
-    if (isMounted) {
+    if (mounted) {
       runCycle();
     }
     
@@ -158,11 +156,9 @@ const AnimatedMenuDots = ({ isOpen }: { isOpen: boolean }) => {
       isCancelled = true;
     }
 
-  }, [isMounted, isOpen, controls, dropAnimation, riseAnimation]);
+  }, [mounted, isOpen, controls, dropAnimation, riseAnimation]);
   
   useEffect(() => {
-    if (!isMounted) return;
-
     if (isOpen) {
       containerControls.start({ rotate: 180, transition: { duration: 0.4 } });
       controls.forEach((control, i) => {
@@ -173,9 +169,9 @@ const AnimatedMenuDots = ({ isOpen }: { isOpen: boolean }) => {
         });
       });
       setTimeout(() => {
-        controls[0].start({ y: 3, transition: { type: 'spring', stiffness: 300, damping: 15 } });
-        controls[1].start({ y: 9, transition: { type: 'spring', stiffness: 300, damping: 15 } });
-        controls[2].start({ y: 15, transition: { type: 'spring', stiffness: 300, damping: 15 } });
+        controls[0].start({ rotate: 0, y: 3, x: 0, scale: 1, transition: { type: 'spring', stiffness: 300, damping: 15 } });
+        controls[1].start({ rotate: 0, y: 9, x: 0, scale: 1, transition: { type: 'spring', stiffness: 300, damping: 15 } });
+        controls[2].start({ rotate: 0, y: 15, x: 0, scale: 1, transition: { type: 'spring', stiffness: 300, damping: 15 } });
       }, 250);
     } else {
       containerControls.start({ rotate: 0, transition: { duration: 0.4 } });
@@ -186,7 +182,7 @@ const AnimatedMenuDots = ({ isOpen }: { isOpen: boolean }) => {
         });
       });
     }
-  }, [isOpen, controls, containerControls, isMounted]);
+  }, [isOpen, controls, containerControls]);
 
   return (
     <motion.div
@@ -610,9 +606,8 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
       return <Skeleton className="h-9 w-32" />;
     }
     
-    const logoClass = "object-contain max-w-[120px] sm:max-w-[150px]";
     const logoSrc = theme === 'dark' ? "/logo-dark.svg" : "/logo.png";
-    const transparentLogoSrc = "/logo-dark.svg";
+    const transparentLogoSrc = "/logo-dark.svg"; // Always use dark logo on transparent header
 
     return (
       <Image 
@@ -620,7 +615,7 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
         alt="SaborLocalRC" 
         width={150} 
         height={40} 
-        className={logoClass} 
+        className="object-contain max-w-[120px] sm:max-w-[150px]" 
         priority 
         style={{height: 'auto'}} 
       />
@@ -629,8 +624,8 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
   
   const ActionButtonWrapper = ({ children }: { children: React.ReactNode }) => (
     <div className={cn(
-      "transition-colors duration-300 rounded-full",
-      showSolidBackground ? "text-foreground" : "text-white"
+      "transition-colors duration-300 rounded-full text-foreground",
+      !showSolidBackground && "text-white"
     )}>
       {children}
     </div>
@@ -638,15 +633,16 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
   
   return (
     <header className={cn(
-      "fixed top-0 z-50 w-full transition-all duration-300 rounded-b-xl",
+      "fixed top-0 z-50 w-full transition-all duration-300",
       showSolidBackground 
-        ? "bg-background shadow-md border-b border-border" 
-        : "bg-transparent shadow-none border-b border-transparent"
+        ? "bg-background shadow-md border-b border-border rounded-b-xl" 
+        : "bg-transparent shadow-none border-b border-transparent rounded-b-xl"
     )}>
       <div className="container mx-auto flex h-16 sm:h-20 items-center justify-between gap-1 px-2 sm:px-4">
         
         <div className={cn(
-          "flex-shrink-0 transition-all duration-300 ease-in-out", 
+          "flex-shrink-0 transition-all duration-300 ease-in-out",
+          !showSolidBackground && "text-white", 
           isMobileSearchOpen && 'hidden sm:block'
         )}>
           <Link href="/" onClick={handleLogoClick} className="flex items-center">
@@ -721,7 +717,7 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
            <div className="flex items-center gap-1">
              {!isMobileSearchOpen && setSearchQuery !== undefined && (
               <div className="sm:hidden">
-                <ActionButtonWrapper>
+                <div className={cn("transition-colors duration-300 rounded-full", showSolidBackground ? "text-foreground" : "text-white")}>
                   <Button 
                     type="button"
                     variant="ghost" 
@@ -743,13 +739,13 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
                       <Search className="h-5 w-5"/>
                     </motion.div>
                   </Button>
-                </ActionButtonWrapper>
+                </div>
               </div>
             )}
              <div className={cn(isMobileSearchOpen && "hidden sm:flex", "flex items-center")}>
-              <ActionButtonWrapper>
+               <div className={cn("transition-colors duration-300 rounded-full", showSolidBackground ? "text-foreground" : "text-white")}>
                 <ActionButtons />
-              </ActionButtonWrapper>
+              </div>
             </div>
           </div>
         </div>
