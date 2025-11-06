@@ -372,7 +372,7 @@ const ActionButtons = React.memo(function ActionButtons() {
               type="button"
               variant="ghost" 
               size="icon" 
-              className="h-8 w-8 sm:h-9 sm:w-9 rounded-full hover:bg-neutral-200/60 dark:hover:bg-neutral-800/60"
+              className="h-8 w-8 sm:h-9 sm:w-9 rounded-full hover:text-primary"
               aria-label="Ver notificaciones"
               onClick={handleBellClick}
             >
@@ -395,7 +395,7 @@ const ActionButtons = React.memo(function ActionButtons() {
             type="button"
             variant="ghost" 
             size="icon" 
-            className="h-8 w-8 sm:h-9 sm:w-9 rounded-full hover:bg-neutral-200/60 dark:hover:bg-neutral-800/60"
+            className="h-8 w-8 sm:h-9 sm:w-9 rounded-full hover:text-primary"
             aria-label="Ver favoritos"
             onClick={handleHeartClick}
           >
@@ -431,7 +431,7 @@ const ActionButtons = React.memo(function ActionButtons() {
             type="button"
             variant="ghost" 
             size="icon" 
-            className="relative h-8 w-8 sm:h-9 sm:w-9 rounded-full overflow-visible hover:bg-neutral-200/60 dark:hover:bg-neutral-800/60"
+            className="relative h-8 w-8 sm:h-9 sm:w-9 rounded-full overflow-visible hover:text-primary"
             aria-label="Ver carrito"
             onClick={handleCartClick}
           >
@@ -483,7 +483,7 @@ const ActionButtons = React.memo(function ActionButtons() {
                 type="button"
                 variant="ghost" 
                 size="icon" 
-                className="relative h-9 w-9 rounded-full flex-shrink-0 overflow-hidden hover:bg-neutral-200/60 dark:hover:bg-neutral-800/60"
+                className="relative h-9 w-9 rounded-full flex-shrink-0 overflow-hidden hover:text-primary"
                 aria-label="Menú de usuario"
               >
                 <AnimatedMenuDots isOpen={menuOpen} />
@@ -561,21 +561,18 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
   const router = useRouter();
   const { theme } = useTheme();
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
+  const [scrolled, setScrolled] = useState(!startTransparent);
   const [searchIconAnimating, setSearchIconAnimating] = useState(false);
   
   useEffect(() => {
-    if (!startTransparent) {
-        setScrolled(true);
-        return;
-    }
+    if (!startTransparent) return;
 
     const handleScroll = () => {
         setScrolled(window.scrollY > 10);
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
-    handleScroll();
+    handleScroll(); // Check on mount
     
     return () => window.removeEventListener('scroll', handleScroll);
   }, [startTransparent]);
@@ -630,7 +627,7 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
   };
   
   const ActionButtonWrapper = ({ children }: { children: React.ReactNode }) => (
-    <div className={cn("text-foreground", !scrolled && startTransparent && "text-foreground")}>
+    <div className="text-foreground">
       {children}
     </div>
   );
