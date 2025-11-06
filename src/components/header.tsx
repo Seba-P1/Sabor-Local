@@ -51,38 +51,38 @@ const shuffleArray = (array: string[]): string[] => {
 };
 
 const AnimatedSearchPlaceholder = React.memo(() => {
-  const [shuffledKeywords] = useState(() => shuffleArray([...searchKeywords]));
-  const [keywordIndex, setKeywordIndex] = useState(0);
+    const [shuffledKeywords] = useState(() => shuffleArray([...searchKeywords]));
+    const [keywordIndex, setKeywordIndex] = useState(0);
 
-  useEffect(() => {
-    if (shuffledKeywords.length === 0) return;
-    const interval = setInterval(() => {
-      setKeywordIndex((prevIndex) => (prevIndex + 1) % shuffledKeywords.length);
-    }, 3000);
+    useEffect(() => {
+        if (shuffledKeywords.length === 0) return;
+        const interval = setInterval(() => {
+            setKeywordIndex((prevIndex) => (prevIndex + 1) % shuffledKeywords.length);
+        }, 3000);
 
-    return () => clearInterval(interval);
-  }, [shuffledKeywords.length]);
+        return () => clearInterval(interval);
+    }, [shuffledKeywords.length]);
 
-  if (shuffledKeywords.length === 0) {
-    return null;
-  }
+    if (shuffledKeywords.length === 0) {
+        return null;
+    }
 
-  return (
-    <div className="relative h-5 w-28 overflow-hidden">
-      <AnimatePresence>
-        <motion.span
-          key={shuffledKeywords[keywordIndex]}
-          initial={{ y: "100%", opacity: 0 }}
-          animate={{ y: "0%", opacity: 1 }}
-          exit={{ y: "-100%", opacity: 0 }}
-          transition={{ duration: 0.5, ease: "easeInOut" }}
-          className="absolute inset-0 text-sm"
-        >
-          {shuffledKeywords[keywordIndex]}
-        </motion.span>
-      </AnimatePresence>
-    </div>
-  );
+    return (
+        <div className="relative h-5 w-28 overflow-hidden">
+            <AnimatePresence>
+                <motion.span
+                    key={shuffledKeywords[keywordIndex]}
+                    initial={{ y: "100%", opacity: 0 }}
+                    animate={{ y: "0%", opacity: 1 }}
+                    exit={{ y: "-100%", opacity: 0 }}
+                    transition={{ duration: 0.5, ease: "easeInOut" }}
+                    className="absolute inset-0 text-sm"
+                >
+                    {shuffledKeywords[keywordIndex]}
+                </motion.span>
+            </AnimatePresence>
+        </div>
+    );
 });
 AnimatedSearchPlaceholder.displayName = 'AnimatedSearchPlaceholder';
 
@@ -91,10 +91,10 @@ AnimatedSearchPlaceholder.displayName = 'AnimatedSearchPlaceholder';
 const AnimatedMenuDots = ({ isOpen }: { isOpen: boolean }) => {
   const controls = [useAnimation(), useAnimation(), useAnimation()];
   const containerControls = useAnimation();
-  const [isMounted, setIsMounted] = useState(false);
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    setIsMounted(true);
+    setMounted(true);
   }, []);
 
   // Animación de caída
@@ -115,7 +115,7 @@ const AnimatedMenuDots = ({ isOpen }: { isOpen: boolean }) => {
 
   // Animación de subida
   const riseAnimation = useCallback(async (control: any, delay: number) => {
-    if(!isMounted) return;
+    if(!mounted) return;
     await control.start({
       y: -10,
       opacity: 0,
@@ -125,10 +125,10 @@ const AnimatedMenuDots = ({ isOpen }: { isOpen: boolean }) => {
         ease: "easeIn"
       }
     });
-  }, [isMounted]);
+  }, [mounted]);
   
   useEffect(() => {
-    if (!isMounted) return;
+    if (!mounted) return;
 
     let isCancelled = false;
     
@@ -150,16 +150,18 @@ const AnimatedMenuDots = ({ isOpen }: { isOpen: boolean }) => {
       runCycle();
     };
 
-    runCycle();
+    if (mounted) {
+      runCycle();
+    }
     
     return () => {
       isCancelled = true;
     }
 
-  }, [isMounted, isOpen, controls, dropAnimation, riseAnimation]);
+  }, [mounted, isOpen, controls, dropAnimation, riseAnimation]);
   
   useEffect(() => {
-    if (!isMounted) return;
+    if (!mounted) return;
 
     if (isOpen) {
       containerControls.start({ rotate: 180, transition: { duration: 0.4 } });
@@ -184,7 +186,7 @@ const AnimatedMenuDots = ({ isOpen }: { isOpen: boolean }) => {
         });
       });
     }
-  }, [isOpen, controls, containerControls, isMounted]);
+  }, [isOpen, controls, containerControls, mounted]);
 
   return (
     <motion.div
@@ -559,7 +561,7 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
   const { theme } = useTheme();
   const [mounted, setMounted] = useState(false);
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(!startTransparent);
+  const [scrolled, setScrolled] = useState(false);
   const [searchIconAnimating, setSearchIconAnimating] = useState(false);
   
   useEffect(() => {
@@ -606,12 +608,13 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
     }
     
     const logoClass = "object-contain max-w-[120px] sm:max-w-[150px]";
+    // Always use dark logo for transparent header, and theme-based for solid header
     const logoSrc = theme === 'dark' ? "/logo-dark.svg" : "/logo.png";
     const transparentLogoSrc = "/logo-dark.svg";
 
     return (
       <Image 
-        src={!showSolidBackground ? transparentLogoSrc : logoSrc} 
+        src={showSolidBackground ? logoSrc : transparentLogoSrc} 
         alt="SaborLocalRC" 
         width={150} 
         height={40} 
@@ -624,8 +627,8 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
   
   const ActionButtonWrapper = ({ children }: { children: React.ReactNode }) => (
     <div className={cn(
-      "transition-all duration-300 rounded-full",
-      !showSolidBackground ? "text-white" : "text-foreground"
+      "transition-colors duration-300 rounded-full",
+      showSolidBackground ? "text-foreground" : "text-white"
     )}>
       {children}
     </div>
@@ -633,9 +636,8 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
   
   return (
     <header className={cn(
-      "fixed top-0 z-50 w-full transition-all duration-300",
-      showSolidBackground ? "bg-background shadow-md lg:border-b" : "bg-transparent shadow-none",
-      showSolidBackground ? "border-border" : "border-transparent",
+      "fixed top-0 z-50 w-full transition-all duration-300 rounded-b-xl",
+      showSolidBackground ? "bg-background shadow-md border-b border-border" : "bg-transparent shadow-none border-b border-transparent",
     )}>
       <div className="container mx-auto flex h-16 sm:h-20 items-center justify-between gap-1 px-2 sm:px-4">
         
