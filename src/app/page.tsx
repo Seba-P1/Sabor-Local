@@ -251,7 +251,7 @@ const HomePageContent = React.memo(function HomePageContent() {
                                             <CarouselNext className="relative top-0 left-0 right-0 translate-y-0 text-gray-900 dark:text-white bg-white dark:bg-neutral-card border-gray-200 dark:border-neutral-border hover:bg-gray-100 dark:hover:bg-neutral-border" />
                                         </div>
                                     </div>
-                                    <CarouselContent className="-ml-2 py-1">
+                                    <CarouselContent className="-ml-2 py-0">
                                         {filteredSellers.map(seller => (
                                             <CarouselItem 
                                                 key={seller.id} 
