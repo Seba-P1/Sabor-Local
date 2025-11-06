@@ -337,7 +337,8 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
     }
     
     const logoClass = "object-contain max-w-[120px] sm:max-w-[150px]";
-    const logoSrc = isTransparent ? "/logo-dark.svg" : (theme === 'light' ? "/logo.png" : "/logo-dark.svg");
+    const logoSrc = isTransparent || theme === 'dark' ? "/logo-dark.svg" : "/logo.png";
+
 
     return (
       <Image 
@@ -362,7 +363,12 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
   );
   
   return (
-    <header className={cn("fixed top-0 z-50 w-full transition-colors duration-300 rounded-b-xl", isTransparent ? "bg-transparent" : "bg-background shadow-md")}>
+    <header className={cn(
+      "fixed top-0 z-50 w-full transition-all duration-300 rounded-b-xl border-b", 
+      isTransparent 
+        ? "bg-transparent border-b-transparent shadow-none" 
+        : "bg-background border-border shadow-md"
+    )}>
       <div className="container mx-auto flex h-16 sm:h-20 items-center justify-between gap-1 px-2 sm:px-4">
         
         <div className={cn(
@@ -377,8 +383,7 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
         <div className="flex-1 w-full flex justify-center">
           <div className={cn(
             "relative w-full sm:max-w-xl transition-all duration-300", 
-            isMobileSearchOpen ? 'block' : 'hidden sm:block',
-            isTransparent ? "bg-white/10 backdrop-blur-sm rounded-full" : "bg-background border rounded-full"
+            isMobileSearchOpen ? 'block' : 'hidden sm:block'
           )}>
             <Search className={cn(
                 "absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5",
@@ -397,8 +402,10 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
               type="search"
               placeholder=""
               className={cn(
-                "w-full pl-10 h-10 rounded-full bg-transparent border-none focus:bg-transparent focus:ring-0",
-                isTransparent ? "text-white placeholder:text-white/70" : "text-foreground placeholder:text-muted-foreground"
+                "w-full pl-10 h-10 rounded-full border bg-background focus:bg-background focus:ring-0",
+                 isTransparent 
+                  ? "bg-white/10 backdrop-blur-sm border-white/20 text-white placeholder:text-white/70" 
+                  : "bg-background border-input text-foreground placeholder:text-muted-foreground"
               )}
               value={searchQuery || ''}
               onChange={(e) => setSearchQuery ? setSearchQuery(e.target.value) : null}
