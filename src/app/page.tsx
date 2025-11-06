@@ -226,7 +226,7 @@ const HomePageContent = React.memo(function HomePageContent() {
                 {isLoading ? (
                     <HomeSkeleton />
                 ) : error ? (
-                    <Alert variant="destructive" className="mb-8 sm:mb-16">
+                    <Alert variant="destructive" className="mb-8 sm:mb-12">
                         <AlertCircle className="h-4 w-4" />
                         <AlertTitle>Error al Cargar Datos</AlertTitle>
                         <AlertDescription>
@@ -239,9 +239,9 @@ const HomePageContent = React.memo(function HomePageContent() {
                 ) : (
                     <>
                         {filteredSellers.length > 0 && !selectedCategory && (
-                            <section className="mb-8 sm:mb-16">
+                            <section className="mb-6 sm:mb-12">
                                 <Carousel opts={{ align: "start", loop: false }} className="w-full">
-                                    <div className="flex justify-between items-center mb-4">
+                                    <div className="flex justify-between items-center mb-2">
                                         <h2 className="text-xl sm:text-2xl font-bold font-headline flex items-center gap-3 text-gray-900 dark:text-white whitespace-nowrap">
                                             <ChefHat className="h-6 w-6 text-primary" />
                                             Cocineros de acá
@@ -265,9 +265,9 @@ const HomePageContent = React.memo(function HomePageContent() {
                             </section>
                         )}
 
-                        <section className="mb-8 sm:mb-16">
+                        <section className="mb-6 sm:mb-12">
                             <Carousel opts={{ align: "start", loop: false }} className="w-full">
-                                <div className="flex justify-between items-center mb-4">
+                                <div className="flex justify-between items-center mb-2">
                                     <h2 className="text-xl sm:text-2xl font-bold font-headline flex items-center gap-3 text-gray-900 dark:text-white whitespace-nowrap">
                                         <Tag className="h-6 w-6 text-primary" />
                                         Categorías
@@ -304,7 +304,7 @@ const HomePageContent = React.memo(function HomePageContent() {
                             </Carousel>
                         </section>
                         
-                        <h2 className="text-xl sm:text-2xl font-bold font-headline mb-4 text-gray-900 dark:text-white whitespace-nowrap">
+                        <h2 className="text-xl sm:text-2xl font-bold font-headline mb-3 text-gray-900 dark:text-white whitespace-nowrap">
                             {selectedCategory ? `Resultados para "${selectedCategory}"` : "Productos Destacados"}
                         </h2>
 
@@ -320,7 +320,7 @@ const HomePageContent = React.memo(function HomePageContent() {
                                 </p>
                             </div>
                         ) : (
-                            <div className="flex flex-col gap-4">
+                            <div className="flex flex-col gap-3">
                                 {filteredProducts.map((product) => (
                                     <ProductCard 
                                         key={`${product.id}-${product.seller.id}`} 
@@ -352,3 +352,5 @@ export default function Home() {
     
     return <HomePageContent />;
 }
+
+    
