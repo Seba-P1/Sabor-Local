@@ -187,7 +187,7 @@ const AnimatedMenuDots = ({ isOpen }: { isOpen: boolean }) => {
 
   return (
     <motion.div
-      className="relative w-5 h-5 overflow-hidden"
+      className="relative w-5 h-5"
       animate={containerControls}
     >
       {[0, 1, 2].map(i => (
@@ -368,7 +368,7 @@ const ActionButtons = React.memo(function ActionButtons() {
               type="button"
               variant="ghost" 
               size="icon" 
-              className="h-8 w-8 sm:h-9 sm:w-9 rounded-full hover:bg-transparent"
+              className="h-8 w-8 sm:h-9 sm:w-9 rounded-full"
               aria-label="Ver notificaciones"
               onClick={handleBellClick}
             >
@@ -391,7 +391,7 @@ const ActionButtons = React.memo(function ActionButtons() {
             type="button"
             variant="ghost" 
             size="icon" 
-            className="h-8 w-8 sm:h-9 sm:w-9 rounded-full hover:bg-transparent"
+            className="h-8 w-8 sm:h-9 sm:w-9 rounded-full"
             aria-label="Ver favoritos"
             onClick={handleHeartClick}
           >
@@ -427,7 +427,7 @@ const ActionButtons = React.memo(function ActionButtons() {
             type="button"
             variant="ghost" 
             size="icon" 
-            className="relative h-8 w-8 sm:h-9 sm:w-9 rounded-full hover:bg-transparent overflow-visible"
+            className="relative h-8 w-8 sm:h-9 sm:w-9 rounded-full overflow-visible"
             aria-label="Ver carrito"
             onClick={handleCartClick}
           >
@@ -555,20 +555,21 @@ ActionButtons.displayName = 'ActionButtons';
 
 export const Header = React.memo(function Header({ searchQuery, setSearchQuery, startTransparent = false }: HeaderProps) {
   const router = useRouter();
+  const { theme } = useTheme();
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
+  const [scrolled, setScrolled] = useState(!startTransparent);
   const [searchIconAnimating, setSearchIconAnimating] = useState(false);
   
   useEffect(() => {
     if (!startTransparent) {
-      setScrolled(true);
-      return;
+        setScrolled(true);
+        return;
     }
 
     const handleScroll = () => {
-      setScrolled(window.scrollY > 10);
+        setScrolled(window.scrollY > 10);
     };
-    
+
     window.addEventListener('scroll', handleScroll, { passive: true });
     handleScroll(); // Set initial state
     
@@ -596,18 +597,31 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
   }, [router, setSearchQuery]);
 
   const renderLogo = () => {
-    // Always use dark logo on transparent header or when dark theme is active
-    const logoSrc = "/logo-dark.svg";
+    const isDark = theme === 'dark';
+    const logoLightSrc = "/logo.png";
+    const logoDarkSrc = "/logo-dark.svg";
+
     return (
-      <Image 
-        src={logoSrc}
-        alt="SaborLocalRC" 
-        width={150} 
-        height={40} 
-        className="object-contain max-w-[120px] sm:max-w-[150px]" 
-        priority 
-        style={{height: 'auto'}} 
-      />
+      <>
+        <Image 
+          src={logoDarkSrc}
+          alt="SaborLocalRC" 
+          width={150} 
+          height={40} 
+          className={cn("object-contain max-w-[120px] sm:max-w-[150px]", isDark ? "block" : "hidden")}
+          priority 
+          style={{height: 'auto'}} 
+        />
+        <Image 
+          src={logoLightSrc}
+          alt="SaborLocalRC" 
+          width={150} 
+          height={40} 
+          className={cn("object-contain max-w-[120px] sm:max-w-[150px]", isDark ? "hidden" : "block")}
+          priority 
+          style={{height: 'auto'}} 
+        />
+      </>
     );
   };
   
