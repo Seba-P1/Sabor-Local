@@ -662,7 +662,7 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
           "flex-shrink-0 transition-all duration-300 ease-in-out",
           isMobileSearchOpen && 'hidden sm:block'
         )}>
-          <Link href="/" onClick={handleLogoClick} className="text-foreground">
+          <Link href="/" onClick={handleLogoClick}>
             {renderLogo()}
           </Link>
         </div>
@@ -680,7 +680,7 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
             />
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground pointer-events-none" />
             
-            {showAnimatedPlaceholder && (
+            {showAnimatedPlaceholder && !isMobileSearchOpen && (
               <div className="absolute left-10 top-1/2 -translate-y-1/2 h-5 flex items-center overflow-hidden pointer-events-none text-muted-foreground">
                 <span className='text-sm mr-1'>Buscar</span>
                 <AnimatedSearchPlaceholder />
@@ -689,7 +689,7 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
             
             <Input
               type="search"
-              placeholder=""
+              placeholder={isMobileSearchOpen ? "Buscar..." : ""}
               className={cn(
                 "relative w-full pl-10 h-10 rounded-full bg-transparent border-none focus:ring-0 text-foreground placeholder:text-muted-foreground"
               )}
@@ -698,17 +698,12 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
               autoFocus={isMobileSearchOpen}
             />
             
-             {(isMobileSearchOpen || (searchQuery && searchQuery.length > 0)) && (
+             {isMobileSearchOpen && (
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className={cn(
-                    "absolute right-1 top-1/2 -translate-y-1/2 rounded-full h-8 w-8 hover:text-primary",
-                    "dark:hover:bg-transparent dark:hover:backdrop-blur-sm",
-                    "hover:bg-white/20 hover:backdrop-blur-sm",
-                    isMobileSearchOpen ? "block" : "hidden sm:block"
-                  )}
+                  className="absolute right-1 top-1/2 -translate-y-1/2 rounded-full h-8 w-8 hover:text-primary dark:hover:text-primary hover:bg-white/20 dark:hover:bg-transparent hover:backdrop-blur-sm dark:hover:backdrop-blur-sm"
                   onClick={handleCloseSearch}
                   aria-label="Cerrar búsqueda"
                 >
@@ -720,29 +715,27 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
            <div className="flex items-center gap-1">
              {!isMobileSearchOpen && setSearchQuery !== undefined && (
               <div className="sm:hidden">
-                <div className="text-foreground">
-                  <Button 
-                    type="button"
-                    variant="ghost" 
-                    size="icon" 
-                    className="h-8 w-8 rounded-full hover:text-primary dark:hover:text-primary dark:hover:bg-transparent hover:bg-white/20 hover:backdrop-blur-sm" 
-                    onClick={handleSearchClick}
-                    aria-label="Abrir búsqueda"
+                <Button 
+                  type="button"
+                  variant="ghost" 
+                  size="icon" 
+                  className="h-8 w-8 rounded-full text-foreground hover:text-primary dark:hover:text-primary hover:bg-white/20 dark:hover:bg-transparent dark:hover:backdrop-blur-sm" 
+                  onClick={handleSearchClick}
+                  aria-label="Abrir búsqueda"
+                >
+                  <motion.div
+                    animate={searchIconAnimating ? {
+                      rotate: 360,
+                      scale: [1, 1.2, 1]
+                    } : {}}
+                    transition={{
+                      duration: 0.5,
+                      ease: "easeInOut"
+                    }}
                   >
-                    <motion.div
-                      animate={searchIconAnimating ? {
-                        rotate: 360,
-                        scale: [1, 1.2, 1]
-                      } : {}}
-                      transition={{
-                        duration: 0.5,
-                        ease: "easeInOut"
-                      }}
-                    >
-                      <Search className="h-5 w-5"/>
-                    </motion.div>
-                  </Button>
-                </div>
+                    <Search className="h-5 w-5"/>
+                  </motion.div>
+                </Button>
               </div>
             )}
              <div className={cn(
