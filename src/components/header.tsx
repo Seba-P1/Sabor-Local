@@ -559,7 +559,6 @@ ActionButtons.displayName = 'ActionButtons';
 
 export const Header = React.memo(function Header({ searchQuery, setSearchQuery, startTransparent = false }: HeaderProps) {
   const router = useRouter();
-  const { theme } = useTheme();
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [searchIconAnimating, setSearchIconAnimating] = useState(false);
@@ -608,7 +607,6 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
     const logoLightSrc = "/logo.png";
     const logoDarkSrc = "/logo-dark.svg";
     
-    // In transparent state, always show dark logo. In scrolled state, adapt to theme.
     if (startTransparent && !scrolled) {
         return (
              <Image 
@@ -647,7 +645,7 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
     );
   };
   
-  const showAnimatedPlaceholder = (!searchQuery || searchQuery.length === 0) && !isMobileSearchOpen;
+  const showAnimatedPlaceholder = (!searchQuery || searchQuery.length === 0);
 
   return (
     <header className={cn(
@@ -681,8 +679,8 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground pointer-events-none" />
             
             {showAnimatedPlaceholder && !isMobileSearchOpen && (
-              <div className="absolute left-10 top-1/2 -translate-y-1/2 h-5 flex items-center overflow-hidden pointer-events-none text-muted-foreground">
-                <span className='text-sm mr-1'>Buscar</span>
+              <div className="absolute left-10 top-1/2 -translate-y-1/2 h-5 flex items-center gap-1 overflow-hidden pointer-events-none text-muted-foreground">
+                <span className='text-sm'>Buscar</span>
                 <AnimatedSearchPlaceholder />
               </div>
             )}
@@ -703,7 +701,7 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className="absolute right-1 top-1/2 -translate-y-1/2 rounded-full h-8 w-8 hover:text-primary dark:hover:text-primary hover:bg-white/20 dark:hover:bg-transparent hover:backdrop-blur-sm dark:hover:backdrop-blur-sm"
+                  className="absolute right-1 top-1/2 -translate-y-1/2 rounded-full h-8 w-8 hover:text-primary dark:hover:text-primary hover:bg-white/20 dark:hover:bg-transparent dark:hover:backdrop-blur-sm"
                   onClick={handleCloseSearch}
                   aria-label="Cerrar búsqueda"
                 >
