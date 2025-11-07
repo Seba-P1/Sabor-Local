@@ -372,7 +372,7 @@ const ActionButtons = React.memo(function ActionButtons() {
               type="button"
               variant="ghost" 
               size="icon" 
-              className="h-8 w-8 sm:h-9 sm:w-9 rounded-full hover:text-primary dark:hover:text-primary dark:hover:bg-transparent hover:bg-white/20 hover:backdrop-blur-sm"
+              className="h-8 w-8 sm:h-9 sm:w-9 rounded-full hover:text-primary dark:hover:text-primary hover:bg-white/20 dark:hover:bg-transparent hover:backdrop-blur-sm"
               aria-label="Ver notificaciones"
               onClick={handleBellClick}
             >
@@ -395,7 +395,7 @@ const ActionButtons = React.memo(function ActionButtons() {
             type="button"
             variant="ghost" 
             size="icon" 
-            className="h-8 w-8 sm:h-9 sm:w-9 rounded-full hover:text-primary dark:hover:text-primary dark:hover:bg-transparent hover:bg-white/20 hover:backdrop-blur-sm"
+            className="h-8 w-8 sm:h-9 sm:w-9 rounded-full hover:text-primary dark:hover:text-primary hover:bg-white/20 dark:hover:bg-transparent hover:backdrop-blur-sm"
             aria-label="Ver favoritos"
             onClick={handleHeartClick}
           >
@@ -431,7 +431,7 @@ const ActionButtons = React.memo(function ActionButtons() {
             type="button"
             variant="ghost" 
             size="icon" 
-            className="relative h-8 w-8 sm:h-9 sm:w-9 rounded-full overflow-visible hover:text-primary dark:hover:text-primary dark:hover:bg-transparent hover:bg-white/20 hover:backdrop-blur-sm"
+            className="relative h-8 w-8 sm:h-9 sm:w-9 rounded-full overflow-visible hover:text-primary dark:hover:text-primary hover:bg-white/20 dark:hover:bg-transparent hover:backdrop-blur-sm"
             aria-label="Ver carrito"
             onClick={handleCartClick}
           >
@@ -483,7 +483,7 @@ const ActionButtons = React.memo(function ActionButtons() {
                 type="button"
                 variant="ghost" 
                 size="icon" 
-                className="relative h-9 w-9 rounded-full flex-shrink-0 overflow-hidden hover:text-primary dark:hover:text-primary dark:hover:bg-transparent hover:bg-white/20 hover:backdrop-blur-sm"
+                className="relative h-9 w-9 rounded-full flex-shrink-0 overflow-hidden hover:text-primary dark:hover:text-primary hover:bg-white/20 dark:hover:bg-transparent hover:backdrop-blur-sm"
                 aria-label="Menú de usuario"
               >
                 <AnimatedMenuDots isOpen={menuOpen} />
@@ -605,9 +605,23 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
   }, [router, setSearchQuery]);
 
   const renderLogo = () => {
-    const isDark = theme === 'dark';
     const logoLightSrc = "/logo.png";
     const logoDarkSrc = "/logo-dark.svg";
+    
+    // In transparent state, always show dark logo. In scrolled state, adapt to theme.
+    if (startTransparent && !scrolled) {
+        return (
+             <Image 
+              src={logoDarkSrc}
+              alt="SaborLocalRC" 
+              width={150} 
+              height={40} 
+              className="object-contain max-w-[120px] sm:max-w-[150px]"
+              priority 
+              style={{height: 'auto'}} 
+            />
+        );
+    }
 
     return (
       <>
@@ -616,7 +630,7 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
           alt="SaborLocalRC" 
           width={150} 
           height={40} 
-          className={cn("object-contain max-w-[120px] sm:max-w-[150px]", "hidden dark:block", (startTransparent && !scrolled) && 'hidden')}
+          className="object-contain max-w-[120px] sm:max-w-[150px] hidden dark:block"
           priority 
           style={{height: 'auto'}} 
         />
@@ -625,16 +639,7 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
           alt="SaborLocalRC" 
           width={150} 
           height={40} 
-          className={cn("object-contain max-w-[120px] sm:max-w-[150px]", "block dark:hidden", (startTransparent && !scrolled && isDark) && 'hidden')}
-          priority 
-          style={{height: 'auto'}} 
-        />
-         <Image 
-          src={logoDarkSrc}
-          alt="SaborLocalRC" 
-          width={150} 
-          height={40} 
-          className={cn("object-contain max-w-[120px] sm:max-w-[150px]", "hidden", (startTransparent && !scrolled) && 'dark:!block')}
+          className="object-contain max-w-[120px] sm:max-w-[150px] block dark:hidden"
           priority 
           style={{height: 'auto'}} 
         />
@@ -672,14 +677,14 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
               )}
             />
             <Search className={cn(
-                "absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 pointer-events-none",
-                !startTransparent || scrolled ? "text-muted-foreground" : "text-white"
+                "absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 pointer-events-none text-muted-foreground",
+                 startTransparent && !scrolled && "text-white"
             )} />
             
             {(!searchQuery || searchQuery.length === 0) && (
               <div className={cn(
-                  "absolute left-10 top-1/2 -translate-y-1/2 h-5 flex items-center overflow-hidden pointer-events-none",
-                  !startTransparent || scrolled ? "text-muted-foreground" : "text-white"
+                  "absolute left-10 top-1/2 -translate-y-1/2 h-5 flex items-center overflow-hidden pointer-events-none text-muted-foreground",
+                  startTransparent && !scrolled && "text-white"
               )}>
                 <span className='text-sm mr-1'>Buscar</span>
                 <AnimatedSearchPlaceholder />
@@ -691,19 +696,23 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
               placeholder=""
               className={cn(
                 "relative w-full pl-10 h-10 rounded-full bg-transparent border-none focus:ring-0 text-foreground placeholder:text-muted-foreground",
-                (!startTransparent || scrolled) ? 'text-foreground' : 'text-white'
+                startTransparent && !scrolled && "text-white placeholder:text-white/70"
               )}
               value={searchQuery || ''}
               onChange={(e) => setSearchQuery ? setSearchQuery(e.target.value) : null}
               autoFocus={isMobileSearchOpen}
             />
             
-            {isMobileSearchOpen && (
+             {(isMobileSearchOpen || (searchQuery && searchQuery.length > 0)) && (
               <Button 
                 type="button"
                 variant="ghost" 
                 size="icon" 
-                className="absolute right-1 top-1/2 -translate-y-1/2 rounded-full h-8 w-8 hover:text-primary dark:hover:text-primary hover:bg-white/20 hover:backdrop-blur-sm dark:hover:bg-transparent"
+                className={cn(
+                  "absolute right-1 top-1/2 -translate-y-1/2 rounded-full h-8 w-8 hover:text-primary",
+                  "hover:bg-white/20 dark:hover:bg-transparent hover:backdrop-blur-sm",
+                  isMobileSearchOpen ? "block" : "hidden sm:block"
+                )}
                 onClick={handleCloseSearch}
                 aria-label="Cerrar búsqueda"
               >
@@ -720,7 +729,7 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
                     type="button"
                     variant="ghost" 
                     size="icon" 
-                    className="h-8 w-8 rounded-full hover:text-primary dark:hover:text-primary hover:bg-white/20 hover:backdrop-blur-sm dark:hover:bg-transparent" 
+                    className="h-8 w-8 rounded-full hover:text-primary dark:hover:text-primary hover:bg-white/20 dark:hover:bg-transparent hover:backdrop-blur-sm" 
                     onClick={handleSearchClick}
                     aria-label="Abrir búsqueda"
                   >
