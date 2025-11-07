@@ -647,6 +647,8 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
     );
   };
   
+  const showAnimatedPlaceholder = (!searchQuery || searchQuery.length === 0) && !isMobileSearchOpen;
+
   return (
     <header className={cn(
       "fixed top-0 z-50 w-full transition-all duration-300",
@@ -677,14 +679,14 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
               )}
             />
             <Search className={cn(
-                "absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 pointer-events-none text-muted-foreground",
-                 startTransparent && !scrolled && "text-white"
+                "absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 pointer-events-none",
+                startTransparent && !scrolled ? "text-white" : "text-muted-foreground"
             )} />
             
-            {(!searchQuery || searchQuery.length === 0) && (
+            {showAnimatedPlaceholder && (
               <div className={cn(
-                  "absolute left-10 top-1/2 -translate-y-1/2 h-5 flex items-center overflow-hidden pointer-events-none text-muted-foreground",
-                  startTransparent && !scrolled && "text-white"
+                  "absolute left-10 top-1/2 -translate-y-1/2 h-5 flex items-center overflow-hidden pointer-events-none",
+                  startTransparent && !scrolled ? "text-white" : "text-muted-foreground"
               )}>
                 <span className='text-sm mr-1'>Buscar</span>
                 <AnimatedSearchPlaceholder />
@@ -695,8 +697,8 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
               type="search"
               placeholder=""
               className={cn(
-                "relative w-full pl-10 h-10 rounded-full bg-transparent border-none focus:ring-0 text-foreground placeholder:text-muted-foreground",
-                startTransparent && !scrolled && "text-white placeholder:text-white/70"
+                "relative w-full pl-10 h-10 rounded-full bg-transparent border-none focus:ring-0",
+                startTransparent && !scrolled ? "text-white placeholder:text-white/70" : "text-foreground placeholder:text-muted-foreground"
               )}
               value={searchQuery || ''}
               onChange={(e) => setSearchQuery ? setSearchQuery(e.target.value) : null}
@@ -710,7 +712,8 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
                 size="icon" 
                 className={cn(
                   "absolute right-1 top-1/2 -translate-y-1/2 rounded-full h-8 w-8 hover:text-primary",
-                  "hover:bg-white/20 dark:hover:bg-transparent hover:backdrop-blur-sm",
+                  "dark:hover:bg-transparent dark:hover:backdrop-blur-sm",
+                  "hover:bg-white/20 hover:backdrop-blur-sm",
                   isMobileSearchOpen ? "block" : "hidden sm:block"
                 )}
                 onClick={handleCloseSearch}
@@ -729,7 +732,7 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
                     type="button"
                     variant="ghost" 
                     size="icon" 
-                    className="h-8 w-8 rounded-full hover:text-primary dark:hover:text-primary hover:bg-white/20 dark:hover:bg-transparent hover:backdrop-blur-sm" 
+                    className="h-8 w-8 rounded-full hover:text-primary dark:hover:text-primary dark:hover:bg-transparent hover:bg-white/20 hover:backdrop-blur-sm" 
                     onClick={handleSearchClick}
                     aria-label="Abrir búsqueda"
                   >
@@ -751,8 +754,7 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
             )}
              <div className={cn(
                 "flex items-center text-foreground", 
-                isMobileSearchOpen && "hidden sm:flex",
-                startTransparent && !scrolled && "text-white"
+                isMobileSearchOpen && "hidden sm:flex"
               )}>
                 <ActionButtons />
             </div>
