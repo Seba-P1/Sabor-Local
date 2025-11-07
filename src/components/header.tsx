@@ -645,13 +645,13 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
     );
   };
   
-  const showAnimatedPlaceholder = (!searchQuery || searchQuery.length === 0);
+  const showAnimatedPlaceholder = (!searchQuery || searchQuery.length === 0) && !isMobileSearchOpen;
 
   return (
     <header className={cn(
       "fixed top-0 z-50 w-full transition-all duration-300",
        scrolled 
-        ? "bg-background shadow-md border-b border-border rounded-b-xl" 
+        ? "bg-background shadow-md border-b border-border" 
         : "bg-transparent border-b border-transparent shadow-none"
     )}>
       <div className="container mx-auto flex h-16 sm:h-20 items-center justify-between gap-1 px-2 sm:px-4">
@@ -678,8 +678,8 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
             />
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground pointer-events-none" />
             
-            {showAnimatedPlaceholder && !isMobileSearchOpen && (
-              <div className="absolute left-10 top-1/2 -translate-y-1/2 h-5 flex items-center gap-1 overflow-hidden pointer-events-none text-muted-foreground">
+            {showAnimatedPlaceholder && (
+              <div className="absolute left-10 top-1/2 -translate-y-1/2 h-5 flex items-center gap-1.5 overflow-hidden pointer-events-none text-muted-foreground">
                 <span className='text-sm'>Buscar</span>
                 <AnimatedSearchPlaceholder />
               </div>
