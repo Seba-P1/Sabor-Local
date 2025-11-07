@@ -627,17 +627,17 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
   };
   
   const ActionButtonWrapper = ({ children }: { children: React.ReactNode }) => (
-    <div className={cn("text-foreground", !scrolled && startTransparent && "text-white")}>
+    <div className="text-foreground">
       {children}
     </div>
   );
   
   return (
     <header className={cn(
-      "fixed top-0 z-50 w-full transition-all duration-300 rounded-b-xl",
+      "fixed top-0 z-50 w-full transition-all duration-300",
       scrolled 
-        ? "bg-background shadow-md border-b border-border" 
-        : "bg-transparent shadow-none border-b border-transparent"
+        ? "bg-background shadow-md border-b border-border rounded-b-xl" 
+        : "bg-transparent border-b border-transparent shadow-none"
     )}>
       <div className="container mx-auto flex h-16 sm:h-20 items-center justify-between gap-1 px-2 sm:px-4">
         
@@ -693,7 +693,7 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
                 size="icon" 
                 className={cn(
                   "absolute right-1 top-1/2 -translate-y-1/2 rounded-full h-8 w-8 hover:text-primary hover:bg-white/20 hover:backdrop-blur-sm",
-                   scrolled || !startTransparent ? "text-foreground" : "text-white"
+                   "text-foreground"
                 )}
                 onClick={() => setIsMobileSearchOpen(false)}
                 aria-label="Cerrar búsqueda"
@@ -706,7 +706,7 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
            <div className="flex items-center gap-1">
              {!isMobileSearchOpen && setSearchQuery !== undefined && (
               <div className="sm:hidden">
-                <div className={cn("transition-colors duration-300 rounded-full", scrolled || !startTransparent ? "text-foreground" : "text-white")}>
+                <div className={cn("transition-colors duration-300 rounded-full", "text-foreground")}>
                   <Button 
                     type="button"
                     variant="ghost" 
