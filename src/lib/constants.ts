@@ -14,7 +14,7 @@ export const PREDEFINED_CATEGORIES = [
     "Milanesas",
     "Panadería",
     "Panchos",
-    "Papas Fritas",
+    "Papas fritas",
     "Pastas",
     "Pescados",
     "Picadas",
