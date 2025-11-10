@@ -1,4 +1,3 @@
-
 "use client";
 
 import Image from "next/image";
@@ -15,7 +14,13 @@ interface CategoryCardProps {
  * Ej: "Papas Fritas" -> "papas-fritas"
  */
 const normalizeCategoryName = (name: string) => {
-  return name.toLowerCase().replace(/\s+/g, '-');
+  return name.toLowerCase()
+    .replace(/ /g, '-')
+    .replace(/[áäâà]/g, 'a')
+    .replace(/[éëêè]/g, 'e')
+    .replace(/[íïîì]/g, 'i')
+    .replace(/[óöôò]/g, 'o')
+    .replace(/[úüûù]/g, 'u');
 };
 
 export function CategoryCard({ category, isSelected, onClick }: CategoryCardProps) {
@@ -40,8 +45,8 @@ export function CategoryCard({ category, isSelected, onClick }: CategoryCardProp
         />
       </div>
       <p className={cn(
-        "text-xs font-medium text-center truncate w-full",
-        isSelected ? "text-primary font-bold" : "text-muted-foreground group-hover:text-foreground"
+        "text-xs font-semibold text-center truncate w-full",
+        isSelected ? "text-primary" : "text-foreground group-hover:text-primary"
       )}>
         {category}
       </p>
