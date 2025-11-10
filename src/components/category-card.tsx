@@ -32,7 +32,7 @@ export function CategoryCard({ category, isSelected, onClick }: CategoryCardProp
       onClick={onClick}
       className={cn(
         "flex flex-col items-center justify-center p-2 rounded-lg transition-all duration-200 w-28 h-28 group",
-        isSelected ? "bg-primary/10" : "hover:bg-muted/50"
+        "bg-transparent" // Fondo siempre transparente
       )}
       aria-label={`Filtrar por ${category}`}
     >
@@ -46,7 +46,7 @@ export function CategoryCard({ category, isSelected, onClick }: CategoryCardProp
         />
       </div>
       <p className={cn(
-        "text-xs font-semibold text-center truncate w-full",
+        "text-xs font-semibold text-center truncate w-full text-foreground",
         isSelected ? "text-primary" : "text-foreground group-hover:text-primary"
       )}>
         {category}
