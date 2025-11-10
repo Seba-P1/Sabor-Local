@@ -1,3 +1,4 @@
+
 "use client";
 
 import Image from "next/image";
@@ -11,11 +12,11 @@ interface CategoryCardProps {
 
 /**
  * Normaliza el nombre de una categoría para que coincida con el nombre del archivo SVG.
- * Ej: "Papas Fritas" -> "papas-fritas"
+ * Ej: "Papas fritas" -> "papas%20fritas"
  */
 const normalizeCategoryName = (name: string) => {
   return name.toLowerCase()
-    .replace(/ /g, '-')
+    .replace(/ /g, '%20') // Codifica los espacios para URLs
     .replace(/[áäâà]/g, 'a')
     .replace(/[éëêè]/g, 'e')
     .replace(/[íïîì]/g, 'i')
