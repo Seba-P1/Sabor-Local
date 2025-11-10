@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -51,12 +50,8 @@ const shuffleArray = (array: string[]): string[] => {
 };
 
 const AnimatedSearchPlaceholder = React.memo(() => {
-    const [shuffledKeywords, setShuffledKeywords] = useState<string[]>([]);
+    const [shuffledKeywords] = useState(() => shuffleArray([...searchKeywords]));
     const [keywordIndex, setKeywordIndex] = useState(0);
-
-    useEffect(() => {
-        setShuffledKeywords(shuffleArray([...searchKeywords]));
-    }, []);
 
     useEffect(() => {
         if (shuffledKeywords.length === 0) return;
@@ -169,7 +164,7 @@ const AnimatedMenuDots = ({ isOpen }: { isOpen: boolean }) => {
       controls.forEach((control, i) => {
         control.start({
           y: 9,
-          backgroundColor: "hsl(var(--primary))",
+          backgroundColor: "#FF2301",
           transition: { duration: 0.2, delay: i * 0.05 }
         });
       });
@@ -219,7 +214,7 @@ const CartParticles = () => {
           key={i}
           className="absolute w-1.5 h-1.5 rounded-full"
           style={{
-            background: i % 3 === 0 ? '#3B82F6' : i % 3 === 1 ? '#60A5FA' : '#2563EB',
+            background: '#FF2301',
             left: '50%',
             top: '-5px',
           }}
@@ -372,7 +367,7 @@ const ActionButtons = React.memo(function ActionButtons() {
               type="button"
               variant="ghost" 
               size="icon" 
-              className="h-8 w-8 sm:h-9 sm:w-9 rounded-full hover:text-primary dark:hover:text-primary hover:bg-white/20 dark:hover:bg-transparent dark:hover:backdrop-blur-sm"
+              className="h-8 w-8 sm:h-9 sm:w-9 rounded-full hover:bg-transparent hover:text-[#FF2301]"
               aria-label="Ver notificaciones"
               onClick={handleBellClick}
             >
@@ -395,7 +390,7 @@ const ActionButtons = React.memo(function ActionButtons() {
             type="button"
             variant="ghost" 
             size="icon" 
-            className="h-8 w-8 sm:h-9 sm:w-9 rounded-full hover:text-primary dark:hover:text-primary hover:bg-white/20 dark:hover:bg-transparent dark:hover:backdrop-blur-sm"
+            className="h-8 w-8 sm:h-9 sm:w-9 rounded-full hover:bg-transparent hover:text-[#FF2301]"
             aria-label="Ver favoritos"
             onClick={handleHeartClick}
           >
@@ -411,7 +406,7 @@ const ActionButtons = React.memo(function ActionButtons() {
             >
               <Heart className={cn(
                 "h-5 w-5 transition-colors",
-                heartAnimating && "fill-red-500 text-red-500"
+                heartAnimating && "fill-[#FF2301] text-[#FF2301]"
               )} />
             </motion.div>
             <span className="sr-only">Ver favoritos</span>
@@ -431,7 +426,7 @@ const ActionButtons = React.memo(function ActionButtons() {
             type="button"
             variant="ghost" 
             size="icon" 
-            className="relative h-8 w-8 sm:h-9 sm:w-9 rounded-full overflow-visible hover:text-primary dark:hover:text-primary hover:bg-white/20 dark:hover:bg-transparent dark:hover:backdrop-blur-sm"
+            className="relative h-8 w-8 sm:h-9 sm:w-9 rounded-full overflow-visible hover:bg-transparent hover:text-[#FF2301]"
             aria-label="Ver carrito"
             onClick={handleCartClick}
           >
@@ -457,7 +452,7 @@ const ActionButtons = React.memo(function ActionButtons() {
             {cartCount > 0 && (
               <Badge 
                 variant="destructive" 
-                className="absolute -top-1 -right-1 h-4 w-4 rounded-full flex items-center justify-center p-0 text-[10px]"
+                className="absolute -top-1 -right-1 h-4 w-4 rounded-full flex items-center justify-center p-0 text-[10px] bg-[#FF2301]"
               >
                 {cartCount}
               </Badge>
@@ -483,7 +478,7 @@ const ActionButtons = React.memo(function ActionButtons() {
                 type="button"
                 variant="ghost" 
                 size="icon" 
-                className="relative h-9 w-9 rounded-full flex-shrink-0 overflow-hidden hover:text-primary dark:hover:text-primary hover:bg-white/20 dark:hover:bg-transparent dark:hover:backdrop-blur-sm"
+                className="relative h-9 w-9 rounded-full flex-shrink-0 overflow-hidden hover:bg-transparent hover:text-[#FF2301]"
                 aria-label="Menú de usuario"
               >
                 <AnimatedMenuDots isOpen={menuOpen} />
@@ -559,21 +554,25 @@ ActionButtons.displayName = 'ActionButtons';
 
 export const Header = React.memo(function Header({ searchQuery, setSearchQuery, startTransparent = false }: HeaderProps) {
   const router = useRouter();
+  const { theme } = useTheme();
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
+  const [scrolled, setScrolled] = useState(!startTransparent);
   const [searchIconAnimating, setSearchIconAnimating] = useState(false);
   
   useEffect(() => {
+    if (!startTransparent) {
+        setScrolled(true);
+        return;
+    }
+
     const handleScroll = () => {
         setScrolled(window.scrollY > 10);
     };
-    if (startTransparent) {
-        window.addEventListener('scroll', handleScroll, { passive: true });
-        handleScroll(); // Check initial state
-        return () => window.removeEventListener('scroll', handleScroll);
-    } else {
-        setScrolled(true);
-    }
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    handleScroll();
+    
+    return () => window.removeEventListener('scroll', handleScroll);
   }, [startTransparent]);
   
 
@@ -584,12 +583,12 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
       setSearchIconAnimating(false);
     }, 500);
   };
-  
+
   const handleCloseSearch = () => {
-    if (setSearchQuery) {
-        setSearchQuery('');
-    }
     setIsMobileSearchOpen(false);
+    if (setSearchQuery) {
+      setSearchQuery('');
+    }
   };
 
   const handleLogoClick = useCallback((e: React.MouseEvent<HTMLAnchorElement>) => {
@@ -604,22 +603,9 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
   }, [router, setSearchQuery]);
 
   const renderLogo = () => {
+    const isDark = theme === 'dark';
     const logoLightSrc = "/logo.png";
     const logoDarkSrc = "/logo-dark.svg";
-    
-    if (startTransparent && !scrolled) {
-        return (
-             <Image 
-              src={logoDarkSrc}
-              alt="SaborLocalRC" 
-              width={150} 
-              height={40} 
-              className="object-contain max-w-[120px] sm:max-w-[150px]"
-              priority 
-              style={{height: 'auto'}} 
-            />
-        );
-    }
 
     return (
       <>
@@ -628,7 +614,7 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
           alt="SaborLocalRC" 
           width={150} 
           height={40} 
-          className="object-contain max-w-[120px] sm:max-w-[150px] hidden dark:block"
+          className={cn("object-contain max-w-[120px] sm:max-w-[150px]", isDark ? "block" : "hidden")}
           priority 
           style={{height: 'auto'}} 
         />
@@ -637,7 +623,7 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
           alt="SaborLocalRC" 
           width={150} 
           height={40} 
-          className="object-contain max-w-[120px] sm:max-w-[150px] block dark:hidden"
+          className={cn("object-contain max-w-[120px] sm:max-w-[150px]", isDark ? "hidden" : "block")}
           priority 
           style={{height: 'auto'}} 
         />
@@ -645,104 +631,106 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
     );
   };
   
-  const showAnimatedPlaceholder = (!searchQuery || searchQuery.length === 0) && !isMobileSearchOpen;
-
   return (
     <header className={cn(
-      "fixed top-0 z-50 w-full transition-all duration-300",
-       scrolled 
-        ? "bg-background shadow-md border-b border-border" 
-        : "bg-transparent border-b border-transparent shadow-none"
+      "fixed top-0 z-50 w-full transition-all duration-300 bg-background rounded-b-xl",
+      scrolled 
+        ? "shadow-md border-b border-border" 
+        : "shadow-none border-b border-transparent"
     )}>
       <div className="container mx-auto flex h-16 sm:h-20 items-center justify-between gap-1 px-2 sm:px-4">
         
         <div className={cn(
           "flex-shrink-0 transition-all duration-300 ease-in-out",
-          isMobileSearchOpen && 'hidden sm:block'
+          isMobileSearchOpen && 'hidden'
         )}>
-          <Link href="/" onClick={handleLogoClick}>
+          <Link href="/" onClick={handleLogoClick} className="flex items-center">
             {renderLogo()}
           </Link>
         </div>
 
-        <div className={cn("flex-1 w-full flex justify-center sm:justify-end", !isMobileSearchOpen && "sm:justify-center")}>
+        <div className={cn("flex-1 w-full flex", isMobileSearchOpen ? "justify-center" : "justify-center sm:justify-end")}>
            <div className={cn(
-            "relative w-full sm:max-w-xl transition-all duration-300", 
-            isMobileSearchOpen ? 'block' : 'hidden sm:block'
+            "relative w-full transition-all duration-300", 
+            isMobileSearchOpen ? 'max-w-full' : 'max-w-full sm:max-w-xl hidden sm:block'
           )}>
              <div
               className={cn(
-                "absolute inset-0 rounded-full transition-colors border",
-                scrolled || !startTransparent ? "bg-background border-input" : "bg-white/20 border-white/30 backdrop-blur-sm"
+                "absolute inset-0 rounded-full transition-colors border bg-background border-input"
               )}
             />
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground pointer-events-none" />
+            <Search className={cn(
+                "absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 pointer-events-none text-muted-foreground"
+            )} />
             
-            {showAnimatedPlaceholder && (
-              <div className="absolute left-10 top-1/2 -translate-y-1/2 h-5 flex items-center gap-1.5 overflow-hidden pointer-events-none text-muted-foreground">
-                <span className='text-sm'>Buscar</span>
+            {!searchQuery && (
+              <div className={cn(
+                  "absolute left-10 top-1/2 -translate-y-1/2 h-5 flex items-center overflow-hidden pointer-events-none text-muted-foreground"
+              )}>
+                <span className='text-sm mr-1'>Buscar</span>
                 <AnimatedSearchPlaceholder />
               </div>
             )}
             
             <Input
               type="search"
-              placeholder={isMobileSearchOpen ? "Buscar..." : ""}
+              placeholder=""
               className={cn(
-                "relative w-full pl-10 h-10 rounded-full bg-transparent border-none focus:ring-0 text-foreground placeholder:text-muted-foreground"
+                "relative w-full pl-10 pr-10 h-10 rounded-full bg-transparent border-none focus:ring-0 text-foreground [&::-webkit-search-cancel-button]:hidden"
               )}
               value={searchQuery || ''}
               onChange={(e) => setSearchQuery ? setSearchQuery(e.target.value) : null}
               autoFocus={isMobileSearchOpen}
             />
             
-             {isMobileSearchOpen && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="absolute right-1 top-1/2 -translate-y-1/2 rounded-full h-8 w-8 hover:text-primary dark:hover:text-primary hover:bg-white/20 dark:hover:bg-transparent dark:hover:backdrop-blur-sm"
-                  onClick={handleCloseSearch}
-                  aria-label="Cerrar búsqueda"
-                >
-                  <X className="h-5 w-5" />
-                </Button>
+            {(isMobileSearchOpen || searchQuery) && (
+              <Button 
+                type="button"
+                variant="ghost" 
+                size="icon" 
+                className={cn(
+                  "absolute right-1 top-1/2 -translate-y-1/2 rounded-full h-8 w-8 text-foreground hover:bg-transparent hover:text-[#FF2301]"
+                )}
+                onClick={handleCloseSearch}
+                aria-label="Cerrar búsqueda"
+              >
+                <X className="h-5 w-5"/>
+              </Button>
             )}
           </div>
           
-           <div className="flex items-center gap-1">
-             {!isMobileSearchOpen && setSearchQuery !== undefined && (
-              <div className="sm:hidden">
-                <Button 
-                  type="button"
-                  variant="ghost" 
-                  size="icon" 
-                  className="h-8 w-8 rounded-full text-foreground hover:text-primary dark:hover:text-primary hover:bg-white/20 dark:hover:bg-transparent dark:hover:backdrop-blur-sm" 
-                  onClick={handleSearchClick}
-                  aria-label="Abrir búsqueda"
-                >
-                  <motion.div
-                    animate={searchIconAnimating ? {
-                      rotate: 360,
-                      scale: [1, 1.2, 1]
-                    } : {}}
-                    transition={{
-                      duration: 0.5,
-                      ease: "easeInOut"
-                    }}
+           {!isMobileSearchOpen && (
+             <div className="flex items-center gap-1">
+               {setSearchQuery !== undefined && (
+                <div className="sm:hidden">
+                  <Button 
+                    type="button"
+                    variant="ghost" 
+                    size="icon" 
+                    className="h-8 w-8 rounded-full hover:bg-transparent hover:text-[#FF2301]" 
+                    onClick={handleSearchClick}
+                    aria-label="Abrir búsqueda"
                   >
-                    <Search className="h-5 w-5"/>
-                  </motion.div>
-                </Button>
-              </div>
-            )}
-             <div className={cn(
-                "flex items-center text-foreground", 
-                isMobileSearchOpen && "hidden sm:flex"
-              )}>
+                    <motion.div
+                      animate={searchIconAnimating ? {
+                        rotate: 360,
+                        scale: [1, 1.2, 1]
+                      } : {}}
+                      transition={{
+                        duration: 0.5,
+                        ease: "easeInOut"
+                      }}
+                    >
+                      <Search className="h-5 w-5"/>
+                    </motion.div>
+                  </Button>
+                </div>
+              )}
+               <div className="flex items-center">
                 <ActionButtons />
+              </div>
             </div>
-          </div>
+           )}
         </div>
 
       </div>

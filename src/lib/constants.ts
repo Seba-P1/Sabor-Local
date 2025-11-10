@@ -1,5 +1,4 @@
 
-
 export const PREDEFINED_CATEGORIES = [
     "Bebidas",
     "Burritos",
@@ -23,7 +22,7 @@ export const PREDEFINED_CATEGORIES = [
     "Postres",
     "Promociones",
     "Sándwiches",
-    "Sin Tacc",
+    "Sin-tacc",
     "Sushi",
     "Tartas",
     "Tortillas",
@@ -44,4 +43,3 @@ export const ZONAS_RIO_COLORADO = [
     "30 de Octubre",
     "Zona Terminal"
 ];
-

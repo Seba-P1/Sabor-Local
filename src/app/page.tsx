@@ -16,6 +16,7 @@ import { PantallaDeOportunidad } from "@/components/pantalla-de-oportunidad";
 import { AuthLoader } from "@/components/auth-loader";
 import { PREDEFINED_CATEGORIES } from "@/lib/constants";
 import { ProductCard } from "@/components/product-card";
+import { CategoryCard } from "@/components/category-card";
 import { usePublicFeed } from "@/hooks/use-public-feed";
 import type { PublicUserProfile } from "@/types";
 import { cn } from "@/lib/utils";
@@ -189,7 +190,7 @@ const HomePageContent = React.memo(function HomePageContent() {
     }, []);
 
     const handleCategoryChange = useCallback((category: string | null) => {
-        setSelectedCategory(category);
+        setSelectedCategory(prev => prev === category ? null : category);
     }, []);
 
     // Filtrado memoizado
@@ -278,26 +279,13 @@ const HomePageContent = React.memo(function HomePageContent() {
                                     </div>
                                 </div>
                                 <CarouselContent className="-ml-2">
-                                    <CarouselItem className="pl-2 basis-auto">
-                                        <Button 
-                                            type="button"
-                                            variant={!selectedCategory ? 'default' : 'outline'}
-                                            onClick={() => handleCategoryChange(null)}
-                                            className="rounded-full text-sm font-medium border-gray-200 dark:border-neutral-border bg-white dark:bg-neutral-card text-gray-900 dark:text-white data-[variant=default]:bg-primary"
-                                        >
-                                            Todas
-                                        </Button>
-                                    </CarouselItem>
                                     {PREDEFINED_CATEGORIES.map((category) => (
                                         <CarouselItem key={category} className="pl-2 basis-auto">
-                                            <Button 
-                                                type="button"
-                                                variant={selectedCategory === category ? 'default' : 'outline'}
+                                            <CategoryCard 
+                                                category={category}
+                                                isSelected={selectedCategory === category}
                                                 onClick={() => handleCategoryChange(category)}
-                                                className="rounded-full whitespace-nowrap text-sm font-medium border-gray-200 dark:border-neutral-border bg-white dark:bg-neutral-card text-gray-900 dark:text-white data-[variant=default]:bg-primary"
-                                            >
-                                                {category}
-                                            </Button>
+                                            />
                                         </CarouselItem>
                                     ))}
                                 </CarouselContent>

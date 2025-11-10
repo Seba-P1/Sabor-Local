@@ -1,0 +1,50 @@
+
+"use client";
+
+import Image from "next/image";
+import { cn } from "@/lib/utils";
+
+interface CategoryCardProps {
+  category: string;
+  isSelected: boolean;
+  onClick: () => void;
+}
+
+/**
+ * Normaliza el nombre de una categoría para que coincida con el nombre del archivo SVG.
+ * Ej: "Papas Fritas" -> "papas-fritas"
+ */
+const normalizeCategoryName = (name: string) => {
+  return name.toLowerCase().replace(/\s+/g, '-');
+};
+
+export function CategoryCard({ category, isSelected, onClick }: CategoryCardProps) {
+  const svgPath = `/${normalizeCategoryName(category)}.svg`;
+
+  return (
+    <button
+      onClick={onClick}
+      className={cn(
+        "flex flex-col items-center justify-center p-2 rounded-lg transition-all duration-200 w-28 h-28 group",
+        isSelected ? "bg-primary/10" : "hover:bg-muted/50"
+      )}
+      aria-label={`Filtrar por ${category}`}
+    >
+      <div className="relative h-16 w-20 mb-1">
+        <Image
+          src={svgPath}
+          alt={`Ícono de ${category}`}
+          fill
+          className="object-contain"
+          unoptimized // Esencial para que los SVGs se muestren correctamente
+        />
+      </div>
+      <p className={cn(
+        "text-xs font-medium text-center truncate w-full",
+        isSelected ? "text-primary font-bold" : "text-muted-foreground group-hover:text-foreground"
+      )}>
+        {category}
+      </p>
+    </button>
+  );
+}
