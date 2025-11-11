@@ -36,7 +36,7 @@ export function CategoryCard({ category, isSelected, onClick }: CategoryCardProp
       )}
       aria-label={`Filtrar por ${category}`}
     >
-      <div className="relative h-16 w-20 mb-1">
+      <div className="relative h-18 w-22 mb-1">
         <Image
           src={svgPath}
           alt={`Ícono de ${category}`}
@@ -46,7 +46,7 @@ export function CategoryCard({ category, isSelected, onClick }: CategoryCardProp
         />
       </div>
       <p className={cn(
-        "text-xs font-semibold text-center truncate w-full text-foreground",
+        "text-xs font-semibold text-center truncate w-full",
         isSelected ? "text-primary" : "text-foreground group-hover:text-primary"
       )}>
         {category}
