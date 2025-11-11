@@ -36,7 +36,7 @@ export function CategoryCard({ category, isSelected, onClick }: CategoryCardProp
       )}
       aria-label={`Filtrar por ${category}`}
     >
-      <div className="relative h-18 w-22 mb-1">
+      <div className="relative h-20 w-24 mb-1">
         <Image
           src={svgPath}
           alt={`Ícono de ${category}`}
