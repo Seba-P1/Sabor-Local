@@ -903,7 +903,7 @@ return (
           </div>
       </div>
       
-      <div className="bg-primary text-white md:text-foreground pt-8 md:pt-24 rounded-b-3xl">
+      <div className="bg-primary md:bg-transparent text-white md:text-foreground pt-8 md:pt-24 rounded-b-3xl">
         <div className="container mx-auto">
             <h1 className="text-3xl font-bold px-4 hidden md:block">Panel de Vendedor</h1>
             <h2 className="text-2xl font-bold px-4 text-left mt-4 md:hidden">Panel de Vendedor</h2>
@@ -913,7 +913,7 @@ return (
                     <AvatarFallback><UserIcon /></AvatarFallback>
                 </Avatar>
                 <div>
-                    <h3 className="text-xl font-bold text-white">{displaySeller.storeName}</h3>
+                    <h3 className="text-xl font-bold md:text-foreground">{displaySeller.storeName}</h3>
                     <p className="text-sm md:text-muted-foreground text-orange-100">{user?.email}</p>
                 </div>
             </div>
