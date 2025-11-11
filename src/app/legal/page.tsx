@@ -41,7 +41,7 @@ function InfoCard({ href, icon, title, description }: InfoCardProps) {
 
 export default function LegalHomePage() {
   return (
-    <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+    <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 md:pt-24">
         <div className="text-center mb-8 sm:mb-12 pt-12 md:pt-0">
             <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold font-headline mb-4">Centro de Ayuda y Legal</h1>
             <p className="text-sm sm:text-base md:text-lg text-muted-foreground leading-relaxed max-w-2xl mx-auto">
