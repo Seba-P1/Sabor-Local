@@ -638,7 +638,7 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
   
   return (
     <header className={cn(
-      "fixed top-0 z-50 w-full transition-all duration-300",
+      "fixed top-0 z-50 w-full transition-all duration-300 rounded-b-2xl",
       scrolled 
         ? "bg-background shadow-md border-b border-border" 
         : "bg-transparent shadow-none border-b border-transparent"
@@ -662,19 +662,13 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
              <div
               className={cn(
                 "absolute inset-0 rounded-full transition-colors",
-                 scrolled ? "bg-background border border-input" : "bg-black/20 border border-white/20 backdrop-blur-sm"
+                scrolled || isMobileSearchOpen ? "bg-background border border-input" : "bg-black/20 border border-white/20 backdrop-blur-sm"
               )}
             />
-            <Search className={cn(
-                "absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 pointer-events-none text-muted-foreground",
-                !scrolled && !isMobileSearchOpen && 'text-white'
-            )} />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 pointer-events-none text-muted-foreground" />
             
-            {!(searchQuery && searchQuery.length > 0) && (
-              <div className={cn(
-                  "absolute left-10 top-1/2 -translate-y-1/2 h-5 flex items-center overflow-hidden pointer-events-none text-muted-foreground",
-                  !scrolled && !isMobileSearchOpen && 'text-white'
-              )}>
+            {!(searchQuery && searchQuery.length > 0) && !isMobileSearchOpen && (
+              <div className="absolute left-10 top-1/2 -translate-y-1/2 h-5 flex items-center overflow-hidden pointer-events-none text-muted-foreground">
                 <span className='text-sm mr-1'>Buscar</span>
                 <AnimatedSearchPlaceholder />
               </div>
@@ -684,8 +678,7 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
               type="search"
               placeholder={isMobileSearchOpen ? "Buscar..." : ""}
               className={cn(
-                "relative w-full pl-10 pr-10 h-10 rounded-full bg-transparent border-none focus:ring-0 [&::-webkit-search-cancel-button]:hidden",
-                !scrolled && !isMobileSearchOpen ? "text-white placeholder:text-white/70" : "text-foreground"
+                "relative w-full pl-10 pr-10 h-10 rounded-full bg-transparent border-none focus:ring-0 [&::-webkit-search-cancel-button]:hidden text-foreground"
               )}
               value={searchQuery || ''}
               onChange={(e) => setSearchQuery ? setSearchQuery(e.target.value) : null}
@@ -697,10 +690,7 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
                 type="button"
                 variant="ghost" 
                 size="icon" 
-                className={cn(
-                  "absolute right-1 top-1/2 -translate-y-1/2 rounded-full h-8 w-8 hover:bg-transparent",
-                  !scrolled && !isMobileSearchOpen ? "text-white hover:text-white/80" : "text-foreground hover:text-primary"
-                )}
+                className="absolute right-1 top-1/2 -translate-y-1/2 rounded-full h-8 w-8 hover:bg-accent text-foreground"
                 onClick={handleCloseSearch}
                 aria-label="Cerrar búsqueda"
               >
@@ -730,14 +720,14 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
                         duration: 0.5,
                         ease: "easeInOut"
                       }}
-                      className={cn("text-muted-foreground", !scrolled && 'text-white')}
+                      className="text-muted-foreground"
                     >
                       <Search className="h-5 w-5"/>
                     </motion.div>
                   </Button>
                 </div>
               )}
-               <div className={cn("flex items-center text-muted-foreground", !scrolled && 'text-white')}>
+               <div className="flex items-center text-foreground">
                 <ActionButtons />
               </div>
             </div>
@@ -751,5 +741,3 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
     return prevProps.searchQuery === nextProps.searchQuery && prevProps.startTransparent === nextProps.startTransparent;
 });
 Header.displayName = 'Header';
-
-    
