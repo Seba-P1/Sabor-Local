@@ -20,6 +20,7 @@ import { CartSheet } from '@/components/cart-sheet';
 import { useUser } from '@/hooks/use-user';
 import { FavoritesSheet } from '@/components/favorites-sheet';
 import { Badge } from '@/components/ui/badge';
+import { Header } from '@/components/header';
 
 function ProductDetailPageSkeleton() {
   return (
@@ -320,6 +321,9 @@ export default function ProductDetailPage() {
 
   return (
     <div className="min-h-screen bg-background pb-24">
+      <div className="hidden md:block">
+        <Header />
+      </div>
       
       {isLightboxOpen && (
         <ImageLightbox 
@@ -330,7 +334,7 @@ export default function ProductDetailPage() {
         />
       )}
       
-      <header className="fixed top-0 left-0 right-0 z-50">
+      <header className="fixed top-0 left-0 right-0 z-50 md:hidden">
         <div className="container mx-auto flex items-center justify-between px-4 py-3">
           <Button
             variant="ghost"
