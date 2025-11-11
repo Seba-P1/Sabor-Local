@@ -563,6 +563,11 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
   const [scrolled, setScrolled] = useState(!startTransparent);
   const [searchIconAnimating, setSearchIconAnimating] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
   
   useEffect(() => {
     if (!startTransparent) {
@@ -611,6 +616,22 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
     const isDark = theme === 'dark';
     const logoLightSrc = "/logo.png";
     const logoDarkSrc = "/logo-dark.svg";
+
+    if (!mounted) {
+      // On the server and initial client render, render a single logo to prevent mismatch.
+      // We can default to the dark theme logo as it's more common.
+      return (
+        <Image 
+          src={logoDarkSrc}
+          alt="SaborLocalRC" 
+          width={150} 
+          height={40} 
+          className="object-contain max-w-[120px] sm:max-w-[150px]"
+          priority 
+          style={{height: 'auto'}} 
+        />
+      );
+    }
 
     return (
       <>
@@ -741,3 +762,5 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
     return prevProps.searchQuery === nextProps.searchQuery && prevProps.startTransparent === nextProps.startTransparent;
 });
 Header.displayName = 'Header';
+
+    
