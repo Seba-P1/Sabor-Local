@@ -903,7 +903,7 @@ return (
           </div>
       </div>
       
-      <div className="bg-primary md:bg-transparent text-white md:text-foreground pt-8 md:pt-24 rounded-b-3xl">
+      <div className="md:bg-transparent text-white md:text-foreground pt-8 md:pt-24 rounded-b-3xl">
         <div className="container mx-auto">
             <h1 className="text-3xl font-bold px-4 hidden md:block">Panel de Vendedor</h1>
             <h2 className="text-2xl font-bold px-4 text-left mt-4 md:hidden">Panel de Vendedor</h2>
@@ -1617,7 +1617,7 @@ return (
                 </Card>
             </TabsContent>
             <TabsContent value="products" className="mt-0">
-                <div className="space-y-3 mb-4">
+                <div className="space-y-3">
                     <Card className="border-border">
                         {isEditingShipping ? (
                             <form onSubmit={handleSellerSubmit(onShippingSubmit)}>
@@ -1651,7 +1651,7 @@ return (
                         )}
                     </Card>
                 </div>
-                <Button onClick={handleNewProductClick} className="w-full font-bold py-3 text-sm active:scale-95 shadow-lg shadow-primary/20 rounded-full" disabled={!userProfile?.sellerProfile}>
+                <Button onClick={handleNewProductClick} className="w-full font-bold py-3 text-sm active:scale-95 shadow-lg shadow-primary/20 rounded-full mb-4" disabled={!userProfile?.sellerProfile}>
                     <Plus className="w-5 h-5" />
                     Agregar Producto
                 </Button>
