@@ -11,7 +11,7 @@ import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
-import { useUser } from "@/hooks/use-user";
+import { useSupabaseUser } from "@/hooks/use-supabase-user";
 import { PantallaDeOportunidad } from "@/components/pantalla-de-oportunidad";
 import { AuthLoader } from "@/components/auth-loader";
 import { PREDEFINED_CATEGORIES } from "@/lib/constants";
@@ -26,7 +26,7 @@ import { cn } from "@/lib/utils";
  * IMPORTANTE: No usar toast dentro para evitar re-renders
  */
 const SellerCard = React.memo(function SellerCard({ seller }: { seller: PublicUserProfile }) {
-    const { userProfile, addFavoriteSeller, removeFavoriteSeller } = useUser();
+    const { userProfile, addFavoriteSeller, removeFavoriteSeller } = useSupabaseUser();
 
     // Verificar favorito - MEMOIZADO para evitar cálculos innecesarios
     const isFavorited = useMemo(() => {
@@ -328,9 +328,9 @@ const HomePageContent = React.memo(function HomePageContent() {
  * Componente principal de la página Home
  */
 export default function Home() {
-    const { user, isLoaded } = useUser();
+    const { user, isLoading } = useSupabaseUser();
 
-    if (!isLoaded) {
+    if (isLoading) {
         return <AuthLoader />;
     }
 
