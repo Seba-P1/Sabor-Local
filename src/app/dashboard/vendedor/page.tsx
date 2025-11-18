@@ -1617,7 +1617,7 @@ return (
                 </Card>
             </TabsContent>
             <TabsContent value="products" className="mt-0">
-                <div className="space-y-3">
+                <div className="space-y-3 mb-4">
                     <Card className="border-border">
                         {isEditingShipping ? (
                             <form onSubmit={handleSellerSubmit(onShippingSubmit)}>
