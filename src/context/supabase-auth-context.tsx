@@ -127,26 +127,10 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [supabase]);
 
-  const loginWithGoogle = useCallback(async (): Promise<any | null> => {
-    setAuthError(null);
-    setIsLoading(true);
-    try {
-      const { data, error } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: {
-          redirectTo: `${window.location.origin}/api/auth/callback`
-        }
-      });
-      if (error) throw error;
-      // El resultado no contiene el usuario directamente, se maneja en el redirect
-      return null; 
-    } catch (e: any) {
-      handleAuthError(e);
-      return null;
-    } finally {
-      setIsLoading(false);
-    }
-  }, [supabase]);
+  const loginWithGoogle = useCallback(async (): Promise<SupabaseUser | null> => {
+    setAuthError("Google OAuth aún no está configurado. Por favor, usa email/contraseña.");
+    return null;
+  }, []);
 
   const logout = useCallback(async () => {
     setIsLoading(true);
