@@ -7,7 +7,7 @@ import { createContext, useState, useMemo, useCallback, useEffect } from "react"
 import type { Seller, SellerContextType, UserProfile, PublicUserProfile } from "@/types";
 import { db } from "@/lib/firebase";
 import { collection, doc, getDoc, updateDoc, setDoc, onSnapshot } from "firebase/firestore";
-import { useUser } from "@/hooks/use-user";
+import { useSupabaseUser } from "@/hooks/use-supabase-user";
 
 export const SellerContext = createContext<SellerContextType | undefined>(undefined);
 
@@ -16,7 +16,8 @@ export const SellerContext = createContext<SellerContextType | undefined>(undefi
 
 export const SellerProvider = ({ children }: { children: ReactNode }) => {
   const [isLoaded, setIsLoaded] = useState(true);
-  const { userProfile, updateUserProfile, addRoleToUser } = useUser();
+  // Se actualiza para usar el hook de Supabase.
+  const { userProfile, updateUserProfile, addRoleToUser } = useSupabaseUser();
   
   const getSellerById = useCallback(async (id: string): Promise<PublicUserProfile | null> => {
     if (!id) return null;

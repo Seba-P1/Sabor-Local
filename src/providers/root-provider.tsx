@@ -2,7 +2,7 @@
 "use client";
 
 import React, { ReactNode } from 'react';
-import { UserProvider } from '@/context/auth-context';
+import { SupabaseAuthProvider } from '@/context/supabase-auth-context';
 import { ThemeProvider } from "@/context/theme-provider";
 import { SellerProvider } from '@/context/seller-context';
 import { ProductProvider } from '@/context/product-context';
@@ -13,7 +13,7 @@ import { CartProvider } from '@/context/cart-context';
 import { FirebaseErrorListener } from '@/components/FirebaseErrorListener';
 
 const MemoizedThemeProvider = React.memo(ThemeProvider);
-const MemoizedUserProvider = React.memo(UserProvider);
+const MemoizedSupabaseAuthProvider = React.memo(SupabaseAuthProvider);
 const MemoizedSellerProvider = React.memo(SellerProvider);
 const MemoizedProductProvider = React.memo(ProductProvider);
 const MemoizedOrderProvider = React.memo(OrderProvider);
@@ -34,7 +34,7 @@ export function RootProvider({ children }: { children: ReactNode }) {
       enableSystem={false}
       disableTransitionOnChange
     >
-      <MemoizedUserProvider>
+      <MemoizedSupabaseAuthProvider>
         <FirebaseErrorListener />
         <MemoizedSellerProvider>
           <MemoizedProductProvider>
@@ -49,11 +49,9 @@ export function RootProvider({ children }: { children: ReactNode }) {
             </MemoizedOrderProvider>
           </MemoizedProductProvider>
         </MemoizedSellerProvider>
-      </MemoizedUserProvider>
+      </MemoizedSupabaseAuthProvider>
     </MemoizedThemeProvider>
   ), [children]);
 
   return providerTree;
 }
-
-    
