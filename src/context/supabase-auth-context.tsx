@@ -32,6 +32,9 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
       case "Email not confirmed":
          setAuthError("Por favor, confirma tu email para poder ingresar.");
          break;
+      case "For security purposes, you can only request this after 5 seconds.":
+         setAuthError("Estás intentando registrarte demasiado rápido. Por favor, espera unos segundos.");
+         break;
       default:
         setAuthError("Ocurrió un error inesperado. Por favor, intenta de nuevo.");
         break;
@@ -260,5 +263,3 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
     </SupabaseAuthContext.Provider>
   );
 };
-
-    
