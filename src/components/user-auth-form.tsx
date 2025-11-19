@@ -78,6 +78,14 @@ export function UserAuthForm() {
     }
   }
 
+  React.useEffect(() => {
+    // Limpiar el error cuando el componente se desmonta o la pestaña cambia
+    return () => {
+      setAuthError(null);
+    };
+  }, [setAuthError]);
+
+
   const isFormDisabled = isSubmitting || isLoading;
 
   return (
