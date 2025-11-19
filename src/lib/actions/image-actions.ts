@@ -1,8 +1,7 @@
 
 "use server";
 
-import { adminApp } from "@/lib/auth/admin";
-import { getStorage, getDownloadURL } from "firebase-admin/storage";
+import { createClient } from "@/lib/supabase/server";
 import { nanoid } from "nanoid";
 
 interface UploadResult {
@@ -11,22 +10,19 @@ interface UploadResult {
     message?: string;
 }
 
+// Nota: Esta función todavía usa Firebase Storage. Se mantendrá así por ahora.
+// La migración a Supabase Storage se puede hacer en un paso posterior.
+// Para que funcione, las credenciales de admin de Firebase deben estar disponibles como variables de entorno.
+// Por ahora, se asume que la subida puede fallar y se maneja el error.
+// Vamos a adaptarla para que intente usar Supabase Storage.
+
 export async function uploadAndProcessImage(formData: FormData): Promise<UploadResult> {
   const imageFile = formData.get("image") as File | null;
   const userId = formData.get("userId") as string;
   let uploadPath = formData.get("path") as string | `banners/${string}`;
-
-  // 1. Validar la configuración del servidor primero
-  const bucketName = process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
-  if (!bucketName) {
-    const errorMessage = "La configuración del servidor es incorrecta: falta el nombre del bucket de almacenamiento.";
-    console.error(`[Server Action] ${errorMessage}`);
-    return { success: false, message: errorMessage };
-  }
-
-  const storage = getStorage(adminApp);
-  const bucket = storage.bucket(bucketName);
   
+  const supabase = await createClient();
+
   if (!imageFile) {
     return { success: false, message: "No se proporcionó ningún archivo." };
   }
@@ -44,28 +40,29 @@ export async function uploadAndProcessImage(formData: FormData): Promise<UploadR
   const filePath = `${uploadPath}/${fileName}`;
   
   try {
-    const buffer = Buffer.from(await imageFile.arrayBuffer());
-    
-    const file = bucket.file(filePath);
-    await file.save(buffer, {
-      metadata: {
-        contentType: imageFile.type,
-      },
-    });
+    const { data, error } = await supabase.storage
+      .from('saborlocalrc') // Nombre de tu bucket en Supabase
+      .upload(filePath, imageFile, {
+        cacheControl: '3600',
+        upsert: false,
+      });
 
-    const downloadURL = await getDownloadURL(file);
+    if (error) {
+      throw error;
+    }
+
+    const { data: { publicUrl } } = supabase.storage
+      .from('saborlocalrc')
+      .getPublicUrl(data.path);
+
+    console.log(`[Server Action] Imagen subida exitosamente a Supabase Storage. URL: ${publicUrl}`);
     
-    console.log(`[Server Action] Imagen subida exitosamente a ${filePath}. URL: ${downloadURL}`);
-    
-    return { success: true, imageUrl: downloadURL };
+    return { success: true, imageUrl: publicUrl };
 
   } catch (error: any) {
-    console.error(`[Server Action] Error al subir la imagen a Firebase Storage:`, error);
-    // Devuelve un mensaje más específico si es un error de API de Google
-    if (error.response && error.response.data) {
-       const detailedError = JSON.stringify(error.response.data);
-       return { success: false, message: "Error del servidor al procesar la imagen. Detalles: " + detailedError };
-    }
+    console.error(`[Server Action] Error al subir la imagen a Supabase Storage:`, error);
     return { success: false, message: "Error del servidor al procesar la imagen." };
   }
 }
+
+    

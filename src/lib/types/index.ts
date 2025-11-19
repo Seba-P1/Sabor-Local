@@ -1,7 +1,7 @@
 
 
 import type { User as FirebaseUser } from "firebase/auth";
-import type { Timestamp, DocumentReference } from "firebase/firestore";
+import type { Timestamp } from "firebase/firestore";
 
 export type UserRole = 'buyer' | 'seller' | 'delivery_person' | 'admin';
 
@@ -10,11 +10,30 @@ export interface Reputation {
     count: number;
 }
 
+export interface SavedAddress {
+  id: string;
+  label: string;
+  street: string;
+  streetNumber: string;
+  floorApartment?: string;
+  observations?: string;
+  isDefault: boolean;
+}
+
+export interface BuyerProfileData {
+    savedAddresses: SavedAddress[];
+    defaultAddressId?: string;
+    favoriteProducts?: string[]; // Array of product IDs (format: 'sellerId_productId')
+    favoriteSellers?: string[]; // Array of seller IDs
+}
+
 export interface SellerProfileData {
     storeName: string;
     bio: string;
     address: string;
     avatar: string;
+    bannerUrl?: string; 
+    sellerType?: SellerType;
     shippingPrice?: number;
     reputation?: Reputation;
     mp_access_token?: string;
@@ -33,26 +52,34 @@ export interface DeliveryProfileData {
     workZones?: string[];
     reputation?: Reputation;
     dni?: string;
+    avatar?: string;
 }
 
 
-// Representa los datos privados de un usuario en la colección 'users'
 export interface UserProfile {
     id: string;
     name: string;
     email: string;
     phone: string;
+    avatar: string; 
     roles: UserRole[];
-    createdAt: any; // serverTimestamp on create
-    updatedAt?: any; // serverTimestamp on update
+    createdAt: any; 
+    updatedAt?: any;
     
-    // Perfiles anidados
+    buyerProfile?: BuyerProfileData;
+    
     sellerProfile?: SellerProfileData;
     deliveryProfile?: DeliveryProfileData;
+    
+    // Legacy fields - to be deprecated
     buyerReputation?: Reputation;
+    dni?: string;
+    address?: string;
+    workZones?: string[];
+    isAvailable?: boolean;
 }
 
-// Representa los datos públicos de un usuario en la colección 'publicUsers'
+
 export interface PublicUserProfile {
     id: string;
     name: string;
@@ -63,9 +90,17 @@ export interface PublicUserProfile {
         bio: string;
         reputation?: Reputation;
         avatar: string;
+        bannerUrl?: string; 
+        manualStatus?: 'open' | 'closed';
+        temporaryCloseUntil?: Timestamp | null;
+        workingDays?: DayOfWeek[];
+        shifts?: TimeShift[];
+        sellerType?: SellerType;
+        shippingPrice?: number;
     };
     deliveryProfile?: {
         reputation?: Reputation;
+        avatar?: string; 
     };
     buyerReputation?: Reputation;
 }
@@ -79,24 +114,23 @@ export type DayOfWeek = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'frida
 
 export interface TimeShift {
   day: DayOfWeek;
-  opening: string; // "HH:mm" format
-  closing: string; // "HH:mm" format
+  opening: string; 
+  closing: string;
 }
 
-// Este tipo ya no es una colección principal. Se anida en UserProfile.
 export type Seller = SellerProfileData & { id: string };
 
 export interface VariantOption {
-    id: string; // e.g., 'carne_suave'
-    label: string; // e.g., 'Carne Suave'
+    id: string; 
+    label: string; 
     stock: number;
-    extraUnitPrice?: number; // Precio por unidad extra
+    extraUnitPrice?: number;
 }
 
 export interface VariantGroup {
-    variantGroup: string; // e.g., 'Sabores' or 'Tamaño'
-    type: 'single' | 'multi'; // 'single' for radio buttons, 'multi' for checkboxes/counters
-    selectionCount: number; // e.g., 1 for size, or 12 for a dozen empanadas
+    variantGroup: string; 
+    type: 'single' | 'multi'; 
+    selectionCount: number; 
     options: VariantOption[];
 }
 
@@ -108,13 +142,13 @@ export interface Product {
   basePrice: number;
   images: string[];
   category: string;
-  stock: number; // General stock, variants can override
+  stock: number; 
   isActive: boolean;
   dataAiHint?: string;
-  seller: PublicUserProfile; // ahora es un perfil público
+  sellerId: string; 
+  seller: PublicUserProfile; 
   variants: VariantGroup[];
   createdAt: Timestamp;
-  ref?: DocumentReference;
 }
 
 export interface SelectedVariant {
@@ -122,8 +156,8 @@ export interface SelectedVariant {
   selectedOptions: {
       id: string;
       label: string;
-      quantity: number; // Cantidad base (incluida en el precio)
-      extraQuantity?: number; // Unidades extra (con costo adicional)
+      quantity: number; 
+      extraQuantity?: number; 
   }[];
 }
 
@@ -131,27 +165,25 @@ export interface SelectedVariant {
 export interface CartItem {
   productId: string;
   productName: string;
-  sellerId?: string;
-  quantity: number; // This represents the number of "main products", e.g., 2 dozens
+  sellerId: string;
+  quantity: number; 
   basePrice: number;
   selected_variants: SelectedVariant[];
   totalPrice: number;
 }
 
-// This type is used for displaying items in the UI (e.g., order history)
 export interface OrderItem {
   id: string;
   name: string;
   quantity: number;
-  price: number; // The price at the time of purchase
+  price: number;
   variants: SelectedVariant[];
 }
 
-// This type is sent to the backend to create a preference. It's minimal and secure.
 export interface OrderItemForApi {
     id: string;
     quantity: number;
-    name: string; // Name is for display purposes on Mercado Pago's checkout
+    name: string;
     price: number;
     variants?: SelectedVariant[];
 }
@@ -194,7 +226,7 @@ export interface ShippingAlert {
     sellerId: string;
     deliveryPersonId: string | null;
     deliveryAddress: string;
-    zone?: string; // Add zone for querying
+    zone?: string; 
     items: OrderItem[];
     total: number;
     status: ShippingAlertStatus;
@@ -212,6 +244,18 @@ export interface Rating {
     createdAt: string;
 }
 
+export interface Notification {
+    id: string;
+    sellerId: string; 
+    type: 'new_sale' | 'new_order' | 'order_modified' | 'pending_shipment' | 'shipment_sent' | 'shipment_delivered' | 'product_modified' | 'product_created' | 'product_deleted' | 'payment_received' | 'payment_pending' | 'cancellation_request' | 'stock_low';
+    title: string;
+    message: string;
+    metadata?: { [key: string]: any } | null;
+    isRead: boolean;
+    createdAt: string | Timestamp; 
+    priority: 'high' | 'medium' | 'low';
+}
+
 export interface UserContextType {
   user: FirebaseUser | null;
   userProfile: UserProfile | null;
@@ -225,6 +269,13 @@ export interface UserContextType {
   logout: () => Promise<void>;
   updateUserProfile: (data: Partial<UserProfile>) => Promise<void>;
   addRoleToUser: (role: UserRole, profileData?: Partial<SellerProfileData> | Partial<DeliveryProfileData>) => Promise<void>;
+  addSavedAddress: (address: Omit<SavedAddress, 'id' | 'isDefault' | 'address'> & { isDefault?: boolean }) => Promise<void>;
+  removeSavedAddress: (addressId: string) => Promise<void>;
+  setDefaultAddress: (addressId: string) => Promise<void>;
+  addFavoriteProduct: (compositeProductId: string) => void;
+  removeFavoriteProduct: (compositeProductId: string) => void;
+  addFavoriteSeller: (sellerId: string) => void;
+  removeFavoriteSeller: (sellerId: string) => void;
 }
 
 export interface CartContextType {
@@ -238,14 +289,13 @@ export interface CartContextType {
 }
 
 export interface ProductContextType {
-  addProduct: (sellerId: string, productData: Omit<Product, 'id' | 'seller'>) => Promise<void>;
+  addProduct: (sellerId: string, productData: Omit<Product, 'id' | 'seller' | 'sellerId' | 'createdAt' | 'isActive'>) => Promise<void>;
   updateProduct: (sellerId: string, productId: string, productData: Partial<Product>) => Promise<void>;
   removeProduct: (sellerId: string, productId: string) => Promise<void>;
   getProductById: (sellerId: string, id: string) => Promise<Product | null>;
   isLoaded: boolean;
 }
 
-// Deprecado, la funcionalidad se movió a UserContext
 export interface SellerContextType {
   sellerProfile: UserProfile | null,
   getSellerById: (id: string) => Promise<PublicUserProfile | null>;
@@ -293,4 +343,7 @@ export interface RatingContextType {
 
 export type SellerFormValues = Partial<Omit<Seller, 'id' | 'avatar'>> & {
     avatar?: FileList | string | null;
+    sellerType?: SellerType;
 };
+
+    

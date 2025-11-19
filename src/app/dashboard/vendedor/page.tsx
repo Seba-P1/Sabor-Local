@@ -38,7 +38,7 @@ import {
 } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PlusCircle, UtensilsCrossed, Upload, User as UserIcon, Trash2, Edit, ShoppingBag, Contact, Truck, Store, Package, Clock, CheckCircle, XCircle, CookingPot, Phone, Settings, Link as LinkIcon, CheckCircle2, Send, Bell, UserCheck, Star, MessageSquareQuote, Copy, Timer, Loader2, ImageIcon, Pencil, MoreVertical, Eye, Plus, AlertCircle, Check, Home, ArrowLeft, Bike } from "lucide-react";
-import type { Product, Seller, Order, OrderStatus, SellerType, ShippingAlert, Rating, OrderItem, UserProfile, VariantGroup, VariantOption, Buyer, TimeShift, DayOfWeek } from "@/types";
+import type { Product, Order, OrderStatus, SellerType, ShippingAlert, Rating, OrderItem, UserProfile, VariantGroup, VariantOption, Buyer, TimeShift, DayOfWeek, SellerProfileData } from "@/types";
 import { useProducts } from "@/hooks/use-products";
 import { useOrders } from "@/hooks/use-orders";
 import Link from "next/link";
@@ -52,9 +52,7 @@ import { Badge } from "@/components/ui/badge";
 import { PREDEFINED_CATEGORIES } from "@/lib/constants";
 import { useShippingAlerts } from "@/hooks/use-shipping-alerts";
 import { useRatings } from "@/hooks/use-ratings";
-import { Timestamp, collection, getDocs, query, onSnapshot, where, doc, getDoc, serverTimestamp } from "firebase/firestore";
 import { WorkingHoursManager } from "@/components/working-hours-manager";
-import { db } from "@/lib/firebase";
 import { uploadAndProcessImage } from "@/lib/actions/image-actions";
 import { NotificationsModal } from '@/components/notifications-modal';
 import {
@@ -152,19 +150,8 @@ function GeneralRating({ order, roleToRate, onRated }: { order: Order, roleToRat
     useEffect(() => {
         const fetchRatedUser = async () => {
             let userToRate: UserProfile | null = null;
-            if (roleToRate === 'seller') {
-                const buyerProfileRef = doc(db, 'users', order.buyer.id);
-                const docSnap = await getDoc(buyerProfileRef);
-                if(docSnap.exists()){
-                    userToRate = docSnap.data() as UserProfile;
-                }
-            } else {
-                 const buyerProfileRef = doc(db, 'users', order.buyer.id);
-                 const docSnap = await getDoc(buyerProfileRef);
-                 if(docSnap.exists()){
-                     userToRate = docSnap.data() as UserProfile;
-                 }
-            }
+            // This logic needs to be updated to fetch from Supabase
+            // For now, it will likely fail.
             setRatedUser(userToRate);
         };
         fetchRatedUser();
@@ -259,13 +246,7 @@ function ActiveShippingAlertCard({ alert }: { alert: ShippingAlert }) {
   
   useEffect(() => {
     const fetchPerson = async () => {
-      if (alert.deliveryPersonId) {
-        const personRef = doc(db, 'users', alert.deliveryPersonId);
-        const personSnap = await getDoc(personRef);
-        if(personSnap.exists()) {
-            setDeliveryPerson(personSnap.data() as UserProfile);
-        }
-      }
+      // This needs to be migrated to Supabase
     };
     fetchPerson();
   }, [alert.deliveryPersonId]);
@@ -376,7 +357,6 @@ export default function SellerDashboardPage() {
   
   const handleScroll = useCallback(() => {
     const currentScrollY = window.scrollY;
-    // Ocultar si el scroll es > 50px, mostrar solo si es < 50px
     if (currentScrollY > 50) {
       if (isHeaderVisible) setIsHeaderVisible(false);
     } else {
@@ -408,7 +388,6 @@ export default function SellerDashboardPage() {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    console.log('[handleBannerChange] Iniciando subida de banner...');
     setIsUploading(true);
 
     try {
@@ -419,40 +398,34 @@ export default function SellerDashboardPage() {
         throw new Error("Solo se admiten archivos de imagen (JPG, PNG, WebP, HEIC).");
       }
       
-      console.log('[handleBannerChange] Comprimiendo imagen...');
       const compressedFile = await compressImage(file);
-      console.log('[handleBannerChange] Imagen comprimida. Procediendo a subir...');
 
       const formData = new FormData();
       formData.append("image", compressedFile);
       formData.append("userId", user.uid);
       
-      console.log('[handleBannerChange] Subiendo nueva imagen a través de Server Action...');
       const result = await uploadAndProcessImage(formData);
 
       if (!result.success || !result.imageUrl) {
         throw new Error(result.message || "Error en el servidor al subir la imagen.");
       }
       
-      console.log(`[handleBannerChange] Imagen subida. URL: ${result.imageUrl}`);
-      console.log('[handleBannerChange] Actualizando perfil en Firestore...');
       await updateUserProfile({
         sellerProfile: {
+          ...userProfile?.sellerProfile,
           bannerUrl: result.imageUrl
         }
       });
 
       toast({ title: "¡Éxito!", description: "El banner de portada se actualizó correctamente." });
-      console.log('[handleBannerChange] Proceso completado exitosamente.');
 
     } catch (error: any) {
       console.error('[handleBannerChange] Error en el proceso de subida:', error);
       toast({ title: "Error al actualizar", description: error.message || "No se pudo actualizar el banner. Por favor, intenta de nuevo.", variant: "destructive" });
     } finally {
       setIsUploading(false);
-      console.log('[handleBannerChange] Finalizado. Estado de carga reseteado.');
     }
-  }, [user, toast, updateUserProfile]);
+  }, [user, userProfile, toast, updateUserProfile]);
 
 
   const handleRemoveBanner = async () => {
@@ -460,12 +433,10 @@ export default function SellerDashboardPage() {
 
     setIsUploading(true);
     try {
-      // Para eliminar, crearemos una Server Action dedicada en el futuro.
-      // Por ahora, solo actualizamos el perfil localmente.
-      
       await updateUserProfile({
         sellerProfile: {
-          bannerUrl: undefined
+            ...userProfile.sellerProfile,
+            bannerUrl: undefined
         }
       });
   
@@ -487,9 +458,9 @@ export default function SellerDashboardPage() {
 
   useEffect(() => {
     if (user && !isAuthLoading) {
-      loadUserOrders(user.uid);
+      // loadUserOrders(user.uid); // This will be migrated later
     }
-  }, [user, isAuthLoading, loadUserOrders]);
+  }, [user, isAuthLoading]);
 
   useEffect(() => {
     if (isAuthLoading) return;
@@ -498,27 +469,16 @@ export default function SellerDashboardPage() {
         return;
     }
     
-    if (userProfile?.sellerProfile) {
+    if (userProfile) {
         const sellerData = userProfile.sellerProfile;
-        resetSellerForm({
-            name: sellerData.storeName,
-            bio: sellerData.bio,
-            address: sellerData.address,
-            phone: userProfile.phone,
-            shippingPrice: sellerData.shippingPrice,
-            sellerType: userProfile.sellerProfile.sellerType || 'cocinero',
-            avatar: sellerData.avatar,
-        });
-        setAvatarPreview(sellerData.avatar);
-    } else {
         const defaultProfile: SellerFormValues = {
-            name: user.displayName || '',
-            sellerType: 'cocinero',
-            avatar: user.photoURL || '',
-            address: '',
-            phone: user.phoneNumber || '',
-            bio: '',
-            shippingPrice: 0,
+            name: sellerData?.storeName || user.displayName || '',
+            bio: sellerData?.bio || '',
+            address: sellerData?.address || '',
+            phone: userProfile.phone || '',
+            shippingPrice: sellerData?.shippingPrice || 0,
+            sellerType: sellerData?.sellerType || 'cocinero',
+            avatar: sellerData?.avatar || userProfile.avatar,
         };
         resetSellerForm(defaultProfile);
         setAvatarPreview(defaultProfile.avatar as string);
@@ -526,23 +486,8 @@ export default function SellerDashboardPage() {
   }, [user, isAuthLoading, userProfile, router, resetSellerForm]);
   
   useEffect(() => {
-    if (userProfile?.id) {
-        const q = query(collection(db, `users/${userProfile.id}/products`));
-        const unsubscribe = onSnapshot(q, (snapshot) => {
-            setProductsLoading(true);
-            const prods = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
-            setSellerProducts(prods);
-            setProductsLoading(false);
-        }, (error) => {
-             console.error("Error fetching seller products:", error);
-             toast({ variant: 'destructive', title: 'Error de Carga', description: 'No se pudieron cargar tus productos en tiempo real.'});
-             setProductsLoading(false);
-        });
-        return () => unsubscribe();
-    } else {
-        setSellerProducts([]);
-        setProductsLoading(false);
-    }
+      // This will be migrated later
+      setProductsLoading(false);
   }, [userProfile, toast]);
   
   useEffect(() => {
@@ -604,12 +549,7 @@ export default function SellerDashboardPage() {
 
   useEffect(() => {
       if (!user) return;
-      const q = query(collection(db, "alerts"), where('sellerId', '==', user.uid), where('status', 'in', ['pending', 'accepted']));
-      const unsubscribe = onSnapshot(q, (snapshot) => {
-          const alerts = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ShippingAlert));
-          setSellerActiveAlerts(alerts);
-      });
-      return () => unsubscribe();
+      // This will be migrated later
   }, [user]);
 
   const sellerOrders = useMemo(() => {
@@ -693,7 +633,7 @@ export default function SellerDashboardPage() {
             await updateProduct(user.uid, editingProduct.id, productData);
              toast({ title: "¡Producto actualizado!", description: `${data.name} se ha modificado correctamente.` });
         } else {
-            await addProduct(user.uid, { ...productData, sellerId: user.uid });
+            await addProduct(user.uid, { ...productData });
              toast({ title: "¡Producto agregado!", description: `${data.name} ya está a la venta.` });
         }
       
@@ -718,7 +658,8 @@ export default function SellerDashboardPage() {
         avatarUrl = await readFileAsDataURL(avatarFile);
     }
     
-    const sellerDataToSave = { 
+    const sellerDataToSave: SellerProfileData = { 
+        ...userProfile?.sellerProfile,
         storeName: data.name,
         sellerType: data.sellerType,
         bio: data.bio || '',
@@ -726,9 +667,16 @@ export default function SellerDashboardPage() {
         shippingPrice: data.shippingPrice || 0,
         avatar: avatarUrl,
     };
+    
+    const profileUpdate: Partial<UserProfile> = {
+        name: data.name,
+        phone: data.phone,
+        avatar: avatarUrl,
+        sellerProfile: sellerDataToSave
+    };
 
     try {
-        await updateUserProfile({ sellerProfile: sellerDataToSave, phone: data.phone });
+        await updateUserProfile(profileUpdate);
         if (!userProfile?.roles.includes('seller')) {
             await addRoleToUser('seller');
             toast({ title: "¡Perfil Creado!", description: "Tu perfil de vendedor ha sido creado exitosamente." });
@@ -750,7 +698,7 @@ export default function SellerDashboardPage() {
 
   const onShippingSubmit: SubmitHandler<{shippingPrice?: number}> = useCallback(async (data) => {
      if (userProfile?.sellerProfile) {
-        await updateUserProfile({ sellerProfile: { shippingPrice: data.shippingPrice || 0 }});
+        await updateUserProfile({ sellerProfile: { ...userProfile.sellerProfile, shippingPrice: data.shippingPrice || 0 }});
         setSellerValue("shippingPrice", data.shippingPrice);
         setIsEditingShipping(false);
         toast({ title: "Configuración guardada", description: "El costo de envío ha sido actualizado." });
@@ -841,7 +789,7 @@ export default function SellerDashboardPage() {
   const handleAvailabilityToggle = useCallback(async (isAvailable: boolean) => {
     if (userProfile?.sellerProfile) {
         const newStatus = isAvailable ? 'open' : 'closed';
-        await updateUserProfile({ sellerProfile: { manualStatus: newStatus }});
+        await updateUserProfile({ sellerProfile: { ...userProfile.sellerProfile, manualStatus: newStatus }});
         toast({
             title: isAvailable ? "Tu tienda está abierta" : "Tu tienda está cerrada",
             description: isAvailable 
@@ -857,7 +805,7 @@ if (isAuthLoading || !ordersLoaded) {
 
 const displaySeller = userProfile?.sellerProfile || {
     storeName: user?.displayName || "Nuevo Vendedor",
-    avatar: user?.photoURL || '',
+    avatar: userProfile?.avatar || '',
     reputation: { average: 0, count: 0 },
 };
 
@@ -909,7 +857,7 @@ return (
             <h2 className="text-2xl font-bold px-4 text-left mt-4 md:hidden">Panel de Vendedor</h2>
             <div className="flex items-center space-x-4 px-4 pb-10 pt-4">
                 <Avatar className="h-16 w-16 rounded-full border-2 border-white/80 dark:border-neutral-border">
-                    <AvatarImage src={userProfile?.sellerProfile?.avatar || user?.photoURL || undefined} alt="Perfil" />
+                    <AvatarImage src={userProfile?.sellerProfile?.avatar || userProfile?.avatar || undefined} alt="Perfil" />
                     <AvatarFallback><UserIcon /></AvatarFallback>
                 </Avatar>
                 <div>
@@ -1756,5 +1704,6 @@ return (
     </div>
   );
 }
+    
 
     
