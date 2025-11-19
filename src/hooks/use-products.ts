@@ -1,14 +1,13 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { useUser } from './use-user';
-import type { Product, PublicUserProfile } from '@/types';
+import type { Product } from '@/types';
 import { useToast } from './use-toast';
 
 export function useProducts() {
   const { user, userProfile } = useUser();
-  const supabase = useMemo(() => createClient(), []);
   const { toast } = useToast();
   
   const [products, setProducts] = useState<Product[]>([]);
@@ -17,9 +16,18 @@ export function useProducts() {
 
   const handleError = useCallback((err: any, context: string) => {
     console.error(`❌ Error in ${context}:`, err);
+    console.error('Error completo:', JSON.stringify(err, null, 2));
+    console.error('Error details:', {
+      message: err?.message,
+      details: err?.details,
+      hint: err?.hint,
+      code: err?.code,
+      statusCode: err?.statusCode,
+    });
+    
     let errorMessage = "Ocurrió un error inesperado.";
     
-    if (err.code === '42501') {
+    if (err.code === '42501' || err.code === 'PGRST301') {
       errorMessage = "No tienes permiso para realizar esta acción.";
     } else if (err.message) {
       errorMessage = err.message;
@@ -48,11 +56,13 @@ export function useProducts() {
       setError(null);
       
       try {
-        // USAR user.uid en lugar de user.id
+        // ✅ Crear cliente DENTRO de la función async
+        const supabase = createClient();
+        
         const { data, error: fetchError } = await supabase
           .from('products')
           .select('id, name, description, price, category, image_url, is_active, stock, created_at')
-          .eq('seller_id', user.uid) // ✅ CLAVE: user.uid
+          .eq('seller_id', user.uid)
           .order('created_at', { ascending: false });
 
         if (fetchError) {
@@ -68,7 +78,6 @@ export function useProducts() {
           return;
         }
         
-        // Mapear datos de Supabase a estructura Product
         const mappedProducts: Product[] = data.map(p => ({
           id: p.id,
           name: p.name,
@@ -96,9 +105,8 @@ export function useProducts() {
     };
 
     fetchProducts();
-  }, [user, userProfile, supabase, handleError]);
+  }, [user, userProfile, handleError]);
 
-  // Agregar producto
   const addProduct = useCallback(async (productData: Omit<Product, 'id' | 'seller' | 'createdAt' | 'sellerId' | 'isActive'>): Promise<Product | null> => {
     if (!user || !userProfile) {
       toast({ variant: "destructive", title: "Error", description: "Usuario no autenticado" });
@@ -107,6 +115,8 @@ export function useProducts() {
 
     try {
         console.log('➕ Agregando producto:', productData);
+        
+        const supabase = createClient();
         
         const { data, error } = await supabase
             .from('products')
@@ -154,9 +164,8 @@ export function useProducts() {
         handleError(err, 'addProduct');
         return null;
     }
-  }, [user, userProfile, supabase, handleError, toast]);
+  }, [user, userProfile, handleError, toast]);
 
-  // Actualizar producto
   const updateProduct = useCallback(async (productId: string, productData: Partial<Product>) => {
     if (!user) {
       toast({ variant: "destructive", title: "Error", description: "Usuario no autenticado" });
@@ -165,6 +174,8 @@ export function useProducts() {
     
     try {
       console.log('✏️ Actualizando producto:', productId, productData);
+      
+      const supabase = createClient();
       
       const updatePayload: any = {};
       if (productData.name !== undefined) updatePayload.name = productData.name;
@@ -204,9 +215,8 @@ export function useProducts() {
     } catch (err) {
       handleError(err, 'updateProduct');
     }
-  }, [user, supabase, handleError, toast]);
+  }, [user, handleError, toast]);
 
-  // Eliminar producto (soft delete)
   const removeProduct = useCallback(async (productId: string) => {
     if (!user) {
       toast({ variant: "destructive", title: "Error", description: "Usuario no autenticado" });
@@ -215,6 +225,8 @@ export function useProducts() {
     
     try {
         console.log('🗑️ Desactivando producto:', productId);
+        
+        const supabase = createClient();
         
         const { error } = await supabase
             .from('products')
@@ -236,22 +248,23 @@ export function useProducts() {
         toast({ title: "Producto eliminado", description: "El producto ha sido desactivado."});
         
     } catch (err) {
-        handleError(err, 'removeProduct');
+      handleError(err, 'removeProduct');
     }
-  }, [user, supabase, handleError, toast]);
+  }, [user, handleError, toast]);
 
-  // Obtener producto por ID
   const getProductById = useCallback(async (productId: string): Promise<Product | null> => {
-    if (!user || !userProfile) return null;
+    // This function might be called for other sellers' products, so we can't enforce user.uid match here
+    if (!userProfile) return null;
     
     try {
         console.log('🔍 Buscando producto:', productId);
+        
+        const supabase = createClient();
         
         const { data, error } = await supabase
             .from('products')
             .select('*')
             .eq('id', productId)
-            .eq('seller_id', user.uid)
             .single();
             
         if (error) {
@@ -264,6 +277,10 @@ export function useProducts() {
         
         console.log('✅ Producto encontrado:', data);
         
+        // We need the seller profile, which we may not have if it's not the current user
+        // This is a simplification; a better approach might be another query.
+        const sellerData = data.seller_id === user?.uid ? userProfile : { id: data.seller_id, name: 'Vendedor Desconocido', roles: ['seller'] };
+
         return {
           id: data.id,
           name: data.name,
@@ -273,8 +290,8 @@ export function useProducts() {
           category: data.category,
           stock: data.stock || 0,
           isActive: data.is_active,
-          sellerId: user.uid,
-          seller: userProfile as any,
+          sellerId: data.seller_id,
+          seller: sellerData as any,
           variants: [],
           createdAt: new Date(data.created_at) as any,
         };
@@ -283,7 +300,7 @@ export function useProducts() {
         handleError(err, 'getProductById');
         return null;
     }
-  }, [user, userProfile, supabase, handleError]);
+  }, [user, userProfile, handleError]);
 
   return { 
     products, 

@@ -4,8 +4,7 @@
 import { useContext, useCallback } from "react";
 import { SellerContext } from "@/context/seller-context";
 import type { SellerContextType, PublicUserProfile } from "@/types";
-import { doc, getDoc } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { createClient } from "@/lib/supabase/client";
 
 export const useSellers = (): SellerContextType => {
   const context = useContext(SellerContext);
@@ -16,14 +15,42 @@ export const useSellers = (): SellerContextType => {
   // Esta función ahora consulta el perfil público del usuario.
   const getSellerById = useCallback(async (id: string): Promise<PublicUserProfile | null> => {
     if (!id) return null;
+    
+    const supabase = createClient();
+
     try {
-        const docRef = doc(db, "publicUsers", id);
-        const docSnap = await getDoc(docRef);
-        if (docSnap.exists() && docSnap.data().roles.includes('seller')) {
-          return { id: docSnap.id, ...docSnap.data() } as PublicUserProfile;
+        const { data, error } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('id', id)
+          .single();
+
+        if (error) {
+            if (error.code === 'PGRST116') { // No rows found
+                console.warn(`[getSellerById] Perfil público de vendedor con ID ${id} no encontrado.`);
+                return null;
+            }
+            throw error;
         }
-        console.warn(`[getSellerById] Perfil público de vendedor con ID ${id} no encontrado o no es vendedor.`);
+        
+        if (data && data.roles.includes('seller')) {
+          return {
+            id: data.id,
+            name: data.display_name || '',
+            avatar: data.avatar_url || undefined,
+            roles: data.roles as any,
+            sellerProfile: {
+                storeName: data.seller_business_name || '',
+                bio: data.seller_description || '',
+                reputation: { average: data.seller_reputation || 0, count: 0},
+                avatar: data.avatar_url || '',
+            }
+          } as PublicUserProfile;
+        }
+
+        console.warn(`[getSellerById] El perfil con ID ${id} no es un vendedor.`);
         return null;
+
     } catch(error) {
         console.error(`Error al obtener el perfil público del vendedor ${id}:`, error);
         return null;

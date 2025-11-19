@@ -16,10 +16,10 @@ export const SellerProvider = ({ children }: { children: ReactNode }) => {
   const [isLoaded, setIsLoaded] = useState(true);
   // Se actualiza para usar el hook de Supabase.
   const { userProfile, updateUserProfile, addRoleToUser } = useSupabaseUser();
-  const supabase = useMemo(createClient, []);
   
   const getSellerById = useCallback(async (id: string): Promise<PublicUserProfile | null> => {
     if (!id) return null;
+    const supabase = createClient();
     try {
         const { data, error } = await supabase
           .from('profiles')
@@ -35,7 +35,7 @@ export const SellerProvider = ({ children }: { children: ReactNode }) => {
             id: data.id,
             name: data.display_name || '',
             avatar: data.avatar_url || undefined,
-            roles: data.roles,
+            roles: data.roles as any,
             sellerProfile: {
                 storeName: data.seller_business_name || '',
                 bio: data.seller_description || '',
@@ -49,7 +49,7 @@ export const SellerProvider = ({ children }: { children: ReactNode }) => {
         console.error(`Error fetching public seller profile ${id}:`, error);
         return null;
     }
-  }, [supabase]);
+  }, []);
 
   const createSellerProfile = useCallback(async (sellerId: string, initialData: any) => {
     console.warn("DEPRECATED: createSellerProfile. Use addRoleToUser('seller', ...) instead.");
@@ -62,6 +62,7 @@ export const SellerProvider = ({ children }: { children: ReactNode }) => {
   }, [updateUserProfile]);
 
   const addSellerRating = useCallback(async (sellerId: string, newRating: number) => {
+    const supabase = createClient();
     // Esta lógica debería moverse a una Edge Function de Supabase para seguridad.
     // Por ahora, se realiza en el cliente.
     const { data: profile, error: fetchError } = await supabase
@@ -82,7 +83,7 @@ export const SellerProvider = ({ children }: { children: ReactNode }) => {
 
     await supabase.from('profiles').update({ seller_reputation: newAverage }).eq('id', sellerId);
     
-  }, [supabase]);
+  }, []);
 
   const value = useMemo(() => ({
     sellerProfile: userProfile,
