@@ -1,22 +1,14 @@
 
-import { initializeApp, getApps, App, getApp as getAdminApp, type ServiceAccount, cert } from 'firebase-admin/app';
-import { getFirestore } from 'firebase-admin/firestore';
-import { getAuth } from 'firebase-admin/auth';
+// DEPRECATED: This file and its functionality related to Firebase Admin
+// for session cookies are no longer used. The application has been migrated
+// to Supabase which handles sessions via its own middleware.
+// This file can be safely removed.
 
-function getFirebaseAdminApp(): App {
-  if (getApps().length > 0) {
-    return getAdminApp();
-  }
+// To prevent breaking existing imports immediately, we export empty objects.
 
-  const serviceAccount: ServiceAccount = {
-    projectId: process.env.FIREBASE_PROJECT_ID,
-    clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
-    privateKey: (process.env.FIREBASE_PRIVATE_KEY || '').replace(/\\n/g, '\n'),
-  };
-
-  return initializeApp({ credential: cert(serviceAccount) });
-}
-
-export const adminApp = getFirebaseAdminApp();
-export const adminDb = getFirestore(adminApp);
-export const adminAuth = getAuth(adminApp);
+export const adminApp = {};
+export const adminDb = {};
+export const adminAuth = {
+    createSessionCookie: async () => {},
+    verifySessionCookie: async () => {},
+};

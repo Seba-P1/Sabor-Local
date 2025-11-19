@@ -1,5 +1,5 @@
-// This component is no longer needed. Its logic has been
-// refactored and improved within the `useRequireProfile` hook
-// and the main `AuthProvider`. This simplifies the session
-// management flow and eliminates the source of the auth loop.
+// This file is deprecated and no longer in use.
+// The authentication logic has been fully migrated to Supabase
+// and is handled by `src/context/supabase-auth-context.tsx`.
+// This file can be safely removed.
 export {};

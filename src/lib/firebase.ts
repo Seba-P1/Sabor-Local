@@ -1,8 +1,8 @@
 
 import { initializeApp, getApps, getApp, type FirebaseOptions } from "firebase/app";
+// IMPORTANT: Only getAuth is needed for client-side password reset functionality.
+// Firestore and Storage have been migrated to Supabase.
 import { getAuth } from "firebase/auth";
-import { getFirestore } from "firebase/firestore";
-import { getStorage } from "firebase/storage";
 
 const firebaseConfig: FirebaseOptions = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -24,8 +24,11 @@ function getFirebaseClientApp() {
 
 const app = getFirebaseClientApp();
 const auth = getAuth(app);
-const db = getFirestore(app);
-const storage = getStorage(app);
+
+// db and storage are deprecated as the app now uses Supabase.
+// They are kept here temporarily to prevent breaking old imports, but should be removed.
+const db = {};
+const storage = {};
 
 
 export { app, auth, db, storage };

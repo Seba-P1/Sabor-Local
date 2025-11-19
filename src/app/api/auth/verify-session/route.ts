@@ -1,19 +1,13 @@
 
-import { NextResponse, type NextRequest } from 'next/server';
-import { adminAuth } from '@/lib/auth/admin';
+import {NextRequest, NextResponse} from 'next/server';
 
-export async function POST(request: NextRequest) {
-  const sessionCookie = request.cookies.get('session')?.value || '';
-
-  if (!sessionCookie) {
-    return NextResponse.json({ isAuthenticated: false }, { status: 401 });
-  }
-
-  try {
-    // Use the imported adminAuth instance to verify the session cookie
-    const decodedToken = await adminAuth.verifySessionCookie(sessionCookie, true);
-    return NextResponse.json({ isAuthenticated: true, uid: decodedToken.uid }, { status: 200 });
-  } catch (error) {
-    return NextResponse.json({ isAuthenticated: false }, { status: 401 });
-  }
+// DEPRECATED: This route was used for Firebase session management.
+// Supabase handles sessions automatically via middleware.
+// This file can be safely removed.
+export async function POST(req: NextRequest) {
+    console.warn("DEPRECATED API: /api/auth/verify-session is no longer used.");
+     return NextResponse.json(
+        { message: "This endpoint is deprecated and does not do anything." },
+        { status: 410 } // 410 Gone
+    );
 }
