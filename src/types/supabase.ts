@@ -275,10 +275,8 @@ export interface Database {
           title: string
           message: string
           type: string
-          related_entity_type: string | null
-          related_entity_id: string | null
+          metadata: Json | null
           is_read: boolean
-          locality_id: string
           created_at: string
         }
         Insert: {
@@ -287,10 +285,8 @@ export interface Database {
           title: string
           message: string
           type: string
-          related_entity_type?: string | null
-          related_entity_id?: string | null
+          metadata?: Json | null
           is_read?: boolean
-          locality_id?: string
           created_at?: string
         }
         Update: {
@@ -299,10 +295,8 @@ export interface Database {
           title?: string
           message?: string
           type?: string
-          related_entity_type?: string | null
-          related_entity_id?: string | null
+          metadata?: Json | null
           is_read?: boolean
-          locality_id?: string
           created_at?: string
         }
       }

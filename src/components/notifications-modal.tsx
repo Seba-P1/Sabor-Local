@@ -1,25 +1,7 @@
 
 "use client";
 
-import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { 
-  collection, 
-  query, 
-  orderBy, 
-  limit, 
-  onSnapshot, 
-  doc, 
-  updateDoc, 
-  writeBatch, 
-  getDocs,
-  where,
-  Timestamp
-} from 'firebase/firestore';
-import { formatDistanceToNow } from 'date-fns';
-import { es } from 'date-fns/locale';
-import { db } from '@/lib/firebase';
-import { useUser } from '@/hooks/use-user';
-import { useRouter } from 'next/navigation';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { 
   Bell, 
   ShoppingCart, 
@@ -34,7 +16,13 @@ import {
   Loader2,
   Inbox
 } from 'lucide-react';
-import type { Notification } from '@/types';
+import { formatDistanceToNow } from 'date-fns';
+import { es } from 'date-fns/locale';
+import { createClient } from '@/lib/supabase/client';
+import { useUser } from '@/hooks/use-user';
+import { useRouter } from 'next/navigation';
+import type { Notification, Notification as AppNotification } from '@/types';
+import type { Database } from '@/types/supabase';
 import { Button } from './ui/button';
 import { cn } from '@/lib/utils';
 import {
@@ -49,7 +37,9 @@ import {
 } from "@/components/ui/sheet";
 import { ScrollArea } from './ui/scroll-area';
 
-const NotificationIcon = React.memo(({ type }: { type: Notification['type'] }) => {
+type SupabaseNotification = Database['public']['Tables']['notifications']['Row'];
+
+const NotificationIcon = React.memo(({ type }: { type: AppNotification['type'] }) => {
   const iconProps = { size: 20, "aria-hidden": true };
   switch (type) {
     case 'new_sale': return <ShoppingCart {...iconProps} className="text-green-500" />;
@@ -65,16 +55,29 @@ const NotificationIcon = React.memo(({ type }: { type: Notification['type'] }) =
 });
 NotificationIcon.displayName = 'NotificationIcon';
 
-const formatTimeAgo = (timestamp?: Timestamp) => {
+const formatTimeAgo = (timestamp?: string) => {
   if (!timestamp) return '';
   try {
-    return formatDistanceToNow(timestamp.toDate(), { addSuffix: true, locale: es });
+    return formatDistanceToNow(new Date(timestamp), { addSuffix: true, locale: es });
   } catch (error) {
     return 'hace un momento';
   }
 };
 
-const filterMap: { [key: string]: Notification['type'][] } = {
+const mapSupabaseNotification = (n: SupabaseNotification): AppNotification => ({
+    id: n.id,
+    sellerId: (n.metadata as any)?.sellerId || '',
+    type: n.type as AppNotification['type'],
+    title: n.title,
+    message: n.message,
+    metadata: n.metadata,
+    isRead: n.is_read,
+    createdAt: n.created_at as any, // Cast for compatibility
+    priority: 'medium', // Default priority
+});
+
+
+const filterMap: { [key: string]: AppNotification['type'][] } = {
   all: [],
   sales: ['new_sale', 'payment_received', 'cancellation_request', 'new_order'],
   shipments: ['pending_shipment', 'shipment_sent', 'shipment_delivered'],
@@ -88,7 +91,7 @@ const filterTabs = [
 ];
 
 const NotificationItem = React.memo(({ notification, onMarkAsRead, closeSheet }: { 
-  notification: Notification, 
+  notification: AppNotification, 
   onMarkAsRead: (id: string) => void,
   closeSheet: () => void
 }) => {
@@ -99,10 +102,11 @@ const NotificationItem = React.memo(({ notification, onMarkAsRead, closeSheet }:
       onMarkAsRead(notification.id);
     }
     closeSheet();
-    if (notification.metadata?.orderId) {
-      router.push(`/dashboard/vendedor?tab=sales#order-${notification.metadata.orderId}`);
-    } else if (notification.metadata?.productId) {
-      router.push(`/dashboard/vendedor?tab=products#product-${notification.metadata.productId}`);
+    const metadata = notification.metadata as any;
+    if (metadata?.orderId) {
+      router.push(`/dashboard/vendedor?tab=sales#order-${metadata.orderId}`);
+    } else if (metadata?.productId) {
+      router.push(`/dashboard/vendedor?tab=products#product-${metadata.productId}`);
     }
   };
 
@@ -124,7 +128,7 @@ const NotificationItem = React.memo(({ notification, onMarkAsRead, closeSheet }:
             {notification.title}
           </span>
           <span className="text-xs text-muted-foreground flex-shrink-0 ml-2">
-            {formatTimeAgo(notification.createdAt)}
+            {formatTimeAgo(notification.createdAt as unknown as string)}
           </span>
         </div>
         <p className="text-sm text-muted-foreground mt-1 line-clamp-2">
@@ -139,8 +143,9 @@ NotificationItem.displayName = 'NotificationItem';
 export function NotificationsModal({ children }: { children: React.ReactNode }) {
   const { user } = useUser();
   const router = useRouter();
+  const supabase = useMemo(createClient, []);
   
-  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -157,53 +162,72 @@ export function NotificationsModal({ children }: { children: React.ReactNode }) 
     };
     
     setIsLoading(true);
+
+    const handleInserts = (payload: any) => {
+        const newNotification = mapSupabaseNotification(payload.new);
+        setNotifications(prev => [newNotification, ...prev]);
+        if (!newNotification.isRead) {
+            setUnreadCount(prev => prev + 1);
+        }
+    };
     
-    const collectionPath = `users/${user.uid}/notifications`;
-    const q = query(collection(db, collectionPath), orderBy("createdAt", "desc"), limit(50));
+    const fetchInitialNotifications = async () => {
+        const { data, error: fetchError } = await supabase
+            .from('notifications')
+            .select('*')
+            .eq('user_id', user.id)
+            .order('created_at', { ascending: false })
+            .limit(50);
+        
+        if (fetchError) {
+            console.error("Error fetching notifications:", fetchError);
+            setError("Error al cargar notificaciones.");
+            setIsLoading(false);
+            return;
+        }
 
-    const unsubscribe = onSnapshot(q, (querySnapshot) => {
-      const notifs: Notification[] = [];
-      let unread = 0;
-      querySnapshot.forEach((doc) => {
-        const data = doc.data();
-        notifs.push({ id: doc.id, ...data } as Notification);
-        if (!data.isRead) unread++;
-      });
-      setNotifications(notifs);
-      setUnreadCount(unread);
-      setIsLoading(false);
-      setError(null);
-    }, (err) => {
-      console.error("Error en onSnapshot:", err);
-      setError("Error al cargar notificaciones.");
-      setIsLoading(false);
-    });
+        const mappedNotifs = data.map(mapSupabaseNotification);
+        setNotifications(mappedNotifs);
+        setUnreadCount(mappedNotifs.filter(n => !n.isRead).length);
+        setIsLoading(false);
+    }
+    
+    fetchInitialNotifications();
 
-    return () => unsubscribe();
-  }, [user]);
+    const channel = supabase
+        .channel(`notifications_user_${user.id}`)
+        .on(
+            'postgres_changes',
+            { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${user.id}` },
+            handleInserts
+        )
+        .subscribe();
+
+    return () => {
+        supabase.removeChannel(channel);
+    };
+  }, [user, supabase]);
 
   const handleMarkAsRead = useCallback(async (id: string) => {
     if (!user) return;
-    const docRef = doc(db, `users/${user.uid}/notifications`, id);
-    try {
-      await updateDoc(docRef, { isRead: true });
-    } catch (err) {
-      console.error("Error al marcar como leída:", err);
-    }
-  }, [user]);
+    setNotifications(prev => prev.map(n => n.id === id ? { ...n, isRead: true } : n));
+    setUnreadCount(prev => Math.max(0, prev - 1));
+
+    await supabase.from('notifications').update({ is_read: true }).eq('id', id);
+  }, [user, supabase]);
 
   const handleMarkAllAsRead = useCallback(async () => {
     if (!user || unreadCount === 0) return;
-    const q = query(collection(db, `users/${user.uid}/notifications`), where("isRead", "==", false));
-    try {
-      const querySnapshot = await getDocs(q);
-      const batch = writeBatch(db);
-      querySnapshot.forEach((doc) => batch.update(doc.ref, { isRead: true }));
-      await batch.commit();
-    } catch (err) {
-      console.error("Error al marcar todas como leídas:", err);
-    }
-  }, [user, unreadCount]);
+    
+    setNotifications(prev => prev.map(n => ({...n, isRead: true })));
+    setUnreadCount(0);
+    
+    await supabase.from('notifications')
+        .update({ is_read: true })
+        .eq('user_id', user.id)
+        .eq('is_read', false);
+
+  }, [user, unreadCount, supabase]);
 
   const handleViewAll = () => {
     setIsSheetOpen(false);
@@ -218,7 +242,7 @@ export function NotificationsModal({ children }: { children: React.ReactNode }) 
     }
     return filtered.sort((a, b) => {
       if (a.isRead !== b.isRead) return a.isRead ? 1 : -1;
-      return (b.createdAt?.toMillis() || 0) - (a.createdAt?.toMillis() || 0);
+      return new Date(b.createdAt as any).getTime() - new Date(a.createdAt as any).getTime();
     });
   }, [notifications, currentFilter]);
 

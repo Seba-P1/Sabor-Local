@@ -1,12 +1,9 @@
 
 "use client";
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useUser } from '@/hooks/use-user';
 import { useRouter } from 'next/navigation';
-import { collection, query, orderBy, onSnapshot, doc, updateDoc, writeBatch, getDocs, where, Timestamp } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
-import type { Notification } from '@/types';
 import { formatDistanceToNow } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { 
@@ -14,6 +11,9 @@ import {
   CheckCircle, CreditCard, AlertTriangle, Loader2, 
   Inbox, ArrowLeft, Filter 
 } from 'lucide-react';
+import { createClient } from '@/lib/supabase/client';
+import type { Database } from '@/types/supabase';
+import type { Notification as AppNotification } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
@@ -26,7 +26,9 @@ import {
 } from "@/components/ui/select";
 import { AuthLoader } from '@/components/auth-loader';
 
-const NotificationIcon = ({ type }: { type: Notification['type'] }) => {
+type SupabaseNotification = Database['public']['Tables']['notifications']['Row'];
+
+const NotificationIcon = ({ type }: { type: AppNotification['type'] }) => {
   const iconProps = { size: 20 };
   switch (type) {
     case 'new_sale': return <ShoppingCart {...iconProps} className="text-green-500" />;
@@ -44,16 +46,28 @@ const NotificationIcon = ({ type }: { type: Notification['type'] }) => {
   }
 };
 
-const formatTimeAgo = (timestamp?: Timestamp) => {
+const formatTimeAgo = (timestamp?: string) => {
   if (!timestamp) return '';
   try {
-    return formatDistanceToNow(timestamp.toDate(), { addSuffix: true, locale: es });
+    return formatDistanceToNow(new Date(timestamp), { addSuffix: true, locale: es });
   } catch {
     return 'hace un momento';
   }
 };
 
-const filterMap: { [key: string]: Notification['type'][] } = {
+const mapSupabaseNotification = (n: SupabaseNotification): AppNotification => ({
+    id: n.id,
+    sellerId: (n.metadata as any)?.sellerId || '',
+    type: n.type as AppNotification['type'],
+    title: n.title,
+    message: n.message,
+    metadata: n.metadata,
+    isRead: n.is_read,
+    createdAt: n.created_at as any, // Cast for compatibility
+    priority: 'medium', // Default priority
+});
+
+const filterMap: { [key: string]: AppNotification['type'][] } = {
   all: [],
   unread: [],
   sales: ['new_sale', 'payment_received', 'cancellation_request', 'new_order'],
@@ -64,8 +78,9 @@ const filterMap: { [key: string]: Notification['type'][] } = {
 export default function NotificationsPage() {
   const { user, isLoading: authLoading } = useUser();
   const router = useRouter();
+  const supabase = useMemo(createClient, []);
   
-  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [filter, setFilter] = useState('all');
 
@@ -76,43 +91,46 @@ export default function NotificationsPage() {
       return;
     }
     
-    const q = query(
-      collection(db, `users/${user.uid}/notifications`),
-      orderBy("createdAt", "desc")
-    );
+    const fetchNotifications = async () => {
+        const { data, error } = await supabase
+            .from('notifications')
+            .select('*')
+            .eq('user_id', user.id)
+            .order('created_at', { ascending: false });
 
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      const notifs: Notification[] = snapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data()
-      } as Notification));
-      setNotifications(notifs);
-      setIsLoading(false);
-    });
+        if (error) {
+            console.error("Error fetching notifications:", error);
+        } else {
+            setNotifications(data.map(mapSupabaseNotification));
+        }
+        setIsLoading(false);
+    };
 
-    return () => unsubscribe();
-  }, [user, authLoading, router]);
+    fetchNotifications();
 
-  const handleMarkAsRead = async (id: string) => {
+    const channel = supabase
+        .channel(`notifications_user_${user.id}`)
+        .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${user.id}` },
+            () => fetchNotifications()
+        )
+        .subscribe();
+
+    return () => {
+        supabase.removeChannel(channel);
+    };
+  }, [user, authLoading, router, supabase]);
+
+  const handleMarkAsRead = useCallback(async (id: string) => {
     if (!user) return;
-    try {
-      await updateDoc(doc(db, `users/${user.uid}/notifications`, id), { isRead: true });
-    } catch (err) {
-      console.error(err);
-    }
-  };
+    await supabase.from('notifications').update({ is_read: true }).eq('id', id);
+  }, [user, supabase]);
 
-  const handleMarkAllAsRead = async () => {
+  const handleMarkAllAsRead = useCallback(async () => {
     if (!user) return;
-    const q = query(
-      collection(db, `users/${user.uid}/notifications`),
-      where("isRead", "==", false)
-    );
-    const snapshot = await getDocs(q);
-    const batch = writeBatch(db);
-    snapshot.forEach(doc => batch.update(doc.ref, { isRead: true }));
-    await batch.commit();
-  };
+    await supabase.from('notifications').update({ is_read: true }).eq('user_id', user.id).eq('is_read', false);
+  }, [user, supabase]);
 
   const filteredNotifications = useMemo(() => {
     let result = notifications;
@@ -126,19 +144,19 @@ export default function NotificationsPage() {
     
     return result.sort((a, b) => {
       if (a.isRead !== b.isRead) return a.isRead ? 1 : -1;
-      return (b.createdAt?.toMillis() || 0) - (a.createdAt?.toMillis() || 0);
+      return new Date(b.createdAt as any).getTime() - new Date(a.createdAt as any).getTime();
     });
   }, [notifications, filter]);
 
-  const handleNotificationClick = (notification: Notification) => {
+  const handleNotificationClick = (notification: AppNotification) => {
     if (!notification.isRead) {
       handleMarkAsRead(notification.id);
     }
-    
-    if (notification.metadata?.orderId) {
-      router.push(`/dashboard/vendedor?tab=sales#order-${notification.metadata.orderId}`);
-    } else if (notification.metadata?.productId) {
-      router.push(`/dashboard/vendedor?tab=products#product-${notification.metadata.productId}`);
+    const metadata = notification.metadata as any;
+    if (metadata?.orderId) {
+      router.push(`/dashboard/vendedor?tab=sales#order-${metadata.orderId}`);
+    } else if (metadata?.productId) {
+      router.push(`/dashboard/vendedor?tab=products#product-${metadata.productId}`);
     }
   };
 
@@ -231,7 +249,7 @@ export default function NotificationsPage() {
                       {notif.title}
                     </h3>
                     <span className="text-xs text-muted-foreground whitespace-nowrap">
-                      {formatTimeAgo(notif.createdAt)}
+                      {formatTimeAgo(notif.createdAt as unknown as string)}
                     </span>
                   </div>
                   <p className="text-sm text-muted-foreground">

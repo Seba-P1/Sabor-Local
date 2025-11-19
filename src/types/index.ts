@@ -249,13 +249,13 @@ export interface Rating {
 
 export interface Notification {
     id: string;
-    sellerId: string;
+    sellerId: string; // Maintained for potential use, though user_id is primary
     type: 'new_sale' | 'new_order' | 'order_modified' | 'pending_shipment' | 'shipment_sent' | 'shipment_delivered' | 'product_modified' | 'product_created' | 'product_deleted' | 'payment_received' | 'payment_pending' | 'cancellation_request' | 'stock_low';
     title: string;
     message: string;
-    metadata?: { [key: string]: any };
+    metadata?: { [key: string]: any } | null;
     isRead: boolean;
-    createdAt: Timestamp;
+    createdAt: string | Timestamp; // Allow both string and Timestamp
     priority: 'high' | 'medium' | 'low';
 }
 
