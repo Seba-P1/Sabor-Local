@@ -518,16 +518,17 @@ const ActionButtons = React.memo(function ActionButtons() {
                 if (option.type === 'separator') {
                   const prevOption = menuOptions[index - 1];
                   const nextOption = menuOptions[index + 1];
-                  const showPrev = !prevOption || (prevOption.showIf ? prevOption.showIf() : true);
-                  const showNext = !nextOption || (nextOption.showIf ? nextOption.showIf() : true);
+                  // Only show separator if the items around it are shown
+                  const showPrev = prevOption && (!prevOption.showIf || prevOption.showIf());
+                  const showNext = nextOption && (!nextOption.showIf || nextOption.showIf());
                   
-                  if (showPrev && showNext && prevOption?.type !== 'separator') {
+                  if (showPrev && showNext && prevOption.type !== 'separator') {
                     return <DropdownMenuSeparator key={`separator-${index}`} />;
                   }
                   return null;
                 }
                 
-                const showIfResult = typeof option.showIf === 'function' ? option.showIf() : true;
+                const showIfResult = option.showIf ? option.showIf() : true;
                 if (!showIfResult) return null;
                 
                 return (

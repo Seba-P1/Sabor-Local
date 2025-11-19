@@ -91,7 +91,7 @@ export function useProducts() {
   }, [user, userProfile, supabase, handleError]);
 
   const addProduct = useCallback(async (productData: Omit<Product, 'id' | 'seller' | 'createdAt' | 'sellerId' | 'isActive'>): Promise<Product | null> => {
-    if (!user) throw new Error("Usuario no autenticado");
+    if (!user || !userProfile) throw new Error("Usuario no autenticado");
 
     try {
         const { data, error } = await supabase

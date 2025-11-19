@@ -38,7 +38,7 @@ import {
 } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PlusCircle, UtensilsCrossed, Upload, User as UserIcon, Trash2, Edit, ShoppingBag, Contact, Truck, Store, Package, Clock, CheckCircle, XCircle, CookingPot, Phone, Settings, Link as LinkIcon, CheckCircle2, Send, Bell, UserCheck, Star, MessageSquareQuote, Copy, Timer, Loader2, ImageIcon, Pencil, MoreVertical, Eye, Plus, AlertCircle, Check, Home, ArrowLeft, Bike } from "lucide-react";
-import type { Product, Order, OrderStatus, SellerType, ShippingAlert, Rating, OrderItem, UserProfile, VariantGroup, VariantOption, Buyer, TimeShift, DayOfWeek, SellerProfileData } from "@/types";
+import type { Product, Order, OrderStatus, SellerType, ShippingAlert, Rating, OrderItem, UserProfile, VariantGroup, VariantOption, Buyer, TimeShift, SellerProfileData } from "@/types";
 import { useProducts } from "@/hooks/use-products";
 import { useOrders } from "@/hooks/use-orders";
 import Link from "next/link";
@@ -335,7 +335,7 @@ export default function SellerDashboardPage() {
   const { user, userProfile, updateUserProfile, addRoleToUser, isLoading: isAuthLoading } = useUser();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { products: sellerProducts, isLoading: productsLoading, addProduct, removeProduct, updateProduct, getProductById } = useProducts();
+  const { products, isLoading: productsLoading, addProduct, removeProduct, updateProduct, getProductById } = useProducts();
   const { orders, loadUserOrders, updateOrderStatus, setBuyerAsRated, isLoaded: ordersLoaded } = useOrders();
   const { createShippingAlert } = useShippingAlerts();
   const { getRatingsForUser, isLoaded: ratingsLoaded } = useRatings();
@@ -454,7 +454,7 @@ export default function SellerDashboardPage() {
     // if (user && !isAuthLoading) {
       // loadUserOrders(user.uid);
     // }
-  }, [user, isAuthLoading]);
+  }, [user, isAuthLoading, loadUserOrders]);
 
   useEffect(() => {
     if (isAuthLoading) return;
@@ -480,12 +480,12 @@ export default function SellerDashboardPage() {
   }, [user, isAuthLoading, userProfile, router, resetSellerForm]);
   
   useEffect(() => {
-    // This is now handled by the useProducts hook
+    // Ya no se necesita, useProducts se encarga
   }, []);
   
   useEffect(() => {
     // if (user && ratingsLoaded && userProfile?.sellerProfile) {
-      setSellerRatings([]);
+    setSellerRatings([]);
     // }
   }, [user, ratingsLoaded, getRatingsForUser, userProfile]);
 
@@ -584,7 +584,7 @@ export default function SellerDashboardPage() {
     setIsUploading(true);
     try {
         const imagePromises = data.images.map(async (image) => {
-            if (typeof image === 'string') return image;
+            if (typeof image === 'string') return image; // Si ya es una URL, la mantenemos
             if (image instanceof File) {
                  const compressedFile = await compressImage(image);
                  const formData = new FormData();
@@ -909,7 +909,7 @@ return (
                       </DialogDescription>
                   </DialogHeader>
                   <div className="flex-grow overflow-y-auto p-4 sm:p-6 space-y-4">
-                      {!editingProduct && sellerProducts.length > 0 && (
+                      {!editingProduct && products.length > 0 && (
                         <div className="space-y-2">
                             <Label htmlFor="template">Usar plantilla (opcional)</Label>
                             <Select onValueChange={handleLoadTemplate}>
@@ -917,7 +917,7 @@ return (
                                     <SelectValue placeholder="Selecciona un producto existente" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    {sellerProducts.map(prod => (
+                                    {products.map(prod => (
                                         <SelectItem key={prod.id} value={prod.id}>{prod.name}</SelectItem>
                                     ))}
                                 </SelectContent>
@@ -1594,9 +1594,9 @@ return (
                      <div className="flex items-center justify-center p-10 mt-6">
                         <Loader2 className="h-8 w-8 animate-spin text-primary" />
                     </div>
-                ) : sellerProducts.length > 0 ? (
+                ) : products.length > 0 ? (
                     <div className="space-y-3">
-                        {sellerProducts.map((product) => (
+                        {products.map((product) => (
                            <div key={product.id} className="bg-card rounded-xl border border-border transition-all group overflow-hidden">
                                 <div className="flex p-3 gap-3">
                                     <div className="relative w-20 h-20 flex-shrink-0">
@@ -1693,4 +1693,5 @@ return (
     
 
     
+
 
