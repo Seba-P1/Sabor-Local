@@ -1,3 +1,4 @@
+
 "use client";
 
 import type { ReactNode } from "react";
@@ -92,7 +93,7 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
     setAuthError(null);
     setIsLoading(true);
     try {
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password: pass });
       if (error) throw error;
       return data.user;
     } catch (e: any) {
@@ -109,7 +110,7 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
     try {
       const { data, error } = await supabase.auth.signUp({ 
         email, 
-        password,
+        password: pass,
         options: {
             data: {
                 display_name: email.split('@')[0]
@@ -168,30 +169,30 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
   
   const addFavoriteProduct = useCallback(async (productId: string) => {
     if (!profile) return;
-    const currentFavorites = profile.favorite_products || [];
+    const currentFavorites = (profile as any).favorite_products || [];
     if (currentFavorites.includes(productId)) return;
     const updatedFavorites = [...currentFavorites, productId];
-    await updateUserProfile({ favorite_products: updatedFavorites });
+    await updateUserProfile({ favorite_products: updatedFavorites } as any);
   }, [profile, updateUserProfile]);
   
   const removeFavoriteProduct = useCallback(async (productId: string) => {
     if (!profile) return;
-    const updatedFavorites = (profile.favorite_products || []).filter(id => id !== productId);
-    await updateUserProfile({ favorite_products: updatedFavorites });
+    const updatedFavorites = ((profile as any).favorite_products || []).filter((id: string) => id !== productId);
+    await updateUserProfile({ favorite_products: updatedFavorites } as any);
   }, [profile, updateUserProfile]);
 
   const addFavoriteSeller = useCallback(async (sellerId: string) => {
     if (!profile) return;
-    const currentFavorites = profile.favorite_sellers || [];
+    const currentFavorites = (profile as any).favorite_sellers || [];
     if (currentFavorites.includes(sellerId)) return;
     const updatedFavorites = [...currentFavorites, sellerId];
-    await updateUserProfile({ favorite_sellers: updatedFavorites });
+    await updateUserProfile({ favorite_sellers: updatedFavorites } as any);
   }, [profile, updateUserProfile]);
   
   const removeFavoriteSeller = useCallback(async (sellerId: string) => {
     if (!profile) return;
-    const updatedFavorites = (profile.favorite_sellers || []).filter(id => id !== sellerId);
-    await updateUserProfile({ favorite_sellers: updatedFavorites });
+    const updatedFavorites = ((profile as any).favorite_sellers || []).filter((id: string) => id !== sellerId);
+    await updateUserProfile({ favorite_sellers: updatedFavorites } as any);
   }, [profile, updateUserProfile]);
 
 
@@ -217,8 +218,8 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
       } : undefined,
       buyerProfile: {
           savedAddresses: [], // No implementado en esta versión
-          favoriteProducts: profile.favorite_products || [],
-          favoriteSellers: profile.favorite_sellers || [],
+          favoriteProducts: (profile as any).favorite_products || [],
+          favoriteSellers: (profile as any).favorite_sellers || [],
       }
     } : null;
 
@@ -259,3 +260,5 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
     </SupabaseAuthContext.Provider>
   );
 };
+
+    
