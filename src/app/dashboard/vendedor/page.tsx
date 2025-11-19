@@ -486,17 +486,19 @@ export default function SellerDashboardPage() {
   }, [user, isAuthLoading, userProfile, router, resetSellerForm]);
   
   useEffect(() => {
+    setProductsLoading(false);
+    setSellerProducts([]);
       // This will be migrated later
-      setProductsLoading(false);
   }, [userProfile, toast]);
   
   useEffect(() => {
     if (user && ratingsLoaded && userProfile?.sellerProfile) {
-      const fetchRatings = async () => {
-        const ratings = await getRatingsForUser(user.uid);
-        setSellerRatings(ratings);
-      };
-      fetchRatings();
+      // const fetchRatings = async () => {
+      //   const ratings = await getRatingsForUser(user.uid);
+      //   setSellerRatings(ratings);
+      // };
+      // fetchRatings();
+      setSellerRatings([]);
     }
   }, [user, ratingsLoaded, getRatingsForUser, userProfile]);
 
@@ -550,6 +552,7 @@ export default function SellerDashboardPage() {
   useEffect(() => {
       if (!user) return;
       // This will be migrated later
+      setSellerActiveAlerts([]);
   }, [user]);
 
   const sellerOrders = useMemo(() => {
