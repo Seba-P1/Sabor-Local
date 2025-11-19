@@ -1,31 +1,10 @@
-
 "use client";
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { useUser } from './use-user';
 import type { Product, PublicUserProfile } from '@/types';
-import type { Database } from '@/types/supabase';
 import { useToast } from './use-toast';
-
-type SupabaseProduct = Database['public']['Tables']['products']['Row'];
-
-function fromSupabase(p: SupabaseProduct, seller: PublicUserProfile): Product {
-    return {
-        id: p.id,
-        name: p.name,
-        description: p.description || '',
-        basePrice: p.price,
-        images: p.image_url ? [p.image_url] : [],
-        category: p.category,
-        stock: p.stock || 0,
-        isActive: p.is_active,
-        sellerId: p.seller_id,
-        createdAt: new Date(p.created_at) as any,
-        seller: seller,
-        variants: [], // TODO: Add variants support
-    };
-}
 
 export function useProducts() {
   const { user, userProfile } = useUser();
@@ -37,13 +16,15 @@ export function useProducts() {
   const [error, setError] = useState<Error | null>(null);
 
   const handleError = useCallback((err: any, context: string) => {
-    console.error(`Error in ${context}:`, err);
+    console.error(`❌ Error in ${context}:`, err);
     let errorMessage = "Ocurrió un error inesperado.";
+    
     if (err.code === '42501') {
       errorMessage = "No tienes permiso para realizar esta acción.";
     } else if (err.message) {
       errorMessage = err.message;
     }
+    
     setError(new Error(errorMessage));
     toast({
         variant: "destructive",
@@ -52,36 +33,63 @@ export function useProducts() {
     });
   }, [toast]);
   
+  // Cargar productos del vendedor
   useEffect(() => {
     if (!user || !userProfile) {
+      console.log('⏳ Esperando user/userProfile...');
       setProducts([]);
       setIsLoading(false);
       return;
-    };
+    }
 
     const fetchProducts = async () => {
+      console.log('🔍 Cargando productos para seller:', user.uid);
       setIsLoading(true);
       setError(null);
+      
       try {
+        // USAR user.uid en lugar de user.id
         const { data, error: fetchError } = await supabase
           .from('products')
-          .select('*')
-          .eq('seller_id', user.id)
+          .select('id, name, description, price, category, image_url, is_active, stock, created_at')
+          .eq('seller_id', user.uid) // ✅ CLAVE: user.uid
           .order('created_at', { ascending: false });
 
         if (fetchError) {
+          console.error('❌ Error al cargar productos:', fetchError);
           throw fetchError;
         }
         
-        if (data) {
-          const mappedProducts = data.map(p => fromSupabase(p, userProfile as any));
-          setProducts(mappedProducts);
-        } else {
+        console.log('✅ Productos recibidos:', data?.length || 0);
+        
+        if (!data || data.length === 0) {
+          console.log('ℹ️ No hay productos');
           setProducts([]);
+          return;
         }
+        
+        // Mapear datos de Supabase a estructura Product
+        const mappedProducts: Product[] = data.map(p => ({
+          id: p.id,
+          name: p.name,
+          description: p.description || '',
+          basePrice: Number(p.price),
+          images: p.image_url ? [p.image_url] : [],
+          category: p.category,
+          stock: p.stock || 0,
+          isActive: p.is_active,
+          sellerId: user.uid,
+          seller: userProfile as any,
+          variants: [],
+          createdAt: new Date(p.created_at) as any,
+        }));
+        
+        console.log('✅ Productos mapeados:', mappedProducts);
+        setProducts(mappedProducts);
 
       } catch (err) {
         handleError(err, 'fetchProducts');
+        setProducts([]);
       } finally {
         setIsLoading(false);
       }
@@ -90,10 +98,16 @@ export function useProducts() {
     fetchProducts();
   }, [user, userProfile, supabase, handleError]);
 
+  // Agregar producto
   const addProduct = useCallback(async (productData: Omit<Product, 'id' | 'seller' | 'createdAt' | 'sellerId' | 'isActive'>): Promise<Product | null> => {
-    if (!user || !userProfile) throw new Error("Usuario no autenticado");
+    if (!user || !userProfile) {
+      toast({ variant: "destructive", title: "Error", description: "Usuario no autenticado" });
+      return null;
+    }
 
     try {
+        console.log('➕ Agregando producto:', productData);
+        
         const { data, error } = await supabase
             .from('products')
             .insert({
@@ -107,85 +121,164 @@ export function useProducts() {
                 is_available: (productData.stock || 0) > 0,
                 stock: productData.stock || 0,
             })
-            .select()
+            .select('id, name, description, price, category, image_url, is_active, stock, created_at')
             .single();
 
-        if (error) throw error;
+        if (error) {
+          console.error('❌ Error al insertar:', error);
+          throw error;
+        }
         
-        const newProduct = fromSupabase(data, userProfile as any);
+        console.log('✅ Producto creado:', data);
+        
+        const newProduct: Product = {
+          id: data.id,
+          name: data.name,
+          description: data.description || '',
+          basePrice: Number(data.price),
+          images: data.image_url ? [data.image_url] : [],
+          category: data.category,
+          stock: data.stock || 0,
+          isActive: data.is_active,
+          sellerId: user.uid,
+          seller: userProfile as any,
+          variants: [],
+          createdAt: new Date(data.created_at) as any,
+        };
+        
         setProducts(prev => [newProduct, ...prev]);
         toast({ title: "¡Éxito!", description: "Producto agregado correctamente."});
         return newProduct;
+        
     } catch(err) {
         handleError(err, 'addProduct');
         return null;
     }
   }, [user, userProfile, supabase, handleError, toast]);
 
+  // Actualizar producto
   const updateProduct = useCallback(async (productId: string, productData: Partial<Product>) => {
-    if (!user) throw new Error("Usuario no autenticado");
+    if (!user) {
+      toast({ variant: "destructive", title: "Error", description: "Usuario no autenticado" });
+      return;
+    }
     
     try {
-      const { error } = await supabase.from('products').update({
-        name: productData.name,
-        description: productData.description,
-        price: productData.basePrice,
-        category: productData.category,
-        image_url: productData.images ? productData.images[0] : undefined,
-        is_active: productData.isActive,
-        is_available: productData.stock !== undefined ? productData.stock > 0 : undefined,
-        stock: productData.stock,
-      }).eq('id', productId).eq('seller_id', user.uid);
+      console.log('✏️ Actualizando producto:', productId, productData);
       
-      if (error) throw error;
+      const updatePayload: any = {};
+      if (productData.name !== undefined) updatePayload.name = productData.name;
+      if (productData.description !== undefined) updatePayload.description = productData.description;
+      if (productData.basePrice !== undefined) updatePayload.price = productData.basePrice;
+      if (productData.category !== undefined) updatePayload.category = productData.category;
+      if (productData.images?.[0]) updatePayload.image_url = productData.images[0];
+      if (productData.isActive !== undefined) updatePayload.is_active = productData.isActive;
+      if (productData.stock !== undefined) {
+        updatePayload.stock = productData.stock;
+        updatePayload.is_available = productData.stock > 0;
+      }
+      
+      const { error } = await supabase
+        .from('products')
+        .update(updatePayload)
+        .eq('id', productId)
+        .eq('seller_id', user.uid);
+      
+      if (error) {
+        console.error('❌ Error al actualizar:', error);
+        throw error;
+      }
 
+      console.log('✅ Producto actualizado');
+      
       setProducts(prev => 
-        prev.map(p => p.id === productId ? { ...p, ...productData } : p)
+        prev.map(p => p.id === productId ? { 
+          ...p, 
+          ...productData,
+          basePrice: productData.basePrice ?? p.basePrice 
+        } : p)
       );
+      
       toast({ title: "¡Éxito!", description: "Producto actualizado correctamente."});
+      
     } catch (err) {
       handleError(err, 'updateProduct');
     }
   }, [user, supabase, handleError, toast]);
 
+  // Eliminar producto (soft delete)
   const removeProduct = useCallback(async (productId: string) => {
-    if (!user) throw new Error("Usuario no autenticado");
+    if (!user) {
+      toast({ variant: "destructive", title: "Error", description: "Usuario no autenticado" });
+      return;
+    }
+    
     try {
-        // Soft delete
+        console.log('🗑️ Desactivando producto:', productId);
+        
         const { error } = await supabase
             .from('products')
             .update({ is_active: false })
             .eq('id', productId)
             .eq('seller_id', user.uid);
         
-        if (error) throw error;
+        if (error) {
+          console.error('❌ Error al eliminar:', error);
+          throw error;
+        }
 
+        console.log('✅ Producto desactivado');
+        
         setProducts(prev => 
             prev.map(p => p.id === productId ? { ...p, isActive: false } : p)
         );
+        
         toast({ title: "Producto eliminado", description: "El producto ha sido desactivado."});
+        
     } catch (err) {
         handleError(err, 'removeProduct');
     }
   }, [user, supabase, handleError, toast]);
 
+  // Obtener producto por ID
   const getProductById = useCallback(async (productId: string): Promise<Product | null> => {
-     if (!user || !userProfile) return null;
+    if (!user || !userProfile) return null;
+    
     try {
-         const { data, error } = await supabase
+        console.log('🔍 Buscando producto:', productId);
+        
+        const { data, error } = await supabase
             .from('products')
             .select('*')
             .eq('id', productId)
             .eq('seller_id', user.uid)
             .single();
+            
         if (error) {
             if (error.code === 'PGRST116') {
-                 setError(new Error("No se encontró el producto."));
-                 return null;
+                console.warn('⚠️ Producto no encontrado');
+                return null;
             }
             throw error;
         }
-        return fromSupabase(data, userProfile as any);
+        
+        console.log('✅ Producto encontrado:', data);
+        
+        return {
+          id: data.id,
+          name: data.name,
+          description: data.description || '',
+          basePrice: Number(data.price),
+          images: data.image_url ? [data.image_url] : [],
+          category: data.category,
+          stock: data.stock || 0,
+          isActive: data.is_active,
+          sellerId: user.uid,
+          seller: userProfile as any,
+          variants: [],
+          createdAt: new Date(data.created_at) as any,
+        };
+        
     } catch(err) {
         handleError(err, 'getProductById');
         return null;
@@ -199,6 +292,7 @@ export function useProducts() {
     addProduct, 
     updateProduct, 
     removeProduct, 
-    getProductById 
+    getProductById,
+    isLoaded: !isLoading
   };
 }

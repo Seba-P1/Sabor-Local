@@ -335,7 +335,14 @@ export default function SellerDashboardPage() {
   const { user, userProfile, updateUserProfile, addRoleToUser, isLoading: isAuthLoading } = useUser();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { products, isLoading: productsLoading, addProduct, removeProduct, updateProduct, getProductById } = useProducts();
+  const { 
+    products: sellerProducts, 
+    isLoading: productsLoading, 
+    addProduct, 
+    removeProduct, 
+    updateProduct, 
+    getProductById 
+  } = useProducts();
   const { orders, loadUserOrders, updateOrderStatus, setBuyerAsRated, isLoaded: ordersLoaded } = useOrders();
   const { createShippingAlert } = useShippingAlerts();
   const { getRatingsForUser, isLoaded: ratingsLoaded } = useRatings();
@@ -909,7 +916,7 @@ return (
                       </DialogDescription>
                   </DialogHeader>
                   <div className="flex-grow overflow-y-auto p-4 sm:p-6 space-y-4">
-                      {!editingProduct && products.length > 0 && (
+                      {!editingProduct && sellerProducts.length > 0 && (
                         <div className="space-y-2">
                             <Label htmlFor="template">Usar plantilla (opcional)</Label>
                             <Select onValueChange={handleLoadTemplate}>
@@ -917,7 +924,7 @@ return (
                                     <SelectValue placeholder="Selecciona un producto existente" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    {products.map(prod => (
+                                    {sellerProducts.map(prod => (
                                         <SelectItem key={prod.id} value={prod.id}>{prod.name}</SelectItem>
                                     ))}
                                 </SelectContent>
@@ -1594,9 +1601,9 @@ return (
                      <div className="flex items-center justify-center p-10 mt-6">
                         <Loader2 className="h-8 w-8 animate-spin text-primary" />
                     </div>
-                ) : products.length > 0 ? (
+                ) : sellerProducts.length > 0 ? (
                     <div className="space-y-3">
-                        {products.map((product) => (
+                        {sellerProducts.map((product) => (
                            <div key={product.id} className="bg-card rounded-xl border border-border transition-all group overflow-hidden">
                                 <div className="flex p-3 gap-3">
                                     <div className="relative w-20 h-20 flex-shrink-0">
@@ -1693,5 +1700,6 @@ return (
     
 
     
+
 
 
