@@ -17,7 +17,7 @@ import { AuthLoader } from "@/components/auth-loader";
 import { PREDEFINED_CATEGORIES } from "@/lib/constants";
 import { ProductCard } from "@/components/product-card";
 import { CategoryCard } from "@/components/category-card";
-import { usePublicFeed } from "@/hooks/use-public-feed";
+import { useSupabasePublicFeed } from "@/hooks/use-supabase-public-feed";
 import type { PublicUserProfile } from "@/types";
 import { cn } from "@/lib/utils";
 
@@ -182,7 +182,7 @@ const HomePageContent = React.memo(function HomePageContent() {
     const [searchQuery, setSearchQuery] = useState("");
     const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
     
-    const { data: feedData, isLoading, error } = usePublicFeed();
+    const { data: feedData, isLoading, error } = useSupabasePublicFeed();
 
     // Callbacks estables para evitar re-renders del Header
     const handleSearchChange = useCallback((value: string) => {
@@ -340,3 +340,5 @@ export default function Home() {
     
     return <HomePageContent />;
 }
+
+    
