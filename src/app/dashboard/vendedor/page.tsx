@@ -458,7 +458,7 @@ export default function SellerDashboardPage() {
 
   useEffect(() => {
     if (user && !isAuthLoading) {
-      // loadUserOrders(user.uid); // This will be migrated later
+      // loadUserOrders(user.uid);
     }
   }, [user, isAuthLoading]);
 
@@ -488,16 +488,10 @@ export default function SellerDashboardPage() {
   useEffect(() => {
     setProductsLoading(false);
     setSellerProducts([]);
-      // This will be migrated later
   }, [userProfile, toast]);
   
   useEffect(() => {
     if (user && ratingsLoaded && userProfile?.sellerProfile) {
-      // const fetchRatings = async () => {
-      //   const ratings = await getRatingsForUser(user.uid);
-      //   setSellerRatings(ratings);
-      // };
-      // fetchRatings();
       setSellerRatings([]);
     }
   }, [user, ratingsLoaded, getRatingsForUser, userProfile]);
@@ -551,7 +545,6 @@ export default function SellerDashboardPage() {
 
   useEffect(() => {
       if (!user) return;
-      // This will be migrated later
       setSellerActiveAlerts([]);
   }, [user]);
 
@@ -599,8 +592,9 @@ export default function SellerDashboardPage() {
         const imagePromises = (data.images as (string | File)[]).map(async (image) => {
             if (typeof image === 'string') return image;
             if (image instanceof File) {
+                 const compressedFile = await compressImage(image);
                  const formData = new FormData();
-                 formData.append("image", image);
+                 formData.append("image", compressedFile);
                  formData.append("userId", user.uid);
                  formData.append("path", `products/${user.uid}`);
                  const result = await uploadAndProcessImage(formData);
@@ -658,7 +652,8 @@ export default function SellerDashboardPage() {
     let avatarUrl = userProfile?.sellerProfile?.avatar || userProfile?.avatar || '';
     if (data.avatar && typeof data.avatar !== 'string' && data.avatar[0]) {
         const avatarFile = data.avatar[0] as File;
-        avatarUrl = await readFileAsDataURL(avatarFile);
+        const compressedAvatar = await compressImage(avatarFile);
+        avatarUrl = await readFileAsDataURL(compressedAvatar);
     }
     
     const sellerDataToSave: SellerProfileData = { 
@@ -997,8 +992,7 @@ return (
                               multiple
                               className="hidden"
                               ref={fileInputRef}
-                              onChange={async (e) => {
-                                setIsUploading(true);
+                              onChange={(e) => {
                                 const files = Array.from(e.target.files || []);
                                 for (const file of files) {
                                   if (file.size > MAX_FILE_SIZE) {
@@ -1009,14 +1003,8 @@ return (
                                      toast({ variant: 'destructive', title: "Formato no válido", description: `La imagen ${file.name} no es un formato válido.`});
                                      continue;
                                   }
-                                  try {
-                                    const compressedFile = await compressImage(file);
-                                    appendImage(compressedFile);
-                                  } catch (error) {
-                                    toast({ variant: 'destructive', title: "Error de compresión", description: `No se pudo procesar ${file.name}.`});
-                                  }
+                                  appendImage(file);
                                 }
-                                setIsUploading(false);
                               }}
                               accept={ACCEPTED_IMAGE_TYPES.join(',')}
                               disabled={isUploading}
