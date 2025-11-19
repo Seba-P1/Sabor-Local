@@ -335,13 +335,11 @@ export default function SellerDashboardPage() {
   const { user, userProfile, updateUserProfile, addRoleToUser, isLoading: isAuthLoading } = useUser();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { addProduct, removeProduct, updateProduct, getProductById } = useProducts();
+  const { products: sellerProducts, isLoading: productsLoading, addProduct, removeProduct, updateProduct, getProductById } = useProducts();
   const { orders, loadUserOrders, updateOrderStatus, setBuyerAsRated, isLoaded: ordersLoaded } = useOrders();
   const { createShippingAlert } = useShippingAlerts();
   const { getRatingsForUser, isLoaded: ratingsLoaded } = useRatings();
   
-  const [sellerProducts, setSellerProducts] = useState<Product[]>([]);
-  const [productsLoading, setProductsLoading] = useState(true);
   const [sellerRatings, setSellerRatings] = useState<Rating[]>([]);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -393,18 +391,12 @@ export default function SellerDashboardPage() {
     setIsUploading(true);
 
     try {
-      if (file.size > MAX_FILE_SIZE) {
-        throw new Error("La imagen no puede superar los 8MB.");
-      }
-      if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
-        throw new Error("Solo se admiten archivos de imagen (JPG, PNG, WebP, HEIC).");
-      }
-      
       const compressedFile = await compressImage(file);
 
       const formData = new FormData();
       formData.append("image", compressedFile);
       formData.append("userId", user.uid);
+      formData.append("path", `banners/${user.uid}`);
       
       const result = await uploadAndProcessImage(formData);
 
@@ -459,9 +451,9 @@ export default function SellerDashboardPage() {
   };
 
   useEffect(() => {
-    if (user && !isAuthLoading) {
+    // if (user && !isAuthLoading) {
       // loadUserOrders(user.uid);
-    }
+    // }
   }, [user, isAuthLoading]);
 
   useEffect(() => {
@@ -488,37 +480,8 @@ export default function SellerDashboardPage() {
   }, [user, isAuthLoading, userProfile, router, resetSellerForm]);
   
   useEffect(() => {
-    if (!user) return;
-    setProductsLoading(true);
-    const fetchProducts = async () => {
-        const { data, error } = await supabase
-            .from('products')
-            .select('*')
-            .eq('seller_id', user.uid)
-            .order('created_at', { ascending: false });
-
-        if (error) {
-            console.error("Error fetching seller products:", error);
-            toast({ variant: 'destructive', title: "Error", description: "No se pudieron cargar tus productos."});
-        } else {
-            // Mapeo simple por ahora
-            const mappedProducts = data.map(p => ({
-                id: p.id,
-                name: p.name,
-                description: p.description || '',
-                basePrice: p.price,
-                images: p.image_url ? [p.image_url] : [],
-                category: p.category,
-                stock: p.stock || 0,
-                isActive: p.is_active,
-                sellerId: p.seller_id,
-            })) as Product[];
-            setSellerProducts(mappedProducts);
-        }
-        setProductsLoading(false);
-    };
-    fetchProducts();
-}, [user, toast, supabase]);
+    // This is now handled by the useProducts hook
+  }, []);
   
   useEffect(() => {
     // if (user && ratingsLoaded && userProfile?.sellerProfile) {
@@ -575,6 +538,7 @@ export default function SellerDashboardPage() {
 
   useEffect(() => {
       if (!user) return;
+      // Lógica de alertas a migrar
       setSellerActiveAlerts([]);
   }, [user]);
 
@@ -619,7 +583,7 @@ export default function SellerDashboardPage() {
     if(!user) return;
     setIsUploading(true);
     try {
-        const imagePromises = (data.images as (string | File)[]).map(async (image) => {
+        const imagePromises = data.images.map(async (image) => {
             if (typeof image === 'string') return image;
             if (image instanceof File) {
                  const compressedFile = await compressImage(image);
@@ -657,11 +621,9 @@ export default function SellerDashboardPage() {
         };
         
         if (editingProduct) {
-            await updateProduct(user.uid, editingProduct.id, productData);
-             toast({ title: "¡Producto actualizado!", description: `${data.name} se ha modificado correctamente.` });
+            await updateProduct(editingProduct.id, productData);
         } else {
-            await addProduct(user.uid, { ...productData });
-             toast({ title: "¡Producto agregado!", description: `${data.name} ya está a la venta.` });
+            await addProduct({ ...productData });
         }
       
         resetProductForm({isActive: true, images: [], variants: []});
@@ -677,9 +639,9 @@ export default function SellerDashboardPage() {
   }, [user, editingProduct, addProduct, updateProduct, resetProductForm, toast]);
 
   const onSellerSubmit: SubmitHandler<SellerFormValues> = useCallback(async (data) => {
-    if (!user) return;
+    if (!user || !userProfile) return;
 
-    let avatarUrl = userProfile?.sellerProfile?.avatar || userProfile?.avatar || '';
+    let avatarUrl = userProfile.sellerProfile?.avatar || userProfile.avatar || '';
     if (data.avatar && typeof data.avatar !== 'string' && data.avatar[0]) {
         const avatarFile = data.avatar[0] as File;
         const compressedAvatar = await compressImage(avatarFile);
@@ -687,7 +649,7 @@ export default function SellerDashboardPage() {
     }
     
     const sellerDataToSave: SellerProfileData = { 
-        ...userProfile?.sellerProfile,
+        ...userProfile.sellerProfile,
         storeName: data.name,
         sellerType: data.sellerType,
         bio: data.bio || '',
@@ -705,7 +667,7 @@ export default function SellerDashboardPage() {
 
     try {
         await updateUserProfile(profileUpdate);
-        if (!userProfile?.roles.includes('seller')) {
+        if (!userProfile.roles.includes('seller')) {
             await addRoleToUser('seller');
             toast({ title: "¡Perfil Creado!", description: "Tu perfil de vendedor ha sido creado exitosamente." });
         } else {
@@ -739,12 +701,15 @@ export default function SellerDashboardPage() {
   
   const handleEditProduct = useCallback(async (product: Product) => {
     if(!user) return;
-    const fullProduct = await getProductById(user.uid, product.id);
-    if(!fullProduct) return;
+    const fullProduct = await getProductById(product.id);
+    if(!fullProduct) {
+       toast({ variant: 'destructive', title: "Error", description: "No se pudo cargar el producto para editar." });
+       return;
+    }
     setEditingProduct(fullProduct);
     resetProductForm({...fullProduct, images: fullProduct.images || [], variants: fullProduct.variants || [] });
     setIsFormOpen(true);
-  }, [user, getProductById, resetProductForm]);
+  }, [user, getProductById, resetProductForm, toast]);
 
   const handleDuplicateProduct = useCallback((product: Product) => {
     setEditingProduct(null);
@@ -803,7 +768,7 @@ export default function SellerDashboardPage() {
       resetProductForm({isActive: true, images: [], name: '', description: '', basePrice: 0, stock: 0, variants: []});
       return;
     };
-    const templateProduct = await getProductById(user.uid, productId);
+    const templateProduct = await getProductById(productId);
     if (templateProduct) {
       resetProductForm({
         ...templateProduct,
@@ -1682,7 +1647,7 @@ return (
                                                             </AlertDialogHeader>
                                                             <AlertDialogFooter>
                                                                 <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                                                <AlertDialogAction onClick={() => userProfile?.id && removeProduct(userProfile.id, product.id)}>
+                                                                <AlertDialogAction onClick={() => removeProduct(product.id)}>
                                                                     Sí, eliminar
                                                                 </AlertDialogAction>
                                                             </AlertDialogFooter>
@@ -1728,3 +1693,4 @@ return (
     
 
     
+
