@@ -1,6 +1,5 @@
 
 import type { Metadata } from "next";
-import { UserProvider } from '@/context/auth-context';
 import { ThemeProvider } from "@/context/theme-provider";
 
 
@@ -22,11 +21,9 @@ export default function LoginLayout({
       forcedTheme="dark"
       disableTransitionOnChange
     >
-      <UserProvider>
-        <div className="min-h-screen overflow-hidden">
-          {children}
-        </div>
-      </UserProvider>
+      <div className="min-h-screen overflow-hidden">
+        {children}
+      </div>
     </ThemeProvider>
   );
 }
