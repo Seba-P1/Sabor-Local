@@ -64,6 +64,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { compressImage } from "@/lib/image-compression";
+import { createClient } from "@/lib/supabase/client";
 
 const MAX_FILE_SIZE = 8 * 1024 * 1024; // 8MB
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp", "image/heic"];
@@ -352,6 +353,7 @@ export default function SellerDashboardPage() {
   const [activeTab, setActiveTab] = useState("profile");
   const [sellerActiveAlerts, setSellerActiveAlerts] = useState<ShippingAlert[]>([]);
   const [isUploading, setIsUploading] = useState(false);
+  const supabase = useMemo(createClient, []);
   
   const [isHeaderVisible, setIsHeaderVisible] = useState(true);
   
@@ -486,14 +488,42 @@ export default function SellerDashboardPage() {
   }, [user, isAuthLoading, userProfile, router, resetSellerForm]);
   
   useEffect(() => {
-    setProductsLoading(false);
-    setSellerProducts([]);
-  }, [userProfile, toast]);
+    if (!user) return;
+    setProductsLoading(true);
+    const fetchProducts = async () => {
+        const { data, error } = await supabase
+            .from('products')
+            .select('*')
+            .eq('seller_id', user.uid)
+            .order('created_at', { ascending: false });
+
+        if (error) {
+            console.error("Error fetching seller products:", error);
+            toast({ variant: 'destructive', title: "Error", description: "No se pudieron cargar tus productos."});
+        } else {
+            // Mapeo simple por ahora
+            const mappedProducts = data.map(p => ({
+                id: p.id,
+                name: p.name,
+                description: p.description || '',
+                basePrice: p.price,
+                images: p.image_url ? [p.image_url] : [],
+                category: p.category,
+                stock: p.stock || 0,
+                isActive: p.is_active,
+                sellerId: p.seller_id,
+            })) as Product[];
+            setSellerProducts(mappedProducts);
+        }
+        setProductsLoading(false);
+    };
+    fetchProducts();
+}, [user, toast, supabase]);
   
   useEffect(() => {
-    if (user && ratingsLoaded && userProfile?.sellerProfile) {
+    // if (user && ratingsLoaded && userProfile?.sellerProfile) {
       setSellerRatings([]);
-    }
+    // }
   }, [user, ratingsLoaded, getRatingsForUser, userProfile]);
 
   const {

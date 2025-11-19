@@ -320,16 +320,16 @@ const ActionButtons = React.memo(function ActionButtons() {
       type: 'separator',
     },
     {
-      label: "Panel de Vendedor",
-      icon: <Store />,
-      action: () => router.push('/dashboard/vendedor'),
-      showIf: () => Array.isArray(userProfile?.roles) && userProfile.roles.includes('seller')
+        label: "Panel de Vendedor",
+        icon: <Store />,
+        action: () => router.push('/dashboard/vendedor'),
+        showIf: () => userProfile?.roles.includes('seller')
     },
     {
-      label: "Panel de Repartidor",
-      icon: <Bike />,
-      action: () => router.push('/dashboard/repartidor'),
-      showIf: () => Array.isArray(userProfile?.roles) && userProfile.roles.includes('delivery_person')
+        label: "Panel de Repartidor",
+        icon: <Bike />,
+        action: () => router.push('/dashboard/repartidor'),
+        showIf: () => userProfile?.roles.includes('delivery_person')
     },
     {
       type: 'separator',
@@ -762,5 +762,3 @@ export const Header = React.memo(function Header({ searchQuery, setSearchQuery, 
     return prevProps.searchQuery === nextProps.searchQuery && prevProps.startTransparent === nextProps.startTransparent;
 });
 Header.displayName = 'Header';
-
-    
