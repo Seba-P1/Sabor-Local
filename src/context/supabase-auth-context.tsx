@@ -20,7 +20,7 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
   const [isLoading, setIsLoading] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
 
-  const handleAuthError = (err: AuthError) => {
+  const handleAuthError = useCallback((err: AuthError) => {
     console.error("Supabase Auth Error:", err.name, err.message);
     switch (err.message) {
       case "Invalid login credentials":
@@ -39,7 +39,7 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
         setAuthError("Ocurrió un error inesperado. Por favor, intenta de nuevo.");
         break;
     }
-  };
+  }, []);
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
@@ -90,22 +90,65 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
     return () => subscription.unsubscribe();
   }, [supabase]);
   
-  // --- Implementaciones de funciones de autenticación ---
-  
-  const loginWithEmail = useCallback(async (email: string, pass: string): Promise<any | null> => {
+  const loginWithEmail = useCallback(
+  async (email: string, password: string): Promise<SupabaseUser | null> => {
     setAuthError(null);
     setIsLoading(true);
+    
+    console.log('=== INICIO LOGIN DEBUG ===');
+    console.log('1. Email recibido:', email);
+    console.log('2. Password length:', password.length);
+    console.log('3. Supabase URL:', process.env.NEXT_PUBLIC_SUPABASE_URL);
+    console.log('4. Anon Key present:', !!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+    
+    const cleanEmail = email.trim().toLowerCase();
+    console.log('5. Email limpio:', cleanEmail);
+    
     try {
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password: pass });
-      if (error) throw error;
+      console.log('6. Llamando a signInWithPassword...');
+      
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: cleanEmail,
+        password: password,
+      });
+
+      console.log('7. Respuesta recibida');
+      console.log('   - Error presente:', !!error);
+      console.log('   - Error code:', error?.code);
+      console.log('   - Error message:', error?.message);
+      console.log('   - Error status:', error?.status);
+      console.log('   - Data user presente:', !!data?.user);
+      console.log('   - Data session presente:', !!data?.session);
+
+      if (error) {
+        console.error('8. Error detectado, llamando handleAuthError');
+        handleAuthError(error);
+        return null;
+      }
+
+      if (!data.user) {
+        console.error('9. No hay usuario en la respuesta');
+        setAuthError("No se pudo autenticar el usuario.");
+        return null;
+      }
+
+      console.log('10. Login exitoso, usuario ID:', data.user.id);
+      console.log('=== FIN LOGIN DEBUG ===');
       return data.user;
-    } catch (e: any) {
-      handleAuthError(e);
+    } catch (error: any) {
+      console.error('11. ERROR INESPERADO:', {
+        message: error?.message,
+        code: error?.code,
+        stack: error?.stack
+      });
+      handleAuthError(error);
       return null;
     } finally {
       setIsLoading(false);
     }
-  }, [supabase]);
+  },
+  [supabase, handleAuthError]
+);
   
   const registerWithEmail = useCallback(
     async (email: string, password: string): Promise<SupabaseUser | null> => {
@@ -113,7 +156,6 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
       setIsLoading(true);
       
       try {
-        // Registrar usuario en Supabase Auth
         const { data, error } = await supabase.auth.signUp({
           email: email,
           password: password,
@@ -128,9 +170,6 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
           setAuthError("No se pudo crear el usuario.");
           return null;
         }
-
-        // El perfil se creará automáticamente por el trigger de Supabase
-        // o por el useEffect cuando detecte la nueva sesión
         
         return data.user;
       } catch (error: any) {
@@ -140,7 +179,7 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
         setIsLoading(false);
       }
     },
-    [supabase]
+    [supabase, handleAuthError]
   );
 
   const loginWithGoogle = useCallback(async (): Promise<SupabaseUser | null> => {
@@ -163,7 +202,6 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
     if (error) {
         console.error("Error updating profile:", error);
     } else {
-        // Forzar la recarga del perfil
         const { data: updatedProfile } = await supabase.from('profiles').select('*').eq('id', user.id).single();
         setProfile(updatedProfile);
     }
@@ -178,9 +216,6 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
     const updatedRoles = [...currentRoles, role];
     await updateUserProfile({ roles: updatedRoles });
   }, [profile, updateUserProfile]);
-  
-  // --- Lógica de Favoritos (simulando Firebase) ---
-  // Supabase no tiene arrayUnion/arrayRemove, así que leemos y escribimos el array completo.
   
   const addFavoriteProduct = useCallback(async (productId: string) => {
     if (!profile) return;
@@ -211,9 +246,7 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
   }, [profile, updateUserProfile]);
 
 
-  // El objeto de contexto debe coincidir con UserContextType de Firebase para compatibilidad
   const value: UserContextType = useMemo(() => {
-    // Adaptador para mapear el perfil de Supabase al UserProfile de Firebase
     const firebaseStyleProfile = profile ? {
       id: profile.id,
       name: profile.display_name || '',
@@ -222,7 +255,6 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
       avatar: profile.avatar_url || '',
       roles: profile.roles as UserRole[],
       createdAt: profile.created_at,
-      // Mapear perfiles anidados si existen
       sellerProfile: profile.seller_business_name ? {
         storeName: profile.seller_business_name,
         bio: profile.seller_description || '',
@@ -232,15 +264,13 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
         mp_access_token: profile.mp_access_token || undefined
       } : undefined,
       buyerProfile: {
-          savedAddresses: [], // No implementado en esta versión
+          savedAddresses: [],
           favoriteProducts: (profile as any).favorite_products || [],
           favoriteSellers: (profile as any).favorite_sellers || [],
       }
     } : null;
 
     return {
-      // Casteamos el User de Supabase a 'any' para que coincida con la interfaz,
-      // aunque internamente sabemos que es un usuario de Supabase.
       user: user as any, 
       userProfile: firebaseStyleProfile as any,
       isLoaded,
@@ -257,7 +287,6 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
       removeFavoriteProduct,
       addFavoriteSeller,
       removeFavoriteSeller,
-      // Funciones no implementadas en esta versión
       addSavedAddress: async () => console.warn("addSavedAddress not implemented for Supabase"),
       removeSavedAddress: async () => console.warn("removeSavedAddress not implemented for Supabase"),
       setDefaultAddress: async () => console.warn("setDefaultAddress not implemented for Supabase"),
@@ -275,3 +304,5 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
     </SupabaseAuthContext.Provider>
   );
 };
+
+    
