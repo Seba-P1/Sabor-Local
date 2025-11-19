@@ -107,29 +107,41 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [supabase]);
   
-  const registerWithEmail = useCallback(async (email: string, pass: string): Promise<any | null> => {
-    setAuthError(null);
-    setIsLoading(true);
-    try {
-      const { data, error } = await supabase.auth.signUp({ 
-        email, 
-        password: pass,
-        options: {
-            data: {
-                display_name: email.split('@')[0]
-            }
+  const registerWithEmail = useCallback(
+    async (email: string, password: string): Promise<SupabaseUser | null> => {
+      setAuthError(null);
+      setIsLoading(true);
+      
+      try {
+        // Registrar usuario en Supabase Auth
+        const { data, error } = await supabase.auth.signUp({
+          email: email,
+          password: password,
+        });
+
+        if (error) {
+          handleAuthError(error);
+          return null;
         }
-      });
-      if (error) throw error;
-      // La creación de perfil ahora se maneja en onAuthStateChange
-      return data.user;
-    } catch (e: any) {
-      handleAuthError(e);
-      return null;
-    } finally {
-      setIsLoading(false);
-    }
-  }, [supabase]);
+
+        if (!data.user) {
+          setAuthError("No se pudo crear el usuario.");
+          return null;
+        }
+
+        // El perfil se creará automáticamente por el trigger de Supabase
+        // o por el useEffect cuando detecte la nueva sesión
+        
+        return data.user;
+      } catch (error: any) {
+        handleAuthError(error);
+        return null;
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [supabase]
+  );
 
   const loginWithGoogle = useCallback(async (): Promise<SupabaseUser | null> => {
     setAuthError("Google OAuth aún no está configurado. Por favor, usa email/contraseña.");
