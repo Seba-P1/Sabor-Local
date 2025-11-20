@@ -201,7 +201,7 @@ export default function DeliveryDashboardPage() {
         setLoadingAlerts(false);
     });
 
-    const qAccepted = query(collection(db, "alerts"), where("deliveryPersonId", "==", user.uid), where('status', '==', 'accepted'), orderBy("createdAt", "desc"));
+    const qAccepted = query(collection(db, "alerts"), where("deliveryPersonId", "==", user.id), where('status', '==', 'accepted'), orderBy("createdAt", "desc"));
     const unsubscribeAccepted = onSnapshot(qAccepted, (snapshot) => {
         const alerts = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ShippingAlert));
         setAcceptedAlerts(alerts);
@@ -275,7 +275,7 @@ export default function DeliveryDashboardPage() {
   const handleAcceptAlert = async (alertId: string) => {
     if (!user) return;
     try {
-      await acceptShippingAlert(alertId, user.uid);
+      await acceptShippingAlert(alertId, user.id);
       toast({ title: "¡Envío aceptado!", description: "El envío ahora aparece en la pestaña 'Mis Envíos'." });
     } catch(err: any) {
       console.error("Error al aceptar la alerta:", err);
@@ -524,5 +524,3 @@ export default function DeliveryDashboardPage() {
       </div>
   );
 }
-
-    

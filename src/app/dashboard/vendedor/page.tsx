@@ -64,7 +64,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { compressImage } from "@/lib/image-compression";
-import { createClient } from "@/lib/supabase/client";
 
 const MAX_FILE_SIZE = 8 * 1024 * 1024; // 8MB
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp", "image/heic"];
@@ -110,7 +109,7 @@ const sellerSchema = z.object({
   }),
   bio: z.string().max(200, "La descripción no puede superar los 200 caracteres.").optional(),
   phone: z.string().regex(/^[0-9-+\s()]*$/, "Número de teléfono inválido.").optional(),
-  address: z.string().regex(/\d/, "La dirección debe incluir la altura (número).").optional(),
+  address: z.string().regex(/\\d/, "La dirección debe incluir la altura (número).").optional(),
   shippingPrice: z.coerce.number().min(0, "El costo de envío no puede ser negativo.").optional(),
   avatar: z
     .any()
@@ -165,7 +164,7 @@ function GeneralRating({ order, roleToRate, onRated }: { order: Order, roleToRat
         
         addRating({
             orderId: order.id,
-            ratedByUserId: user.uid,
+            ratedByUserId: user.id,
             ratedUserId: ratedUser.id,
             roleOfRatedUser: roleToRate,
             score: currentRating,
@@ -358,7 +357,6 @@ export default function SellerDashboardPage() {
   const [activeTab, setActiveTab] = useState("profile");
   const [sellerActiveAlerts, setSellerActiveAlerts] = useState<ShippingAlert[]>([]);
   const [isUploading, setIsUploading] = useState(false);
-  const supabase = useMemo(createClient, []);
   
   const [isHeaderVisible, setIsHeaderVisible] = useState(true);
   
@@ -402,8 +400,8 @@ export default function SellerDashboardPage() {
 
       const formData = new FormData();
       formData.append("image", compressedFile);
-      formData.append("userId", user.uid);
-      formData.append("path", `banners/${user.uid}`);
+      formData.append("userId", user.id);
+      formData.append("path", `banners/${user.id}`);
       
       const result = await uploadAndProcessImage(formData);
 
@@ -459,7 +457,7 @@ export default function SellerDashboardPage() {
 
   useEffect(() => {
     // if (user && !isAuthLoading) {
-      // loadUserOrders(user.uid);
+      // loadUserOrders(user.id);
     // }
   }, [user, isAuthLoading, loadUserOrders]);
 
@@ -552,7 +550,7 @@ export default function SellerDashboardPage() {
   const sellerOrders = useMemo(() => {
     if (!user) return [];
     return orders
-      .filter(o => o.sellerId === user.uid && o.status && statusConfig[o.status])
+      .filter(o => o.sellerId === user.id && o.status && statusConfig[o.status])
   }, [orders, user]);
 
   const ordersReadyForShipping = useMemo(() => {
@@ -572,7 +570,7 @@ export default function SellerDashboardPage() {
     };
     const clientId = process.env.NEXT_PUBLIC_MERCADOPAGO_CLIENT_ID;
     const redirectUri = `${process.env.NEXT_PUBLIC_BASE_URL}/api/mercadopago/oauth/callback`;
-    const state = user.uid;
+    const state = user.id;
     const oauthUrl = `https://auth.mercadopago.com.ar/authorization?client_id=${clientId}&response_type=code&platform_id=mp&state=${state}&redirect_uri=${redirectUri}`;
     router.push(oauthUrl);
   }, [user, userProfile, router, toast]);
@@ -596,8 +594,8 @@ export default function SellerDashboardPage() {
                  const compressedFile = await compressImage(image);
                  const formData = new FormData();
                  formData.append("image", compressedFile);
-                 formData.append("userId", user.uid);
-                 formData.append("path", `products/${user.uid}`);
+                 formData.append("userId", user.id);
+                 formData.append("path", `products/${user.id}`);
                  const result = await uploadAndProcessImage(formData);
                  if (!result.success || !result.imageUrl) {
                     throw new Error(result.message || 'Error en la subida de imagen de producto.');
@@ -1636,7 +1634,7 @@ return (
                                                 </DropdownMenuTrigger>
                                                 <DropdownMenuContent align="end">
                                                      <DropdownMenuItem onClick={() => handleEditProduct(product)}><Pencil className="mr-2 text-primary" />Editar producto</DropdownMenuItem>
-                                                    <DropdownMenuItem asChild><Link href={`/vendedor/${user?.uid}/producto/${product.id}`}><Eye className="mr-2 text-blue-400"/>Ver en tienda</Link></DropdownMenuItem>
+                                                    <DropdownMenuItem asChild><Link href={`/vendedor/${user?.id}/producto/${product.id}`}><Eye className="mr-2 text-blue-400"/>Ver en tienda</Link></DropdownMenuItem>
                                                     <DropdownMenuItem onClick={() => handleDuplicateProduct(product)}><Copy className="mr-2 text-green-400"/>Duplicar</DropdownMenuItem>
                                                     <DropdownMenuSeparator />
                                                     <AlertDialog>
@@ -1700,6 +1698,7 @@ return (
     
 
     
+
 
 
 

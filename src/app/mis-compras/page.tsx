@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useMemo } from 'react';
@@ -97,7 +98,7 @@ export default function MisComprasPage() {
 
     useEffect(() => {
         if (user && userLoaded) {
-            loadUserOrders(user.uid);
+            loadUserOrders(user.id);
         }
     }, [user, userLoaded, loadUserOrders]);
 
@@ -122,7 +123,7 @@ export default function MisComprasPage() {
         }
     }, [orders, sellersLoaded, getSellerById, sellersMap]);
 
-    const buyerOrders = useMemo(() => orders.filter(o => o.buyer.id === user?.uid), [orders, user]);
+    const buyerOrders = useMemo(() => orders.filter(o => o.buyer.id === user?.id), [orders, user]);
 
     if (!userLoaded || !ordersLoaded || !sellersLoaded) {
         return <AuthLoader />;

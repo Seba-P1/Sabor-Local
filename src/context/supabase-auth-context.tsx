@@ -91,64 +91,64 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
   }, [supabase]);
   
   const loginWithEmail = useCallback(
-  async (email: string, password: string): Promise<SupabaseUser | null> => {
-    setAuthError(null);
-    setIsLoading(true);
-    
-    console.log('=== INICIO LOGIN DEBUG ===');
-    console.log('1. Email recibido:', email);
-    console.log('2. Password length:', password.length);
-    console.log('3. Supabase URL:', process.env.NEXT_PUBLIC_SUPABASE_URL);
-    console.log('4. Anon Key present:', !!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
-    
-    const cleanEmail = email.trim().toLowerCase();
-    console.log('5. Email limpio:', cleanEmail);
-    
-    try {
-      console.log('6. Llamando a signInWithPassword...');
+    async (email: string, password: string): Promise<SupabaseUser | null> => {
+      setAuthError(null);
+      setIsLoading(true);
       
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email: cleanEmail,
-        password: password,
-      });
+      console.log('=== INICIO LOGIN DEBUG ===');
+      console.log('1. Email recibido:', email);
+      console.log('2. Password length:', password.length);
+      console.log('3. Supabase URL:', process.env.NEXT_PUBLIC_SUPABASE_URL);
+      console.log('4. Anon Key present:', !!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+      
+      const cleanEmail = email.trim().toLowerCase();
+      console.log('5. Email limpio:', cleanEmail);
+      
+      try {
+        console.log('6. Llamando a signInWithPassword...');
+        
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email: cleanEmail,
+          password: password,
+        });
 
-      console.log('7. Respuesta recibida');
-      console.log('   - Error presente:', !!error);
-      console.log('   - Error code:', error?.code);
-      console.log('   - Error message:', error?.message);
-      console.log('   - Error status:', error?.status);
-      console.log('   - Data user presente:', !!data?.user);
-      console.log('   - Data session presente:', !!data?.session);
+        console.log('7. Respuesta recibida');
+        console.log('   - Error presente:', !!error);
+        console.log('   - Error code:', error?.code);
+        console.log('   - Error message:', error?.message);
+        console.log('   - Error status:', error?.status);
+        console.log('   - Data user presente:', !!data?.user);
+        console.log('   - Data session presente:', !!data?.session);
 
-      if (error) {
-        console.error('8. Error detectado, llamando handleAuthError');
+        if (error) {
+          console.error('8. Error detectado, llamando handleAuthError');
+          handleAuthError(error);
+          return null;
+        }
+
+        if (!data.user) {
+          console.error('9. No hay usuario en la respuesta');
+          setAuthError("No se pudo autenticar el usuario.");
+          return null;
+        }
+
+        console.log('10. Login exitoso, usuario ID:', data.user.id);
+        console.log('=== FIN LOGIN DEBUG ===');
+        return data.user;
+      } catch (error: any) {
+        console.error('11. ERROR INESPERADO:', {
+          message: error?.message,
+          code: error?.code,
+          stack: error?.stack
+        });
         handleAuthError(error);
         return null;
+      } finally {
+        setIsLoading(false);
       }
-
-      if (!data.user) {
-        console.error('9. No hay usuario en la respuesta');
-        setAuthError("No se pudo autenticar el usuario.");
-        return null;
-      }
-
-      console.log('10. Login exitoso, usuario ID:', data.user.id);
-      console.log('=== FIN LOGIN DEBUG ===');
-      return data.user;
-    } catch (error: any) {
-      console.error('11. ERROR INESPERADO:', {
-        message: error?.message,
-        code: error?.code,
-        stack: error?.stack
-      });
-      handleAuthError(error);
-      return null;
-    } finally {
-      setIsLoading(false);
-    }
-  },
-  [supabase, handleAuthError]
-);
+    },
+    [supabase, handleAuthError]
+  );
   
   const registerWithEmail = useCallback(
     async (email: string, password: string): Promise<SupabaseUser | null> => {
@@ -304,5 +304,3 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
     </SupabaseAuthContext.Provider>
   );
 };
-
-    
