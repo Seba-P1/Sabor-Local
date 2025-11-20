@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useCallback } from 'react';
@@ -56,13 +57,13 @@ export function useProducts() {
       // Validación estricta - NO hacer nada si no hay user
       if (!user || !user.id) {
         console.log('⏳ Esperando autenticación...');
-        setLoading(false); // No mostrar loading infinito
+        setIsLoading(false); // No mostrar loading infinito
         return;
       }
 
       if (!userProfile || !userProfile.id) {
         console.log('⏳ Esperando perfil de usuario...');
-        setLoading(false);
+        setIsLoading(false);
         return;
       }
 
@@ -73,11 +74,11 @@ export function useProducts() {
       // Validación adicional antes de la query
       if (typeof user.id !== 'string' || user.id === 'undefined') {
         console.error('❌ User ID inválido:', user.id);
-        setLoading(false);
+        setIsLoading(false);
         return;
       }
 
-      setLoading(true);
+      setIsLoading(true);
       setError(null);
       
       try {
@@ -99,7 +100,7 @@ export function useProducts() {
         if (!data || data.length === 0) {
           console.log('ℹ️ No hay productos');
           setProducts([]);
-          setLoading(false);
+          setIsLoading(false);
           return;
         }
         
@@ -125,7 +126,7 @@ export function useProducts() {
         handleError(err, 'fetchProducts');
         setProducts([]);
       } finally {
-        setLoading(false);
+        setIsLoading(false);
       }
     };
 

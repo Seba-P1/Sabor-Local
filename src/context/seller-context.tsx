@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { createContext, useState, useMemo, useCallback } from "react";
 import type { SellerContextType, PublicUserProfile } from "@/types";
 import { createClient } from "@/lib/supabase/client";
-import { useSupabaseUser } from "@/hooks/use-supabase-user";
+import { useUser } from "@/hooks/use-user";
 
 export const SellerContext = createContext<SellerContextType | undefined>(undefined);
 
@@ -15,7 +15,7 @@ export const SellerContext = createContext<SellerContextType | undefined>(undefi
 export const SellerProvider = ({ children }: { children: ReactNode }) => {
   const [isLoaded, setIsLoaded] = useState(true);
   // Se actualiza para usar el hook de Supabase.
-  const { userProfile, updateUserProfile, addRoleToUser } = useSupabaseUser();
+  const { userProfile, updateUserProfile, addRoleToUser } = useUser();
   
   const getSellerById = useCallback(async (id: string): Promise<PublicUserProfile | null> => {
     if (!id) return null;
@@ -41,6 +41,7 @@ export const SellerProvider = ({ children }: { children: ReactNode }) => {
                 bio: data.seller_description || '',
                 reputation: { average: data.seller_reputation || 0, count: 0},
                 avatar: data.avatar_url || '',
+                shippingPrice: 0, // Placeholder
             }
           } as PublicUserProfile;
         }

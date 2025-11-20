@@ -461,10 +461,8 @@ export default function SellerDashboardPage() {
   };
 
   useEffect(() => {
-    // if (user && !isAuthLoading) {
-      // loadUserOrders(user.id);
-    // }
-  }, [user, isAuthLoading, loadUserOrders]);
+    // loadUserOrders(user.id);
+  }, []);
 
   useEffect(() => {
     if (isAuthLoading) return;
@@ -490,14 +488,12 @@ export default function SellerDashboardPage() {
   }, [user, isAuthLoading, userProfile, router, resetSellerForm]);
   
   useEffect(() => {
-    // Ya no se necesita, useProducts se encarga
-  }, []);
-  
-  useEffect(() => {
-    // if (user && ratingsLoaded && userProfile?.sellerProfile) {
     setSellerRatings([]);
-    // }
-  }, [user, ratingsLoaded, getRatingsForUser, userProfile]);
+  }, []);
+
+  useEffect(() => {
+      setSellerActiveAlerts([]);
+  }, []);
 
   const {
     register: registerProduct,
@@ -545,12 +541,6 @@ export default function SellerDashboardPage() {
       router.replace('/dashboard/vendedor');
     }
   }, [searchParams, router, toast]);
-
-  useEffect(() => {
-      if (!user) return;
-      // Lógica de alertas a migrar
-      setSellerActiveAlerts([]);
-  }, [user]);
 
   const sellerOrders = useMemo(() => {
     if (!user) return [];
@@ -1724,6 +1714,7 @@ return (
     
 
     
+
 
 
 

@@ -44,6 +44,7 @@ export const useSellers = (): SellerContextType => {
                 bio: data.seller_description || '',
                 reputation: { average: data.seller_reputation || 0, count: 0},
                 avatar: data.avatar_url || '',
+                shippingPrice: 0, // Placeholder
             }
           } as PublicUserProfile;
         }
