@@ -342,6 +342,14 @@ export default function SellerDashboardPage() {
     updateProduct, 
     getProductById 
   } = useProducts();
+  
+  useEffect(() => {
+    console.log('🔄 PAGE useProducts CAMBIÓ:', { 
+      productsLoading, 
+      sellerProductsCount: sellerProducts.length 
+    });
+  }, [productsLoading, sellerProducts]);
+
   const { orders, loadUserOrders, updateOrderStatus, setBuyerAsRated, isLoaded: ordersLoaded } = useOrders();
   const { createShippingAlert } = useShippingAlerts();
   const { getRatingsForUser, isLoaded: ratingsLoaded } = useRatings();
@@ -546,21 +554,16 @@ export default function SellerDashboardPage() {
     }
   }, [searchParams, router, toast]);
 
-  const sellerOrders = useMemo(() => {
+  const ordersReadyForShipping = useMemo(() => {
     if (!user) return [];
     return orders
-      .filter(o => o.sellerId === user.id && o.status && statusConfig[o.status])
-  }, [orders, user]);
-
-  const ordersReadyForShipping = useMemo(() => {
-    return sellerOrders.filter(
-      o => o.status === 'aceptado' && o.shippingOption === 'delivery' && !sellerActiveAlerts.some(sa => sa.orderId === o.id)
-    );
-  }, [sellerOrders, sellerActiveAlerts]);
+      .filter(o => o.sellerId === user.id && o.status === 'aceptado' && o.shippingOption === 'delivery' && !sellerActiveAlerts.some(sa => sa.orderId === o.id));
+  }, [orders, user, sellerActiveAlerts]);
   
   const pendingOrdersCount = useMemo(() => {
-    return sellerOrders.filter(o => o.status === 'pendiente' && o.paymentStatus === 'approved').length;
-  }, [sellerOrders]);
+    if (!user) return 0;
+    return orders.filter(o => o.sellerId === user.id && o.status === 'pendiente' && o.paymentStatus === 'approved').length;
+  }, [orders, user]);
 
   const handleMercadoPagoConnect = useCallback(() => {
     if (!user || !userProfile?.sellerProfile) {
@@ -1419,9 +1422,9 @@ return (
                         <CardDescription className="text-xs sm:text-sm">Gestiona todos los pedidos que has recibido.</CardDescription>
                     </CardHeader>
                     <CardContent className="p-4 sm:p-6 pt-0">
-                        {sellerOrders.length > 0 ? (
+                        {orders.filter(o => o.sellerId === user.id).length > 0 ? (
                             <div className="space-y-4">
-                                {sellerOrders.map(order => {
+                                {orders.filter(o => o.sellerId === user.id).map(order => {
                                     if (!order.status || !statusConfig[order.status]) return null;
                                     const { icon: StatusIcon, label: statusLabel, color: statusColor } = statusConfig[order.status];
                                     const isPaid = order.paymentStatus === 'approved';
@@ -1719,9 +1722,4 @@ return (
 
     
 
-
-
-
-
-
-
+    

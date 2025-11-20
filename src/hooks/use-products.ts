@@ -24,33 +24,6 @@ export function useProducts() {
     console.log('👥 UserProfile disponible:', !!userProfile);
   }, [user, userProfile]);
   
-  const handleError = useCallback((err: any, context: string) => {
-    console.error(`❌ Error in ${context}:`, err);
-    console.error('Error completo:', JSON.stringify(err, null, 2));
-    console.error('Error details:', {
-      message: err?.message,
-      details: err?.details,
-      hint: err?.hint,
-      code: err?.code,
-      statusCode: err?.statusCode,
-    });
-    
-    let errorMessage = "Ocurrió un error inesperado.";
-    
-    if (err.code === '42501' || err.code === 'PGRST301') {
-      errorMessage = "No tienes permiso para realizar esta acción.";
-    } else if (err.message) {
-      errorMessage = err.message;
-    }
-    
-    setError(new Error(errorMessage));
-    toast({
-        variant: "destructive",
-        title: `Error en ${context}`,
-        description: errorMessage,
-    });
-  }, [toast]);
-  
   // Cargar productos del vendedor
   useEffect(() => {
     if (isLoadingRef.current) {
@@ -73,22 +46,20 @@ export function useProducts() {
         setLoading(false);
         return;
       }
-
+      
+      isLoadingRef.current = true;
+      
       console.log('🔍 Cargando productos para seller:', user.id);
-      console.log('📋 User ID válido:', user.id);
       
       if (typeof user.id !== 'string' || user.id === 'undefined') {
         console.error('❌ User ID inválido:', user.id);
-        setProducts([]);
         setLoading(false);
+        isLoadingRef.current = false;
         return;
       }
 
-      isLoadingRef.current = true;
-      setLoading(true);
-      setError(null);
-      
       try {
+        setLoading(true);
         const supabase = createClient();
         console.log('📡 Ejecutando query a Supabase...');
         
@@ -101,9 +72,10 @@ export function useProducts() {
         console.log('📦 Respuesta completa:', { data, error: fetchError, hasData: !!data, dataLength: data?.length });
 
         if (fetchError) {
-            handleError(fetchError, 'fetchProducts');
-            setProducts([]);
-            return;
+          console.error('❌ Error Supabase:', fetchError);
+          setError(fetchError as any);
+          setProducts([]);
+          return;
         }
         
         console.log('✅ Productos recibidos:', data?.length || 0);
@@ -131,7 +103,8 @@ export function useProducts() {
         }
 
       } catch (err) {
-        handleError(err, 'fetchProducts');
+        console.error('❌ Error inesperado:', err);
+        setError(err as Error);
         setProducts([]);
       } finally {
         setLoading(false);
@@ -145,8 +118,8 @@ export function useProducts() {
 
   const addProduct = useCallback(async (productData: Omit<Product, 'id' | 'seller' | 'createdAt' | 'sellerId' | 'isActive'>): Promise<Product | null> => {
     if (!user?.id || !userProfile) {
-      handleError(new Error("Usuario no autenticado"), 'addProduct');
-      return null;
+      console.error('❌ No hay usuario autenticado para addProduct');
+      throw new Error('Usuario no autenticado');
     }
 
     try {
@@ -170,7 +143,10 @@ export function useProducts() {
             .select('id, name, description, price, category, image_url, is_active, stock, created_at')
             .single();
 
-        if (error) throw error;
+        if (error) {
+          console.error('❌ Error al insertar:', error);
+          throw error;
+        }
         
         console.log('✅ Producto creado:', data);
         
@@ -193,16 +169,21 @@ export function useProducts() {
         toast({ title: "¡Éxito!", description: "Producto agregado correctamente."});
         return newProduct;
         
-    } catch(err) {
-        handleError(err, 'addProduct');
+    } catch(err: any) {
+        setError(err);
+        toast({
+            variant: "destructive",
+            title: `Error en addProduct`,
+            description: err.message,
+        });
         return null;
     }
-  }, [user, userProfile, handleError, toast]);
+  }, [user, userProfile, toast]);
 
   const updateProduct = useCallback(async (productId: string, productData: Partial<Omit<Product, 'id' | 'seller'>>) => {
     if (!user?.id) {
-      handleError(new Error("Usuario no autenticado"), 'updateProduct');
-      return;
+      console.error('❌ No hay usuario autenticado para updateProduct');
+      throw new Error('Usuario no autenticado');
     }
     
     try {
@@ -228,7 +209,10 @@ export function useProducts() {
         .eq('id', productId)
         .eq('seller_id', user.id);
       
-      if (error) throw error;
+      if (error) {
+        console.error('❌ Error al actualizar:', error);
+        throw error;
+      }
 
       console.log('✅ Producto actualizado');
       
@@ -242,15 +226,20 @@ export function useProducts() {
       
       toast({ title: "¡Éxito!", description: "Producto actualizado correctamente."});
       
-    } catch (err) {
-      handleError(err, 'updateProduct');
+    } catch (err: any) {
+      setError(err);
+      toast({
+          variant: "destructive",
+          title: `Error en updateProduct`,
+          description: err.message,
+      });
     }
-  }, [user, handleError, toast]);
+  }, [user, toast]);
 
   const removeProduct = useCallback(async (productId: string) => {
     if (!user?.id) {
-      handleError(new Error("Usuario no autenticado"), 'removeProduct');
-      return;
+      console.error('❌ No hay usuario autenticado para removeProduct');
+      throw new Error('Usuario no autenticado');
     }
     
     try {
@@ -264,7 +253,10 @@ export function useProducts() {
             .eq('id', productId)
             .eq('seller_id', user.id);
         
-        if (error) throw error;
+        if (error) {
+          console.error('❌ Error al eliminar:', error);
+          throw error;
+        }
 
         console.log('✅ Producto desactivado');
         
@@ -274,19 +266,24 @@ export function useProducts() {
         
         toast({ title: "Producto eliminado", description: "El producto ha sido desactivado."});
         
-    } catch (err) {
-      handleError(err, 'removeProduct');
+    } catch (err: any) {
+      setError(err);
+      toast({
+          variant: "destructive",
+          title: `Error en removeProduct`,
+          description: err.message,
+      });
     }
-  }, [user, handleError, toast]);
+  }, [user, toast]);
 
-  const getProductById = useCallback(async (productId: string): Promise<Product | null> => {
-    if (!user?.id || !userProfile) {
-        handleError(new Error("Usuario no autenticado para getProductById"), "getProductById");
+  const getProductById = useCallback(async (sellerId: string, productId: string): Promise<Product | null> => {
+    if (!userProfile) {
+        console.error('❌ No hay userProfile para getProductById');
         return null;
     };
     
     try {
-        console.log('🔍 Buscando producto por ID:', productId);
+        console.log('🔍 Buscando producto por ID:', productId, 'del vendedor:', sellerId);
         
         const supabase = createClient();
         
@@ -294,6 +291,7 @@ export function useProducts() {
             .from('products')
             .select('*')
             .eq('id', productId)
+            .eq('seller_id', sellerId)
             .single();
             
         if (error) {
@@ -321,15 +319,25 @@ export function useProducts() {
           createdAt: new Date(data.created_at) as any,
         };
         
-    } catch(err) {
-        handleError(err, 'getProductById');
+    } catch(err: any) {
+        setError(err);
+        toast({
+            variant: "destructive",
+            title: `Error en getProductById`,
+            description: err.message,
+        });
         return null;
     }
-  }, [user, userProfile, handleError]);
+  }, [userProfile, toast]);
+
+  console.log('📤 useProducts RETORNANDO:', { 
+    productsCount: products.length, 
+    isLoading: loading 
+  });
 
   return { 
     products, 
-    isLoading: loading, 
+    isLoading: loading,
     error, 
     addProduct, 
     updateProduct, 
@@ -337,3 +345,5 @@ export function useProducts() {
     getProductById,
   };
 }
+
+    
