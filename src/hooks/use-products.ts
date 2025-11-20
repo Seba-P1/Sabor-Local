@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { useUser } from './use-user';
 import type { Product } from '@/types';
@@ -13,6 +14,7 @@ export function useProducts() {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<Error | null>(null);
+  const isLoadingRef = useRef(false);
 
   // Debug: verificar estado de autenticación
   useEffect(() => {
@@ -51,12 +53,17 @@ export function useProducts() {
   
   // Cargar productos del vendedor
   useEffect(() => {
+    if (isLoadingRef.current) {
+        console.log('⏭️ Ya hay una carga en proceso, saltando...');
+        return;
+    }
+
     const fetchProducts = async () => {
       // Validación estricta - NO hacer nada si no hay user
       if (!user || !user.id) {
         console.log('⏳ Esperando autenticación...');
         setProducts([]);
-        setLoading(false); 
+        setLoading(false);
         return;
       }
 
@@ -72,14 +79,18 @@ export function useProducts() {
       
       if (typeof user.id !== 'string' || user.id === 'undefined') {
         console.error('❌ User ID inválido:', user.id);
+        setProducts([]);
         setLoading(false);
         return;
       }
 
+      isLoadingRef.current = true;
       setLoading(true);
+      setError(null);
       
       try {
         const supabase = createClient();
+        console.log('📡 Ejecutando query a Supabase...');
         
         const { data, error: fetchError } = await supabase
           .from('products')
@@ -87,15 +98,18 @@ export function useProducts() {
           .eq('seller_id', user.id)
           .order('created_at', { ascending: false });
 
+        console.log('📦 Respuesta completa:', { data, error: fetchError, hasData: !!data, dataLength: data?.length });
+
         if (fetchError) {
-            console.error('❌ Error al cargar productos:', fetchError);
-            throw fetchError;
+            handleError(fetchError, 'fetchProducts');
+            setProducts([]);
+            return;
         }
         
         console.log('✅ Productos recibidos:', data?.length || 0);
         
         if (!data || data.length === 0) {
-          console.log('ℹ️ No hay productos');
+          console.log('ℹ️ No hay productos para este vendedor');
           setProducts([]);
         } else {
             const mappedProducts: Product[] = data.map((p: any) => ({
@@ -112,6 +126,7 @@ export function useProducts() {
                 variants: [],
                 createdAt: new Date(p.created_at) as any,
             }));
+            console.log('🗂️ Productos mapeados:', mappedProducts.length);
             setProducts(mappedProducts);
         }
 
@@ -120,6 +135,8 @@ export function useProducts() {
         setProducts([]);
       } finally {
         setLoading(false);
+        isLoadingRef.current = false;
+        console.log('✅ Carga completada, loading=false');
       }
     };
 
@@ -128,8 +145,7 @@ export function useProducts() {
 
   const addProduct = useCallback(async (productData: Omit<Product, 'id' | 'seller' | 'createdAt' | 'sellerId' | 'isActive'>): Promise<Product | null> => {
     if (!user?.id || !userProfile) {
-      console.error('❌ No hay usuario autenticado para addProduct');
-      toast({ variant: "destructive", title: "Error", description: "Usuario no autenticado" });
+      handleError(new Error("Usuario no autenticado"), 'addProduct');
       return null;
     }
 
@@ -154,10 +170,7 @@ export function useProducts() {
             .select('id, name, description, price, category, image_url, is_active, stock, created_at')
             .single();
 
-        if (error) {
-          console.error('❌ Error al insertar:', error);
-          throw error;
-        }
+        if (error) throw error;
         
         console.log('✅ Producto creado:', data);
         
@@ -186,10 +199,9 @@ export function useProducts() {
     }
   }, [user, userProfile, handleError, toast]);
 
-  const updateProduct = useCallback(async (productId: string, productData: Partial<Product>) => {
+  const updateProduct = useCallback(async (productId: string, productData: Partial<Omit<Product, 'id' | 'seller'>>) => {
     if (!user?.id) {
-      console.error('❌ No hay usuario autenticado para updateProduct');
-      toast({ variant: "destructive", title: "Error", description: "Usuario no autenticado" });
+      handleError(new Error("Usuario no autenticado"), 'updateProduct');
       return;
     }
     
@@ -216,10 +228,7 @@ export function useProducts() {
         .eq('id', productId)
         .eq('seller_id', user.id);
       
-      if (error) {
-        console.error('❌ Error al actualizar:', error);
-        throw error;
-      }
+      if (error) throw error;
 
       console.log('✅ Producto actualizado');
       
@@ -240,8 +249,7 @@ export function useProducts() {
 
   const removeProduct = useCallback(async (productId: string) => {
     if (!user?.id) {
-      console.error('❌ No hay usuario autenticado para removeProduct');
-      toast({ variant: "destructive", title: "Error", description: "Usuario no autenticado" });
+      handleError(new Error("Usuario no autenticado"), 'removeProduct');
       return;
     }
     
@@ -256,10 +264,7 @@ export function useProducts() {
             .eq('id', productId)
             .eq('seller_id', user.id);
         
-        if (error) {
-          console.error('❌ Error al eliminar:', error);
-          throw error;
-        }
+        if (error) throw error;
 
         console.log('✅ Producto desactivado');
         
@@ -275,7 +280,7 @@ export function useProducts() {
   }, [user, handleError, toast]);
 
   const getProductById = useCallback(async (productId: string): Promise<Product | null> => {
-     if (!user?.id || !userProfile) {
+    if (!user?.id || !userProfile) {
         handleError(new Error("Usuario no autenticado para getProductById"), "getProductById");
         return null;
     };
@@ -289,7 +294,6 @@ export function useProducts() {
             .from('products')
             .select('*')
             .eq('id', productId)
-            .eq('seller_id', user.id)
             .single();
             
         if (error) {
@@ -311,7 +315,7 @@ export function useProducts() {
           category: data.category,
           stock: data.stock || 0,
           isActive: data.is_active,
-          sellerId: user.id,
+          sellerId: data.seller_id,
           seller: userProfile as any,
           variants: [],
           createdAt: new Date(data.created_at) as any,
@@ -325,7 +329,7 @@ export function useProducts() {
 
   return { 
     products, 
-    isLoading: loading,
+    isLoading: loading, 
     error, 
     addProduct, 
     updateProduct, 
