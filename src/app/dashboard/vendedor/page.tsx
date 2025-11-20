@@ -359,6 +359,11 @@ export default function SellerDashboardPage() {
   const [isUploading, setIsUploading] = useState(false);
   
   const [isHeaderVisible, setIsHeaderVisible] = useState(true);
+
+  console.log('🎨 VendedorDashboard renderizado');
+  console.log('👤 User disponible:', !!user, user?.id);
+  console.log('📦 Products loading:', productsLoading);
+  console.log('📦 Products count:', sellerProducts.length);
   
   const handleScroll = useCallback(() => {
     const currentScrollY = window.scrollY;
@@ -800,6 +805,27 @@ export default function SellerDashboardPage() {
 if (isAuthLoading || !ordersLoaded) {
   return <AuthLoader />;
 }
+
+if (!user || !user.id) {
+    return (
+      <div className="container mx-auto px-4 py-8">
+        <div className="text-center">
+          <p>Cargando autenticación...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Mostrar loading mientras se cargan productos
+  if (productsLoading) {
+    return (
+      <div className="container mx-auto px-4 py-8">
+        <div className="text-center">
+          <p>Cargando productos...</p>
+        </div>
+      </div>
+    );
+  }
 
 const displaySeller = userProfile?.sellerProfile || {
     storeName: user?.displayName || "Nuevo Vendedor",
@@ -1698,6 +1724,7 @@ return (
     
 
     
+
 
 
 
