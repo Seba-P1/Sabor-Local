@@ -14,6 +14,15 @@ export function useProducts() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
 
+  // Debug: verificar estado de autenticación
+  useEffect(() => {
+    console.log('🔄 use-products montado');
+    console.log('👤 User disponible:', !!user);
+    console.log('📋 User ID:', user?.id);
+    console.log('👥 UserProfile disponible:', !!userProfile);
+  }, [user, userProfile]);
+
+
   const handleError = useCallback((err: any, context: string) => {
     console.error(`❌ Error in ${context}:`, err);
     console.error('Error completo:', JSON.stringify(err, null, 2));
@@ -43,26 +52,41 @@ export function useProducts() {
   
   // Cargar productos del vendedor
   useEffect(() => {
-    if (!user || !userProfile) {
-      console.log('⏳ Esperando user/userProfile...');
-      setProducts([]);
-      setIsLoading(false);
-      return;
-    }
-
     const fetchProducts = async () => {
-      console.log('🔍 Cargando productos para seller:', user.uid);
-      setIsLoading(true);
+      // Validación estricta - NO hacer nada si no hay user
+      if (!user || !user.id) {
+        console.log('⏳ Esperando autenticación...');
+        setLoading(false); // No mostrar loading infinito
+        return;
+      }
+
+      if (!userProfile || !userProfile.id) {
+        console.log('⏳ Esperando perfil de usuario...');
+        setLoading(false);
+        return;
+      }
+
+      // SOLO si tenemos user.id y userProfile.id procedemos
+      console.log('🔍 Cargando productos para seller:', user.id);
+      console.log('📋 User ID válido:', user.id);
+      
+      // Validación adicional antes de la query
+      if (typeof user.id !== 'string' || user.id === 'undefined') {
+        console.error('❌ User ID inválido:', user.id);
+        setLoading(false);
+        return;
+      }
+
+      setLoading(true);
       setError(null);
       
       try {
-        // ✅ Crear cliente DENTRO de la función async
         const supabase = createClient();
         
         const { data, error: fetchError } = await supabase
           .from('products')
           .select('id, name, description, price, category, image_url, is_active, stock, created_at')
-          .eq('seller_id', user.uid)
+          .eq('seller_id', user.id)
           .order('created_at', { ascending: false });
 
         if (fetchError) {
@@ -75,6 +99,7 @@ export function useProducts() {
         if (!data || data.length === 0) {
           console.log('ℹ️ No hay productos');
           setProducts([]);
+          setLoading(false);
           return;
         }
         
@@ -87,29 +112,33 @@ export function useProducts() {
           category: p.category,
           stock: p.stock || 0,
           isActive: p.is_active,
-          sellerId: user.uid,
+          sellerId: user.id,
           seller: userProfile as any,
           variants: [],
           createdAt: new Date(p.created_at) as any,
         }));
         
-        console.log('✅ Productos mapeados:', mappedProducts);
+        console.log('✅ Productos mapeados:', mappedProducts.length);
         setProducts(mappedProducts);
 
       } catch (err) {
         handleError(err, 'fetchProducts');
         setProducts([]);
       } finally {
-        setIsLoading(false);
+        setLoading(false);
       }
     };
 
     fetchProducts();
-  }, [user, userProfile, handleError]);
+  }, [user, user?.id, userProfile, userProfile?.id, handleError]);
 
   const addProduct = useCallback(async (productData: Omit<Product, 'id' | 'seller' | 'createdAt' | 'sellerId' | 'isActive'>): Promise<Product | null> => {
-    if (!user || !userProfile) {
-      toast({ variant: "destructive", title: "Error", description: "Usuario no autenticado" });
+    if (!user?.id) {
+      console.error('❌ No hay usuario autenticado');
+      throw new Error('Usuario no autenticado');
+    }
+    if (!userProfile) {
+      toast({ variant: "destructive", title: "Error", description: "Perfil de usuario no disponible." });
       return null;
     }
 
@@ -121,7 +150,7 @@ export function useProducts() {
         const { data, error } = await supabase
             .from('products')
             .insert({
-                seller_id: user.uid,
+                seller_id: user.id,
                 name: productData.name,
                 description: productData.description,
                 price: productData.basePrice,
@@ -150,7 +179,7 @@ export function useProducts() {
           category: data.category,
           stock: data.stock || 0,
           isActive: data.is_active,
-          sellerId: user.uid,
+          sellerId: user.id,
           seller: userProfile as any,
           variants: [],
           createdAt: new Date(data.created_at) as any,
@@ -167,9 +196,9 @@ export function useProducts() {
   }, [user, userProfile, handleError, toast]);
 
   const updateProduct = useCallback(async (productId: string, productData: Partial<Product>) => {
-    if (!user) {
-      toast({ variant: "destructive", title: "Error", description: "Usuario no autenticado" });
-      return;
+    if (!user?.id) {
+      console.error('❌ No hay usuario autenticado');
+      throw new Error('Usuario no autenticado');
     }
     
     try {
@@ -193,7 +222,7 @@ export function useProducts() {
         .from('products')
         .update(updatePayload)
         .eq('id', productId)
-        .eq('seller_id', user.uid);
+        .eq('seller_id', user.id);
       
       if (error) {
         console.error('❌ Error al actualizar:', error);
@@ -218,9 +247,9 @@ export function useProducts() {
   }, [user, handleError, toast]);
 
   const removeProduct = useCallback(async (productId: string) => {
-    if (!user) {
-      toast({ variant: "destructive", title: "Error", description: "Usuario no autenticado" });
-      return;
+    if (!user?.id) {
+      console.error('❌ No hay usuario autenticado');
+      throw new Error('Usuario no autenticado');
     }
     
     try {
@@ -232,7 +261,7 @@ export function useProducts() {
             .from('products')
             .update({ is_active: false })
             .eq('id', productId)
-            .eq('seller_id', user.uid);
+            .eq('seller_id', user.id);
         
         if (error) {
           console.error('❌ Error al eliminar:', error);
@@ -252,19 +281,23 @@ export function useProducts() {
     }
   }, [user, handleError, toast]);
 
-  const getProductById = useCallback(async (productId: string): Promise<Product | null> => {
-    // This function might be called for other sellers' products, so we can't enforce user.uid match here
+  const getProductById = useCallback(async (sellerId: string, productId: string): Promise<Product | null> => {
+     if (!user?.id) {
+      console.error('❌ No hay usuario autenticado');
+      throw new Error('Usuario no autenticado');
+    }
     if (!userProfile) return null;
     
     try {
-        console.log('🔍 Buscando producto:', productId);
+        console.log('🔍 Buscando producto por ID:', productId, 'del vendedor:', sellerId);
         
         const supabase = createClient();
         
         const { data, error } = await supabase
             .from('products')
-            .select('*')
+            .select('*, seller:profiles!seller_id(*)')
             .eq('id', productId)
+            .eq('seller_id', sellerId)
             .single();
             
         if (error) {
@@ -276,11 +309,8 @@ export function useProducts() {
         }
         
         console.log('✅ Producto encontrado:', data);
+        const sellerData = data.seller as any;
         
-        // We need the seller profile, which we may not have if it's not the current user
-        // This is a simplification; a better approach might be another query.
-        const sellerData = data.seller_id === user?.uid ? userProfile : { id: data.seller_id, name: 'Vendedor Desconocido', roles: ['seller'] };
-
         return {
           id: data.id,
           name: data.name,
@@ -291,7 +321,17 @@ export function useProducts() {
           stock: data.stock || 0,
           isActive: data.is_active,
           sellerId: data.seller_id,
-          seller: sellerData as any,
+          seller: {
+            id: sellerData.id,
+            name: sellerData.display_name,
+            avatar: sellerData.avatar_url,
+            roles: sellerData.roles,
+            sellerProfile: {
+              storeName: sellerData.seller_business_name,
+              bio: sellerData.seller_description,
+              avatar: sellerData.avatar_url,
+            }
+          } as any,
           variants: [],
           createdAt: new Date(data.created_at) as any,
         };
