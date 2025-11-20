@@ -346,6 +346,15 @@ export default function SellerDashboardPage() {
   const { createShippingAlert } = useShippingAlerts();
   const { getRatingsForUser, isLoaded: ratingsLoaded } = useRatings();
   
+  console.log('🎨 VENDEDOR PAGE RENDER');
+  console.log('isAuthLoading:', isAuthLoading);
+  console.log('user exists:', !!user);
+  console.log('user.id:', user?.id);
+  console.log('userProfile exists:', !!userProfile);
+  console.log('productsLoading:', productsLoading);
+  console.log('sellerProducts count:', sellerProducts.length);
+  console.log('================');
+
   const [sellerRatings, setSellerRatings] = useState<Rating[]>([]);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -359,11 +368,6 @@ export default function SellerDashboardPage() {
   const [isUploading, setIsUploading] = useState(false);
   
   const [isHeaderVisible, setIsHeaderVisible] = useState(true);
-
-  console.log('🎨 VendedorDashboard renderizado');
-  console.log('👤 User disponible:', !!user, user?.id);
-  console.log('📦 Products loading:', productsLoading);
-  console.log('📦 Products count:', sellerProducts.length);
   
   const handleScroll = useCallback(() => {
     const currentScrollY = window.scrollY;
@@ -1714,6 +1718,7 @@ return (
     
 
     
+
 
 
 
