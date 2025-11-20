@@ -23,20 +23,10 @@ export function useProducts() {
     console.log('👥 UserProfile disponible:', !!userProfile);
   }, [user, userProfile]);
 
-
   const handleError = useCallback((err: any, context: string) => {
     console.error(`❌ Error in ${context}:`, err);
-    console.error('Error completo:', JSON.stringify(err, null, 2));
-    console.error('Error details:', {
-      message: err?.message,
-      details: err?.details,
-      hint: err?.hint,
-      code: err?.code,
-      statusCode: err?.statusCode,
-    });
     
     let errorMessage = "Ocurrió un error inesperado.";
-    
     if (err.code === '42501' || err.code === 'PGRST301') {
       errorMessage = "No tienes permiso para realizar esta acción.";
     } else if (err.message) {
@@ -57,7 +47,8 @@ export function useProducts() {
       // Validación estricta - NO hacer nada si no hay user
       if (!user || !user.id) {
         console.log('⏳ Esperando autenticación...');
-        setIsLoading(false); // No mostrar loading infinito
+        setProducts([]); // Asegurarse de que no haya datos de un usuario anterior
+        setIsLoading(false);
         return;
       }
 
@@ -67,11 +58,8 @@ export function useProducts() {
         return;
       }
 
-      // SOLO si tenemos user.id y userProfile.id procedemos
       console.log('🔍 Cargando productos para seller:', user.id);
-      console.log('📋 User ID válido:', user.id);
       
-      // Validación adicional antes de la query
       if (typeof user.id !== 'string' || user.id === 'undefined') {
         console.error('❌ User ID inválido:', user.id);
         setIsLoading(false);
@@ -91,8 +79,7 @@ export function useProducts() {
           .order('created_at', { ascending: false });
 
         if (fetchError) {
-          console.error('❌ Error al cargar productos:', fetchError);
-          throw fetchError;
+            throw fetchError;
         }
         
         console.log('✅ Productos recibidos:', data?.length || 0);
@@ -100,27 +87,23 @@ export function useProducts() {
         if (!data || data.length === 0) {
           console.log('ℹ️ No hay productos');
           setProducts([]);
-          setIsLoading(false);
-          return;
+        } else {
+            const mappedProducts: Product[] = data.map((p: any) => ({
+                id: p.id,
+                name: p.name,
+                description: p.description || '',
+                basePrice: Number(p.price),
+                images: p.image_url ? [p.image_url] : [],
+                category: p.category,
+                stock: p.stock || 0,
+                isActive: p.is_active,
+                sellerId: user.id,
+                seller: userProfile as any,
+                variants: [],
+                createdAt: new Date(p.created_at) as any,
+            }));
+            setProducts(mappedProducts);
         }
-        
-        const mappedProducts: Product[] = data.map(p => ({
-          id: p.id,
-          name: p.name,
-          description: p.description || '',
-          basePrice: Number(p.price),
-          images: p.image_url ? [p.image_url] : [],
-          category: p.category,
-          stock: p.stock || 0,
-          isActive: p.is_active,
-          sellerId: user.id,
-          seller: userProfile as any,
-          variants: [],
-          createdAt: new Date(p.created_at) as any,
-        }));
-        
-        console.log('✅ Productos mapeados:', mappedProducts.length);
-        setProducts(mappedProducts);
 
       } catch (err) {
         handleError(err, 'fetchProducts');
@@ -131,23 +114,16 @@ export function useProducts() {
     };
 
     fetchProducts();
-  }, [user, user?.id, userProfile, userProfile?.id, handleError]);
+  }, [user?.id, userProfile?.id, handleError]);
 
   const addProduct = useCallback(async (productData: Omit<Product, 'id' | 'seller' | 'createdAt' | 'sellerId' | 'isActive'>): Promise<Product | null> => {
-    if (!user?.id) {
-      console.error('❌ No hay usuario autenticado');
-      throw new Error('Usuario no autenticado');
-    }
-    if (!userProfile) {
-      toast({ variant: "destructive", title: "Error", description: "Perfil de usuario no disponible." });
+    if (!user?.id || !userProfile) {
+      toast({ variant: "destructive", title: "Error", description: "Usuario no autenticado" });
       return null;
     }
 
     try {
-        console.log('➕ Agregando producto:', productData);
-        
         const supabase = createClient();
-        
         const { data, error } = await supabase
             .from('products')
             .insert({
@@ -164,12 +140,7 @@ export function useProducts() {
             .select('id, name, description, price, category, image_url, is_active, stock, created_at')
             .single();
 
-        if (error) {
-          console.error('❌ Error al insertar:', error);
-          throw error;
-        }
-        
-        console.log('✅ Producto creado:', data);
+        if (error) throw error;
         
         const newProduct: Product = {
           id: data.id,
@@ -198,15 +169,12 @@ export function useProducts() {
 
   const updateProduct = useCallback(async (productId: string, productData: Partial<Product>) => {
     if (!user?.id) {
-      console.error('❌ No hay usuario autenticado');
-      throw new Error('Usuario no autenticado');
+      toast({ variant: "destructive", title: "Error", description: "Usuario no autenticado" });
+      return;
     }
     
     try {
-      console.log('✏️ Actualizando producto:', productId, productData);
-      
       const supabase = createClient();
-      
       const updatePayload: any = {};
       if (productData.name !== undefined) updatePayload.name = productData.name;
       if (productData.description !== undefined) updatePayload.description = productData.description;
@@ -225,13 +193,8 @@ export function useProducts() {
         .eq('id', productId)
         .eq('seller_id', user.id);
       
-      if (error) {
-        console.error('❌ Error al actualizar:', error);
-        throw error;
-      }
+      if (error) throw error;
 
-      console.log('✅ Producto actualizado');
-      
       setProducts(prev => 
         prev.map(p => p.id === productId ? { 
           ...p, 
@@ -249,28 +212,20 @@ export function useProducts() {
 
   const removeProduct = useCallback(async (productId: string) => {
     if (!user?.id) {
-      console.error('❌ No hay usuario autenticado');
-      throw new Error('Usuario no autenticado');
+      toast({ variant: "destructive", title: "Error", description: "Usuario no autenticado" });
+      return;
     }
     
     try {
-        console.log('🗑️ Desactivando producto:', productId);
-        
         const supabase = createClient();
-        
         const { error } = await supabase
             .from('products')
             .update({ is_active: false })
             .eq('id', productId)
             .eq('seller_id', user.id);
         
-        if (error) {
-          console.error('❌ Error al eliminar:', error);
-          throw error;
-        }
+        if (error) throw error;
 
-        console.log('✅ Producto desactivado');
-        
         setProducts(prev => 
             prev.map(p => p.id === productId ? { ...p, isActive: false } : p)
         );
@@ -283,17 +238,13 @@ export function useProducts() {
   }, [user, handleError, toast]);
 
   const getProductById = useCallback(async (sellerId: string, productId: string): Promise<Product | null> => {
-     if (!user?.id) {
-      console.error('❌ No hay usuario autenticado');
-      throw new Error('Usuario no autenticado');
-    }
-    if (!userProfile) return null;
+     if (!user?.id || !userProfile) {
+        handleError(new Error("Usuario no autenticado para getProductById"), "getProductById");
+        return null;
+    };
     
     try {
-        console.log('🔍 Buscando producto por ID:', productId, 'del vendedor:', sellerId);
-        
         const supabase = createClient();
-        
         const { data, error } = await supabase
             .from('products')
             .select('*, seller:profiles!seller_id(*)')
@@ -309,7 +260,6 @@ export function useProducts() {
             throw error;
         }
         
-        console.log('✅ Producto encontrado:', data);
         const sellerData = data.seller as any;
         
         return {
