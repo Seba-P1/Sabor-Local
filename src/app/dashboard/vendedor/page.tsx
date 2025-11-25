@@ -109,7 +109,8 @@ const sellerSchema = z.object({
   }),
   bio: z.string().max(200, "La descripción no puede superar los 200 caracteres.").optional(),
   phone: z.string().regex(/^[0-9-+\s()]*$/, "Número de teléfono inválido.").optional(),
-  address: z.string().regex(/\\d/, "La dirección debe incluir la altura (número).").optional(),
+  street: z.string().min(5, "La calle debe tener al menos 5 caracteres.").optional().or(z.literal('')),
+  streetNumber: z.string().min(1, "La altura es requerida.").optional().or(z.literal('')),
   shippingPrice: z.coerce.number().min(0, "El costo de envío no puede ser negativo.").optional(),
   avatar: z
     .any()
@@ -120,6 +121,7 @@ const sellerSchema = z.object({
       "Solo se aceptan formatos .jpg, .jpeg, .png y .webp."
     ).or(z.string()),
 });
+
 
 type ProductFormValues = z.infer<typeof productSchema>;
 type SellerFormValues = z.infer<typeof sellerSchema>;
@@ -486,10 +488,22 @@ export default function SellerDashboardPage() {
     
     if (userProfile) {
         const sellerData = userProfile.sellerProfile;
+        const addressString = sellerData?.address || '';
+        const lastSpaceIndex = addressString.lastIndexOf(' ');
+        
+        let street = addressString;
+        let streetNumber = '';
+
+        if (lastSpaceIndex > -1 && /\d/.test(addressString.substring(lastSpaceIndex + 1))) {
+            street = addressString.substring(0, lastSpaceIndex);
+            streetNumber = addressString.substring(lastSpaceIndex + 1);
+        }
+
         const defaultProfile: SellerFormValues = {
             name: sellerData?.storeName || user.displayName || '',
             bio: sellerData?.bio || '',
-            address: sellerData?.address || '',
+            street: street,
+            streetNumber: streetNumber,
             phone: userProfile.phone || '',
             shippingPrice: sellerData?.shippingPrice || 0,
             sellerType: sellerData?.sellerType || 'cocinero',
@@ -656,12 +670,14 @@ export default function SellerDashboardPage() {
         avatarUrl = await readFileAsDataURL(compressedAvatar);
     }
     
+    const fullAddress = `${data.street || ''} ${data.streetNumber || ''}`.trim();
+    
     const sellerDataToSave: SellerProfileData = { 
         ...userProfile.sellerProfile,
         storeName: data.name,
         sellerType: data.sellerType,
         bio: data.bio || '',
-        address: data.address || '',
+        address: fullAddress,
         shippingPrice: data.shippingPrice || 0,
         avatar: avatarUrl,
     };
@@ -670,7 +686,8 @@ export default function SellerDashboardPage() {
         name: data.name,
         phone: data.phone,
         avatar: avatarUrl,
-        sellerProfile: sellerDataToSave
+        sellerProfile: sellerDataToSave,
+        address: fullAddress,
     };
 
     try {
@@ -800,10 +817,10 @@ export default function SellerDashboardPage() {
     }
 }, [userProfile, updateUserProfile, toast]);
 
-if (isAuthLoading /*|| !ordersLoaded*/) { // TODO: Re-enable ordersLoaded check once useOrders is migrated
-  return <AuthLoader />;
-}
-
+if (isAuthLoading) {
+    return <AuthLoader />;
+  }
+  
 if (!user || !user.id) {
     return (
       <div className="container mx-auto px-4 py-8">
@@ -908,13 +925,13 @@ return (
 
       {!userProfile?.sellerProfile && (
         <div className="mb-4 sm:mb-6">
-            <Card className="bg-yellow-400/20 border border-yellow-400/30">
+            <Card className="bg-yellow-100 dark:bg-yellow-900/20 border border-yellow-400/30">
                 <CardHeader className="p-4">
-                    <CardTitle className="flex items-center gap-2 text-yellow-100 text-sm sm:text-base">
+                    <CardTitle className="flex items-center gap-2 text-yellow-800 dark:text-yellow-500 text-sm sm:text-base">
                         <div className="h-2 w-2 rounded-full bg-yellow-400 animate-pulse"></div>
                         Primeros Pasos: ¡Completá tu perfil!
                     </CardTitle>
-                    <CardDescription className="text-yellow-100/90 text-xs">
+                    <CardDescription className="text-yellow-700 dark:text-yellow-400 text-xs">
                         Para empezar a vender, primero necesitamos que completes la información de tu perfil y guardes los cambios. Una vez guardado, podrás conectar tu cuenta de Mercado Pago.
                     </CardDescription>
                 </CardHeader>
@@ -1354,10 +1371,17 @@ return (
                                 <Input id="sellerPhone" {...registerSeller("phone")} className="text-sm"/>
                                 {sellerErrors.phone && <p className="text-sm text-destructive">{sellerErrors.phone.message}</p>}
                             </div>
-                            <div className="space-y-2">
-                                <Label className="text-sm sm:text-base" htmlFor="sellerAddress">Dirección de retiro (privada)</Label>
-                                <Input id="sellerAddress" {...registerSeller("address")} className="text-sm"/>
-                                {sellerErrors.address && <p className="text-sm text-destructive">{sellerErrors.address.message}</p>}
+                             <div className="grid grid-cols-3 gap-2">
+                                <div className="space-y-2 col-span-2">
+                                    <Label className="text-sm sm:text-base" htmlFor="street">Calle de retiro (privada)</Label>
+                                    <Input id="street" {...registerSeller("street")} className="text-sm"/>
+                                    {sellerErrors.street && <p className="text-sm text-destructive">{sellerErrors.street.message}</p>}
+                                </div>
+                                 <div className="space-y-2 col-span-1">
+                                    <Label className="text-sm sm:text-base" htmlFor="streetNumber">Altura</Label>
+                                    <Input id="streetNumber" {...registerSeller("streetNumber")} className="text-sm"/>
+                                    {sellerErrors.streetNumber && <p className="text-sm text-destructive">{sellerErrors.streetNumber.message}</p>}
+                                </div>
                             </div>
                         </div>
                     </CardContent>
@@ -1722,5 +1746,8 @@ return (
     
 
     
+
+    
+
 
     
