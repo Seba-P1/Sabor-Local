@@ -361,6 +361,7 @@ export default function SellerDashboardPage() {
   console.log('userProfile exists:', !!userProfile);
   console.log('productsLoading:', productsLoading);
   console.log('sellerProducts count:', sellerProducts.length);
+  console.log('🚨 ESTADO DE BLOQUEO:', { isAuthLoading, ordersLoaded, productsLoading });
   console.log('================');
 
   const [sellerRatings, setSellerRatings] = useState<Rating[]>([]);
@@ -799,7 +800,7 @@ export default function SellerDashboardPage() {
     }
 }, [userProfile, updateUserProfile, toast]);
 
-if (isAuthLoading || !ordersLoaded) {
+if (isAuthLoading /*|| !ordersLoaded*/) { // TODO: Re-enable ordersLoaded check once useOrders is migrated
   return <AuthLoader />;
 }
 
