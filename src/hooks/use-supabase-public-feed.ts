@@ -8,11 +8,11 @@ import type { Product, PublicUserProfile, Reputation } from '@/types';
 
 // Tipos de Supabase para mayor claridad
 type SupabaseProduct = Database['public']['Tables']['products']['Row'];
-type SupabaseProfile = Database['public']['Tables']['profiles']['Row'];
+type SupabaseUser = Database['public']['Tables']['users']['Row'];
 
 // Tipo para el producto con el perfil del vendedor anidado desde la consulta
 type ProductWithSellerProfile = SupabaseProduct & {
-  seller: SupabaseProfile | null;
+  seller: SupabaseUser | null;
 };
 
 // El estado que expondrá nuestro hook
@@ -43,7 +43,7 @@ export function useSupabasePublicFeed() {
           .from('products')
           .select(`
             *,
-            seller:profiles!seller_id (
+            seller:users!seller_id (
               id,
               display_name,
               avatar_url,
@@ -133,4 +133,3 @@ export function useSupabasePublicFeed() {
 
   return { data, isLoading, error };
 }
-

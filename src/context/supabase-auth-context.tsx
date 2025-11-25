@@ -8,7 +8,7 @@ import type { User as SupabaseUser, AuthError } from "@supabase/supabase-js";
 import type { Database } from "@/types/supabase";
 import type { UserContextType, UserRole } from "@/types";
 
-type Profile = Database['public']['Tables']['profiles']['Row'];
+type Profile = Database['public']['Tables']['users']['Row'];
 
 export const SupabaseAuthContext = createContext<UserContextType | undefined>(undefined);
 
@@ -49,7 +49,7 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
 
       if (sessionUser) {
         const { data: profileData, error } = await supabase
-          .from('profiles')
+          .from('users')
           .select('*')
           .eq('id', sessionUser.id)
           .single();
@@ -62,7 +62,7 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
         } else {
           // Si el perfil no existe, crear uno nuevo
           const { data: newProfile, error: insertError } = await supabase
-            .from('profiles')
+            .from('users')
             .insert({
               id: sessionUser.id,
               email: sessionUser.email!,
@@ -198,11 +198,11 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
   const updateUserProfile = useCallback(async (data: Partial<Profile>) => {
     if (!user) return;
     setIsLoading(true);
-    const { error } = await supabase.from('profiles').update(data).eq('id', user.id);
+    const { error } = await supabase.from('users').update(data).eq('id', user.id);
     if (error) {
         console.error("Error updating profile:", error);
     } else {
-        const { data: updatedProfile } = await supabase.from('profiles').select('*').eq('id', user.id).single();
+        const { data: updatedProfile } = await supabase.from('users').select('*').eq('id', user.id).single();
         setProfile(updatedProfile);
     }
     setIsLoading(false);

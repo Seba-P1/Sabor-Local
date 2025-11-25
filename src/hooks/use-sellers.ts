@@ -20,7 +20,7 @@ export const useSellers = (): SellerContextType => {
 
     try {
         const { data, error } = await supabase
-          .from('profiles')
+          .from('users')
           .select('*')
           .eq('id', id)
           .single();

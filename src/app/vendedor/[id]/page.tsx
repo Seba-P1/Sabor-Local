@@ -9,8 +9,7 @@ import { AuthLoader } from "@/components/auth-loader";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import type { Product, PublicUserProfile, Rating, DayOfWeek, SellerProfileData } from "@/types";
-import { db } from "@/lib/firebase";
-import { doc, getDoc, collection, query, where, getDocs, orderBy } from "firebase/firestore";
+import { createClient } from "@/lib/supabase/client";
 import Image from "next/image";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
@@ -79,6 +78,7 @@ export default function SellerProfilePage() {
   const [sellerProducts, setSellerProducts] = useState<Product[]>([]);
   const [sellerRatings, setSellerRatings] = useState<Rating[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const supabase = useMemo(() => createClient(), []);
 
   const isFavorited = useMemo(() =>
     userProfile?.buyerProfile?.favoriteSellers?.includes(sellerId) ?? false,
@@ -107,32 +107,63 @@ export default function SellerProfilePage() {
     const fetchSellerData = async () => {
       setIsLoading(true);
       try {
-        const sellerRef = doc(db, "publicUsers", sellerId);
-        const productsQuery = query(collection(db, `users/${sellerId}/products`), where("isActive", "==", true));
-        const ratingsQuery = query(collection(db, "ratings"), where("ratedUserId", "==", sellerId), where("roleOfRatedUser", "==", "seller"), orderBy("createdAt", "desc"));
-       
-        const [sellerSnap, productsSnap, ratingsSnap] = await Promise.all([
-          getDoc(sellerRef),
-          getDocs(productsQuery),
-          getDocs(ratingsQuery)
-        ]);
-       
-        if (!sellerSnap.exists() || !sellerSnap.data().roles.includes('seller')) {
-          setSeller(null);
-        } else {
-          const sellerData = { id: sellerSnap.id, ...sellerSnap.data() } as PublicUserProfile;
-          setSeller(sellerData);
-
-          const productsData = productsSnap.docs.map(doc => ({
-            id: doc.id,
-            ...doc.data(),
-            seller: sellerData,
-          } as Product));
-          setSellerProducts(productsData);
-
-          const ratingsData = ratingsSnap.docs.map(doc => doc.data() as Rating);
-          setSellerRatings(ratingsData);
+        const { data: sellerData, error: sellerError } = await supabase
+            .from('users')
+            .select('*')
+            .eq('id', sellerId)
+            .single();
+        
+        if (sellerError || !sellerData || !sellerData.roles.includes('seller')) {
+            throw new Error("Vendedor no encontrado");
         }
+
+        const { data: productsData, error: productsError } = await supabase
+            .from('products')
+            .select('*')
+            .eq('seller_id', sellerId)
+            .eq('is_active', true);
+        
+        if(productsError) throw productsError;
+
+        const { data: ratingsData, error: ratingsError } = await supabase
+            .from('ratings')
+            .select('*')
+            .eq('rated_user_id', sellerId);
+        
+        if(ratingsError) throw ratingsError;
+
+        const publicProfile: PublicUserProfile = {
+            id: sellerData.id,
+            name: sellerData.display_name || '',
+            avatar: sellerData.avatar_url || '',
+            roles: sellerData.roles as UserRole[],
+            sellerProfile: {
+                storeName: sellerData.seller_business_name || '',
+                bio: sellerData.seller_description || '',
+                avatar: sellerData.avatar_url || '',
+                reputation: { average: sellerData.seller_reputation || 0, count: 0 },
+            }
+        };
+
+        setSeller(publicProfile);
+
+        const products: Product[] = productsData.map((p: any) => ({
+             id: p.id,
+             name: p.name,
+             description: p.description,
+             basePrice: p.price,
+             images: [p.image_url],
+             category: p.category,
+             stock: p.stock,
+             isActive: p.is_active,
+             sellerId: p.seller_id,
+             seller: publicProfile,
+             createdAt: p.created_at,
+             variants: [],
+        }));
+        setSellerProducts(products);
+        setSellerRatings(ratingsData as Rating[]);
+
       } catch (error) {
         console.error("Error al obtener el perfil del vendedor:", error);
         setSeller(null);
@@ -141,7 +172,7 @@ export default function SellerProfilePage() {
       }
     };
     fetchSellerData();
-  }, [sellerId]);
+  }, [sellerId, supabase]);
 
   const handleShare = useCallback(async () => {
       if (!seller) return;
@@ -452,4 +483,4 @@ export default function SellerProfilePage() {
       </main>
     </div>
   );
-} 
+}

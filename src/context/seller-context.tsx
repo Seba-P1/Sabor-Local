@@ -22,7 +22,7 @@ export const SellerProvider = ({ children }: { children: ReactNode }) => {
     const supabase = createClient();
     try {
         const { data, error } = await supabase
-          .from('profiles')
+          .from('users')
           .select('*')
           .eq('id', id)
           .single();
@@ -67,7 +67,7 @@ export const SellerProvider = ({ children }: { children: ReactNode }) => {
     // Esta lógica debería moverse a una Edge Function de Supabase para seguridad.
     // Por ahora, se realiza en el cliente.
     const { data: profile, error: fetchError } = await supabase
-        .from('profiles')
+        .from('users')
         .select('seller_reputation')
         .eq('id', sellerId)
         .single();
@@ -82,7 +82,7 @@ export const SellerProvider = ({ children }: { children: ReactNode }) => {
     const currentAvg = profile.seller_reputation || 0;
     const newAverage = (currentAvg + newRating) / 2; // Simple aproximación
 
-    await supabase.from('profiles').update({ seller_reputation: newAverage }).eq('id', sellerId);
+    await supabase.from('users').update({ seller_reputation: newAverage }).eq('id', sellerId);
     
   }, []);
 
