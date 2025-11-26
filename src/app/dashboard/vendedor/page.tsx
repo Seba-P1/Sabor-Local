@@ -346,25 +346,25 @@ export default function SellerDashboardPage() {
   } = useProducts();
   
   useEffect(() => {
-    console.log('🔄 PAGE useProducts CAMBIÓ:', { 
-      productsLoading, 
-      sellerProductsCount: sellerProducts.length 
-    });
-  }, [productsLoading, sellerProducts]);
+  console.log('🔄 PAGE useProducts CAMBIÓ:', { 
+    productsLoading, 
+    sellerProductsCount: sellerProducts.length 
+  });
+}, [productsLoading, sellerProducts]);
 
   const { orders, loadUserOrders, updateOrderStatus, setBuyerAsRated, isLoaded: ordersLoaded } = useOrders();
   const { createShippingAlert } = useShippingAlerts();
   const { getRatingsForUser, isLoaded: ratingsLoaded } = useRatings();
   
   console.log('🎨 VENDEDOR PAGE RENDER');
-  console.log('isAuthLoading:', isAuthLoading);
-  console.log('user exists:', !!user);
-  console.log('user.id:', user?.id);
-  console.log('userProfile exists:', !!userProfile);
-  console.log('productsLoading:', productsLoading);
-  console.log('sellerProducts count:', sellerProducts.length);
-  console.log('🚨 ESTADO DE BLOQUEO:', { isAuthLoading, ordersLoaded, productsLoading });
-  console.log('================');
+console.log('isAuthLoading:', isAuthLoading);
+console.log('user exists:', !!user);
+console.log('user.id:', user?.id);
+console.log('userProfile exists:', !!userProfile);
+console.log('productsLoading:', productsLoading);
+console.log('sellerProducts count:', sellerProducts.length);
+console.log('🚨 ESTADO DE BLOQUEO:', { isAuthLoading, ordersLoaded, productsLoading });
+console.log('================');
 
   const [sellerRatings, setSellerRatings] = useState<Rating[]>([]);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
@@ -644,43 +644,44 @@ export default function SellerDashboardPage() {
 
   const onSellerSubmit: SubmitHandler<SellerFormValues> = useCallback(async (data) => {
     if (!user || !userProfile) return;
-    
-    let avatarUrl = userProfile.avatar;
-    if (data.avatar && data.avatar instanceof FileList && data.avatar[0]) {
-        const avatarFile = data.avatar[0];
-        const compressedAvatar = await compressImage(avatarFile);
-        avatarUrl = await uploadImage(compressedAvatar, `avatars/${user.id}`);
-    }
-
-    const fullAddress = `${data.street || ''} ${data.streetNumber || ''}`.trim();
-
-    // Estructura los datos para que coincidan con la tabla de Supabase
-    const profileUpdate: Partial<UserProfile> = {
-        name: data.name, // Esto actualizará display_name en el hook
-        phone: data.phone, // Esto actualizará phone_number
-        avatar: avatarUrl, // Esto actualizará avatar_url
-        sellerProfile: {
-            storeName: data.name,
-            sellerType: data.sellerType,
-            bio: data.bio || '',
-            address: fullAddress,
-            shippingPrice: data.shippingPrice || 0,
-            avatar: avatarUrl,
-        },
-    };
 
     try {
+        let avatarUrl = userProfile.avatar;
+        if (data.avatar && data.avatar instanceof FileList && data.avatar[0]) {
+            const avatarFile = data.avatar[0];
+            const compressedAvatar = await compressImage(avatarFile);
+            avatarUrl = await uploadImage(compressedAvatar, `avatars/${user.id}`);
+        }
+
+        const fullAddress = `${data.street || ''} ${data.streetNumber || ''}`.trim();
+
+        const profileUpdate: Partial<UserProfile> = {
+            name: data.name,
+            phone: data.phone,
+            avatar: avatarUrl,
+            sellerProfile: {
+                storeName: data.name,
+                sellerType: data.sellerType,
+                bio: data.bio || '',
+                address: fullAddress,
+                shippingPrice: data.shippingPrice || 0,
+                avatar: avatarUrl,
+            },
+        };
+        
         await updateUserProfile(profileUpdate);
+
         if (!userProfile.roles.includes('seller')) {
             await addRoleToUser('seller');
             toast({ title: "¡Perfil Creado!", description: "Tu perfil de vendedor ha sido creado exitosamente." });
         } else {
             toast({ title: "Perfil Actualizado", description: "Tus cambios han sido guardados." });
         }
-    } catch (error) {
+    } catch (error: any) {
         console.error("Error saving seller profile:", error);
+        toast({ variant: "destructive", title: "Error al actualizar", description: error.message || "No se pudo guardar el perfil." });
     }
-  }, [user, userProfile, updateUserProfile, addRoleToUser, toast]);
+}, [user, userProfile, updateUserProfile, addRoleToUser, toast]);
 
   const handleScheduleSave = useCallback(async (data: Partial<Pick<UserProfile, 'sellerProfile'>>) => {
     if (userProfile?.sellerProfile) {
