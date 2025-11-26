@@ -1,3 +1,4 @@
+
 "use client";
 
 import type { ReactNode } from "react";
@@ -157,19 +158,19 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
     
     const updatePayload: { [key: string]: any } = {};
 
-    // Mapeo de campos directos
+    // Mapeo de campos de nivel raíz
     if (data.name) updatePayload.display_name = data.name;
     if (data.phone) updatePayload.phone_number = data.phone;
     if (data.avatar) updatePayload.avatar_url = data.avatar;
     if (data.roles) updatePayload.roles = data.roles;
     if (data.address) updatePayload.address = data.address;
-
+    
     // Fusión inteligente de objetos JSONB
     if (data.sellerProfile) {
         const currentSellerProfile = (profile.sellerProfile as SellerProfileData) || {};
         updatePayload.sellerProfile = { ...currentSellerProfile, ...data.sellerProfile };
     }
-    if (data.buyerProfile) {
+     if (data.buyerProfile) {
         const currentBuyerProfile = (profile.buyerProfile as BuyerProfileData) || {};
         updatePayload.buyerProfile = { ...currentBuyerProfile, ...data.buyerProfile };
     }
@@ -182,7 +183,7 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
         } else {
             const { data: updatedProfile } = await supabase.from('users').select('*').eq('id', user.id).single();
             setProfile(updatedProfile);
-            toast({ title: "Perfil actualizado", description: "Tus cambios se guardaron correctamente." });
+            // No mostramos toast aquí para evitar duplicados si la página lo hace.
         }
     } catch (err: any) {
         console.error("Exception in updateUserProfile:", err);
@@ -203,32 +204,36 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
   
   const addFavoriteProduct = useCallback(async (productId: string) => {
     if (!profile) return;
-    const currentFavorites = (profile.buyerProfile as any)?.favoriteProducts || [];
+    const buyerProfile = (profile.buyerProfile as BuyerProfileData) || { favoriteProducts: [], favoriteSellers: [], savedAddresses: [] };
+    const currentFavorites = buyerProfile.favoriteProducts || [];
     if (currentFavorites.includes(productId)) return;
     const updatedFavorites = [...currentFavorites, productId];
-    await updateUserProfile({ buyerProfile: { favoriteProducts: updatedFavorites } as any });
+    await updateUserProfile({ buyerProfile: { favoriteProducts: updatedFavorites } });
   }, [profile, updateUserProfile]);
   
   const removeFavoriteProduct = useCallback(async (productId: string) => {
     if (!profile) return;
-    const currentFavorites = (profile.buyerProfile as any)?.favoriteProducts || [];
+    const buyerProfile = (profile.buyerProfile as BuyerProfileData) || { favoriteProducts: [], favoriteSellers: [], savedAddresses: [] };
+    const currentFavorites = buyerProfile.favoriteProducts || [];
     const updatedFavorites = currentFavorites.filter((id: string) => id !== productId);
-    await updateUserProfile({ buyerProfile: { favoriteProducts: updatedFavorites } as any });
+    await updateUserProfile({ buyerProfile: { favoriteProducts: updatedFavorites } });
   }, [profile, updateUserProfile]);
 
   const addFavoriteSeller = useCallback(async (sellerId: string) => {
     if (!profile) return;
-    const currentFavorites = (profile.buyerProfile as any)?.favoriteSellers || [];
+    const buyerProfile = (profile.buyerProfile as BuyerProfileData) || { favoriteProducts: [], favoriteSellers: [], savedAddresses: [] };
+    const currentFavorites = buyerProfile.favoriteSellers || [];
     if (currentFavorites.includes(sellerId)) return;
     const updatedFavorites = [...currentFavorites, sellerId];
-    await updateUserProfile({ buyerProfile: { favoriteSellers: updatedFavorites } as any });
+    await updateUserProfile({ buyerProfile: { favoriteSellers: updatedFavorites } });
   }, [profile, updateUserProfile]);
   
   const removeFavoriteSeller = useCallback(async (sellerId: string) => {
     if (!profile) return;
-    const currentFavorites = (profile.buyerProfile as any)?.favoriteSellers || [];
+    const buyerProfile = (profile.buyerProfile as BuyerProfileData) || { favoriteProducts: [], favoriteSellers: [], savedAddresses: [] };
+    const currentFavorites = buyerProfile.favoriteSellers || [];
     const updatedFavorites = currentFavorites.filter((id: string) => id !== sellerId);
-    await updateUserProfile({ buyerProfile: { favoriteSellers: updatedFavorites } as any });
+    await updateUserProfile({ buyerProfile: { favoriteSellers: updatedFavorites } });
   }, [profile, updateUserProfile]);
 
 

@@ -416,6 +416,7 @@ export default function SellerDashboardPage() {
     setIsUploading(true);
     try {
       const compressedFile = await compressImage(file);
+      // Pass the user ID as part of the path for Supabase Policies
       const imageUrl = await uploadImage(compressedFile, `banners/${user.id}`);
       
       await updateUserProfile({
@@ -653,21 +654,19 @@ export default function SellerDashboardPage() {
 
     const fullAddress = `${data.street || ''} ${data.streetNumber || ''}`.trim();
 
-    const sellerProfileData: Partial<SellerProfileData> = {
-        storeName: data.name,
-        sellerType: data.sellerType,
-        bio: data.bio || '',
-        address: fullAddress,
-        shippingPrice: data.shippingPrice || 0,
-        avatar: avatarUrl,
-    };
-    
+    // Estructura los datos para que coincidan con la tabla de Supabase
     const profileUpdate: Partial<UserProfile> = {
-        display_name: data.name,
-        phone_number: data.phone,
-        avatar_url: avatarUrl,
-        address: fullAddress,
-        sellerProfile: sellerProfileData,
+        name: data.name, // Esto actualizará display_name en el hook
+        phone: data.phone, // Esto actualizará phone_number
+        avatar: avatarUrl, // Esto actualizará avatar_url
+        sellerProfile: {
+            storeName: data.name,
+            sellerType: data.sellerType,
+            bio: data.bio || '',
+            address: fullAddress,
+            shippingPrice: data.shippingPrice || 0,
+            avatar: avatarUrl,
+        },
     };
 
     try {
@@ -675,6 +674,8 @@ export default function SellerDashboardPage() {
         if (!userProfile.roles.includes('seller')) {
             await addRoleToUser('seller');
             toast({ title: "¡Perfil Creado!", description: "Tu perfil de vendedor ha sido creado exitosamente." });
+        } else {
+            toast({ title: "Perfil Actualizado", description: "Tus cambios han sido guardados." });
         }
     } catch (error) {
         console.error("Error saving seller profile:", error);
