@@ -1,4 +1,5 @@
 
+
       "use client";
 
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
@@ -465,8 +466,10 @@ console.log('================');
   };
 
   useEffect(() => {
-    // loadUserOrders(user.id);
-  }, []);
+    if(user?.id && ordersLoaded) {
+      // No longer need to manually load, assuming a context or global fetch
+    }
+  }, [user?.id, ordersLoaded]);
 
   useEffect(() => {
     if (isAuthLoading) return;
@@ -489,7 +492,7 @@ console.log('================');
         }
 
         const defaultProfile: SellerFormValues = {
-            name: sellerData?.storeName || user.displayName || '',
+            name: userProfile.name || '',
             bio: sellerData?.bio || '',
             street: street,
             streetNumber: streetNumber,
@@ -504,10 +507,12 @@ console.log('================');
   }, [user, isAuthLoading, userProfile, router, resetSellerForm]);
   
   useEffect(() => {
+    // This should be migrated to Supabase
     setSellerRatings([]);
   }, []);
 
   useEffect(() => {
+    // This should be migrated to Supabase
       setSellerActiveAlerts([]);
   }, []);
 
@@ -643,10 +648,10 @@ console.log('================');
   }, [user, editingProduct, addProduct, updateProduct, resetProductForm, toast]);
 
   const onSellerSubmit: SubmitHandler<SellerFormValues> = useCallback(async (data) => {
-    if (!user || !userProfile) return;
+    if (!user) return;
 
     try {
-        let avatarUrl = userProfile.avatar;
+        let avatarUrl = userProfile?.avatar || '';
         if (data.avatar && data.avatar instanceof FileList && data.avatar[0]) {
             const avatarFile = data.avatar[0];
             const compressedAvatar = await compressImage(avatarFile);
@@ -660,18 +665,18 @@ console.log('================');
             phone: data.phone,
             avatar: avatarUrl,
             sellerProfile: {
-                storeName: data.name,
+                storeName: data.name, // Mantenemos storeName sincronizado con el nombre principal
                 sellerType: data.sellerType,
                 bio: data.bio || '',
                 address: fullAddress,
                 shippingPrice: data.shippingPrice || 0,
-                avatar: avatarUrl,
+                avatar: avatarUrl, // También actualizamos el avatar dentro del perfil de vendedor
             },
         };
         
         await updateUserProfile(profileUpdate);
 
-        if (!userProfile.roles.includes('seller')) {
+        if (!userProfile?.roles.includes('seller')) {
             await addRoleToUser('seller');
             toast({ title: "¡Perfil Creado!", description: "Tu perfil de vendedor ha sido creado exitosamente." });
         } else {
@@ -788,7 +793,7 @@ console.log('================');
     }
 }, [userProfile, updateUserProfile]);
 
-if (isAuthLoading /*|| !ordersLoaded */) { // TODO: Re-enable ordersLoaded check
+if (isAuthLoading) { 
   return <AuthLoader />;
 }
   
