@@ -345,7 +345,7 @@ export default function SellerDashboardPage() {
     updateProduct, 
     getProductById 
   } = useProducts();
-  
+
   useEffect(() => {
   console.log('🔄 PAGE useProducts CAMBIÓ:', { 
     productsLoading, 
@@ -357,7 +357,7 @@ export default function SellerDashboardPage() {
   const { createShippingAlert } = useShippingAlerts();
   const { getRatingsForUser, isLoaded: ratingsLoaded } = useRatings();
   
-  console.log('🎨 VENDEDOR PAGE RENDER');
+console.log('🎨 VENDEDOR PAGE RENDER');
 console.log('isAuthLoading:', isAuthLoading);
 console.log('user exists:', !!user);
 console.log('user.id:', user?.id);
@@ -417,7 +417,6 @@ console.log('================');
     setIsUploading(true);
     try {
       const compressedFile = await compressImage(file);
-      // Pass the user ID as part of the path for Supabase Policies
       const imageUrl = await uploadImage(compressedFile, `banners/${user.id}`);
       
       await updateUserProfile({
@@ -445,7 +444,7 @@ console.log('================');
       await updateUserProfile({
         sellerProfile: {
             ...userProfile.sellerProfile,
-            bannerUrl: undefined
+            bannerUrl: null
         }
       });
   
@@ -660,17 +659,18 @@ console.log('================');
 
         const fullAddress = `${data.street || ''} ${data.streetNumber || ''}`.trim();
 
+        // Estructurar los datos para la actualización
         const profileUpdate: Partial<UserProfile> = {
-            name: data.name,
-            phone: data.phone,
-            avatar: avatarUrl,
-            sellerProfile: {
-                storeName: data.name, // Mantenemos storeName sincronizado con el nombre principal
+            name: data.name, // Campo raíz
+            phone: data.phone, // Campo raíz
+            avatar: avatarUrl, // Campo raíz
+            sellerProfile: { // Objeto anidado para JSONB
+                storeName: data.name,
                 sellerType: data.sellerType,
                 bio: data.bio || '',
                 address: fullAddress,
                 shippingPrice: data.shippingPrice || 0,
-                avatar: avatarUrl, // También actualizamos el avatar dentro del perfil de vendedor
+                avatar: avatarUrl,
             },
         };
         
@@ -793,7 +793,7 @@ console.log('================');
     }
 }, [userProfile, updateUserProfile]);
 
-if (isAuthLoading) { 
+if (isAuthLoading /*|| !ordersLoaded*/) { 
   return <AuthLoader />;
 }
   

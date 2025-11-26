@@ -44,35 +44,38 @@ export async function uploadImage(file: File, path: string): Promise<string> {
 
   const uniqueFileName = `${nanoid(12)}-${sanitizeFileName(file.name)}`;
   const filePath = `${userId}/${uniqueFileName}`;
+  
+  // Verificar sesión activa
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session?.user) {
+    throw new Error("No autenticado: inicia sesión antes de subir imágenes.");
+  }
+  
+  console.log(`[uploadImage] Preparando subida -> bucket: ${bucketName}, path: ${filePath}`);
 
-  console.log(`[uploadImage] Preparando subida...`);
-  console.log(`           -> Bucket: ${bucketName}`);
-  console.log(`           -> Path Completo: ${filePath}`);
-
-  try {
-    const { data, error } = await supabase.storage
+  const { data, error } = await supabase.storage
       .from(bucketName)
       .upload(filePath, file, {
         cacheControl: '3600',
         upsert: true
       });
 
-    if (error) {
-      console.error("[uploadImage] Error en Supabase Storage:", error);
-      throw error;
-    }
-
-    const { data: { publicUrl } } = supabase.storage
-      .from(bucketName)
-      .getPublicUrl(data.path);
-      
-    console.log(`[uploadImage] ✅ Subida exitosa. URL pública: ${publicUrl}`);
-    return publicUrl;
-
-  } catch (error) {
-    console.error("[uploadImage] Excepción al subir imagen:", error);
-    throw new Error("No se pudo subir la imagen al servidor.");
+  if (error) {
+    console.error("[uploadImage] Error en Supabase Storage:", error);
+    throw error;
   }
+  
+  const { data: { publicUrl } } = supabase.storage
+    .from(bucketName)
+    .getPublicUrl(data.path);
+      
+  if (!publicUrl) {
+    console.warn("[uploadImage] No se obtuvo publicUrl, retornando path interno");
+    return data.path; // fallback
+  }
+  
+  console.log(`[uploadImage] ✅ Subida exitosa. URL pública: ${publicUrl}`);
+  return publicUrl;
 }
 
 
