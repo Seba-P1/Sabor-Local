@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import type { ReactNode } from "react";
@@ -37,6 +38,9 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
       case "For security purposes, you can only request this after 5 seconds.":
          setAuthError("Estás intentando registrarte demasiado rápido. Por favor, espera unos segundos.");
          break;
+       case "Database error saving new user":
+         setAuthError("Error de base de datos al crear el usuario. Revisa las restricciones de la tabla.");
+         break;
       default:
         setAuthError("Ocurrió un error inesperado. Por favor, intenta de nuevo.");
         break;
@@ -51,8 +55,7 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
       setUser(sessionUser);
 
       if (sessionUser) {
-        // Force set session for the client
-        if (session?.access_token) {
+        if (session) {
           await supabase.auth.setSession(session);
         }
 
@@ -79,7 +82,17 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
                         email: sessionUser.email!,
                         display_name: sessionUser.user_metadata?.full_name || sessionUser.email?.split('@')[0],
                         avatar_url: sessionUser.user_metadata?.avatar_url,
-                        roles: ['buyer']
+                        roles: ['buyer'],
+                        // Proporcionar valores predeterminados para columnas NOT NULL
+                        seller_is_active: false,
+                        delivery_is_active: false,
+                        seller_reputation: 0,
+                        buyer_reputation: 0,
+                        delivery_reputation: 0,
+                        sellerProfile: {},
+                        buyerProfile: {},
+                        phone_number: '',
+                        address: ''
                     }, { onConflict: 'id' })
                     .select()
                     .single();
@@ -133,8 +146,6 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
       } catch (error: any) {
         handleAuthError(error);
         return null;
-      } finally {
-        // isLoading will be set to false by onAuthStateChange
       }
     },
     [supabase, handleAuthError]
@@ -184,7 +195,7 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
     setIsLoading(false);
   }, [supabase]);
 
-  const updateUserProfile = useCallback(async (data: Partial<UserProfile>) => {
+ const updateUserProfile = useCallback(async (data: Partial<UserProfile>) => {
     if (!user || !profile) {
       console.error("updateUserProfile: No hay usuario o perfil para actualizar.");
       return;
@@ -219,7 +230,6 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
         } else {
             const { data: updatedProfile } = await supabase.from('users').select('*').eq('id', user.id).single();
             setProfile(updatedProfile);
-            // No mostramos toast aquí para evitar duplicados si la página lo hace.
         }
     } catch (err: any) {
         console.error("Exception in updateUserProfile:", err);
@@ -244,7 +254,7 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
     const currentFavorites = buyerProfile.favoriteProducts || [];
     if (currentFavorites.includes(productId)) return;
     const updatedFavorites = [...currentFavorites, productId];
-    await updateUserProfile({ buyerProfile: { favoriteProducts: updatedFavorites } });
+    await updateUserProfile({ buyerProfile: { ...buyerProfile, favoriteProducts: updatedFavorites } });
   }, [profile, updateUserProfile]);
   
   const removeFavoriteProduct = useCallback(async (productId: string) => {
@@ -252,7 +262,7 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
     const buyerProfile = (profile.buyerProfile as BuyerProfileData) || { favoriteProducts: [], favoriteSellers: [], savedAddresses: [] };
     const currentFavorites = buyerProfile.favoriteProducts || [];
     const updatedFavorites = currentFavorites.filter((id: string) => id !== productId);
-    await updateUserProfile({ buyerProfile: { favoriteProducts: updatedFavorites } });
+    await updateUserProfile({ buyerProfile: { ...buyerProfile, favoriteProducts: updatedFavorites } });
   }, [profile, updateUserProfile]);
 
   const addFavoriteSeller = useCallback(async (sellerId: string) => {
@@ -261,7 +271,7 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
     const currentFavorites = buyerProfile.favoriteSellers || [];
     if (currentFavorites.includes(sellerId)) return;
     const updatedFavorites = [...currentFavorites, sellerId];
-    await updateUserProfile({ buyerProfile: { favoriteSellers: updatedFavorites } });
+    await updateUserProfile({ buyerProfile: { ...buyerProfile, favoriteSellers: updatedFavorites } });
   }, [profile, updateUserProfile]);
   
   const removeFavoriteSeller = useCallback(async (sellerId: string) => {
@@ -269,7 +279,7 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
     const buyerProfile = (profile.buyerProfile as BuyerProfileData) || { favoriteProducts: [], favoriteSellers: [], savedAddresses: [] };
     const currentFavorites = buyerProfile.favoriteSellers || [];
     const updatedFavorites = currentFavorites.filter((id: string) => id !== sellerId);
-    await updateUserProfile({ buyerProfile: { favoriteSellers: updatedFavorites } });
+    await updateUserProfile({ buyerProfile: { ...buyerProfile, favoriteSellers: updatedFavorites } });
   }, [profile, updateUserProfile]);
 
 
