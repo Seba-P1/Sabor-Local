@@ -9,6 +9,9 @@ import { nanoid } from "nanoid";
  */
 const sanitizeFileName = (fileName: string): string => {
   const fileExt = fileName.split('.').pop() || '';
+  // Si no hay extensión, no podemos sanitizar
+  if (!fileExt) return nanoid(); 
+  
   const baseName = fileName.substring(0, fileName.lastIndexOf('.'));
   
   const sanitizedBaseName = baseName
@@ -25,22 +28,23 @@ const sanitizeFileName = (fileName: string): string => {
  * Sube una imagen a un bucket de Supabase Storage.
  * Genera un nombre de archivo único y seguro.
  * @param file El archivo a subir.
- * @param path La ruta de destino, que incluye el userId y puede tener un prefijo de carpeta (ej: 'products/USER_ID').
+ * @param path La ruta de destino, que debe tener el formato 'bucketName/userId/...'.
  * @returns La URL pública de la imagen subida.
  */
 export async function uploadImage(file: File, path: string): Promise<string> {
   const supabase = createClient();
   
-  const parts = path.split('/');
-  const bucketName = parts[0]; 
-  const userId = parts.slice(1).join('/');
-
-  if (!bucketName || !userId) {
-      throw new Error("La ruta proporcionada para la subida de imagen es inválida. Debe ser 'bucket/userId/...'");
+  // Dividir la ruta para obtener el bucket y el path interno
+  const pathSegments = path.split('/');
+  if (pathSegments.length < 2) {
+      throw new Error("La ruta proporcionada para la subida de imagen es inválida. Debe ser 'bucketName/userId/...'");
   }
+  
+  const bucketName = pathSegments[0];
+  const internalPath = pathSegments.slice(1).join('/');
 
   const uniqueFileName = `${nanoid(10)}-${sanitizeFileName(file.name)}`;
-  const filePath = `${userId}/${uniqueFileName}`;
+  const filePath = `${internalPath}/${uniqueFileName}`;
 
   console.log(`[uploadImage] Preparando subida...`);
   console.log(`           -> Bucket: ${bucketName}`);
@@ -51,7 +55,7 @@ export async function uploadImage(file: File, path: string): Promise<string> {
       .from(bucketName)
       .upload(filePath, file, {
         cacheControl: '3600',
-        upsert: true
+        upsert: true // Sobrescribe si el archivo ya existe
       });
 
     if (error) {
