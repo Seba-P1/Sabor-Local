@@ -1,26 +1,50 @@
+
 import { createClient } from "@/lib/supabase/client";
+import { nanoid } from "nanoid";
 
 /**
- * Sube una imagen a Supabase Storage.
- * Asegura que la estructura de carpetas sea: bucket/USER_ID/filename
- * para cumplir con las políticas RLS.
+ * Limpia un nombre de archivo para hacerlo seguro para URL y sistemas de archivos.
+ * @param fileName El nombre del archivo original.
+ * @returns El nombre de archivo sanitizado.
+ */
+const sanitizeFileName = (fileName: string): string => {
+  const fileExt = fileName.split('.').pop() || '';
+  const baseName = fileName.substring(0, fileName.lastIndexOf('.'));
+  
+  const sanitizedBaseName = baseName
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, '') // Elimina caracteres no alfanuméricos excepto espacios y guiones
+    .trim()
+    .replace(/\s+/g, '-'); // Reemplaza espacios con guiones
+
+  return `${sanitizedBaseName || 'file'}.${fileExt}`;
+};
+
+
+/**
+ * Sube una imagen a un bucket de Supabase Storage.
+ * Genera un nombre de archivo único y seguro.
+ * @param file El archivo a subir.
+ * @param path La ruta de destino, que incluye el userId y puede tener un prefijo de carpeta (ej: 'products/USER_ID').
+ * @returns La URL pública de la imagen subida.
  */
 export async function uploadImage(file: File, path: string): Promise<string> {
   const supabase = createClient();
   
-  // Determinamos el bucket basado en el prefijo del path (ej: 'products/uid' -> bucket 'products')
-  // El código del dashboard envía paths como: "products/USER_ID" o "banners/USER_ID"
   const parts = path.split('/');
   const bucketName = parts[0]; 
-  
-  // El resto del path es la carpeta y el nombre del archivo
-  // Generamos un nombre único para evitar cacheo o colisiones
-  const fileExt = file.name.split('.').pop();
-  const fileName = `${Date.now()}-${Math.random().toString(36).substring(2, 15)}.${fileExt}`;
-  
-  // Reconstruimos el path relativo dentro del bucket: USER_ID/fileName
-  // parts[1] debería ser el userID
-  const filePath = `${parts[1]}/${fileName}`;
+  const userId = parts.slice(1).join('/');
+
+  if (!bucketName || !userId) {
+      throw new Error("La ruta proporcionada para la subida de imagen es inválida. Debe ser 'bucket/userId/...'");
+  }
+
+  const uniqueFileName = `${nanoid(10)}-${sanitizeFileName(file.name)}`;
+  const filePath = `${userId}/${uniqueFileName}`;
+
+  console.log(`[uploadImage] Preparando subida...`);
+  console.log(`           -> Bucket: ${bucketName}`);
+  console.log(`           -> Path Completo: ${filePath}`);
 
   try {
     const { data, error } = await supabase.storage
@@ -31,41 +55,42 @@ export async function uploadImage(file: File, path: string): Promise<string> {
       });
 
     if (error) {
-      console.error("Error subiendo imagen a Supabase:", error);
+      console.error("[uploadImage] Error en Supabase Storage:", error);
       throw error;
     }
 
-    // Obtener la URL pública para guardarla en la BD
     const { data: { publicUrl } } = supabase.storage
       .from(bucketName)
-      .getPublicUrl(filePath);
-
+      .getPublicUrl(data.path);
+      
+    console.log(`[uploadImage] ✅ Subida exitosa. URL pública: ${publicUrl}`);
     return publicUrl;
+
   } catch (error) {
-    console.error("Excepción en uploadImage:", error);
-    throw error;
+    console.error("[uploadImage] Excepción al subir imagen:", error);
+    throw new Error("No se pudo subir la imagen al servidor.");
   }
 }
+
 
 export async function deleteImage(url: string) {
   const supabase = createClient();
   
   try {
-    // Intentar extraer el path de la URL pública
-    // Url típica: https://PROJECT.supabase.co/storage/v1/object/public/BUCKET/FOLDER/FILE
     const urlObj = new URL(url);
     const pathParts = urlObj.pathname.split('/');
     
-    // Encontrar dónde empieza 'public' para saber el bucket y el resto
     const publicIndex = pathParts.indexOf('public');
-    if (publicIndex === -1 || publicIndex + 2 >= pathParts.length) return;
+    if (publicIndex === -1 || publicIndex + 2 >= pathParts.length) {
+        console.warn("[deleteImage] No se pudo determinar el path del archivo desde la URL:", url);
+        return;
+    }
 
     const bucketName = pathParts[publicIndex + 1];
     const filePath = pathParts.slice(publicIndex + 2).join('/');
 
     await supabase.storage.from(bucketName).remove([filePath]);
   } catch (error) {
-    console.error("Error eliminando imagen:", error);
-    // No lanzamos error para no romper el flujo si la imagen ya no existía
+    console.error("[deleteImage] Error eliminando imagen:", error);
   }
 }

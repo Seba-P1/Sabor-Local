@@ -1,21 +1,22 @@
-
 "use client";
 
 import type { ReactNode } from "react";
-import { createContext, useEffect, useState, useMemo, useCallback, useRef } from "react";
+import { createContext, useEffect, useState, useMemo, useCallback } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { User as SupabaseUser, AuthError } from "@supabase/supabase-js";
 import type { Database } from "@/types/supabase";
-import type { UserContextType, UserRole } from "@/types";
+import type { UserContextType, UserRole, UserProfile, SellerProfileData, BuyerProfileData } from "@/types";
+import { useToast } from "@/hooks/use-toast";
 
-type Profile = Database['public']['Tables']['users']['Row'];
+type DbProfile = Database['public']['Tables']['users']['Row'];
 
 export const SupabaseAuthContext = createContext<UserContextType | undefined>(undefined);
 
 export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
   const supabase = useMemo(createClient, []);
+  const { toast } = useToast();
   const [user, setUser] = useState<SupabaseUser | null>(null);
-  const [profile, setProfile] = useState<Profile | null>(null);
+  const [profile, setProfile] = useState<DbProfile | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -54,13 +55,12 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
           .eq('id', sessionUser.id)
           .single();
 
-        if (error && error.code !== 'PGRST116') { // PGRST116: '0 rows'
+        if (error && error.code !== 'PGRST116') {
           console.error("Error fetching profile:", error);
           setProfile(null);
         } else if (profileData) {
           setProfile(profileData);
         } else {
-          // Si el perfil no existe, crear uno nuevo
           const { data: newProfile, error: insertError } = await supabase
             .from('users')
             .insert({
@@ -95,52 +95,23 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
       setAuthError(null);
       setIsLoading(true);
       
-      console.log('=== INICIO LOGIN DEBUG ===');
-      console.log('1. Email recibido:', email);
-      console.log('2. Password length:', password.length);
-      console.log('3. Supabase URL:', process.env.NEXT_PUBLIC_SUPABASE_URL);
-      console.log('4. Anon Key present:', !!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
-      
-      const cleanEmail = email.trim().toLowerCase();
-      console.log('5. Email limpio:', cleanEmail);
-      
       try {
-        console.log('6. Llamando a signInWithPassword...');
-        
         const { data, error } = await supabase.auth.signInWithPassword({
-          email: cleanEmail,
+          email: email.trim().toLowerCase(),
           password: password,
         });
 
-        console.log('7. Respuesta recibida');
-        console.log('   - Error presente:', !!error);
-        console.log('   - Error code:', error?.code);
-        console.log('   - Error message:', error?.message);
-        console.log('   - Error status:', error?.status);
-        console.log('   - Data user presente:', !!data?.user);
-        console.log('   - Data session presente:', !!data?.session);
-
         if (error) {
-          console.error('8. Error detectado, llamando handleAuthError');
           handleAuthError(error);
           return null;
         }
 
         if (!data.user) {
-          console.error('9. No hay usuario en la respuesta');
           setAuthError("No se pudo autenticar el usuario.");
           return null;
         }
-
-        console.log('10. Login exitoso, usuario ID:', data.user.id);
-        console.log('=== FIN LOGIN DEBUG ===');
         return data.user;
       } catch (error: any) {
-        console.error('11. ERROR INESPERADO:', {
-          message: error?.message,
-          code: error?.code,
-          stack: error?.stack
-        });
         handleAuthError(error);
         return null;
       } finally {
@@ -150,36 +121,17 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
     [supabase, handleAuthError]
   );
   
-  const registerWithEmail = useCallback(
-    async (email: string, password: string): Promise<SupabaseUser | null> => {
+  const registerWithEmail = useCallback(async (email: string, password: string): Promise<SupabaseUser | null> => {
       setAuthError(null);
       setIsLoading(true);
-      
       try {
-        const { data, error } = await supabase.auth.signUp({
-          email: email,
-          password: password,
-        });
-
-        if (error) {
-          handleAuthError(error);
-          return null;
-        }
-
-        if (!data.user) {
-          setAuthError("No se pudo crear el usuario.");
-          return null;
-        }
-        
+        const { data, error } = await supabase.auth.signUp({ email, password });
+        if (error) { handleAuthError(error); return null; }
+        if (!data.user) { setAuthError("No se pudo crear el usuario."); return null; }
         return data.user;
-      } catch (error: any) {
-        handleAuthError(error);
-        return null;
-      } finally {
-        setIsLoading(false);
-      }
-    },
-    [supabase, handleAuthError]
+      } catch (error: any) { handleAuthError(error); return null;
+      } finally { setIsLoading(false); }
+    }, [supabase, handleAuthError]
   );
 
   const loginWithGoogle = useCallback(async (): Promise<SupabaseUser | null> => {
@@ -195,18 +147,50 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
     setIsLoading(false);
   }, [supabase]);
 
-  const updateUserProfile = useCallback(async (data: Partial<Profile>) => {
-    if (!user) return;
-    setIsLoading(true);
-    const { error } = await supabase.from('users').update(data).eq('id', user.id);
-    if (error) {
-        console.error("Error updating profile:", error);
-    } else {
-        const { data: updatedProfile } = await supabase.from('users').select('*').eq('id', user.id).single();
-        setProfile(updatedProfile);
+  const updateUserProfile = useCallback(async (data: Partial<UserProfile>) => {
+    if (!user || !profile) {
+      console.error("updateUserProfile: No hay usuario o perfil para actualizar.");
+      return;
     }
-    setIsLoading(false);
-  }, [user, supabase]);
+    
+    setIsLoading(true);
+    
+    const updatePayload: { [key: string]: any } = {};
+
+    // Mapeo de campos directos
+    if (data.name) updatePayload.display_name = data.name;
+    if (data.phone) updatePayload.phone_number = data.phone;
+    if (data.avatar) updatePayload.avatar_url = data.avatar;
+    if (data.roles) updatePayload.roles = data.roles;
+    if (data.address) updatePayload.address = data.address;
+
+    // Fusión inteligente de objetos JSONB
+    if (data.sellerProfile) {
+        const currentSellerProfile = (profile.sellerProfile as SellerProfileData) || {};
+        updatePayload.sellerProfile = { ...currentSellerProfile, ...data.sellerProfile };
+    }
+    if (data.buyerProfile) {
+        const currentBuyerProfile = (profile.buyerProfile as BuyerProfileData) || {};
+        updatePayload.buyerProfile = { ...currentBuyerProfile, ...data.buyerProfile };
+    }
+
+    try {
+        const { error } = await supabase.from('users').update(updatePayload).eq('id', user.id);
+        if (error) {
+            console.error("Error updating profile:", error);
+            toast({ variant: "destructive", title: "Error al actualizar", description: error.message });
+        } else {
+            const { data: updatedProfile } = await supabase.from('users').select('*').eq('id', user.id).single();
+            setProfile(updatedProfile);
+            toast({ title: "Perfil actualizado", description: "Tus cambios se guardaron correctamente." });
+        }
+    } catch (err: any) {
+        console.error("Exception in updateUserProfile:", err);
+        toast({ variant: "destructive", title: "Error inesperado", description: err.message });
+    } finally {
+        setIsLoading(false);
+    }
+  }, [user, profile, supabase, toast]);
 
   const addRoleToUser = useCallback(async (role: UserRole) => {
     if (!profile) return;
@@ -219,30 +203,32 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
   
   const addFavoriteProduct = useCallback(async (productId: string) => {
     if (!profile) return;
-    const currentFavorites = (profile as any).favorite_products || [];
+    const currentFavorites = (profile.buyerProfile as any)?.favoriteProducts || [];
     if (currentFavorites.includes(productId)) return;
     const updatedFavorites = [...currentFavorites, productId];
-    await updateUserProfile({ favorite_products: updatedFavorites } as any);
+    await updateUserProfile({ buyerProfile: { favoriteProducts: updatedFavorites } as any });
   }, [profile, updateUserProfile]);
   
   const removeFavoriteProduct = useCallback(async (productId: string) => {
     if (!profile) return;
-    const updatedFavorites = ((profile as any).favorite_products || []).filter((id: string) => id !== productId);
-    await updateUserProfile({ favorite_products: updatedFavorites } as any);
+    const currentFavorites = (profile.buyerProfile as any)?.favoriteProducts || [];
+    const updatedFavorites = currentFavorites.filter((id: string) => id !== productId);
+    await updateUserProfile({ buyerProfile: { favoriteProducts: updatedFavorites } as any });
   }, [profile, updateUserProfile]);
 
   const addFavoriteSeller = useCallback(async (sellerId: string) => {
     if (!profile) return;
-    const currentFavorites = (profile as any).favorite_sellers || [];
+    const currentFavorites = (profile.buyerProfile as any)?.favoriteSellers || [];
     if (currentFavorites.includes(sellerId)) return;
     const updatedFavorites = [...currentFavorites, sellerId];
-    await updateUserProfile({ favorite_sellers: updatedFavorites } as any);
+    await updateUserProfile({ buyerProfile: { favoriteSellers: updatedFavorites } as any });
   }, [profile, updateUserProfile]);
   
   const removeFavoriteSeller = useCallback(async (sellerId: string) => {
     if (!profile) return;
-    const updatedFavorites = ((profile as any).favorite_sellers || []).filter((id: string) => id !== sellerId);
-    await updateUserProfile({ favorite_sellers: updatedFavorites } as any);
+    const currentFavorites = (profile.buyerProfile as any)?.favoriteSellers || [];
+    const updatedFavorites = currentFavorites.filter((id: string) => id !== sellerId);
+    await updateUserProfile({ buyerProfile: { favoriteSellers: updatedFavorites } as any });
   }, [profile, updateUserProfile]);
 
 
@@ -255,19 +241,9 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
       avatar: profile.avatar_url || '',
       roles: profile.roles as UserRole[],
       createdAt: profile.created_at,
-      sellerProfile: profile.seller_business_name ? {
-        storeName: profile.seller_business_name,
-        bio: profile.seller_description || '',
-        address: profile.address || '',
-        avatar: profile.avatar_url || '',
-        reputation: { average: profile.seller_reputation || 0, count: 0 },
-        mp_access_token: profile.mp_access_token || undefined
-      } : undefined,
-      buyerProfile: {
-          savedAddresses: [],
-          favoriteProducts: (profile as any).favorite_products || [],
-          favoriteSellers: (profile as any).favorite_sellers || [],
-      }
+      sellerProfile: (profile.sellerProfile as SellerProfileData) || undefined,
+      buyerProfile: (profile.buyerProfile as BuyerProfileData) || { savedAddresses: [], favoriteProducts: [], favoriteSellers: [] },
+      address: profile.address || '',
     } : null;
 
     return {
@@ -287,9 +263,9 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
       removeFavoriteProduct,
       addFavoriteSeller,
       removeFavoriteSeller,
-      addSavedAddress: async () => console.warn("addSavedAddress not implemented for Supabase"),
-      removeSavedAddress: async () => console.warn("removeSavedAddress not implemented for Supabase"),
-      setDefaultAddress: async () => console.warn("setDefaultAddress not implemented for Supabase"),
+      addSavedAddress: async () => console.warn("addSavedAddress not implemented"),
+      removeSavedAddress: async () => console.warn("removeSavedAddress not implemented"),
+      setDefaultAddress: async () => console.warn("setDefaultAddress not implemented"),
     };
   }, [
       user, profile, isLoaded, isLoading, authError,
