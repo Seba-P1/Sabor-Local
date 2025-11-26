@@ -65,6 +65,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { compressImage } from "@/lib/image-compression";
+import { createClient } from "@/lib/supabase/client";
 
 const MAX_FILE_SIZE = 8 * 1024 * 1024; // 8MB
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp", "image/heic"];
@@ -357,6 +358,7 @@ export default function SellerDashboardPage() {
   const { createShippingAlert } = useShippingAlerts();
   const { getRatingsForUser, isLoaded: ratingsLoaded } = useRatings();
   
+  console.log('🚨 ESTADO DE BLOQUEO:', { isAuthLoading, ordersLoaded, productsLoading });
 console.log('🎨 VENDEDOR PAGE RENDER');
 console.log('isAuthLoading:', isAuthLoading);
 console.log('user exists:', !!user);
@@ -364,7 +366,6 @@ console.log('user.id:', user?.id);
 console.log('userProfile exists:', !!userProfile);
 console.log('productsLoading:', productsLoading);
 console.log('sellerProducts count:', sellerProducts.length);
-console.log('🚨 ESTADO DE BLOQUEO:', { isAuthLoading, ordersLoaded, productsLoading });
 console.log('================');
 
   const [sellerRatings, setSellerRatings] = useState<Rating[]>([]);
@@ -428,12 +429,19 @@ console.log('================');
       toast({ title: "¡Éxito!", description: "El banner de portada se actualizó correctamente." });
 
     } catch (error: any) {
+        if (error?.message?.includes('No autenticado')) {
+            toast({ variant: 'destructive', title: 'Sesión expirada', description: 'Tu sesión expiró. Por favor, vuelve a iniciar sesión.' });
+            const supabase = createClient();
+            await supabase.auth.signOut();
+            router.push('/login');
+            return;
+        }
       console.error('[handleBannerChange] Error en el proceso de subida:', error);
       toast({ title: "Error al actualizar", description: error.message || "No se pudo actualizar el banner. Por favor, intenta de nuevo.", variant: "destructive" });
     } finally {
       setIsUploading(false);
     }
-  }, [user, toast, updateUserProfile]);
+  }, [user, toast, updateUserProfile, router]);
 
 
   const handleRemoveBanner = async () => {
@@ -466,9 +474,9 @@ console.log('================');
 
   useEffect(() => {
     if(user?.id && ordersLoaded) {
-      // No longer need to manually load, assuming a context or global fetch
+      loadUserOrders(user.id);
     }
-  }, [user?.id, ordersLoaded]);
+  }, [user?.id, ordersLoaded, loadUserOrders]);
 
   useEffect(() => {
     if (isAuthLoading) return;
@@ -650,7 +658,7 @@ console.log('================');
     if (!user) return;
 
     try {
-        let avatarUrl = userProfile?.avatar || '';
+        let avatarUrl = userProfile?.sellerProfile?.avatar || userProfile?.avatar || '';
         if (data.avatar && data.avatar instanceof FileList && data.avatar[0]) {
             const avatarFile = data.avatar[0];
             const compressedAvatar = await compressImage(avatarFile);
@@ -659,12 +667,11 @@ console.log('================');
 
         const fullAddress = `${data.street || ''} ${data.streetNumber || ''}`.trim();
 
-        // Estructurar los datos para la actualización
         const profileUpdate: Partial<UserProfile> = {
-            name: data.name, // Campo raíz
-            phone: data.phone, // Campo raíz
-            avatar: avatarUrl, // Campo raíz
-            sellerProfile: { // Objeto anidado para JSONB
+            name: data.name,
+            phone: data.phone,
+            avatar: avatarUrl,
+            sellerProfile: {
                 storeName: data.name,
                 sellerType: data.sellerType,
                 bio: data.bio || '',
@@ -793,7 +800,7 @@ console.log('================');
     }
 }, [userProfile, updateUserProfile]);
 
-if (isAuthLoading /*|| !ordersLoaded*/) { 
+if (isAuthLoading) { 
   return <AuthLoader />;
 }
   
@@ -999,7 +1006,7 @@ return (
                             variant="outline"
                             className="w-full"
                             onClick={() => fileInputRef.current?.click()}
-                            disabled={isUploading}
+                            disabled={isUploading || isAuthLoading || !user}
                           >
                             {isUploading ? <Loader2 className="mr-2 animate-spin"/> : <Upload className="mr-2"/>}
                             {isUploading ? 'Procesando imágenes...' : 'Agregar imágenes'}
@@ -1024,7 +1031,7 @@ return (
                                 }
                               }}
                               accept={ACCEPTED_IMAGE_TYPES.join(',')}
-                              disabled={isUploading}
+                              disabled={isUploading || isAuthLoading || !user}
                           />
                           {productErrors.images && <p className="text-sm text-destructive">{productErrors.images.message as string}</p>}
                       </div>
@@ -1209,6 +1216,7 @@ return (
                                                 size="sm"
                                                 className="text-xs sm:text-sm"
                                                 onClick={() => avatarInputRef.current?.click()}
+                                                disabled={isUploading || isAuthLoading || !user}
                                                 >
                                                     <Upload className="w-3.5 h-3.5 mr-1.5" />
                                                     Cambiar foto
@@ -1237,6 +1245,7 @@ return (
                                                         }
                                                     }}
                                                     accept="image/png, image/jpeg, image/webp"
+                                                    disabled={isUploading || isAuthLoading || !user}
                                                 />
                                             </>
                                         )}
@@ -1281,9 +1290,9 @@ return (
                                     accept="image/jpeg,image/png,image/webp,image/gif"
                                     className="hidden"
                                     onChange={handleBannerChange}
-                                    disabled={isUploading}
+                                    disabled={isUploading || isAuthLoading || !user}
                                 />
-                                <Button size="sm" variant="outline" className="w-full sm:w-auto" asChild disabled={isUploading}>
+                                <Button size="sm" variant="outline" className="w-full sm:w-auto" asChild disabled={isUploading || isAuthLoading || !user}>
                                     <span className="text-xs sm:text-sm flex items-center">
                                     <Upload className="w-4 h-4 mr-2" />
                                     {userProfile?.sellerProfile?.bannerUrl ? 'Cambiar banner' : 'Subir banner'}
@@ -1727,3 +1736,4 @@ return (
 
 
     
+

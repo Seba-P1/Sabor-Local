@@ -5,7 +5,7 @@
 import type { ReactNode } from "react";
 import { createContext, useEffect, useState, useMemo, useCallback } from "react";
 import { createClient } from "@/lib/supabase/client";
-import type { User as SupabaseUser, AuthError } from "@supabase/supabase-js";
+import type { User as SupabaseUser, AuthError, Session } from "@supabase/supabase-js";
 import type { Database } from "@/types/supabase";
 import type { UserContextType, UserRole, UserProfile, SellerProfileData, BuyerProfileData } from "@/types";
 import { useToast } from "@/hooks/use-toast";
@@ -51,6 +51,11 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
       setUser(sessionUser);
 
       if (sessionUser) {
+        // Force set session for the client
+        if (session?.access_token) {
+          await supabase.auth.setSession(session);
+        }
+
         const { data: profileData, error } = await supabase
           .from('users')
           .select('*')
@@ -130,16 +135,34 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
         const { data, error } = await supabase.auth.signUp({ email, password });
         if (error) { handleAuthError(error); return null; }
         if (!data.user) { setAuthError("No se pudo crear el usuario."); return null; }
+        toast({ title: "¡Revisa tu correo!", description: "Te enviamos un enlace para verificar tu cuenta." });
         return data.user;
       } catch (error: any) { handleAuthError(error); return null;
       } finally { setIsLoading(false); }
-    }, [supabase, handleAuthError]
+    }, [supabase, handleAuthError, toast]
   );
 
   const loginWithGoogle = useCallback(async (): Promise<SupabaseUser | null> => {
-    setAuthError("Google OAuth aún no está configurado. Por favor, usa email/contraseña.");
-    return null;
-  }, []);
+    setAuthError(null);
+    setIsLoading(true);
+    try {
+        const { data, error } = await supabase.auth.signInWithOAuth({
+            provider: 'google',
+            options: {
+                redirectTo: `${window.location.origin}/api/auth/callback`,
+            },
+        });
+        if (error) { handleAuthError(error); return null; }
+        // The user will be redirected, so we don't expect a user object here.
+        return data.user;
+    } catch (error: any) {
+        handleAuthError(error);
+        return null;
+    } finally {
+        setIsLoading(false);
+    }
+}, [supabase, handleAuthError]);
+
 
   const logout = useCallback(async () => {
     setIsLoading(true);
@@ -160,11 +183,11 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
     const updatePayload: { [key: string]: any } = {};
 
     // Mapeo de campos de nivel raíz
-    if (data.name) updatePayload.display_name = data.name;
-    if (data.phone) updatePayload.phone_number = data.phone;
-    if (data.avatar) updatePayload.avatar_url = data.avatar;
-    if (data.roles) updatePayload.roles = data.roles;
-    if (data.address) updatePayload.address = data.address;
+    if (data.name !== undefined) updatePayload.display_name = data.name;
+    if (data.phone !== undefined) updatePayload.phone_number = data.phone;
+    if (data.avatar !== undefined) updatePayload.avatar_url = data.avatar;
+    if (data.roles !== undefined) updatePayload.roles = data.roles;
+    if (data.address !== undefined) updatePayload.address = data.address;
     
     // Fusión inteligente de objetos JSONB
     if (data.sellerProfile) {
