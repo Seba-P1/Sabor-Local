@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import type { ReactNode } from "react";
@@ -48,6 +47,7 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       setIsLoading(true);
       const sessionUser = session?.user ?? null;
+      console.log('[onAuthStateChange] Evento:', event, 'User ID:', sessionUser?.id);
       setUser(sessionUser);
 
       if (sessionUser) {
@@ -56,42 +56,52 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
           await supabase.auth.setSession(session);
         }
 
-        const { data: profileData, error } = await supabase
-          .from('users')
-          .select('*')
-          .eq('id', sessionUser.id)
-          .single();
-
-        if (error && error.code !== 'PGRST116') {
-          console.error("Error fetching profile:", error);
-          setProfile(null);
-        } else if (profileData) {
-          setProfile(profileData);
-        } else {
-          const { data: newProfile, error: insertError } = await supabase
+        try {
+            const { data: profileData, error } = await supabase
             .from('users')
-            .insert({
-              id: sessionUser.id,
-              email: sessionUser.email!,
-              display_name: sessionUser.user_metadata?.full_name || sessionUser.email?.split('@')[0],
-              avatar_url: sessionUser.user_metadata?.avatar_url,
-              roles: ['buyer']
-            })
-            .select()
+            .select('*')
+            .eq('id', sessionUser.id)
             .single();
-          
-          if (insertError) {
-            console.error("Error creating profile:", insertError);
+
+            if (error && error.code !== 'PGRST116') { // PGRST116: no rows found
+                console.error("Error fetching profile:", error);
+                throw error;
+            }
+
+            if (profileData) {
+                setProfile(profileData);
+            } else {
+                // User exists in auth but not in users table, let's create it.
+                const { data: newProfile, error: upsertError } = await supabase
+                    .from('users')
+                    .upsert({
+                        id: sessionUser.id,
+                        email: sessionUser.email!,
+                        display_name: sessionUser.user_metadata?.full_name || sessionUser.email?.split('@')[0],
+                        avatar_url: sessionUser.user_metadata?.avatar_url,
+                        roles: ['buyer']
+                    }, { onConflict: 'id' })
+                    .select()
+                    .single();
+
+                if (upsertError) {
+                    console.error("Error creating/upserting profile:", upsertError);
+                    throw upsertError;
+                }
+                setProfile(newProfile);
+            }
+        } catch (error) {
+            console.error("Error during profile fetching or creation:", error);
             setProfile(null);
-          } else {
-            setProfile(newProfile);
-          }
+        } finally {
+            setIsLoading(false);
+            setIsLoaded(true);
         }
       } else {
         setProfile(null);
+        setIsLoading(false);
+        setIsLoaded(true);
       }
-      setIsLoading(false);
-      setIsLoaded(true);
     });
 
     return () => subscription.unsubscribe();
@@ -107,6 +117,8 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
           email: email.trim().toLowerCase(),
           password: password,
         });
+        
+        console.log('[loginWithEmail] Respuesta de Supabase:', { data, error });
 
         if (error) {
           handleAuthError(error);
@@ -122,7 +134,7 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
         handleAuthError(error);
         return null;
       } finally {
-        setIsLoading(false);
+        // isLoading will be set to false by onAuthStateChange
       }
     },
     [supabase, handleAuthError]
