@@ -7,6 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useUser } from "@/hooks/use-user";
 import { useRouter, useSearchParams } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,7 +16,8 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 import Link from "next/link";
-import { cn } from "@/lib/utils";
+import { toast } from "@/hooks/use-toast";
+import type { UserRole } from "@/types";
 
 const authSchema = z.object({
   email: z.string().email({ message: "Por favor, ingresa un email válido." }),
@@ -24,6 +26,7 @@ const authSchema = z.object({
 
 type AuthFormValues = z.infer<typeof authSchema>;
 
+
 export function UserAuthForm() {
   const { 
     loginWithEmail, 
@@ -31,10 +34,12 @@ export function UserAuthForm() {
     loginWithGoogle, 
     authError,
     setAuthError,
-    isLoading
+    isLoading,
+    refreshProfile
   } = useUser();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const supabase = createClient();
   
   const [activeTab, setActiveTab] = React.useState('login');
 
@@ -47,39 +52,109 @@ export function UserAuthForm() {
     resolver: zodResolver(authSchema),
   });
 
+  const getRoleFromRedirect = (redirect: string): UserRole | null => {
+    if (redirect.includes('/dashboard/vendedor') || redirect.includes('/vendedor')) {
+      return 'seller';
+    }
+    if (redirect.includes('/dashboard/repartidor') || redirect.includes('/repartidor')) {
+      return 'delivery_person';
+    }
+    if (redirect.includes('/tienda') || redirect === '/') {
+      return 'buyer';
+    }
+    return null;
+  };
+
+  const assignRoleIfNeeded = async (redirect: string) => {
+    const roleToAdd = getRoleFromRedirect(redirect);
+    
+    if (!roleToAdd) {
+      console.log('[Auth] No se detectó rol en redirect:', redirect);
+      return;
+    }
+
+    console.log('[Auth] 🎯 Asignando rol automáticamente:', roleToAdd, 'desde redirect:', redirect);
+
+    try {
+      // Nota: El RPC 'add_user_role' debe existir en tu DB.
+      // Si no existe, debes crearlo. La lógica se asume del lado del servidor.
+      const { data, error } = await supabase.rpc('add_user_role', {
+        role_to_add: roleToAdd
+      });
+
+      console.log('[Auth] 📊 Respuesta de add_user_role:', { data, error });
+
+      if (error) {
+        console.error('[Auth] ❌ Error al asignar rol:', error);
+        throw error;
+      }
+      
+      // Asumimos que la función RPC devuelve un objeto con { success: boolean, error?: string }
+      if (data && data.success === false) {
+          console.error('[Auth] ❌ Función RPC retornó error:', data.error);
+          // No lanzamos error para no bloquear el login, pero lo logueamos.
+          return;
+      }
+
+      console.log('[Auth] ✅ Rol asignado exitosamente');
+      
+      // Refrescar el perfil para obtener el nuevo rol en el frontend.
+      await refreshProfile();
+      
+    } catch (err) {
+      console.error('[Auth] ❌ Excepción al llamar RPC:', err);
+      // No lanzamos el error para no bloquear el login.
+    }
+  };
+
+
   const handleTabChange = (value: string) => {
     setActiveTab(value);
     setAuthError(null);
     reset();
   };
 
-  const handleAuthSuccess = () => {
-    const redirectUrl = searchParams.get('redirect') || '/';
-    router.push(redirectUrl);
+  const handleAuthSuccess = async () => {
+    const isLogin = activeTab === 'login';
+    toast({
+      title: "¡Éxito!",
+      description: isLogin ? "Has iniciado sesión correctamente." : "Tu cuenta ha sido creada.",
+    });
+
+    const finalRedirect = searchParams.get('redirect') || "/";
+    
+    // Asignar rol ANTES de redirigir
+    await assignRoleIfNeeded(finalRedirect);
+    
+    // Pequeña espera para que se actualice el perfil
+    await new Promise(resolve => setTimeout(resolve, 500));
+    
+    router.push(finalRedirect);
   };
 
   const onSubmit: SubmitHandler<AuthFormValues> = async (data) => {
-    let result;
-    if (activeTab === 'login') {
-      result = await loginWithEmail(data.email, data.password);
+    const isLogin = activeTab === 'login';
+    let user;
+
+    if (isLogin) {
+      user = await loginWithEmail(data.email, data.password);
     } else {
-      result = await registerWithEmail(data.email, data.password);
+      user = await registerWithEmail(data.email, data.password);
     }
 
-    if (result) {
-      handleAuthSuccess();
+    if (user) {
+      await handleAuthSuccess();
     }
   };
 
   const handleGoogleLogin = async () => {
     const result = await loginWithGoogle();
     if (result) {
-      handleAuthSuccess();
+      await handleAuthSuccess();
     }
   }
 
   React.useEffect(() => {
-    // Limpiar el error cuando el componente se desmonta o la pestaña cambia
     return () => {
       setAuthError(null);
     };
