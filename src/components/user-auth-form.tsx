@@ -76,18 +76,18 @@ export function UserAuthForm() {
     console.log('[Auth] 🎯 Asignando rol automáticamente:', roleToAdd, 'desde redirect:', redirect);
 
     try {
-      // 🚨 CRÍTICO: Asegurar que la sesión está cargada antes de llamar a la BD
+      // 1. Asegurar la sesión antes de llamar al RPC
       const { data: { session } } = await supabase.auth.getSession();
       
       if (!session) {
-        console.log('[Auth] 🔄 Sesión no detectada, forzando refresco...');
-        const { data: refreshData, error: refreshError } = await supabase.auth.refreshSession();
-        if (refreshError || !refreshData.session) {
-           throw new Error("No se pudo establecer la sesión para asignar el rol.");
-        }
+         console.log('[Auth] ⚠️ Esperando propagación de sesión...');
+         // Pequeña espera para dar tiempo a que se guarde la cookie/token
+         await new Promise(resolve => setTimeout(resolve, 500));
+         const { error: refreshError } = await supabase.auth.refreshSession();
+         if (refreshError) throw refreshError;
       }
 
-      // Nota: El RPC 'add_user_role' debe existir en tu DB.
+      // 2. Ahora sí, llamar al RPC con la sesión asegurada
       const { data, error } = await supabase.rpc('add_user_role', {
         role_to_add: roleToAdd
       });
@@ -101,18 +101,16 @@ export function UserAuthForm() {
       
       if (data && data.success === false) {
           console.error('[Auth] ❌ Función RPC retornó error:', data.error);
-          // No lanzamos error para no bloquear el login, pero lo logueamos.
           return;
       }
 
       console.log('[Auth] ✅ Rol asignado exitosamente');
       
-      // Refrescar el perfil para obtener el nuevo rol en el frontend.
+      // 3. Refrescar el perfil
       await refreshProfile();
       
     } catch (err) {
-      console.error('[Auth] ❌ Excepción al llamar RPC:', err);
-      // No lanzamos el error para no bloquear el login.
+      console.error('[Auth] ❌ Excepción al asignar rol:', err);
     }
   };
 
