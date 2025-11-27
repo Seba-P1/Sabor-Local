@@ -1,4 +1,3 @@
-
 "use client";
 
 import * as React from "react";
@@ -8,13 +7,12 @@ import * as z from "zod";
 import { useUser } from "@/hooks/use-user";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AlertCircle, Loader2 } from "lucide-react";
-import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import Link from "next/link";
 import { toast } from "@/hooks/use-toast";
 import type { UserRole } from "@/types";
@@ -26,23 +24,24 @@ const authSchema = z.object({
 
 type AuthFormValues = z.infer<typeof authSchema>;
 
-
 export function UserAuthForm() {
-  const { 
-    loginWithEmail, 
-    registerWithEmail, 
-    loginWithGoogle, 
+  const {
+    loginWithEmail,
+    registerWithEmail,
+    loginWithGoogle,
     authError,
     setAuthError,
     isLoading,
     refreshProfile
   } = useUser();
+  
   const router = useRouter();
   const searchParams = useSearchParams();
+  // Esta es la instancia local que estaba causando problemas
   const supabase = createClient();
-  
-  const [activeTab, setActiveTab] = React.useState('login');
 
+  const [activeTab, setActiveTab] = React.useState('login');
+  
   const {
     register,
     handleSubmit,
@@ -53,67 +52,59 @@ export function UserAuthForm() {
   });
 
   const getRoleFromRedirect = (redirect: string): UserRole | null => {
-    if (redirect.includes('/dashboard/vendedor') || redirect.includes('/vendedor')) {
-      return 'seller';
-    }
-    if (redirect.includes('/dashboard/repartidor') || redirect.includes('/repartidor')) {
-      return 'delivery_person';
-    }
-    if (redirect.includes('/tienda') || redirect === '/') {
-      return 'buyer';
-    }
+    if (redirect.includes('/vendedor')) return 'seller';
+    if (redirect.includes('/repartidor')) return 'delivery_person';
+    if (redirect.includes('/tienda') || redirect === '/') return 'buyer';
     return null;
   };
 
-  const assignRoleIfNeeded = async (redirect: string) => {
+  // 🛡️ FUNCIÓN BLINDADA: Recibe credenciales para asegurar la sesión
+  const assignRoleIfNeeded = async (redirect: string, creds?: { email: string, password: string }) => {
     const roleToAdd = getRoleFromRedirect(redirect);
-    
-    if (!roleToAdd) {
-      console.log('[Auth] No se detectó rol en redirect:', redirect);
-      return;
-    }
 
-    console.log('[Auth] 🎯 Asignando rol automáticamente:', roleToAdd, 'desde redirect:', redirect);
+    if (!roleToAdd) return;
+
+    console.log('[Auth] 🎯 Intentando asignar rol:', roleToAdd);
 
     try {
-      // 1. Asegurar la sesión antes de llamar al RPC
-      const { data: { session } } = await supabase.auth.getSession();
-      
-      if (!session) {
-         console.log('[Auth] ⚠️ Esperando propagación de sesión...');
-         // Pequeña espera para dar tiempo a que se guarde la cookie/token
-         await new Promise(resolve => setTimeout(resolve, 500));
-         const { error: refreshError } = await supabase.auth.refreshSession();
-         if (refreshError) throw refreshError;
+      // 1. Verificación agresiva de sesión
+      let { data: { session } } = await supabase.auth.getSession();
+
+      // Si no hay sesión y tenemos credenciales, FORZAMOS el login en esta instancia
+      if (!session && creds) {
+        console.log('[Auth] ⚠️ Instancia local sin sesión. Forzando login interno...');
+        const { data: loginData, error: loginError } = await supabase.auth.signInWithPassword({
+          email: creds.email,
+          password: creds.password
+        });
+        
+        if (loginError) throw loginError;
+        session = loginData.session;
+        console.log('[Auth] ✅ Login interno exitoso. Token obtenido.');
       }
 
-      // 2. Ahora sí, llamar al RPC con la sesión asegurada
+      if (!session) {
+        throw new Error("No se pudo obtener sesión para ejecutar el RPC.");
+      }
+
+      // 2. Ejecutar RPC con la sesión garantizada
       const { data, error } = await supabase.rpc('add_user_role', {
         role_to_add: roleToAdd
       });
 
-      console.log('[Auth] 📊 Respuesta de add_user_role:', { data, error });
+      if (error) throw error;
 
-      if (error) {
-        console.error('[Auth] ❌ Error al asignar rol:', error);
-        throw error;
-      }
-      
-      if (data && data.success === false) {
-          console.error('[Auth] ❌ Función RPC retornó error:', data.error);
-          return;
-      }
+      console.log('[Auth] ✅ Rol asignado en BD:', data);
 
-      console.log('[Auth] ✅ Rol asignado exitosamente');
-      
-      // 3. Refrescar el perfil
-      await refreshProfile();
+      // 3. CRÍTICO: Actualizar todo antes de redirigir
+      await refreshProfile(); // Actualiza el contexto de React
+      router.refresh();       // Actualiza los componentes de servidor (elimina el 404)
       
     } catch (err) {
-      console.error('[Auth] ❌ Excepción al asignar rol:', err);
+      console.error('[Auth] ❌ Fallo al asignar rol:', err);
+      // No bloqueamos el flujo, el usuario entró pero quizás sin el rol nuevo
     }
   };
-
 
   const handleTabChange = (value: string) => {
     setActiveTab(value);
@@ -123,95 +114,76 @@ export function UserAuthForm() {
 
   const onSubmit: SubmitHandler<AuthFormValues> = async (data) => {
     const isLogin = activeTab === 'login';
-    const redirect = searchParams.get('redirect');
+    const redirect = searchParams.get('redirect') || "/";
 
     try {
       if (isLogin) {
-        // Lógica de Login normal
+        // Login normal
         const user = await loginWithEmail(data.email, data.password);
-        if (!user) return; // loginWithEmail ya maneja el authError
+        if (!user) return; // Error ya manejado por el hook
       } else {
-        // Lógica de Registro
+        // Registro
         const user = await registerWithEmail(data.email, data.password);
-
-        // MANEJO DE USUARIO YA REGISTRADO
+        
+        // MANEJO INTELIGENTE: Si ya existe, intentamos loguear
         if (!user && authError?.includes("User already registered")) {
-           toast({
-             title: "Cuenta existente detectada",
-             description: "Iniciando sesión para agregar el nuevo perfil...",
-           });
+          toast({
+            title: "Cuenta existente",
+            description: "Tu cuenta ya existe. Iniciando sesión y añadiendo perfil...",
+          });
 
-           // Intentamos loguear
-           const loginUser = await loginWithEmail(data.email, data.password);
-           
-           if (!loginUser) {
-             // Si falla el login (ej: contraseña incorrecta), lanzamos el error original de registro o el de login
-             setAuthError("El usuario ya existe. Por favor inicia sesión con tu contraseña correcta.");
-             return;
-           }
-           
-           // Si el login funciona, continuamos al flujo de asignar rol
+          // Intentamos loguear con las mismas credenciales
+          const loginUser = await loginWithEmail(data.email, data.password);
+          if (!loginUser) {
+            setAuthError("El usuario existe pero la contraseña es incorrecta.");
+            return;
+          }
         } else if (!user) {
-           // Otro tipo de error de registro
-           return;
+          // Otro error real de registro
+          return; 
         }
       }
 
-      // --- FLUJO DE ÉXITO COMÚN (Login o Registro recuperado) ---
-      
-      toast({
-        title: "¡Bienvenido!",
-        description: "Accediendo a tu cuenta...",
-      });
+      // --- ÉXITO: Usuario autenticado ---
+      toast({ title: "¡Bienvenido!", description: "Configurando tu perfil..." });
 
-      const finalRedirect = redirect || "/";
+      // Pasamos las credenciales explícitamente para arreglar el bug del RPC
+      await assignRoleIfNeeded(redirect, { email: data.email, password: data.password });
+
+      // Pequeña pausa para que el router.refresh() del paso anterior surta efecto
+      await new Promise(r => setTimeout(r, 1000));
       
-      // Asignar rol basado en la redirección (La función que creamos antes)
-      await assignRoleIfNeeded(finalRedirect);
-      
-      // Pequeña espera y redirección
-      await new Promise(resolve => setTimeout(resolve, 500));
-      router.push(finalRedirect);
+      router.push(redirect);
 
     } catch (error: any) {
-        console.error("Submit error:", error);
-        // El authError ya debería estar seteado por las funciones del hook useUser
+      console.error("Submit error:", error);
     }
   };
-
-
+  
   const handleGoogleLogin = async () => {
     const result = await loginWithGoogle();
     // La redirección de Google se maneja con la URL de callback,
     // pero el rol se asignará al recargar la página gracias al redirect en la URL original.
   }
 
-  React.useEffect(() => {
-    return () => {
-      setAuthError(null);
-    };
-  }, [setAuthError]);
-
-
   const isFormDisabled = isSubmitting || isLoading;
 
   return (
     <div className="grid gap-6">
       <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
-          <TabsList className="grid w-full grid-cols-2 bg-neutral-800">
-            <TabsTrigger value="login" className="data-[state=active]:bg-background">Ingresar</TabsTrigger>
-            <TabsTrigger value="register" className="data-[state=active]:bg-background">Registrarse</TabsTrigger>
-          </TabsList>
-      <form onSubmit={handleSubmit(onSubmit)}>
-          
+        <TabsList className="grid w-full grid-cols-2 bg-neutral-800">
+          <TabsTrigger value="login" className="data-[state=active]:bg-background">Ingresar</TabsTrigger>
+          <TabsTrigger value="register" className="data-[state=active]:bg-background">Registrarse</TabsTrigger>
+        </TabsList>
+        <form onSubmit={handleSubmit(onSubmit)}>
           <div className="mt-4 grid gap-4">
             <div className="grid gap-2">
               <Label htmlFor="email" className="text-muted-foreground">Email</Label>
-              <Input id="email" placeholder="nombre@ejemplo.com" type="email" autoComplete="email" disabled={isFormDisabled} {...register("email")} className="bg-neutral-800 border-neutral-700"/>
+              <Input id="email" placeholder="tu@email.com" type="email" autoComplete="email" disabled={isFormDisabled} {...register("email")} className="bg-neutral-800 border-neutral-700"/>
               {errors.email && <p className="text-sm text-destructive">{errors.email.message}</p>}
             </div>
             <div className="grid gap-2">
-              <div className="flex items-center justify-between">
+               <div className="flex items-center justify-between">
                 <Label htmlFor="password" className="text-muted-foreground">Contraseña</Label>
                 {activeTab === 'login' && (
                   <Link
@@ -225,23 +197,23 @@ export function UserAuthForm() {
               <Input id="password" type="password" disabled={isFormDisabled} {...register("password")} className="bg-neutral-800 border-neutral-700"/>
               {errors.password && <p className="text-sm text-destructive">{errors.password.message}</p>}
             </div>
-            <Button type="submit" disabled={isFormDisabled} className="mt-2 bg-primary hover:bg-primary/90 text-primary-foreground">
+            <Button type="submit" disabled={isFormDisabled} className="mt-2 w-full bg-primary hover:bg-primary/90">
               {isFormDisabled && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {activeTab === 'login' ? 'Ingresar' : 'Crear cuenta'}
+              {activeTab === 'login' ? 'Ingresar' : 'Continuar'}
             </Button>
           </div>
-      </form>
-        </Tabs>
-      
+        </form>
+      </Tabs>
+
       {authError && (
         <Alert variant="destructive" className="mt-4">
           <AlertCircle className="h-4 w-4" />
-          <AlertTitle>Error de autenticación</AlertTitle>
+          <AlertTitle>Atención</AlertTitle>
           <AlertDescription>{authError}</AlertDescription>
         </Alert>
       )}
 
-      <div className="relative">
+      <div className="relative mt-6">
         <div className="absolute inset-0 flex items-center">
           <span className="w-full border-t border-neutral-700" />
         </div>
