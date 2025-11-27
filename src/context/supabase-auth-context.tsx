@@ -7,8 +7,9 @@ import { createContext, useEffect, useState, useMemo, useCallback } from "react"
 import { createClient } from "@/lib/supabase/client";
 import type { User as SupabaseUser, AuthError, Session } from "@supabase/supabase-js";
 import type { Database } from "@/types/supabase";
-import type { UserContextType, UserRole, UserProfile, SellerProfileData, BuyerProfileData } from "@/types";
+import type { UserContextType, UserRole, UserProfile, SellerProfileData, BuyerProfileData, SavedAddress } from "@/types";
 import { useToast } from "@/hooks/use-toast";
+import { nanoid } from 'nanoid'
 
 type DbProfile = Database['public']['Tables']['users']['Row'];
 
@@ -52,62 +53,89 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
       setIsLoading(true);
       const sessionUser = session?.user ?? null;
       console.log('[onAuthStateChange] Evento:', event, 'User ID:', sessionUser?.id);
-      setUser(sessionUser);
-
+      
       if (sessionUser) {
-        if (session) {
-          await supabase.auth.setSession(session);
-        }
-
-        console.log('[Auth] 🔍 Buscando perfil para:', sessionUser.id);
-        const { data: profileData, error } = await supabase
-        .from('users')
-        .select('*')
-        .eq('id', sessionUser.id)
-        .single();
-        console.log('[Auth] 📊 Resultado:', {
-        found: !!profileData,
-        error: error,
-        errorCode: error?.code,
-        errorMessage: error?.message,
-        data: profileData
-        });
-        if (error) {
-        if (error.code === 'PGRST116') {
-        console.log('[Auth] ❌ Perfil no existe, creando...');
-        const { data: newProfile, error: insertError } = await supabase
+        console.log('[Auth] 🔍 Iniciando búsqueda de perfil');
+        console.log('[Auth] 📋 User ID:', sessionUser.id);
+        console.log('[Auth] 📧 Email:', sessionUser.email);
+        
+        try {
+          const { data: profileData, error } = await supabase
             .from('users')
-            .upsert({
-              id: sessionUser.id,
-              email: sessionUser.email!,
-              display_name: sessionUser.user_metadata?.full_name || 'Usuario',
-              roles: ['buyer']
-            }, { onConflict: 'id' })
-            .select()
+            .select('*')
+            .eq('id', sessionUser.id)
             .single();
-          if (insertError) {
-            console.error('[Auth] ❌ Error creando perfil:', insertError);
-            setProfile(null);
+          
+          console.log('[Auth] 📊 Respuesta de BD:', {
+            encontrado: !!profileData,
+            error: error,
+            errorCodigo: error?.code,
+            errorMensaje: error?.message,
+            errorDetalles: error?.details,
+            datos: profileData
+          });
+      
+          if (error) {
+            console.error('[Auth] ❌ ERROR al buscar perfil:', error);
+            
+            if (error.code === 'PGRST116') {
+              console.log('[Auth] ⚠️ Perfil no existe, creando automáticamente...');
+              
+              const nuevoUsuario = {
+                id: sessionUser.id,
+                email: sessionUser.email!,
+                display_name: sessionUser.user_metadata?.full_name || 
+                             sessionUser.email?.split('@')[0] || 
+                             'Usuario',
+                roles: ['buyer'],
+                seller_profile: {},
+                buyer_profile: {}
+              };
+              
+              console.log('[Auth] 📝 Intentando crear:', nuevoUsuario);
+              
+              const { data: newProfile, error: insertError } = await supabase
+                .from('users')
+                .insert(nuevoUsuario)
+                .select()
+                .single();
+              
+              if (insertError) {
+                console.error('[Auth] ❌ Error al crear perfil:', insertError);
+                setProfile(null);
+              } else {
+                console.log('[Auth] ✅ Perfil creado exitosamente:', newProfile);
+                setProfile(newProfile);
+              }
+            } else {
+              console.error('[Auth] ❌ Error de base de datos:', error);
+              setProfile(null);
+            }
+          } else if (profileData) {
+            console.log('[Auth] ✅ PERFIL CARGADO CORRECTAMENTE');
+            console.log('[Auth] 👤 Datos del perfil:', {
+              id: profileData.id,
+              email: profileData.email,
+              display_name: profileData.display_name,
+              roles: profileData.roles
+            });
+            setProfile(profileData);
           } else {
-            console.log('[Auth] ✅ Perfil creado:', newProfile);
-            setProfile(newProfile);
+            console.warn('[Auth] ⚠️ No hay datos ni error (caso raro)');
+            setProfile(null);
           }
-        } else {
-          console.error('[Auth] ❌ Error inesperado:', error);
+        } catch (err) {
+          console.error('[Auth] ❌ Excepción capturada:', err);
           setProfile(null);
         }
-        } else if (profileData) {
-        console.log('[Auth] ✅ Perfil encontrado y cargado');
-        setProfile(profileData);
-        } else {
-        console.warn('[Auth] ⚠️ Sin datos y sin error (raro)');
+      } else {
+        console.log('[Auth] ℹ️ No hay usuario autenticado');
         setProfile(null);
-        }
-        } else {
-        setProfile(null);
-        }
-        setIsLoading(false);
-        setIsLoaded(true);
+      }
+      
+      // IMPORTANTE: Estos siempre van al final
+      setIsLoading(false);
+      setIsLoaded(true);
 
     });
 
@@ -197,33 +225,48 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
     
     setIsLoading(true);
     
+    // Mapea los nombres de la UI a los de la DB y prepara el payload de actualización
     const updatePayload: { [key: string]: any } = {};
-
-    // Mapeo de campos de nivel raíz
     if (data.name !== undefined) updatePayload.display_name = data.name;
     if (data.phone !== undefined) updatePayload.phone_number = data.phone;
     if (data.avatar !== undefined) updatePayload.avatar_url = data.avatar;
     if (data.roles !== undefined) updatePayload.roles = data.roles;
     if (data.address !== undefined) updatePayload.address = data.address;
-    
-    // Fusión inteligente de objetos JSONB
+
+    // Fusión inteligente para JSONB 'seller_profile'
     if (data.sellerProfile) {
-        const currentSellerProfile = (profile.sellerProfile as SellerProfileData) || {};
-        updatePayload.sellerProfile = { ...currentSellerProfile, ...data.sellerProfile };
+        const currentSellerProfile = (profile.seller_profile as SellerProfileData) || {};
+        const mergedSellerProfile = { ...currentSellerProfile, ...data.sellerProfile };
+        updatePayload.seller_profile = mergedSellerProfile;
     }
-     if (data.buyerProfile) {
-        const currentBuyerProfile = (profile.buyerProfile as BuyerProfileData) || {};
-        updatePayload.buyerProfile = { ...currentBuyerProfile, ...data.buyerProfile };
+    
+    // Fusión inteligente para JSONB 'buyer_profile'
+    if (data.buyerProfile) {
+        const currentBuyerProfile = (profile.buyer_profile as BuyerProfileData) || {};
+        updatePayload.buyer_profile = { ...currentBuyerProfile, ...data.buyerProfile };
     }
 
+    if (Object.keys(updatePayload).length === 0) {
+        console.warn("updateUserProfile: no hay datos para actualizar.");
+        setIsLoading(false);
+        return;
+    }
+    
+    console.log("[updateUserProfile] Payload para actualizar:", updatePayload);
+    
     try {
         const { error } = await supabase.from('users').update(updatePayload).eq('id', user.id);
         if (error) {
             console.error("Error updating profile:", error);
             toast({ variant: "destructive", title: "Error al actualizar", description: error.message });
         } else {
-            const { data: updatedProfile } = await supabase.from('users').select('*').eq('id', user.id).single();
-            setProfile(updatedProfile);
+            // Refrescar perfil local después de la actualización exitosa
+            const { data: updatedProfile, error: fetchError } = await supabase.from('users').select('*').eq('id', user.id).single();
+            if (fetchError) {
+               console.error("Error refetching profile after update:", fetchError);
+            } else {
+               setProfile(updatedProfile);
+            }
         }
     } catch (err: any) {
         console.error("Exception in updateUserProfile:", err);
@@ -244,7 +287,7 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
   
   const addFavoriteProduct = useCallback(async (productId: string) => {
     if (!profile) return;
-    const buyerProfile = (profile.buyerProfile as BuyerProfileData) || { favoriteProducts: [], favoriteSellers: [], savedAddresses: [] };
+    const buyerProfile = (profile.buyer_profile as BuyerProfileData) || { favoriteProducts: [], favoriteSellers: [], savedAddresses: [] };
     const currentFavorites = buyerProfile.favoriteProducts || [];
     if (currentFavorites.includes(productId)) return;
     const updatedFavorites = [...currentFavorites, productId];
@@ -253,7 +296,7 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
   
   const removeFavoriteProduct = useCallback(async (productId: string) => {
     if (!profile) return;
-    const buyerProfile = (profile.buyerProfile as BuyerProfileData) || { favoriteProducts: [], favoriteSellers: [], savedAddresses: [] };
+    const buyerProfile = (profile.buyer_profile as BuyerProfileData) || { favoriteProducts: [], favoriteSellers: [], savedAddresses: [] };
     const currentFavorites = buyerProfile.favoriteProducts || [];
     const updatedFavorites = currentFavorites.filter((id: string) => id !== productId);
     await updateUserProfile({ buyerProfile: { ...buyerProfile, favoriteProducts: updatedFavorites } });
@@ -261,7 +304,7 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
 
   const addFavoriteSeller = useCallback(async (sellerId: string) => {
     if (!profile) return;
-    const buyerProfile = (profile.buyerProfile as BuyerProfileData) || { favoriteProducts: [], favoriteSellers: [], savedAddresses: [] };
+    const buyerProfile = (profile.buyer_profile as BuyerProfileData) || { favoriteProducts: [], favoriteSellers: [], savedAddresses: [] };
     const currentFavorites = buyerProfile.favoriteSellers || [];
     if (currentFavorites.includes(sellerId)) return;
     const updatedFavorites = [...currentFavorites, sellerId];
@@ -270,12 +313,53 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
   
   const removeFavoriteSeller = useCallback(async (sellerId: string) => {
     if (!profile) return;
-    const buyerProfile = (profile.buyerProfile as BuyerProfileData) || { favoriteProducts: [], favoriteSellers: [], savedAddresses: [] };
+    const buyerProfile = (profile.buyer_profile as BuyerProfileData) || { favoriteProducts: [], favoriteSellers: [], savedAddresses: [] };
     const currentFavorites = buyerProfile.favoriteSellers || [];
     const updatedFavorites = currentFavorites.filter((id: string) => id !== sellerId);
     await updateUserProfile({ buyerProfile: { ...buyerProfile, favoriteSellers: updatedFavorites } });
   }, [profile, updateUserProfile]);
 
+  const addSavedAddress = useCallback(async (address: Omit<SavedAddress, 'id' | 'isDefault'> & { isDefault?: boolean }) => {
+    if (!profile) return;
+    
+    const newAddress: SavedAddress = {
+        ...address,
+        id: nanoid(),
+        isDefault: address.isDefault || false,
+    };
+    
+    const buyerProfile = (profile.buyer_profile as BuyerProfileData) || { savedAddresses: [], favoriteProducts: [], favoriteSellers: [] };
+    const currentAddresses = buyerProfile.savedAddresses || [];
+
+    let updatedAddresses = [...currentAddresses, newAddress];
+    
+    if (newAddress.isDefault) {
+        updatedAddresses = updatedAddresses.map(addr => addr.id === newAddress.id ? addr : { ...addr, isDefault: false });
+    }
+    
+    await updateUserProfile({ buyerProfile: { ...buyerProfile, savedAddresses: updatedAddresses } });
+    toast({ title: "Dirección guardada", description: "Tu nueva dirección se ha añadido correctamente." });
+
+  }, [profile, updateUserProfile, toast]);
+
+  const removeSavedAddress = useCallback(async (addressId: string) => {
+      if (!profile) return;
+      const buyerProfile = (profile.buyer_profile as BuyerProfileData) || { savedAddresses: [], favoriteProducts: [], favoriteSellers: [] };
+      const updatedAddresses = (buyerProfile.savedAddresses || []).filter(addr => addr.id !== addressId);
+      await updateUserProfile({ buyerProfile: { ...buyerProfile, savedAddresses: updatedAddresses } });
+      toast({ title: "Dirección eliminada" });
+  }, [profile, updateUserProfile, toast]);
+  
+  const setDefaultAddress = useCallback(async (addressId: string) => {
+      if (!profile) return;
+      const buyerProfile = (profile.buyer_profile as BuyerProfileData) || { savedAddresses: [], favoriteProducts: [], favoriteSellers: [] };
+      const updatedAddresses = (buyerProfile.savedAddresses || []).map(addr => ({
+          ...addr,
+          isDefault: addr.id === addressId
+      }));
+      await updateUserProfile({ buyerProfile: { ...buyerProfile, savedAddresses: updatedAddresses } });
+      toast({ title: "Dirección principal actualizada" });
+  }, [profile, updateUserProfile, toast]);
 
   const value: UserContextType = useMemo(() => {
     const firebaseStyleProfile = profile ? {
@@ -286,8 +370,8 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
       avatar: profile.avatar_url || '',
       roles: profile.roles as UserRole[],
       createdAt: profile.created_at,
-      sellerProfile: (profile.sellerProfile as SellerProfileData) || undefined,
-      buyerProfile: (profile.buyerProfile as BuyerProfileData) || { savedAddresses: [], favoriteProducts: [], favoriteSellers: [] },
+      sellerProfile: (profile.seller_profile as SellerProfileData) || undefined,
+      buyerProfile: (profile.buyer_profile as BuyerProfileData) || { savedAddresses: [], favoriteProducts: [], favoriteSellers: [] },
       address: profile.address || '',
     } : null;
 
@@ -308,15 +392,16 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
       removeFavoriteProduct,
       addFavoriteSeller,
       removeFavoriteSeller,
-      addSavedAddress: async () => console.warn("addSavedAddress not implemented"),
-      removeSavedAddress: async () => console.warn("removeSavedAddress not implemented"),
-      setDefaultAddress: async () => console.warn("setDefaultAddress not implemented"),
+      addSavedAddress,
+      removeSavedAddress,
+      setDefaultAddress,
     };
   }, [
       user, profile, isLoaded, isLoading, authError,
       loginWithEmail, registerWithEmail, loginWithGoogle, logout,
       updateUserProfile, addRoleToUser,
-      addFavoriteProduct, removeFavoriteProduct, addFavoriteSeller, removeFavoriteSeller
+      addFavoriteProduct, removeFavoriteProduct, addFavoriteSeller, removeFavoriteSeller,
+      addSavedAddress, removeSavedAddress, setDefaultAddress
   ]);
 
   return (
