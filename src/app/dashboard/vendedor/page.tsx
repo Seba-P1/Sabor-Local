@@ -655,7 +655,7 @@ console.log('================');
   }, [user, editingProduct, addProduct, updateProduct, resetProductForm, toast]);
 
   const onSellerSubmit: SubmitHandler<SellerFormValues> = useCallback(async (data) => {
-    if (!user) return;
+    if (!user || !userProfile) return;
 
     try {
         let avatarUrl = userProfile?.sellerProfile?.avatar || userProfile?.avatar || '';
@@ -683,7 +683,7 @@ console.log('================');
         
         await updateUserProfile(profileUpdate);
 
-        if (!userProfile?.roles.includes('seller')) {
+        if (!userProfile.roles.includes('seller')) {
             await addRoleToUser('seller');
             toast({ title: "¡Perfil Creado!", description: "Tu perfil de vendedor ha sido creado exitosamente." });
         } else {
@@ -804,24 +804,16 @@ if (isAuthLoading) {
   return <AuthLoader />;
 }
   
-if (!user || !user.id) {
+if (!user || !user.id || !userProfile) {
     return (
-      <div className="container mx-auto px-4 py-8">
-        <div className="text-center">
-          <p>Cargando autenticación...</p>
-        </div>
-      </div>
+      <AuthLoader />
     );
   }
 
   // Mostrar loading mientras se cargan productos
   if (productsLoading) {
     return (
-      <div className="container mx-auto px-4 py-8">
-        <div className="text-center">
-          <p>Cargando productos...</p>
-        </div>
-      </div>
+      <AuthLoader />
     );
   }
 
@@ -1736,4 +1728,5 @@ return (
 
 
     
+
 

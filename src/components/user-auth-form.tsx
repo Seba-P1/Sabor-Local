@@ -114,44 +114,69 @@ export function UserAuthForm() {
     reset();
   };
 
-  const handleAuthSuccess = async () => {
-    const isLogin = activeTab === 'login';
-    toast({
-      title: "¡Éxito!",
-      description: isLogin ? "Has iniciado sesión correctamente." : "Tu cuenta ha sido creada.",
-    });
-
-    const finalRedirect = searchParams.get('redirect') || "/";
-    
-    // Asignar rol ANTES de redirigir
-    await assignRoleIfNeeded(finalRedirect);
-    
-    // Pequeña espera para que se actualice el perfil
-    await new Promise(resolve => setTimeout(resolve, 500));
-    
-    router.push(finalRedirect);
-  };
-
   const onSubmit: SubmitHandler<AuthFormValues> = async (data) => {
     const isLogin = activeTab === 'login';
-    let user;
+    const redirect = searchParams.get('redirect');
 
-    if (isLogin) {
-      user = await loginWithEmail(data.email, data.password);
-    } else {
-      user = await registerWithEmail(data.email, data.password);
-    }
+    try {
+      if (isLogin) {
+        // Lógica de Login normal
+        const user = await loginWithEmail(data.email, data.password);
+        if (!user) return; // loginWithEmail ya maneja el authError
+      } else {
+        // Lógica de Registro
+        const user = await registerWithEmail(data.email, data.password);
 
-    if (user) {
-      await handleAuthSuccess();
+        // MANEJO DE USUARIO YA REGISTRADO
+        if (!user && authError?.includes("User already registered")) {
+           toast({
+             title: "Cuenta existente detectada",
+             description: "Iniciando sesión para agregar el nuevo perfil...",
+           });
+
+           // Intentamos loguear
+           const loginUser = await loginWithEmail(data.email, data.password);
+           
+           if (!loginUser) {
+             // Si falla el login (ej: contraseña incorrecta), lanzamos el error original de registro o el de login
+             setAuthError("El usuario ya existe. Por favor inicia sesión con tu contraseña correcta.");
+             return;
+           }
+           
+           // Si el login funciona, continuamos al flujo de asignar rol
+        } else if (!user) {
+           // Otro tipo de error de registro
+           return;
+        }
+      }
+
+      // --- FLUJO DE ÉXITO COMÚN (Login o Registro recuperado) ---
+      
+      toast({
+        title: "¡Bienvenido!",
+        description: "Accediendo a tu cuenta...",
+      });
+
+      const finalRedirect = redirect || "/";
+      
+      // Asignar rol basado en la redirección (La función que creamos antes)
+      await assignRoleIfNeeded(finalRedirect);
+      
+      // Pequeña espera y redirección
+      await new Promise(resolve => setTimeout(resolve, 500));
+      router.push(finalRedirect);
+
+    } catch (error: any) {
+        console.error("Submit error:", error);
+        // El authError ya debería estar seteado por las funciones del hook useUser
     }
   };
+
 
   const handleGoogleLogin = async () => {
     const result = await loginWithGoogle();
-    if (result) {
-      await handleAuthSuccess();
-    }
+    // La redirección de Google se maneja con la URL de callback,
+    // pero el rol se asignará al recargar la página gracias al redirect en la URL original.
   }
 
   React.useEffect(() => {
