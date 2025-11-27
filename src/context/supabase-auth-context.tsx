@@ -59,62 +59,56 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
           await supabase.auth.setSession(session);
         }
 
-        try {
-            const { data: profileData, error } = await supabase
+        console.log('[Auth] 🔍 Buscando perfil para:', sessionUser.id);
+        const { data: profileData, error } = await supabase
+        .from('users')
+        .select('*')
+        .eq('id', sessionUser.id)
+        .single();
+        console.log('[Auth] 📊 Resultado:', {
+        found: !!profileData,
+        error: error,
+        errorCode: error?.code,
+        errorMessage: error?.message,
+        data: profileData
+        });
+        if (error) {
+        if (error.code === 'PGRST116') {
+        console.log('[Auth] ❌ Perfil no existe, creando...');
+        const { data: newProfile, error: insertError } = await supabase
             .from('users')
-            .select('*')
-            .eq('id', sessionUser.id)
+            .upsert({
+              id: sessionUser.id,
+              email: sessionUser.email!,
+              display_name: sessionUser.user_metadata?.full_name || 'Usuario',
+              roles: ['buyer']
+            }, { onConflict: 'id' })
+            .select()
             .single();
-
-            if (error && error.code !== 'PGRST116') { // PGRST116: no rows found
-                console.error("Error fetching profile:", error);
-                throw error;
-            }
-
-            if (profileData) {
-                setProfile(profileData);
-            } else {
-                // User exists in auth but not in users table, let's create it.
-                const { data: newProfile, error: upsertError } = await supabase
-                    .from('users')
-                    .upsert({
-                        id: sessionUser.id,
-                        email: sessionUser.email!,
-                        display_name: sessionUser.user_metadata?.full_name || sessionUser.email?.split('@')[0],
-                        avatar_url: sessionUser.user_metadata?.avatar_url,
-                        roles: ['buyer'],
-                        // Proporcionar valores predeterminados para columnas NOT NULL
-                        seller_is_active: false,
-                        delivery_is_active: false,
-                        seller_reputation: 0,
-                        buyer_reputation: 0,
-                        delivery_reputation: 0,
-                        sellerProfile: {},
-                        buyerProfile: {},
-                        phone_number: '',
-                        address: ''
-                    }, { onConflict: 'id' })
-                    .select()
-                    .single();
-
-                if (upsertError) {
-                    console.error("Error creating/upserting profile:", upsertError);
-                    throw upsertError;
-                }
-                setProfile(newProfile);
-            }
-        } catch (error) {
-            console.error("Error during profile fetching or creation:", error);
+          if (insertError) {
+            console.error('[Auth] ❌ Error creando perfil:', insertError);
             setProfile(null);
-        } finally {
-            setIsLoading(false);
-            setIsLoaded(true);
+          } else {
+            console.log('[Auth] ✅ Perfil creado:', newProfile);
+            setProfile(newProfile);
+          }
+        } else {
+          console.error('[Auth] ❌ Error inesperado:', error);
+          setProfile(null);
         }
-      } else {
+        } else if (profileData) {
+        console.log('[Auth] ✅ Perfil encontrado y cargado');
+        setProfile(profileData);
+        } else {
+        console.warn('[Auth] ⚠️ Sin datos y sin error (raro)');
         setProfile(null);
+        }
+        } else {
+        setProfile(null);
+        }
         setIsLoading(false);
         setIsLoaded(true);
-      }
+
     });
 
     return () => subscription.unsubscribe();
