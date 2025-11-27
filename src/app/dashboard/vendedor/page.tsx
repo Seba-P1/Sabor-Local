@@ -337,6 +337,28 @@ function VariantOptions({ groupIndex, control }: { groupIndex: number, control: 
 export default function SellerDashboardPage() {
   const { user, userProfile, updateUserProfile, addRoleToUser, isLoading: isAuthLoading } = useUser();
   const router = useRouter();
+  
+  useEffect(() => {
+    // Si terminó de cargar, hay usuario, pero NO tiene el rol de vendedor...
+    if (!isAuthLoading && user && userProfile && !userProfile.roles?.includes("seller")) {
+      // Opcional: Redirigir o mostrar mensaje
+      // router.push("/"); 
+      console.log("Usuario sin rol de vendedor detectado en página de vendedor");
+    }
+  }, [isAuthLoading, user, userProfile, router]);
+
+  // MUESTRA ESTO MIENTRAS CARGA - Evita el 404 visual y el error de hidratación
+  if (isAuthLoading || !userProfile) {
+    return (
+      <div className="flex h-screen w-full items-center justify-center bg-neutral-950">
+        <div className="flex flex-col items-center gap-4">
+          <Loader2 className="h-10 w-10 animate-spin text-primary" />
+          <p className="text-muted-foreground">Verificando permisos de vendedor...</p>
+        </div>
+      </div>
+    );
+  }
+
   const searchParams = useSearchParams();
   const { 
     products: sellerProducts, 
@@ -347,27 +369,10 @@ export default function SellerDashboardPage() {
     getProductById 
   } = useProducts();
 
-  useEffect(() => {
-  console.log('🔄 PAGE useProducts CAMBIÓ:', { 
-    productsLoading, 
-    sellerProductsCount: sellerProducts.length 
-  });
-}, [productsLoading, sellerProducts]);
-
   const { orders, loadUserOrders, updateOrderStatus, setBuyerAsRated, isLoaded: ordersLoaded } = useOrders();
   const { createShippingAlert } = useShippingAlerts();
   const { getRatingsForUser, isLoaded: ratingsLoaded } = useRatings();
   
-  console.log('🚨 ESTADO DE BLOQUEO:', { isAuthLoading, ordersLoaded, productsLoading });
-console.log('🎨 VENDEDOR PAGE RENDER');
-console.log('isAuthLoading:', isAuthLoading);
-console.log('user exists:', !!user);
-console.log('user.id:', user?.id);
-console.log('userProfile exists:', !!userProfile);
-console.log('productsLoading:', productsLoading);
-console.log('sellerProducts count:', sellerProducts.length);
-console.log('================');
-
   const [sellerRatings, setSellerRatings] = useState<Rating[]>([]);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -800,22 +805,6 @@ console.log('================');
     }
 }, [userProfile, updateUserProfile]);
 
-if (isAuthLoading) { 
-  return <AuthLoader />;
-}
-  
-if (!user || !user.id || !userProfile) {
-    return (
-      <AuthLoader />
-    );
-  }
-
-  // Mostrar loading mientras se cargan productos
-  if (productsLoading) {
-    return (
-      <AuthLoader />
-    );
-  }
 
 const displaySeller = userProfile?.sellerProfile || {
     storeName: user?.displayName || "Nuevo Vendedor",
@@ -1728,5 +1717,6 @@ return (
 
 
     
+
 
 
