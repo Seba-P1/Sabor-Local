@@ -76,8 +76,18 @@ export function UserAuthForm() {
     console.log('[Auth] 🎯 Asignando rol automáticamente:', roleToAdd, 'desde redirect:', redirect);
 
     try {
+      // 🚨 CRÍTICO: Asegurar que la sesión está cargada antes de llamar a la BD
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      if (!session) {
+        console.log('[Auth] 🔄 Sesión no detectada, forzando refresco...');
+        const { data: refreshData, error: refreshError } = await supabase.auth.refreshSession();
+        if (refreshError || !refreshData.session) {
+           throw new Error("No se pudo establecer la sesión para asignar el rol.");
+        }
+      }
+
       // Nota: El RPC 'add_user_role' debe existir en tu DB.
-      // Si no existe, debes crearlo. La lógica se asume del lado del servidor.
       const { data, error } = await supabase.rpc('add_user_role', {
         role_to_add: roleToAdd
       });
@@ -89,7 +99,6 @@ export function UserAuthForm() {
         throw error;
       }
       
-      // Asumimos que la función RPC devuelve un objeto con { success: boolean, error?: string }
       if (data && data.success === false) {
           console.error('[Auth] ❌ Función RPC retornó error:', data.error);
           // No lanzamos error para no bloquear el login, pero lo logueamos.
