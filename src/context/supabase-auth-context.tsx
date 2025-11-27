@@ -85,8 +85,8 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
                 id: sessionUser.id,
                 email: sessionUser.email!,
                 display_name: sessionUser.user_metadata?.full_name || 
-                             sessionUser.email?.split('@')[0] || 
-                             'Usuario',
+                               sessionUser.email?.split('@')[0] || 
+                               'Usuario',
                 roles: ['buyer'],
                 seller_profile: {},
                 buyer_profile: {}
@@ -128,12 +128,19 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
           console.error('[Auth] ❌ Excepción capturada:', err);
           setProfile(null);
         }
+        
+        // ⚠️ CRÍTICO: Esto debe estar DENTRO del bloque if (sessionUser)
+        console.log('[Auth] 🔧 Actualizando estado user:', sessionUser.id);
+        setUser(sessionUser);
+        
       } else {
         console.log('[Auth] ℹ️ No hay usuario autenticado');
         setProfile(null);
+        setUser(null);
       }
       
-      // IMPORTANTE: Estos siempre van al final
+      // Estos van al final SIEMPRE
+      console.log('[Auth] ✅ Finalizando carga');
       setIsLoading(false);
       setIsLoaded(true);
 
