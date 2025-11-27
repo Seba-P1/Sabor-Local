@@ -224,6 +224,39 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
     setIsLoading(false);
   }, [supabase]);
 
+const refreshProfile = async () => {
+  if (!user) {
+    console.log('[Auth] ⚠️ No hay usuario para refrescar');
+    return;
+  }
+  
+  console.log('[Auth] 🔄 Refrescando perfil del usuario:', user.id);
+  
+  try {
+    const { data: profileData, error } = await supabase
+      .from('users')
+      .select('*')
+      .eq('id', user.id)
+      .single();
+    
+    if (error) {
+      console.error('[Auth] ❌ Error al refrescar perfil:', error);
+      return;
+    }
+    
+    if (profileData) {
+      console.log('[Auth] ✅ Perfil refrescado exitosamente:', {
+        id: profileData.id,
+        email: profileData.email,
+        roles: profileData.roles
+      });
+      setProfile(profileData);
+    }
+  } catch (err) {
+    console.error('[Auth] ❌ Excepción al refrescar perfil:', err);
+  }
+};
+
  const updateUserProfile = useCallback(async (data: Partial<UserProfile>) => {
     if (!user || !profile) {
       console.error("updateUserProfile: No hay usuario o perfil para actualizar.");
@@ -402,13 +435,15 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
       addSavedAddress,
       removeSavedAddress,
       setDefaultAddress,
+      refreshProfile,
     };
   }, [
       user, profile, isLoaded, isLoading, authError,
       loginWithEmail, registerWithEmail, loginWithGoogle, logout,
       updateUserProfile, addRoleToUser,
       addFavoriteProduct, removeFavoriteProduct, addFavoriteSeller, removeFavoriteSeller,
-      addSavedAddress, removeSavedAddress, setDefaultAddress
+      addSavedAddress, removeSavedAddress, setDefaultAddress,
+      refreshProfile
   ]);
 
   return (

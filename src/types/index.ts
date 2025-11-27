@@ -279,6 +279,7 @@ export interface UserContextType {
   removeFavoriteProduct: (compositeProductId: string) => void;
   addFavoriteSeller: (sellerId: string) => void;
   removeFavoriteSeller: (sellerId: string) => void;
+  refreshProfile: () => Promise<void>;
 }
 
 export interface CartContextType {
@@ -348,3 +349,5 @@ export type SellerFormValues = Partial<Omit<Seller, 'id' | 'avatar'>> & {
     avatar?: FileList | string | null;
     sellerType?: SellerType;
 };
+
+    
