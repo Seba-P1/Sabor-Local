@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useMemo, useState, useCallback, useEffect } from "react";
@@ -30,9 +31,9 @@ const SellerCard = React.memo(function SellerCard({ seller }: { seller: PublicUs
 
     // Verificar favorito - MEMOIZADO para evitar cálculos innecesarios
     const isFavorited = useMemo(() => {
-        const favorites = userProfile?.buyerProfile?.favoriteSellers || [];
+        const favorites = userProfile?.buyer_profile?.favoriteSellers || [];
         return favorites.includes(seller.id);
-    }, [userProfile?.buyerProfile?.favoriteSellers, seller.id]);
+    }, [userProfile?.buyer_profile?.favoriteSellers, seller.id]);
 
     // Handler optimizado con prevención de propagación
     const handleFavoriteToggle = useCallback(async (e: React.MouseEvent) => {
@@ -56,7 +57,7 @@ const SellerCard = React.memo(function SellerCard({ seller }: { seller: PublicUs
                 <div className="relative h-20 w-20 flex-shrink-0">
                     <Avatar className="h-full w-full rounded-xl border-2 border-gray-200 dark:border-neutral-border">
                         <AvatarImage 
-                            src={seller.sellerProfile?.avatar || undefined} 
+                            src={seller.seller_profile?.avatar || undefined} 
                             alt={seller.name} 
                             className="object-cover" 
                         />
@@ -68,12 +69,12 @@ const SellerCard = React.memo(function SellerCard({ seller }: { seller: PublicUs
                 
                 <div className="flex-grow min-w-0 flex flex-col h-full pt-1">
                     <p className="font-semibold text-md leading-tight truncate text-gray-900 dark:text-white">
-                        {seller.sellerProfile?.storeName || seller.name}
+                        {seller.seller_profile?.storeName || seller.name}
                     </p>
                     
                     <div className="flex-grow flex flex-col justify-between">
                         <p className="text-xs text-gray-600 dark:text-neutral-text line-clamp-1">
-                            {seller.sellerProfile?.bio || 'Vendedor local apasionado.'}
+                            {seller.seller_profile?.bio || 'Vendedor local apasionado.'}
                         </p>
                         
                         <div className="flex items-center justify-between mt-auto pt-1">
@@ -81,8 +82,8 @@ const SellerCard = React.memo(function SellerCard({ seller }: { seller: PublicUs
                                 <div className="flex items-center gap-1">
                                     <Star className="h-4 w-4 text-yellow-400 fill-yellow-400" />
                                     <span className="text-xs font-semibold">
-                                        {(seller.sellerProfile?.reputation?.count ?? 0) > 0 
-                                            ? (seller.sellerProfile?.reputation?.average ?? 0).toFixed(1) 
+                                        {(seller.seller_profile?.reputation?.count ?? 0) > 0 
+                                            ? (seller.seller_profile?.reputation?.average ?? 0).toFixed(1) 
                                             : '0.0'}
                                     </span>
                                 </div>
@@ -90,7 +91,7 @@ const SellerCard = React.memo(function SellerCard({ seller }: { seller: PublicUs
                                 <div className="flex items-center gap-1">
                                     <Bike className="h-4 w-4 text-green-500" />
                                     <span className="text-xs font-semibold">
-                                        ${seller.sellerProfile?.shippingPrice || 0}
+                                        ${seller.seller_profile?.shippingPrice || 0}
                                     </span>
                                 </div>
                             </div>
@@ -209,7 +210,7 @@ const HomePageContent = React.memo(function HomePageContent() {
                 product.name.toLowerCase().includes(lowercasedQuery) ||
                 product.description.toLowerCase().includes(lowercasedQuery) ||
                 product.category.toLowerCase().includes(lowercasedQuery) ||
-                (product.seller as PublicUserProfile)?.sellerProfile?.storeName.toLowerCase().includes(lowercasedQuery)
+                (product.seller as PublicUserProfile)?.seller_profile?.storeName.toLowerCase().includes(lowercasedQuery)
             );
         }
 

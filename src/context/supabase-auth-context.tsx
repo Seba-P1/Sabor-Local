@@ -284,16 +284,16 @@ const refreshProfile = async () => {
     if (data.address !== undefined) updatePayload.address = data.address;
 
     // Fusión inteligente para JSONB 'seller_profile'
-    if (data.sellerProfile) {
+    if (data.seller_profile) {
         const currentSellerProfile = (profile.seller_profile as SellerProfileData) || {};
-        const mergedSellerProfile = { ...currentSellerProfile, ...data.sellerProfile };
+        const mergedSellerProfile = { ...currentSellerProfile, ...data.seller_profile };
         updatePayload.seller_profile = mergedSellerProfile;
     }
     
     // Fusión inteligente para JSONB 'buyer_profile'
-    if (data.buyerProfile) {
+    if (data.buyer_profile) {
         const currentBuyerProfile = (profile.buyer_profile as BuyerProfileData) || {};
-        updatePayload.buyer_profile = { ...currentBuyerProfile, ...data.buyerProfile };
+        updatePayload.buyer_profile = { ...currentBuyerProfile, ...data.buyer_profile };
     }
 
     if (Object.keys(updatePayload).length === 0) {
@@ -341,7 +341,7 @@ const refreshProfile = async () => {
     const currentFavorites = buyerProfile.favoriteProducts || [];
     if (currentFavorites.includes(productId)) return;
     const updatedFavorites = [...currentFavorites, productId];
-    await updateUserProfile({ buyerProfile: { ...buyerProfile, favoriteProducts: updatedFavorites } });
+    await updateUserProfile({ buyer_profile: { ...buyerProfile, favoriteProducts: updatedFavorites } });
   }, [profile, updateUserProfile]);
   
   const removeFavoriteProduct = useCallback(async (productId: string) => {
@@ -349,7 +349,7 @@ const refreshProfile = async () => {
     const buyerProfile = (profile.buyer_profile as BuyerProfileData) || { favoriteProducts: [], favoriteSellers: [], savedAddresses: [] };
     const currentFavorites = buyerProfile.favoriteProducts || [];
     const updatedFavorites = currentFavorites.filter((id: string) => id !== productId);
-    await updateUserProfile({ buyerProfile: { ...buyerProfile, favoriteProducts: updatedFavorites } });
+    await updateUserProfile({ buyer_profile: { ...buyerProfile, favoriteProducts: updatedFavorites } });
   }, [profile, updateUserProfile]);
 
   const addFavoriteSeller = useCallback(async (sellerId: string) => {
@@ -358,7 +358,7 @@ const refreshProfile = async () => {
     const currentFavorites = buyerProfile.favoriteSellers || [];
     if (currentFavorites.includes(sellerId)) return;
     const updatedFavorites = [...currentFavorites, sellerId];
-    await updateUserProfile({ buyerProfile: { ...buyerProfile, favoriteSellers: updatedFavorites } });
+    await updateUserProfile({ buyer_profile: { ...buyerProfile, favoriteSellers: updatedFavorites } });
   }, [profile, updateUserProfile]);
   
   const removeFavoriteSeller = useCallback(async (sellerId: string) => {
@@ -366,7 +366,7 @@ const refreshProfile = async () => {
     const buyerProfile = (profile.buyer_profile as BuyerProfileData) || { favoriteProducts: [], favoriteSellers: [], savedAddresses: [] };
     const currentFavorites = buyerProfile.favoriteSellers || [];
     const updatedFavorites = currentFavorites.filter((id: string) => id !== sellerId);
-    await updateUserProfile({ buyerProfile: { ...buyerProfile, favoriteSellers: updatedFavorites } });
+    await updateUserProfile({ buyer_profile: { ...buyerProfile, favoriteSellers: updatedFavorites } });
   }, [profile, updateUserProfile]);
 
   const addSavedAddress = useCallback(async (address: Omit<SavedAddress, 'id' | 'isDefault'> & { isDefault?: boolean }) => {
@@ -387,7 +387,7 @@ const refreshProfile = async () => {
         updatedAddresses = updatedAddresses.map(addr => addr.id === newAddress.id ? addr : { ...addr, isDefault: false });
     }
     
-    await updateUserProfile({ buyerProfile: { ...buyerProfile, savedAddresses: updatedAddresses } });
+    await updateUserProfile({ buyer_profile: { ...buyerProfile, savedAddresses: updatedAddresses } });
     toast({ title: "Dirección guardada", description: "Tu nueva dirección se ha añadido correctamente." });
 
   }, [profile, updateUserProfile, toast]);
@@ -396,7 +396,7 @@ const refreshProfile = async () => {
       if (!profile) return;
       const buyerProfile = (profile.buyer_profile as BuyerProfileData) || { savedAddresses: [], favoriteProducts: [], favoriteSellers: [] };
       const updatedAddresses = (buyerProfile.savedAddresses || []).filter(addr => addr.id !== addressId);
-      await updateUserProfile({ buyerProfile: { ...buyerProfile, savedAddresses: updatedAddresses } });
+      await updateUserProfile({ buyer_profile: { ...buyerProfile, savedAddresses: updatedAddresses } });
       toast({ title: "Dirección eliminada" });
   }, [profile, updateUserProfile, toast]);
   
@@ -407,7 +407,7 @@ const refreshProfile = async () => {
           ...addr,
           isDefault: addr.id === addressId
       }));
-      await updateUserProfile({ buyerProfile: { ...buyerProfile, savedAddresses: updatedAddresses } });
+      await updateUserProfile({ buyer_profile: { ...buyerProfile, savedAddresses: updatedAddresses } });
       toast({ title: "Dirección principal actualizada" });
   }, [profile, updateUserProfile, toast]);
 
@@ -420,8 +420,8 @@ const refreshProfile = async () => {
       avatar: profile.avatar_url || '',
       roles: profile.roles as UserRole[],
       createdAt: profile.created_at,
-      sellerProfile: (profile.seller_profile as SellerProfileData) || undefined,
-      buyerProfile: (profile.buyer_profile as BuyerProfileData) || { savedAddresses: [], favoriteProducts: [], favoriteSellers: [] },
+      seller_profile: (profile.seller_profile as SellerProfileData) || undefined,
+      buyer_profile: (profile.buyer_profile as BuyerProfileData) || { savedAddresses: [], favoriteProducts: [], favoriteSellers: [] },
       address: profile.address || '',
     } : null;
 
@@ -432,27 +432,27 @@ const refreshProfile = async () => {
       isLoading,
       authError,
       setAuthError,
-      loginWithEmail,
+      loginWithEmail: loginWithEmail as any,
       registerWithEmail: registerWithEmail as any,
       loginWithGoogle,
       logout,
       updateUserProfile: updateUserProfile as any,
       addRoleToUser: addRoleToUser as any,
+      addSavedAddress,
+      removeSavedAddress,
+      setDefaultAddress,
       addFavoriteProduct,
       removeFavoriteProduct,
       addFavoriteSeller,
       removeFavoriteSeller,
-      addSavedAddress,
-      removeSavedAddress,
-      setDefaultAddress,
       refreshProfile,
     };
   }, [
       user, profile, isLoaded, isLoading, authError,
       loginWithEmail, registerWithEmail, loginWithGoogle, logout,
       updateUserProfile, addRoleToUser,
-      addFavoriteProduct, removeFavoriteProduct, addFavoriteSeller, removeFavoriteSeller,
       addSavedAddress, removeSavedAddress, setDefaultAddress,
+      addFavoriteProduct, removeFavoriteProduct, addFavoriteSeller, removeFavoriteSeller,
       refreshProfile
   ]);
 

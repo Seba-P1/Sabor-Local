@@ -61,8 +61,8 @@ export function CartSheet({ children }: { children: ReactNode }) {
   
   // Cargar direcciones del usuario y establecer la predeterminada
   useEffect(() => {
-    if (userProfile?.buyerProfile?.savedAddresses) {
-      const addresses = userProfile.buyerProfile.savedAddresses;
+    if (userProfile?.buyer_profile?.savedAddresses) {
+      const addresses = userProfile.buyer_profile.savedAddresses;
       setSavedAddresses(addresses);
       const defaultAddress = addresses.find(addr => addr.isDefault);
       if (defaultAddress) {
@@ -77,7 +77,7 @@ export function CartSheet({ children }: { children: ReactNode }) {
         setDeliveryAddress('');
       }
     }
-  }, [userProfile?.buyerProfile?.savedAddresses, isSheetOpen]);
+  }, [userProfile?.buyer_profile?.savedAddresses, isSheetOpen]);
 
 
   // Cargar información del vendedor cuando cambia el carrito
@@ -96,8 +96,8 @@ export function CartSheet({ children }: { children: ReactNode }) {
 
   // Calcular costo de envío
   const shippingCost = useMemo(() => {
-    if (shippingOption === 'delivery' && sellerInfo?.sellerProfile?.shippingPrice) {
-      return sellerInfo.sellerProfile.shippingPrice;
+    if (shippingOption === 'delivery' && sellerInfo?.seller_profile?.shippingPrice) {
+      return sellerInfo.seller_profile.shippingPrice;
     }
     return 0;
   }, [shippingOption, sellerInfo]);
@@ -351,12 +351,12 @@ export function CartSheet({ children }: { children: ReactNode }) {
           )}
           
           {/* Alerta de información para pickup */}
-          {shippingOption === 'pickup' && sellerInfo?.sellerProfile && (
+          {shippingOption === 'pickup' && sellerInfo?.seller_profile && (
             <Alert className="mt-4">
               <Store className="h-4 w-4"/>
               <AlertTitle>Información de retiro</AlertTitle>
               <AlertDescription>
-                La dirección ({sellerInfo.sellerProfile.address}) se te proporcionará al confirmar la compra.
+                La dirección ({sellerInfo.seller_profile.address}) se te proporcionará al confirmar la compra.
               </AlertDescription>
             </Alert>
           )}
@@ -403,12 +403,12 @@ export function CartSheet({ children }: { children: ReactNode }) {
             (shippingOption === 'delivery' && deliveryAddress.trim().length < 5) || 
             isProcessing || 
             finalTotalPrice <= 0 || 
-            !sellerInfo?.sellerProfile?.mp_access_token
+            !sellerInfo?.seller_profile?.mp_access_token
           }
           className="w-full sm:w-auto rounded-full"
         >
           {isProcessing && <Loader2 className="mr-2 animate-spin"/>}
-          {sellerInfo?.sellerProfile?.mp_access_token ? 'Ir a Pagar' : 'Vendedor no disponible'}
+          {sellerInfo?.seller_profile?.mp_access_token ? 'Ir a Pagar' : 'Vendedor no disponible'}
         </Button>
       </SheetFooter>
     </>

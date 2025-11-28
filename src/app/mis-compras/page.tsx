@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useMemo } from 'react';
@@ -43,10 +44,10 @@ function OrderCard({ order, seller }: { order: Order, seller: PublicUserProfile 
             
             <div className="flex items-center gap-3 mb-3">
                 <Avatar className="w-10 h-10 rounded-md">
-                    <AvatarImage src={seller?.sellerProfile?.avatar} alt={seller?.sellerProfile?.storeName} className="object-cover" />
+                    <AvatarImage src={seller?.seller_profile?.avatar} alt={seller?.seller_profile?.storeName} className="object-cover" />
                     <AvatarFallback className="rounded-md"><Store className="w-5 h-5"/></AvatarFallback>
                 </Avatar>
-                <span className="text-sm sm:text-base text-foreground font-medium">{seller?.sellerProfile?.storeName || 'Vendedor'}</span>
+                <span className="text-sm sm:text-base text-foreground font-medium">{seller?.seller_profile?.storeName || 'Vendedor'}</span>
             </div>
 
             <div className="space-y-2 text-xs sm:text-sm text-muted-foreground">

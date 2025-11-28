@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import type { ReactNode } from "react";
@@ -36,7 +37,7 @@ export const SellerProvider = ({ children }: { children: ReactNode }) => {
             name: data.display_name || '',
             avatar: data.avatar_url || undefined,
             roles: data.roles as any,
-            sellerProfile: {
+            seller_profile: {
                 storeName: data.seller_business_name || '',
                 bio: data.seller_description || '',
                 reputation: { average: data.seller_reputation || 0, count: 0},
@@ -58,8 +59,8 @@ export const SellerProvider = ({ children }: { children: ReactNode }) => {
   }, [addRoleToUser]);
 
   const updateSeller = useCallback(async (sellerId: string, updatedData: any) => {
-     console.warn("DEPRECATED: updateSeller. Use updateUserProfile({ sellerProfile: ... }) instead.");
-     await updateUserProfile({ sellerProfile: updatedData });
+     console.warn("DEPRECATED: updateSeller. Use updateUserProfile({ seller_profile: ... }) instead.");
+     await updateUserProfile({ seller_profile: updatedData });
   }, [updateUserProfile]);
 
   const addSellerRating = useCallback(async (sellerId: string, newRating: number) => {
@@ -87,7 +88,7 @@ export const SellerProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const value = useMemo(() => ({
-    sellerProfile: userProfile,
+    seller_profile: userProfile,
     getSellerById,
     createSellerProfile,
     updateSeller,

@@ -129,7 +129,7 @@ export default function MisDireccionesPage() {
     resolver: zodResolver(addressSchema),
   });
 
-  const addresses = userProfile?.buyerProfile?.savedAddresses || [];
+  const addresses = userProfile?.buyer_profile?.savedAddresses || [];
   
   const handleAddAddress = async (data: z.infer<typeof addressSchema>) => {
     await addSavedAddress({

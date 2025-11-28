@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useContext, useCallback } from "react";
@@ -39,7 +40,7 @@ export const useSellers = (): SellerContextType => {
             name: data.display_name || '',
             avatar: data.avatar_url || undefined,
             roles: data.roles as any,
-            sellerProfile: {
+            seller_profile: {
                 storeName: data.seller_business_name || '',
                 bio: data.seller_description || '',
                 reputation: { average: data.seller_reputation || 0, count: 0},

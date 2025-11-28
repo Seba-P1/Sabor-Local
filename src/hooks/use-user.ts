@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useSupabaseUser } from './use-supabase-user';
@@ -10,7 +11,28 @@ import type { UserContextType } from "@/types";
  * se asegura de que se consuma el contexto de Supabase.
  */
 export const useUser = (): UserContextType => {
-  return useSupabaseUser();
+  const context = useSupabaseUser();
+  
+  // Wrapper para loguear los datos cuando se usa el hook.
+  const profileForLogging = context.userProfile ? {
+    id: context.userProfile.id,
+    name: context.userProfile.name,
+    roles: context.userProfile.roles,
+    seller_profile_exists: !!context.userProfile.seller_profile,
+    buyer_profile_exists: !!context.userProfile.buyer_profile,
+  } : null;
+
+  // console.log('[useUser Hook] Estado actual:', {
+  //   user_exists: !!context.user,
+  //   user_id: context.user?.id,
+  //   userProfile_exists: !!context.userProfile,
+  //   profile: profileForLogging,
+  //   isLoading: context.isLoading,
+  //   isLoaded: context.isLoaded,
+  //   authError: context.authError
+  // });
+
+  return context;
 };
 
 export const useAuth = (): UserContextType => {

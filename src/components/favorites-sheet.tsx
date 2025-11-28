@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
@@ -104,7 +105,7 @@ const FavoriteProductItem = React.memo(function FavoriteProductItem({
                             className="text-xs text-gray-500 dark:text-gray-400 line-clamp-1 hover:underline leading-tight cursor-pointer"
                             onClick={handleStoreClick}
                         >
-                            {product.seller.sellerProfile?.storeName}
+                            {product.seller.seller_profile?.storeName}
                         </p>
                         
                         {product.description && (
@@ -170,7 +171,7 @@ const FavoriteSellerItem = React.memo(function FavoriteSellerItem({
                     <div className="h-24 w-24">
                         <Avatar className="h-full w-full rounded-xl border-2 border-gray-200 dark:border-neutral-border">
                             <AvatarImage 
-                                src={seller.sellerProfile?.avatar || undefined} 
+                                src={seller.seller_profile?.avatar || undefined} 
                                 alt={seller.name} 
                                 className="object-cover" 
                             />
@@ -196,12 +197,12 @@ const FavoriteSellerItem = React.memo(function FavoriteSellerItem({
                     onClick={handleSellerClick}
                 >
                     <p className="font-semibold text-base leading-tight truncate text-gray-900 dark:text-white mb-1 hover:underline">
-                        {seller.sellerProfile?.storeName || seller.name}
+                        {seller.seller_profile?.storeName || seller.name}
                     </p>
                     
                     <div className="h-full flex flex-col justify-between">
                         <p className="text-xs text-gray-600 dark:text-neutral-text line-clamp-2 mt-1">
-                            {seller.sellerProfile?.bio || 'Vendedor local apasionado.'}
+                            {seller.seller_profile?.bio || 'Vendedor local apasionado.'}
                         </p>
                         
                         <div className="flex items-center justify-between mt-auto pt-1">
@@ -209,8 +210,8 @@ const FavoriteSellerItem = React.memo(function FavoriteSellerItem({
                                 <div className="flex items-center gap-1">
                                     <Star className="h-4 w-4 text-yellow-400 fill-yellow-400" />
                                     <span className="text-xs font-bold">
-                                        {(seller.sellerProfile?.reputation?.count ?? 0) > 0 
-                                            ? (seller.sellerProfile?.reputation?.average ?? 0).toFixed(1) 
+                                        {(seller.seller_profile?.reputation?.count ?? 0) > 0 
+                                            ? (seller.seller_profile?.reputation?.average ?? 0).toFixed(1) 
                                             : '0.0'}
                                     </span>
                                 </div>
@@ -218,7 +219,7 @@ const FavoriteSellerItem = React.memo(function FavoriteSellerItem({
                                 <div className="flex items-center gap-1">
                                     <Bike className="h-4 w-4 text-primary" />
                                     <span className="text-xs font-bold">
-                                        ${seller.sellerProfile?.shippingPrice || 0}
+                                        ${seller.seller_profile?.shippingPrice || 0}
                                     </span>
                                 </div>
                             </div>
@@ -278,13 +279,13 @@ export function FavoritesSheet({ children }: { children: React.ReactNode }) {
     const isOperatingRef = useRef(false);
 
     const productIds = useMemo(() => 
-        userProfile?.buyerProfile?.favoriteProducts || [], 
-        [userProfile?.buyerProfile?.favoriteProducts]
+        userProfile?.buyer_profile?.favoriteProducts || [], 
+        [userProfile?.buyer_profile?.favoriteProducts]
     );
     
     const sellerIds = useMemo(() => 
-        userProfile?.buyerProfile?.favoriteSellers || [], 
-        [userProfile?.buyerProfile?.favoriteSellers]
+        userProfile?.buyer_profile?.favoriteSellers || [], 
+        [userProfile?.buyer_profile?.favoriteSellers]
     );
 
     useEffect(() => {

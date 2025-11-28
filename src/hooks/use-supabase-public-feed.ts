@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -79,7 +80,7 @@ export function useSupabasePublicFeed() {
                 name: sellerProfile.display_name || '',
                 avatar: sellerProfile.avatar_url || undefined,
                 roles: sellerProfile.roles as any[], // El tipo es string[], se ajusta
-                sellerProfile: {
+                seller_profile: {
                     storeName: sellerProfile.seller_business_name || '',
                     bio: sellerProfile.seller_description || '',
                     reputation: {

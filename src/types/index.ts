@@ -69,10 +69,10 @@ export interface UserProfile {
     updatedAt?: any;
     
     // Perfil de comprador (siempre presente)
-    buyerProfile?: BuyerProfileData;
+    buyer_profile?: BuyerProfileData;
     
     // Perfiles anidados
-    sellerProfile?: SellerProfileData;
+    seller_profile?: SellerProfileData;
     deliveryProfile?: DeliveryProfileData;
     buyerReputation?: Reputation;
     dni?: string;
@@ -87,7 +87,7 @@ export interface PublicUserProfile {
     name: string;
     avatar?: string;
     roles: UserRole[];
-    sellerProfile?: {
+    seller_profile?: {
         storeName: string;
         bio: string;
         reputation?: Reputation;
@@ -267,7 +267,7 @@ export interface UserContextType {
   authError: string | null;
   setAuthError: (error: string | null) => void;
   loginWithEmail: (email: string, pass: string) => Promise<FirebaseUser | null>;
-  registerWithEmail: (email: string, pass: string) => Promise<FirebaseUser | null>;
+  registerWithEmail: (email: string, pass: string) => Promise<{user: FirebaseUser | null, error: any | null}>;
   loginWithGoogle: () => Promise<FirebaseUser | null>;
   logout: () => Promise<void>;
   updateUserProfile: (data: Partial<UserProfile>) => Promise<void>;
@@ -285,8 +285,8 @@ export interface UserContextType {
 export interface CartContextType {
   cartItems: CartItem[];
   addToCart: (item: CartItem) => void;
-  removeFromCart: (itemIdentifier: string) => Promise<void>;
-  updateQuantity: (itemIdentifier: string, newQuantity: number) => Promise<void>;
+  removeFromCart: (itemIdentifier: string) => void;
+  updateQuantity: (itemIdentifier: string, newQuantity: number) => void;
   clearCart: () => void;
   cartCount: number;
   totalPrice: number;
@@ -301,7 +301,7 @@ export interface ProductContextType {
 }
 
 export interface SellerContextType {
-  sellerProfile: UserProfile | null,
+  seller_profile: UserProfile | null,
   getSellerById: (id: string) => Promise<PublicUserProfile | null>;
   createSellerProfile: (sellerId: string, initialData: Omit<Seller, 'id'>) => Promise<void>;
   updateSeller: (sellerId: string, sellerData: Partial<Omit<Seller, 'id'>>) => Promise<void>;
@@ -349,5 +349,3 @@ export type SellerFormValues = Partial<Omit<Seller, 'id' | 'avatar'>> & {
     avatar?: FileList | string | null;
     sellerType?: SellerType;
 };
-
-    
