@@ -55,8 +55,8 @@ export function UserAuthForm() {
   };
 
   const getRoleFromRedirect = (redirect: string): UserRole[] => {
-    if (redirect.includes('/vendedor')) return ['seller'];
-    if (redirect.includes('/repartidor')) return ['delivery_person'];
+    if (redirect.includes('/dashboard/vendedor')) return ['seller'];
+    if (redirect.includes('/dashboard/repartidor')) return ['delivery_person'];
     return ['buyer'];
   };
 
