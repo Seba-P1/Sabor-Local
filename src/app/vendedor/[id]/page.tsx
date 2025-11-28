@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useParams, useRouter } from "next/navigation";
@@ -81,7 +80,7 @@ export default function SellerProfilePage() {
   const supabase = useMemo(() => createClient(), []);
 
   const isFavorited = useMemo(() =>
-    userProfile?.buyerProfile?.favoriteSellers?.includes(sellerId) ?? false,
+    userProfile?.buyer_profile?.favoriteSellers?.includes(sellerId) ?? false,
     [userProfile, sellerId]
   );
 
@@ -136,8 +135,8 @@ export default function SellerProfilePage() {
             id: sellerData.id,
             name: sellerData.display_name || '',
             avatar: sellerData.avatar_url || '',
-            roles: sellerData.roles as UserRole[],
-            sellerProfile: {
+            roles: sellerData.roles as any[],
+            seller_profile: {
                 storeName: sellerData.seller_business_name || '',
                 bio: sellerData.seller_description || '',
                 avatar: sellerData.avatar_url || '',
@@ -177,8 +176,8 @@ export default function SellerProfilePage() {
   const handleShare = useCallback(async () => {
       if (!seller) return;
       const shareData = {
-          title: seller.sellerProfile?.storeName || seller.name,
-          text: seller.sellerProfile?.bio || `Mira los productos de ${seller.sellerProfile?.storeName || seller.name}`,
+          title: seller.seller_profile?.storeName || seller.name,
+          text: seller.seller_profile?.bio || `Mira los productos de ${seller.seller_profile?.storeName || seller.name}`,
           url: window.location.href,
       };
 
@@ -227,19 +226,19 @@ export default function SellerProfilePage() {
     );
   }
  
-  const sellerProfile = seller.sellerProfile;
-  const workingDays = sellerProfile?.workingDays || [];
-  const shifts = sellerProfile?.shifts || [];
+  const sellerProfileData = seller.seller_profile;
+  const workingDays = sellerProfileData?.workingDays || [];
+  const shifts = sellerProfileData?.shifts || [];
 
   return (
     <div className="flex flex-col min-h-screen bg-background">
       <div className="w-full">
         {/* BANNER */}
         <div className="relative w-full h-48 sm:h-56 bg-muted">
-            {seller.sellerProfile?.bannerUrl ? (
+            {seller.seller_profile?.bannerUrl ? (
             <Image
-                src={seller.sellerProfile.bannerUrl}
-                alt={`Banner de ${seller.sellerProfile.storeName}`}
+                src={seller.seller_profile.bannerUrl}
+                alt={`Banner de ${seller.seller_profile.storeName}`}
                 fill
                 className="object-cover"
                 priority
@@ -296,8 +295,8 @@ export default function SellerProfilePage() {
           {/* Avatar superpuesto - Mitad fuera, mitad dentro - LADO IZQUIERDO */}
           <div className="relative flex justify-start mb-[-40px] sm:mb-[-48px] z-20 pl-4 sm:pl-6">
             <Avatar className="h-20 w-20 sm:h-24 sm:w-24 rounded-full border-4 border-background bg-muted shadow-xl">
-                {sellerProfile?.avatar ? (
-                    <AvatarImage src={sellerProfile.avatar} alt={sellerProfile.storeName || seller.name} className="object-cover" />
+                {sellerProfileData?.avatar ? (
+                    <AvatarImage src={sellerProfileData.avatar} alt={sellerProfileData.storeName || seller.name} className="object-cover" />
                 ) : (
                     <AvatarFallback className="bg-gradient-to-br from-primary to-orange-400 text-primary-foreground">
                         <ChefHat className="w-10 h-10 sm:w-12 sm:h-12" />
@@ -332,17 +331,17 @@ export default function SellerProfilePage() {
                   <div className="flex-grow flex flex-col justify-center items-start space-y-1.5 pl-4 sm:pl-6"> {/* Aumentado padding-left */}
                     {/* NOMBRE DEL LOCAL - MÁS GRANDE Y MÁS A LA DERECHA */}
                     <h1 className="text-xl sm:text-3xl md:text-4xl font-semibold font-headline text-foreground leading-tight w-full break-words">
-                      {sellerProfile?.storeName || seller.name}
+                      {sellerProfileData?.storeName || seller.name}
                     </h1>
                     
                     {/* Reputación - MÁS A LA DERECHA */}
                     <div className="flex items-center gap-1.5">
                       <Star className="h-4 w-4 sm:h-5 sm:w-5 text-yellow-400 fill-yellow-400 flex-shrink-0" />
-                      {sellerProfile?.reputation && sellerProfile.reputation.count > 0 ? (
+                      {sellerProfileData?.reputation && sellerProfileData.reputation.count > 0 ? (
                         <>
-                          <span className="font-bold text-sm sm:text-base text-foreground">{sellerProfile.reputation.average.toFixed(1)}</span>
+                          <span className="font-bold text-sm sm:text-base text-foreground">{sellerProfileData.reputation.average.toFixed(1)}</span>
                           <span className="text-xs sm:text-sm text-muted-foreground">
-                            ({sellerProfile.reputation.count})
+                            ({sellerProfileData.reputation.count})
                           </span>
                         </>
                       ) : (
@@ -353,7 +352,7 @@ export default function SellerProfilePage() {
                     {/* Envío - MÁS A LA DERECHA */}
                     <div className="flex items-center gap-1.5 text-xs sm:text-sm text-muted-foreground">
                       <Bike className="h-4 w-4 sm:h-5 sm:w-5 text-green-500 flex-shrink-0" />
-                      <span>{formatShippingPrice(sellerProfile?.shippingPrice)}</span>
+                      <span>{formatShippingPrice(sellerProfileData?.shippingPrice)}</span>
                     </div>
                   </div>
                 </div>
@@ -425,7 +424,7 @@ export default function SellerProfilePage() {
                     )}
                 </TabsContent>
                  <TabsContent value="info" className="mt-6">
-                    <Card className="bg-card border-border text-foreground"><CardContent className="p-6"><p>{sellerProfile?.bio || 'Este vendedor aún no ha agregado una descripción.'}</p></CardContent></Card>
+                    <Card className="bg-card border-border text-foreground"><CardContent className="p-6"><p>{sellerProfileData?.bio || 'Este vendedor aún no ha agregado una descripción.'}</p></CardContent></Card>
                  </TabsContent>
                  <TabsContent value="schedule" className="mt-6">
                     <Card className="bg-card border-border text-foreground">

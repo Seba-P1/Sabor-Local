@@ -1,5 +1,3 @@
-
-
 import type { User as FirebaseUser } from "firebase/auth";
 import type { Timestamp, DocumentReference } from "firebase/firestore";
 
@@ -18,7 +16,7 @@ export interface SavedAddress {
   floorApartment?: string;
   observations?: string;
   isDefault: boolean;
-  address: string; // compatibility
+  address?: string; // compatibility
 }
 
 export interface BuyerProfileData {
@@ -56,8 +54,6 @@ export interface DeliveryProfileData {
     avatar?: string;
 }
 
-
-// Representa los datos privados de un usuario en la colección 'users'
 export interface UserProfile {
     id: string;
     name: string;
@@ -68,12 +64,11 @@ export interface UserProfile {
     createdAt: any; 
     updatedAt?: any;
     
-    // Perfil de comprador (siempre presente)
     buyer_profile?: BuyerProfileData;
     
-    // Perfiles anidados
     seller_profile?: SellerProfileData;
     deliveryProfile?: DeliveryProfileData;
+    
     buyerReputation?: Reputation;
     dni?: string;
     address?: string;
@@ -81,7 +76,6 @@ export interface UserProfile {
     isAvailable?: boolean;
 }
 
-// Representa los datos públicos de un usuario en la colección 'publicUsers'
 export interface PublicUserProfile {
     id: string;
     name: string;
@@ -116,8 +110,8 @@ export type DayOfWeek = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'frida
 
 export interface TimeShift {
   day: DayOfWeek;
-  opening: string; // "HH:mm" format
-  closing: string; // "HH:mm" format
+  opening: string; 
+  closing: string;
 }
 
 export type Seller = SellerProfileData & { id: string };
@@ -151,7 +145,6 @@ export interface Product {
   seller: PublicUserProfile; 
   variants: VariantGroup[];
   createdAt: Timestamp;
-  ref?: DocumentReference;
 }
 
 export interface SelectedVariant {
@@ -249,13 +242,13 @@ export interface Rating {
 
 export interface Notification {
     id: string;
-    sellerId: string; // Maintained for potential use, though user_id is primary
+    sellerId: string; 
     type: 'new_sale' | 'new_order' | 'order_modified' | 'pending_shipment' | 'shipment_sent' | 'shipment_delivered' | 'product_modified' | 'product_created' | 'product_deleted' | 'payment_received' | 'payment_pending' | 'cancellation_request' | 'stock_low';
     title: string;
     message: string;
     metadata?: { [key: string]: any } | null;
     isRead: boolean;
-    createdAt: string | Timestamp; // Allow both string and Timestamp
+    createdAt: string | Timestamp; 
     priority: 'high' | 'medium' | 'low';
 }
 

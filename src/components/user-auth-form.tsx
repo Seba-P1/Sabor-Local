@@ -32,12 +32,12 @@ export function UserAuthForm() {
     authError,
     setAuthError,
     isLoading,
-    refreshProfile
+    refreshProfile,
+    addRoleToUser // Usaremos esta función del contexto
   } = useUser();
   
   const router = useRouter();
   const searchParams = useSearchParams();
-  // Esta es la instancia local que estaba causando problemas
   const supabase = createClient();
 
   const [activeTab, setActiveTab] = React.useState('login');
@@ -58,51 +58,32 @@ export function UserAuthForm() {
     return null;
   };
 
-  // 🛡️ FUNCIÓN BLINDADA: Recibe credenciales para asegurar la sesión
-  const assignRoleIfNeeded = async (redirect: string, creds?: { email: string, password: string }) => {
+  // Función simplificada para usar el hook
+  const assignRoleIfNeeded = async (redirect: string) => {
     const roleToAdd = getRoleFromRedirect(redirect);
 
-    if (!roleToAdd) return;
+    if (!roleToAdd || roleToAdd === 'buyer') {
+      console.log('[Auth] No se necesita asignar un rol especial.');
+      return;
+    }
 
     console.log('[Auth] 🎯 Intentando asignar rol:', roleToAdd);
 
     try {
-      // 1. Verificación agresiva de sesión
-      let { data: { session } } = await supabase.auth.getSession();
-
-      // Si no hay sesión y tenemos credenciales, FORZAMOS el login en esta instancia
-      if (!session && creds) {
-        console.log('[Auth] ⚠️ Instancia local sin sesión. Forzando login interno...');
-        const { data: loginData, error: loginError } = await supabase.auth.signInWithPassword({
-          email: creds.email,
-          password: creds.password
-        });
-        
-        if (loginError) throw loginError;
-        session = loginData.session;
-        console.log('[Auth] ✅ Login interno exitoso. Token obtenido.');
-      }
-
-      if (!session) {
-        throw new Error("No se pudo obtener sesión para ejecutar el RPC.");
-      }
-
-      // 2. Ejecutar RPC con la sesión garantizada
-      const { data, error } = await supabase.rpc('add_user_role', {
-        role_to_add: roleToAdd
-      });
-
-      if (error) throw error;
-
-      console.log('[Auth] ✅ Rol asignado en BD:', data);
-
-      // 3. CRÍTICO: Actualizar todo antes de redirigir
-      await refreshProfile(); // Actualiza el contexto de React
-      router.refresh();       // Actualiza los componentes de servidor (elimina el 404)
+      // La lógica ahora está centralizada en el hook.
+      await addRoleToUser(roleToAdd);
+      console.log('[Auth] ✅ Solicitud para añadir rol enviada.');
+      // Refrescamos el perfil para asegurarnos de que la UI tenga el último estado
+      await refreshProfile();
+      router.refresh();
       
     } catch (err) {
       console.error('[Auth] ❌ Fallo al asignar rol:', err);
-      // No bloqueamos el flujo, el usuario entró pero quizás sin el rol nuevo
+      toast({
+        variant: 'destructive',
+        title: 'Error de Permisos',
+        description: 'No se pudo asignar el nuevo rol a tu perfil.'
+      })
     }
   };
 
@@ -118,40 +99,31 @@ export function UserAuthForm() {
 
     try {
       if (isLogin) {
-        // Login normal
         const user = await loginWithEmail(data.email, data.password);
-        if (!user) return; // Error ya manejado por el hook
+        if (!user) return;
       } else {
-        // Registro
-        const user = await registerWithEmail(data.email, data.password);
-        
-        // MANEJO INTELIGENTE: Si ya existe, intentamos loguear
-        if (!user && authError?.includes("User already registered")) {
+        const { user } = await registerWithEmail(data.email, data.password);
+        if (!user && authError?.includes("already registered")) {
           toast({
             title: "Cuenta existente",
-            description: "Tu cuenta ya existe. Iniciando sesión y añadiendo perfil...",
+            description: "Tu cuenta ya existe. Iniciando sesión...",
           });
 
-          // Intentamos loguear con las mismas credenciales
           const loginUser = await loginWithEmail(data.email, data.password);
           if (!loginUser) {
             setAuthError("El usuario existe pero la contraseña es incorrecta.");
             return;
           }
         } else if (!user) {
-          // Otro error real de registro
           return; 
         }
       }
 
-      // --- ÉXITO: Usuario autenticado ---
       toast({ title: "¡Bienvenido!", description: "Configurando tu perfil..." });
 
-      // Pasamos las credenciales explícitamente para arreglar el bug del RPC
-      await assignRoleIfNeeded(redirect, { email: data.email, password: data.password });
+      await assignRoleIfNeeded(redirect);
 
-      // Pequeña pausa para que el router.refresh() del paso anterior surta efecto
-      await new Promise(r => setTimeout(r, 1000));
+      await new Promise(r => setTimeout(r, 800));
       
       router.push(redirect);
 
@@ -159,11 +131,9 @@ export function UserAuthForm() {
       console.error("Submit error:", error);
     }
   };
-  
+
   const handleGoogleLogin = async () => {
-    const result = await loginWithGoogle();
-    // La redirección de Google se maneja con la URL de callback,
-    // pero el rol se asignará al recargar la página gracias al redirect en la URL original.
+    await loginWithGoogle();
   }
 
   const isFormDisabled = isSubmitting || isLoading;

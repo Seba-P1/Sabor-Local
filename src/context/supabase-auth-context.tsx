@@ -1,5 +1,3 @@
-
-
 "use client";
 
 import type { ReactNode } from "react";
@@ -129,7 +127,6 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
           setProfile(null);
         }
         
-        // ⚠️ CRÍTICO: Esto debe estar DENTRO del bloque if (sessionUser)
         console.log('[Auth] 🔧 Actualizando estado user:', sessionUser.id);
         setUser(sessionUser);
         
@@ -139,7 +136,6 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
         setUser(null);
       }
       
-      // Estos van al final SIEMPRE
       console.log('[Auth] ✅ Finalizando carga');
       setIsLoading(false);
       setIsLoaded(true);
@@ -215,7 +211,6 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
             },
         });
         if (error) { handleAuthError(error); return null; }
-        // The user will be redirected, so we don't expect a user object here.
         return data.user;
     } catch (error: any) {
         handleAuthError(error);
@@ -275,7 +270,6 @@ const refreshProfile = async () => {
     
     setIsLoading(true);
     
-    // Mapea los nombres de la UI a los de la DB y prepara el payload de actualización
     const updatePayload: { [key: string]: any } = {};
     if (data.name !== undefined) updatePayload.display_name = data.name;
     if (data.phone !== undefined) updatePayload.phone_number = data.phone;
@@ -283,14 +277,12 @@ const refreshProfile = async () => {
     if (data.roles !== undefined) updatePayload.roles = data.roles;
     if (data.address !== undefined) updatePayload.address = data.address;
 
-    // Fusión inteligente para JSONB 'seller_profile'
     if (data.seller_profile) {
         const currentSellerProfile = (profile.seller_profile as SellerProfileData) || {};
         const mergedSellerProfile = { ...currentSellerProfile, ...data.seller_profile };
         updatePayload.seller_profile = mergedSellerProfile;
     }
     
-    // Fusión inteligente para JSONB 'buyer_profile'
     if (data.buyer_profile) {
         const currentBuyerProfile = (profile.buyer_profile as BuyerProfileData) || {};
         updatePayload.buyer_profile = { ...currentBuyerProfile, ...data.buyer_profile };
@@ -310,7 +302,6 @@ const refreshProfile = async () => {
             console.error("Error updating profile:", error);
             toast({ variant: "destructive", title: "Error al actualizar", description: error.message });
         } else {
-            // Refrescar perfil local después de la actualización exitosa
             const { data: updatedProfile, error: fetchError } = await supabase.from('users').select('*').eq('id', user.id).single();
             if (fetchError) {
                console.error("Error refetching profile after update:", fetchError);
@@ -327,13 +318,22 @@ const refreshProfile = async () => {
   }, [user, profile, supabase, toast]);
 
   const addRoleToUser = useCallback(async (role: UserRole) => {
-    if (!profile) return;
+    if (!profile) {
+        console.error("addRoleToUser: Perfil no cargado.");
+        toast({ variant: 'destructive', title: 'Error', description: 'No se pudo cargar tu perfil para añadir el rol.'});
+        return;
+    };
     const currentRoles = Array.isArray(profile.roles) ? profile.roles : [];
-    if (currentRoles.includes(role)) return;
+    if (currentRoles.includes(role)) {
+        console.log(`[Auth] El usuario ya tiene el rol: ${role}`);
+        return;
+    }
 
     const updatedRoles = [...currentRoles, role];
     await updateUserProfile({ roles: updatedRoles });
-  }, [profile, updateUserProfile]);
+    console.log(`[Auth] Rol '${role}' añadido al perfil local.`);
+
+  }, [profile, updateUserProfile, toast]);
   
   const addFavoriteProduct = useCallback(async (productId: string) => {
     if (!profile) return;

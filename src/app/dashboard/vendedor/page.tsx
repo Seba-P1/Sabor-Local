@@ -1,6 +1,4 @@
-
-
-      "use client";
+"use client";
 
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { useForm, type SubmitHandler, Controller, useFieldArray } from "react-hook-form";
@@ -221,7 +219,7 @@ function GeneralRating({ order, roleToRate, onRated }: { order: Order, roleToRat
 }
 
 function MercadoPagoConnectCard({ seller, onConnect }: { seller: UserProfile | null, onConnect: () => void }) {
-    if (seller?.sellerProfile?.mp_access_token) return null;
+    if (seller?.seller_profile?.mp_access_token) return null;
 
     return (
         <div className="mx-4 mb-4 p-4 rounded-2xl bg-orange-100 dark:bg-neutral-800 flex flex-col items-center space-y-3 text-center">
@@ -236,9 +234,9 @@ function MercadoPagoConnectCard({ seller, onConnect }: { seller: UserProfile | n
                 size="sm"
                 onClick={onConnect} 
                 className="mt-3 bg-orange-500 text-white font-semibold py-2 px-4 rounded-full text-sm shadow hover:bg-orange-600 w-auto"
-                disabled={!seller?.sellerProfile}
+                disabled={!seller?.seller_profile}
              >
-                {seller?.sellerProfile ? 'Conectar' : 'Guarda tu perfil para conectar'}
+                {seller?.seller_profile ? 'Conectar' : 'Guarda tu perfil para conectar'}
              </Button>
         </div>
     );
@@ -426,7 +424,7 @@ export default function SellerDashboardPage() {
       const imageUrl = await uploadImage(compressedFile, `banners/${user.id}`);
       
       await updateUserProfile({
-        sellerProfile: {
+        seller_profile: {
           bannerUrl: imageUrl
         }
       });
@@ -450,13 +448,13 @@ export default function SellerDashboardPage() {
 
 
   const handleRemoveBanner = async () => {
-    if (!user || !userProfile?.sellerProfile?.bannerUrl) return;
+    if (!user || !userProfile?.seller_profile?.bannerUrl) return;
 
     setIsUploading(true);
     try {
       await updateUserProfile({
-        sellerProfile: {
-            ...userProfile.sellerProfile,
+        seller_profile: {
+            ...userProfile.seller_profile,
             bannerUrl: null
         }
       });
@@ -491,7 +489,7 @@ export default function SellerDashboardPage() {
     }
     
     if (userProfile) {
-        const sellerData = userProfile.sellerProfile;
+        const sellerData = userProfile.seller_profile;
         const addressString = sellerData?.address || '';
         const lastSpaceIndex = addressString.lastIndexOf(' ');
         
@@ -587,7 +585,7 @@ export default function SellerDashboardPage() {
   }, [orders, user]);
 
   const handleMercadoPagoConnect = useCallback(() => {
-    if (!user || !userProfile?.sellerProfile) {
+    if (!user || !userProfile?.seller_profile) {
         toast({ variant: 'destructive', title: 'Perfil no encontrado', description: 'Guarda tu perfil de vendedor antes de conectar Mercado Pago.'});
         return;
     };
@@ -663,7 +661,7 @@ export default function SellerDashboardPage() {
     if (!user || !userProfile) return;
 
     try {
-        let avatarUrl = userProfile?.sellerProfile?.avatar || userProfile?.avatar || '';
+        let avatarUrl = userProfile?.seller_profile?.avatar || userProfile?.avatar || '';
         if (data.avatar && data.avatar instanceof FileList && data.avatar[0]) {
             const avatarFile = data.avatar[0];
             const compressedAvatar = await compressImage(avatarFile);
@@ -676,7 +674,7 @@ export default function SellerDashboardPage() {
             name: data.name,
             phone: data.phone,
             avatar: avatarUrl,
-            sellerProfile: {
+            seller_profile: {
                 storeName: data.name,
                 sellerType: data.sellerType,
                 bio: data.bio || '',
@@ -700,15 +698,15 @@ export default function SellerDashboardPage() {
     }
 }, [user, userProfile, updateUserProfile, addRoleToUser, toast]);
 
-  const handleScheduleSave = useCallback(async (data: Partial<Pick<UserProfile, 'sellerProfile'>>) => {
-    if (userProfile?.sellerProfile) {
+  const handleScheduleSave = useCallback(async (data: Partial<Pick<UserProfile, 'seller_profile'>>) => {
+    if (userProfile?.seller_profile) {
       await updateUserProfile(data);
     }
   }, [userProfile, updateUserProfile]);
 
   const onShippingSubmit: SubmitHandler<{shippingPrice?: number}> = useCallback(async (data) => {
-     if (userProfile?.sellerProfile) {
-        await updateUserProfile({ sellerProfile: { shippingPrice: data.shippingPrice || 0 }});
+     if (userProfile?.seller_profile) {
+        await updateUserProfile({ seller_profile: { shippingPrice: data.shippingPrice || 0 }});
         setSellerValue("shippingPrice", data.shippingPrice);
         setIsEditingShipping(false);
     }
@@ -799,21 +797,21 @@ export default function SellerDashboardPage() {
   }, [user, getProductById, resetProductForm, toast]);
 
   const handleAvailabilityToggle = useCallback(async (isAvailable: boolean) => {
-    if (userProfile?.sellerProfile) {
+    if (userProfile?.seller_profile) {
         const newStatus = isAvailable ? 'open' : 'closed';
-        await updateUserProfile({ sellerProfile: { manualStatus: newStatus }});
+        await updateUserProfile({ seller_profile: { manualStatus: newStatus }});
     }
 }, [userProfile, updateUserProfile]);
 
 
-const displaySeller = userProfile?.sellerProfile || {
+const displaySeller = userProfile?.seller_profile || {
     storeName: user?.displayName || "Nuevo Vendedor",
     avatar: userProfile?.avatar || '',
     reputation: { average: 0, count: 0 },
 };
 
-const isMpConnected = !!userProfile?.sellerProfile?.mp_access_token;
-const isManuallyOpen = userProfile?.sellerProfile?.manualStatus === 'open';
+const isMpConnected = !!userProfile?.seller_profile?.mp_access_token;
+const isManuallyOpen = userProfile?.seller_profile?.manualStatus === 'open';
 
 return (
     <div className="bg-background dark:bg-neutral-darkest min-h-screen">
@@ -860,7 +858,7 @@ return (
             <h2 className="text-2xl font-bold px-4 text-left mt-4 md:hidden">Panel de Vendedor</h2>
             <div className="flex items-center space-x-4 px-4 pb-10 pt-4">
                 <Avatar className="h-16 w-16 rounded-full border-2 border-white/80 dark:border-neutral-border">
-                    <AvatarImage src={userProfile?.sellerProfile?.avatar || userProfile?.avatar || undefined} alt="Perfil" />
+                    <AvatarImage src={userProfile?.seller_profile?.avatar || userProfile?.avatar || undefined} alt="Perfil" />
                     <AvatarFallback><UserIcon /></AvatarFallback>
                 </Avatar>
                 <div>
@@ -874,7 +872,7 @@ return (
       <div className="container mx-auto">
         <div className="mx-4 -mt-8 mb-4 p-4 px-6 rounded-full bg-card dark:bg-neutral-800 shadow-lg dark:shadow-black/20 z-10 relative flex justify-between items-center">
             <span className="font-medium text-lg">Disponibilidad</span>
-            {userProfile?.sellerProfile && (
+            {userProfile?.seller_profile && (
               <Switch
                   id="availability-switch"
                   checked={isManuallyOpen}
@@ -887,7 +885,7 @@ return (
       
       <div className="container mx-auto px-4 md:px-6 py-4 md:py-8">
 
-      {!userProfile?.sellerProfile && (
+      {!userProfile?.seller_profile && (
         <div className="mb-4 sm:mb-6">
             <Card className="bg-yellow-100 dark:bg-yellow-900/20 border border-yellow-400/30">
                 <CardHeader className="p-4">
@@ -903,7 +901,7 @@ return (
         </div>
       )}
       
-      {userProfile?.sellerProfile && !isMpConnected && (
+      {userProfile?.seller_profile && !isMpConnected && (
          <div className="mb-4 sm:mb-6">
            <MercadoPagoConnectCard seller={userProfile} onConnect={handleMercadoPagoConnect} />
          </div>
@@ -1222,7 +1220,7 @@ return (
                                                             reader.readAsDataURL(file);
                                                         } else {
                                                            field.onChange(null);
-                                                           setAvatarPreview(userProfile?.sellerProfile?.avatar || null);
+                                                           setAvatarPreview(userProfile?.seller_profile?.avatar || null);
                                                         }
                                                     }}
                                                     accept="image/png, image/jpeg, image/webp"
@@ -1249,9 +1247,9 @@ return (
                                         <Loader2 className="w-8 h-8 animate-spin mb-2" />
                                         <span className="text-xs">Subiendo...</span>
                                     </div>
-                                ) : userProfile?.sellerProfile?.bannerUrl ? (
+                                ) : userProfile?.seller_profile?.bannerUrl ? (
                                 <Image
-                                    src={userProfile.sellerProfile.bannerUrl}
+                                    src={userProfile.seller_profile.bannerUrl}
                                     alt="Banner de portada"
                                     fill
                                     className="object-cover"
@@ -1276,12 +1274,12 @@ return (
                                 <Button size="sm" variant="outline" className="w-full sm:w-auto" asChild disabled={isUploading || isAuthLoading || !user}>
                                     <span className="text-xs sm:text-sm flex items-center">
                                     <Upload className="w-4 h-4 mr-2" />
-                                    {userProfile?.sellerProfile?.bannerUrl ? 'Cambiar banner' : 'Subir banner'}
+                                    {userProfile?.seller_profile?.bannerUrl ? 'Cambiar banner' : 'Subir banner'}
                                     </span>
                                 </Button>
                                 </label>
                                 
-                                {userProfile?.sellerProfile?.bannerUrl && (
+                                {userProfile?.seller_profile?.bannerUrl && (
                                 <Button
                                     size="sm"
                                     variant="ghost"
@@ -1356,7 +1354,7 @@ return (
                     </CardFooter>
                 </Card>
 
-                {userProfile?.sellerProfile && (
+                {userProfile?.seller_profile && (
                     <div className="mt-4">
                         <MercadoPagoConnectCard seller={userProfile} onConnect={handleMercadoPagoConnect} />
                     </div>
@@ -1394,8 +1392,8 @@ return (
                 </form>
             </TabsContent>
             <TabsContent value="schedule" className="mt-0">
-                {userProfile?.sellerProfile ? (
-                    <WorkingHoursManager seller={userProfile.sellerProfile} onSave={handleScheduleSave} />
+                {userProfile?.seller_profile ? (
+                    <WorkingHoursManager seller={userProfile.seller_profile} onSave={handleScheduleSave} />
                 ) : (
                     <Alert>
                         <Clock className="h-4 w-4" />
@@ -1593,10 +1591,10 @@ return (
                                     </div>
                                     <div>
                                         <p className="text-xs text-muted-foreground">Costo de Envío</p>
-                                        <p className="text-foreground font-bold text-sm sm:text-base">{formatPrice(userProfile?.sellerProfile?.shippingPrice || 0)}</p>
+                                        <p className="text-foreground font-bold text-sm sm:text-base">{formatPrice(userProfile?.seller_profile?.shippingPrice || 0)}</p>
                                     </div>
                                 </div>
-                                <Button variant="ghost" size="sm" onClick={() => setIsEditingShipping(true)} disabled={!userProfile?.sellerProfile} className="text-primary hover:text-primary gap-1.5 text-xs h-9">
+                                <Button variant="ghost" size="sm" onClick={() => setIsEditingShipping(true)} disabled={!userProfile?.seller_profile} className="text-primary hover:text-primary gap-1.5 text-xs h-9">
                                     <Pencil className="w-3.5 h-3.5" />
                                     Editar
                                 </Button>
@@ -1604,7 +1602,7 @@ return (
                         )}
                     </Card>
                 </div>
-                <Button onClick={handleNewProductClick} className="w-full font-bold py-3 text-sm active:scale-95 shadow-lg shadow-primary/20 rounded-full mb-4" disabled={!userProfile?.sellerProfile}>
+                <Button onClick={handleNewProductClick} className="w-full font-bold py-3 text-sm active:scale-95 shadow-lg shadow-primary/20 rounded-full mb-4" disabled={!userProfile?.seller_profile}>
                     <Plus className="w-5 h-5" />
                     Agregar Producto
                 </Button>
@@ -1692,7 +1690,7 @@ return (
                         ))}
                     </div>
                 ) : (
-                    userProfile?.sellerProfile && (
+                    userProfile?.seller_profile && (
                         <Alert className="max-w-md mx-auto mt-6">
                             <UtensilsCrossed className="h-4 w-4" />
                             <AlertTitle>¡Aún no tienes productos!</AlertTitle>
@@ -1709,14 +1707,3 @@ return (
     </div>
   );
 }
-    
-
-    
-
-    
-
-
-    
-
-
-

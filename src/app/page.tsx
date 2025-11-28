@@ -1,5 +1,3 @@
-
-
 "use client";
 
 import React, { useMemo, useState, useCallback, useEffect } from "react";
@@ -116,7 +114,6 @@ const SellerCard = React.memo(function SellerCard({ seller }: { seller: PublicUs
         </div>
     );
 }, (prevProps, nextProps) => {
-    // Custom comparison para evitar re-renders innecesarios
     return prevProps.seller.id === nextProps.seller.id;
 });
 
@@ -341,5 +338,3 @@ export default function Home() {
     
     return <HomePageContent />;
 }
-
-    
