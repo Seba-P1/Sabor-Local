@@ -5,9 +5,7 @@ import { useState } from "react";
 import { useForm, type SubmitHandler } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { sendPasswordResetEmail } from "firebase/auth";
-import { auth } from "@/lib/firebase";
-
+import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -25,6 +23,7 @@ export default function ForgotPasswordPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const supabase = createClient();
 
   const {
     register,
@@ -39,15 +38,18 @@ export default function ForgotPasswordPage() {
     setError(null);
     setSuccess(null);
 
-    try {
-      await sendPasswordResetEmail(auth, data.email);
-      setSuccess("Si existe una cuenta con ese email, recibirás un enlace para restablecer tu contraseña.");
-    } catch (err: any) {
+    const { error: supabaseError } = await supabase.auth.resetPasswordForEmail(data.email, {
+        redirectTo: `${window.location.origin}/reset-password`, // URL a la que será redirigido el usuario
+    });
+
+    if (supabaseError) {
       setError("No se pudo enviar el correo de recuperación. Verifica el email e intenta de nuevo.");
-      console.error("Firebase Password Reset Error:", err);
-    } finally {
-      setIsLoading(false);
+      console.error("Supabase Password Reset Error:", supabaseError);
+    } else {
+      setSuccess("Si existe una cuenta con ese email, recibirás un enlace para restablecer tu contraseña.");
     }
+    
+    setIsLoading(false);
   };
 
   return (
@@ -86,7 +88,7 @@ export default function ForgotPasswordPage() {
                   disabled={isLoading}
                   {...register("email")}
                 />
-                {errors.email && <p className="text-sm text-red-500 mt-1">{errors.email.message}</p>}
+                {errors.email && <p className="text-sm text-destructive mt-1">{errors.email.message}</p>}
               </div>
 
               {success && (

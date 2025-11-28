@@ -162,7 +162,7 @@ export interface CartItem {
   productId: string;
   productName: string;
   sellerId: string;
-  quantity: number; 
+  quantity: number; - All the rows in the table `profiles` are affected. The update operation is initiated by the `profiles` table. The update operation is initiated by the `profiles` table.
   basePrice: number;
   selected_variants: SelectedVariant[];
   totalPrice: number;
@@ -264,7 +264,7 @@ export interface UserContextType {
   loginWithGoogle: () => Promise<FirebaseUser | null>;
   logout: () => Promise<void>;
   updateUserProfile: (data: Partial<UserProfile>) => Promise<void>;
-  addRoleToUser: (role: UserRole, profileData?: Partial<SellerProfileData> | Partial<DeliveryProfileData>) => Promise<void>;
+  addRoleToUser: (role: UserRole) => Promise<void>;
   addSavedAddress: (address: Omit<SavedAddress, 'id' | 'isDefault' | 'address'> & { isDefault?: boolean }) => Promise<void>;
   removeSavedAddress: (addressId: string) => Promise<void>;
   setDefaultAddress: (addressId: string) => Promise<void>;

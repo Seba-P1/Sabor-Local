@@ -1,4 +1,3 @@
-
 "use client";
 
 import Image from "next/image";
@@ -38,7 +37,7 @@ export function ProductCard({ product }: ProductCardProps) {
   
   const compositeId = `${product.seller.id}_${product.id}`;
   const isFavorite = useMemo(() => 
-    userProfile?.buyerProfile?.favoriteProducts?.includes(compositeId) ?? false,
+    userProfile?.buyer_profile?.favoriteProducts?.includes(compositeId) ?? false,
     [userProfile, compositeId]
   );
 
@@ -51,7 +50,7 @@ export function ProductCard({ product }: ProductCardProps) {
 
   useEffect(() => {
     const checkStoreStatus = () => {
-        const sellerProfile = product.seller?.sellerProfile;
+        const sellerProfile = product.seller?.seller_profile;
         if (!sellerProfile) {
           setIsStoreOpen(false);
           return;
@@ -245,7 +244,7 @@ export function ProductCard({ product }: ProductCardProps) {
             >
               <Store className="w-3.5 h-3.5 text-gray-500 dark:text-neutral-text flex-shrink-0" />
               <span className="text-xs text-primary truncate font-medium">
-                {product.seller.sellerProfile?.storeName || product.seller.name}
+                {product.seller.seller_profile?.storeName || product.seller.name}
               </span>
             </button>
 

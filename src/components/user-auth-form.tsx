@@ -6,7 +6,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useUser } from "@/hooks/use-user";
 import { useRouter, useSearchParams } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -32,13 +31,10 @@ export function UserAuthForm() {
     authError,
     setAuthError,
     isLoading,
-    refreshProfile,
-    addRoleToUser // Usaremos esta función del contexto
   } = useUser();
   
   const router = useRouter();
   const searchParams = useSearchParams();
-  const supabase = createClient();
 
   const [activeTab, setActiveTab] = React.useState('login');
   
@@ -51,42 +47,6 @@ export function UserAuthForm() {
     resolver: zodResolver(authSchema),
   });
 
-  const getRoleFromRedirect = (redirect: string): UserRole | null => {
-    if (redirect.includes('/vendedor')) return 'seller';
-    if (redirect.includes('/repartidor')) return 'delivery_person';
-    if (redirect.includes('/tienda') || redirect === '/') return 'buyer';
-    return null;
-  };
-
-  // Función simplificada para usar el hook
-  const assignRoleIfNeeded = async (redirect: string) => {
-    const roleToAdd = getRoleFromRedirect(redirect);
-
-    if (!roleToAdd || roleToAdd === 'buyer') {
-      console.log('[Auth] No se necesita asignar un rol especial.');
-      return;
-    }
-
-    console.log('[Auth] 🎯 Intentando asignar rol:', roleToAdd);
-
-    try {
-      // La lógica ahora está centralizada en el hook.
-      await addRoleToUser(roleToAdd);
-      console.log('[Auth] ✅ Solicitud para añadir rol enviada.');
-      // Refrescamos el perfil para asegurarnos de que la UI tenga el último estado
-      await refreshProfile();
-      router.refresh();
-      
-    } catch (err) {
-      console.error('[Auth] ❌ Fallo al asignar rol:', err);
-      toast({
-        variant: 'destructive',
-        title: 'Error de Permisos',
-        description: 'No se pudo asignar el nuevo rol a tu perfil.'
-      })
-    }
-  };
-
   const handleTabChange = (value: string) => {
     setActiveTab(value);
     setAuthError(null);
@@ -96,44 +56,57 @@ export function UserAuthForm() {
   const onSubmit: SubmitHandler<AuthFormValues> = async (data) => {
     const isLogin = activeTab === 'login';
     const redirect = searchParams.get('redirect') || "/";
+    let userActionSuccessful = false;
 
     try {
       if (isLogin) {
         const user = await loginWithEmail(data.email, data.password);
-        if (!user) return;
+        if (user) userActionSuccessful = true;
       } else {
-        const { user } = await registerWithEmail(data.email, data.password);
-        if (!user && authError?.includes("already registered")) {
-          toast({
-            title: "Cuenta existente",
-            description: "Tu cuenta ya existe. Iniciando sesión...",
-          });
+        // Lógica de Registro
+        const { user: newUser, error: registerError } = await registerWithEmail(data.email, data.password);
+        
+        if (registerError && (registerError.message.includes("already registered") || registerError.message.includes("User already registered"))) {
+           toast({
+             title: "Cuenta existente",
+             description: "Tu cuenta ya existe. Iniciando sesión...",
+           });
 
-          const loginUser = await loginWithEmail(data.email, data.password);
-          if (!loginUser) {
-            setAuthError("El usuario existe pero la contraseña es incorrecta.");
+           const loginUser = await loginWithEmail(data.email, data.password);
+           if (!loginUser) {
+             setAuthError("El usuario existe pero la contraseña es incorrecta.");
+             return;
+           }
+           userActionSuccessful = true;
+        } else if (registerError) {
+            // Otro tipo de error de registro, el hook ya lo setea
             return;
-          }
-        } else if (!user) {
-          return; 
+        } else {
+            userActionSuccessful = !!newUser;
         }
       }
 
-      toast({ title: "¡Bienvenido!", description: "Configurando tu perfil..." });
-
-      await assignRoleIfNeeded(redirect);
-
-      await new Promise(r => setTimeout(r, 800));
-      
-      router.push(redirect);
+      if (userActionSuccessful) {
+        toast({ title: "¡Bienvenido!", description: "Accediendo a tu cuenta..." });
+        
+        // La creación de perfil ahora es automática en la DB.
+        // La asignación de roles adicionales (seller/delivery) se hará desde el panel de usuario.
+        
+        await new Promise(r => setTimeout(r, 500)); // Pequeña pausa para la propagación de sesión
+        router.push(redirect);
+        router.refresh(); // Forzar refresco de componentes de servidor
+      }
 
     } catch (error: any) {
-      console.error("Submit error:", error);
+      console.error("Error en el formulario de autenticación:", error);
     }
   };
 
   const handleGoogleLogin = async () => {
+    // La asignación de rol por redirect no es compatible con OAuth de forma simple
+    // El usuario deberá seleccionar su rol después si es necesario
     await loginWithGoogle();
+    router.push(searchParams.get('redirect') || "/");
   }
 
   const isFormDisabled = isSubmitting || isLoading;

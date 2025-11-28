@@ -1,4 +1,3 @@
-
 "use client";
 
 import Image from "next/image";
@@ -35,11 +34,11 @@ export function ProductCarouselCard({ product }: ProductCarouselCardProps) {
       minimumFractionDigits: 0,
     }));
     
-    if (seller?.shippingPrice && seller.shippingPrice > 0) {
-       setShippingInfo(`+ ${seller.shippingPrice.toLocaleString('es-AR', { style: 'currency', 'currency': 'ARS', minimumFractionDigits: 0 })} envío`);
+    if (seller?.seller_profile?.shippingPrice && seller.seller_profile.shippingPrice > 0) {
+       setShippingInfo(`+ ${seller.seller_profile.shippingPrice.toLocaleString('es-AR', { style: 'currency', 'currency': 'ARS', minimumFractionDigits: 0 })} envío`);
     }
 
-  }, [product.basePrice, seller?.shippingPrice]);
+  }, [product.basePrice, seller?.seller_profile?.shippingPrice]);
 
   const handleAddToCart = (e: React.MouseEvent) => {
     e.stopPropagation(); 

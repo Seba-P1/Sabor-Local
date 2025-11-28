@@ -1,5 +1,4 @@
-
-'use client';
+"use client";
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
@@ -70,7 +69,7 @@ function RelatedProductCard({ product }: { product: Product }) {
           
           <div className="p-3">
             <p className="text-xs font-medium text-gray-600 dark:text-neutral-text mb-1 line-clamp-1">
-              {product.seller?.sellerProfile?.storeName}
+              {product.seller?.seller_profile?.storeName}
             </p>
             <p className="text-sm font-semibold text-gray-900 dark:text-white line-clamp-2 mb-2 leading-tight min-h-[2.5rem]">
               {product.name}
@@ -170,7 +169,7 @@ export default function ProductDetailPage() {
   const favoriteProductId = `${vendedorId}_${productoId}`;
 
   const isFavorited = useMemo(() => 
-    userProfile?.buyerProfile?.favoriteProducts?.includes(favoriteProductId) ?? false,
+    userProfile?.buyer_profile?.favoriteProducts?.includes(favoriteProductId) ?? false,
     [userProfile, favoriteProductId]
   );
 
@@ -237,8 +236,8 @@ export default function ProductDetailPage() {
   const stockProducto = product?.stock || 0;
   const imagenesProducto = product?.images || ['/placeholder.jpg'];
   const descripcionProducto = product?.description || 'Sin descripción disponible';
-  const nombreVendedor = product?.seller?.sellerProfile?.storeName || 'Vendedor';
-  const precioEnvio = product?.seller?.sellerProfile?.shippingPrice;
+  const nombreVendedor = product?.seller?.seller_profile?.storeName || 'Vendedor';
+  const precioEnvio = product?.seller?.seller_profile?.shippingPrice;
   
   const formatPrice = (price: number) => {
     return price.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0 }).replace(/\s/g, '');
@@ -711,4 +710,3 @@ export default function ProductDetailPage() {
     </div>
   );
 }
-

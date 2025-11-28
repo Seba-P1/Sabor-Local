@@ -1,7 +1,7 @@
 
 import { initializeApp, getApps, getApp, type FirebaseOptions } from "firebase/app";
-// IMPORTANT: Only getAuth is needed for client-side password reset functionality.
-// Firestore and Storage have been migrated to Supabase.
+// getAuth se mantiene SOLO si alguna otra parte de la app (ej. password reset) lo usa.
+// Si no, también se puede eliminar.
 import { getAuth } from "firebase/auth";
 
 const firebaseConfig: FirebaseOptions = {
@@ -14,7 +14,7 @@ const firebaseConfig: FirebaseOptions = {
   measurementId: process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID,
 };
 
-// This function provides a robust, singleton-like approach to Firebase client initialization.
+// Se mantiene la inicialización por si otra librería depende de ella.
 function getFirebaseClientApp() {
     if (getApps().length > 0) {
         return getApp();
@@ -23,10 +23,10 @@ function getFirebaseClientApp() {
 }
 
 const app = getFirebaseClientApp();
+// auth se mantiene por ahora para `sendPasswordResetEmail`
 const auth = getAuth(app);
 
-// db and storage are deprecated as the app now uses Supabase.
-// They are kept here temporarily to prevent breaking old imports, but should be removed.
+// db y storage están obsoletos. Se exportan objetos vacíos para evitar romper importaciones.
 const db = {};
 const storage = {};
 

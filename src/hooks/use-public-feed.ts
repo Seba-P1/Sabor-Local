@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -102,9 +101,9 @@ export function usePublicFeed() {
                 console.log('Enriching product with seller:', {
                     productId: productData.id,
                     sellerId: seller.id,
-                    hasSellerProfile: !!seller.sellerProfile,
-                    manualStatus: seller.sellerProfile?.manualStatus,
-                    workingDays: seller.sellerProfile?.workingDays,
+                    hasSellerProfile: !!seller.seller_profile,
+                    manualStatus: seller.seller_profile?.manualStatus,
+                    workingDays: seller.seller_profile?.workingDays,
                 });
                 return { ...productData, seller } as EnrichedProduct;
             }

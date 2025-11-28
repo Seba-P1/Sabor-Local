@@ -9,7 +9,7 @@ export type Json =
 export interface Database {
   public: {
     Tables: {
-      profiles: {
+      users: {
         Row: {
           id: string
           email: string
@@ -32,6 +32,8 @@ export interface Database {
           buyer_reputation: number | null
           created_at: string
           updated_at: string
+          seller_profile: Json | null
+          buyer_profile: Json | null
         }
         Insert: {
           id: string
@@ -55,6 +57,8 @@ export interface Database {
           buyer_reputation?: number | null
           created_at?: string
           updated_at?: string
+          seller_profile?: Json | null
+          buyer_profile?: Json | null
         }
         Update: {
           id?: string
@@ -78,6 +82,8 @@ export interface Database {
           buyer_reputation?: number | null
           created_at?: string
           updated_at?: string
+          seller_profile?: Json | null
+          buyer_profile?: Json | null
         }
       }
       products: {
@@ -131,6 +137,8 @@ export interface Database {
         Row: {
           id: string
           buyer_id: string
+          buyer_name: string | null
+          buyer_email: string | null
           seller_id: string
           delivery_person_id: string | null
           items: Json
@@ -152,6 +160,8 @@ export interface Database {
         Insert: {
           id?: string
           buyer_id: string
+          buyer_name?: string | null
+          buyer_email?: string | null
           seller_id: string
           delivery_person_id?: string | null
           items: Json
@@ -173,6 +183,8 @@ export interface Database {
         Update: {
           id?: string
           buyer_id?: string
+          buyer_name?: string | null
+          buyer_email?: string | null
           seller_id?: string
           delivery_person_id?: string | null
           items?: Json

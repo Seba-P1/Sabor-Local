@@ -1,3 +1,4 @@
+
 "use client";
 
 import type { ReactNode } from "react";
@@ -53,9 +54,9 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
       console.log('[onAuthStateChange] Evento:', event, 'User ID:', sessionUser?.id);
       
       if (sessionUser) {
-        console.log('[Auth] 🔍 Iniciando búsqueda de perfil');
-        console.log('[Auth] 📋 User ID:', sessionUser.id);
-        console.log('[Auth] 📧 Email:', sessionUser.email);
+        // El perfil ahora se crea automáticamente con un trigger en la BD.
+        // Solo necesitamos leerlo.
+        console.log('[Auth] 🔍 Buscando perfil para:', sessionUser.id);
         
         try {
           const { data: profileData, error } = await supabase
@@ -63,73 +64,23 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
             .select('*')
             .eq('id', sessionUser.id)
             .single();
-          
-          console.log('[Auth] 📊 Respuesta de BD:', {
-            encontrado: !!profileData,
-            error: error,
-            errorCodigo: error?.code,
-            errorMensaje: error?.message,
-            errorDetalles: error?.details,
-            datos: profileData
-          });
-      
+
           if (error) {
-            console.error('[Auth] ❌ ERROR al buscar perfil:', error);
-            
-            if (error.code === 'PGRST116') {
-              console.log('[Auth] ⚠️ Perfil no existe, creando automáticamente...');
-              
-              const nuevoUsuario = {
-                id: sessionUser.id,
-                email: sessionUser.email!,
-                display_name: sessionUser.user_metadata?.full_name || 
-                               sessionUser.email?.split('@')[0] || 
-                               'Usuario',
-                roles: ['buyer'],
-                seller_profile: {},
-                buyer_profile: {}
-              };
-              
-              console.log('[Auth] 📝 Intentando crear:', nuevoUsuario);
-              
-              const { data: newProfile, error: insertError } = await supabase
-                .from('users')
-                .insert(nuevoUsuario)
-                .select()
-                .single();
-              
-              if (insertError) {
-                console.error('[Auth] ❌ Error al crear perfil:', insertError);
-                setProfile(null);
-              } else {
-                console.log('[Auth] ✅ Perfil creado exitosamente:', newProfile);
-                setProfile(newProfile);
-              }
-            } else {
-              console.error('[Auth] ❌ Error de base de datos:', error);
+              console.error('[Auth] ❌ Error buscando el perfil que debería existir:', error);
+              // Si el trigger fallara, el perfil sería null, pero el usuario está logueado.
               setProfile(null);
-            }
-          } else if (profileData) {
-            console.log('[Auth] ✅ PERFIL CARGADO CORRECTAMENTE');
-            console.log('[Auth] 👤 Datos del perfil:', {
-              id: profileData.id,
-              email: profileData.email,
-              display_name: profileData.display_name,
-              roles: profileData.roles
-            });
-            setProfile(profileData);
           } else {
-            console.warn('[Auth] ⚠️ No hay datos ni error (caso raro)');
-            setProfile(null);
+              console.log('[Auth] ✅ Perfil encontrado y cargado');
+              setProfile(profileData);
           }
-        } catch (err) {
-          console.error('[Auth] ❌ Excepción capturada:', err);
-          setProfile(null);
+        } catch(err) {
+            console.error('[Auth] ❌ Excepción capturada:', err);
+            setProfile(null);
         }
         
         console.log('[Auth] 🔧 Actualizando estado user:', sessionUser.id);
         setUser(sessionUser);
-        
+
       } else {
         console.log('[Auth] ℹ️ No hay usuario autenticado');
         setProfile(null);
@@ -171,6 +122,8 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
       } catch (error: any) {
         handleAuthError(error);
         return null;
+      } finally {
+        setIsLoading(false);
       }
     },
     [supabase, handleAuthError]
@@ -229,38 +182,38 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
     setIsLoading(false);
   }, [supabase]);
 
-const refreshProfile = async () => {
-  if (!user) {
-    console.log('[Auth] ⚠️ No hay usuario para refrescar');
-    return;
-  }
-  
-  console.log('[Auth] 🔄 Refrescando perfil del usuario:', user.id);
-  
-  try {
-    const { data: profileData, error } = await supabase
-      .from('users')
-      .select('*')
-      .eq('id', user.id)
-      .single();
-    
-    if (error) {
-      console.error('[Auth] ❌ Error al refrescar perfil:', error);
+  const refreshProfile = async () => {
+    if (!user) {
+      console.log('[Auth] ⚠️ No hay usuario para refrescar');
       return;
     }
     
-    if (profileData) {
-      console.log('[Auth] ✅ Perfil refrescado exitosamente:', {
-        id: profileData.id,
-        email: profileData.email,
-        roles: profileData.roles
-      });
-      setProfile(profileData);
+    console.log('[Auth] 🔄 Refrescando perfil del usuario:', user.id);
+    
+    try {
+      const { data: profileData, error } = await supabase
+        .from('users')
+        .select('*')
+        .eq('id', user.id)
+        .single();
+      
+      if (error) {
+        console.error('[Auth] ❌ Error al refrescar perfil:', error);
+        return;
+      }
+      
+      if (profileData) {
+        console.log('[Auth] ✅ Perfil refrescado exitosamente:', {
+          id: profileData.id,
+          email: profileData.email,
+          roles: profileData.roles
+        });
+        setProfile(profileData);
+      }
+    } catch (err) {
+      console.error('[Auth] ❌ Excepción al refrescar perfil:', err);
     }
-  } catch (err) {
-    console.error('[Auth] ❌ Excepción al refrescar perfil:', err);
-  }
-};
+  };
 
  const updateUserProfile = useCallback(async (data: Partial<UserProfile>) => {
     if (!user || !profile) {
@@ -332,7 +285,6 @@ const refreshProfile = async () => {
     const updatedRoles = [...currentRoles, role];
     await updateUserProfile({ roles: updatedRoles });
     console.log(`[Auth] Rol '${role}' añadido al perfil local.`);
-
   }, [profile, updateUserProfile, toast]);
   
   const addFavoriteProduct = useCallback(async (productId: string) => {
