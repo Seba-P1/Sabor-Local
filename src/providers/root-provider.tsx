@@ -10,8 +10,6 @@ import { OrderProvider } from '@/context/order-context';
 import { ShippingAlertProvider } from '@/context/shipping-alert-context';
 import { RatingProvider } from '@/context/rating-context';
 import { CartProvider } from '@/context/cart-context';
-// FirebaseErrorListener is no longer needed as Firebase is deprecated.
-// import { FirebaseErrorListener } from '@/components/FirebaseErrorListener';
 
 const MemoizedThemeProvider = React.memo(ThemeProvider);
 const MemoizedSupabaseAuthProvider = React.memo(SupabaseAuthProvider);

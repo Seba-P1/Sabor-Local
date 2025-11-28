@@ -1,7 +1,5 @@
-
-import type {Config} from 'tailwindcss';
-
-export default {
+/** @type {import('tailwindcss').Config} */
+module.exports = {
   darkMode: ['class'],
   content: [
     './src/pages/**/*.{js,ts,jsx,tsx,mdx}',
@@ -14,13 +12,9 @@ export default {
         'xs': '375px',
       },
       fontFamily: {
-        body: ['Montserrat', 'sans-serif'],
-        headline: ['Montserrat', 'sans-serif'],
+        body: ['var(--font-nunito-sans)', 'sans-serif'],
+        headline: ['var(--font-nunito-sans)', 'sans-serif'],
         code: ['monospace'],
-        'open-sans': ['"Open Sans"', 'sans-serif'],
-        'red-hat': ['"Red Hat Display"', 'sans-serif'],
-        lato: ['"Lato"', 'sans-serif'],
-        'nunito-sans': ['"Nunito Sans"', 'sans-serif'],
       },
       boxShadow: {
         'card-primary': '0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.24)',
@@ -68,7 +62,6 @@ export default {
           '4': 'hsl(var(--chart-4))',
           '5': 'hsl(var(--chart-5))',
         },
-        // Paleta gris/negro neutra SIN tinte azul
         'neutral-darkest': '#0a0a0a',
         'neutral-darker': '#141414',
         'neutral-dark': '#1a1a1a',
@@ -79,8 +72,6 @@ export default {
         'brand-orange': '#FF2301',
         'brand-orange-hover': '#E01E00',
 
-        'orange-100': '#fff0ed',
-
         surface: '#1e293b',
         surfaceLight: '#334155',
         textPrimary: '#f1f5f9',
@@ -90,35 +81,34 @@ export default {
       },
       borderRadius: {
         lg: 'var(--radius)',
-        md: 'calc(var(--radius) - 4px)', /* 8px */
-        sm: 'calc(var(--radius) - 8px)', /* 4px */
+        md: 'calc(var(--radius) - 4px)',
+        sm: 'calc(var(--radius) - 8px)',
         full: '9999px',
-        xl: '1rem', // 16px
-        '2xl': '1.5rem', // 24px
+        xl: '1rem',
+        '2xl': '1.5rem',
       },
       keyframes: {
         'accordion-down': {
-          from: {
-            height: '0',
-          },
-          to: {
-            height: 'var(--radix-accordion-content-height)',
-          },
+          from: { height: '0' },
+          to: { height: 'var(--radix-accordion-content-height)' },
         },
         'accordion-up': {
-          from: {
-            height: 'var(--radix-accordion-content-height)',
-          },
-          to: {
-            height: '0',
-          },
+          from: { height: 'var(--radix-accordion-content-height)' },
+          to: { height: '0' },
+        },
+        'slide-and-pause': {
+          '0%': { transform: 'translateY(100%)', opacity: '0' },
+          '10%': { transform: 'translateY(0)', opacity: '1' },
+          '90%': { transform: 'translateY(0)', opacity: '1' },
+          '100%': { transform: 'translateY(-100%)', opacity: '0' },
         },
       },
       animation: {
         'accordion-down': 'accordion-down 0.2s ease-out',
         'accordion-up': 'accordion-up 0.2s ease-out',
+        'slide-and-pause': 'slide-and-pause 3s ease-in-out',
       },
-       backgroundImage: {
+      backgroundImage: {
         'gradient-radial': 'radial-gradient(circle, var(--tw-gradient-stops))',
         'card-gradient': 'linear-gradient(135deg, #1f1f1f 0%, #141414 100%)',
         'card-gradient-vertical': 'linear-gradient(180deg, #222222 0%, #1a1a1a 50%, #0f0f0f 100%)',
@@ -126,4 +116,4 @@ export default {
     },
   },
   plugins: [require('tailwindcss-animate')],
-} satisfies Config;
+};

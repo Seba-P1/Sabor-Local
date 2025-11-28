@@ -1,7 +1,15 @@
 import type { Metadata } from 'next';
+import { Nunito_Sans } from 'next/font/google';
 import './globals.css';
 import { RootProvider } from '@/providers/root-provider';
 import { Toaster } from '@/components/ui/toaster';
+
+// Optimización de fuentes: Cargar solo la fuente y los pesos necesarios.
+const nunito_sans = Nunito_Sans({
+  subsets: ['latin'],
+  display: 'swap',
+  variable: '--font-nunito-sans',
+});
 
 export const metadata: Metadata = {
   title: 'SaborLocalRC',
@@ -16,13 +24,12 @@ export default async function RootLayout({
   return (
     <html lang="es" className="h-full" suppressHydrationWarning>
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;500;600;700;800&family=Montserrat:wght@300;400;500;600;700;800&family=Nunito+Sans:wght@300;400;500;600;700;800&family=Open+Sans:wght@300;400;500;600;700;800&family=Red+Hat+Display:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+        {/* Los enlaces a Google Fonts se eliminan para usar next/font */}
         <link rel="apple-touch-icon" href="/icon-192x192.png" />
         <meta name="theme-color" content="#FF2301" />
       </head>
-      <body className="font-body antialiased flex flex-col min-h-screen bg-white dark:bg-neutral-darkest scrollbar-hide">
+      {/* Se aplica la variable de la fuente y la clase de la fuente al body */}
+      <body className={`${nunito_sans.variable} font-body antialiased flex flex-col min-h-screen bg-white dark:bg-neutral-darkest scrollbar-hide`}>
         <RootProvider>
           <div className="flex-grow flex flex-col">
             {children}
