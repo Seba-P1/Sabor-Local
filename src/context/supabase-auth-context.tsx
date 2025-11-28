@@ -180,17 +180,27 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
     [supabase, handleAuthError]
   );
   
-  const registerWithEmail = useCallback(async (email: string, password: string): Promise<SupabaseUser | null> => {
+  const registerWithEmail = useCallback(async (email: string, password: string): Promise<{user: SupabaseUser | null, error: AuthError | null}> => {
       setAuthError(null);
       setIsLoading(true);
       try {
         const { data, error } = await supabase.auth.signUp({ email, password });
-        if (error) { handleAuthError(error); return null; }
-        if (!data.user) { setAuthError("No se pudo crear el usuario."); return null; }
+        if (error) { 
+          handleAuthError(error); 
+          return { user: null, error };
+        }
+        if (!data.user) { 
+          setAuthError("No se pudo crear el usuario."); 
+          return { user: null, error: { name: "CustomError", message: "No se pudo crear el usuario." } as AuthError };
+        }
         toast({ title: "¡Revisa tu correo!", description: "Te enviamos un enlace para verificar tu cuenta." });
-        return data.user;
-      } catch (error: any) { handleAuthError(error); return null;
-      } finally { setIsLoading(false); }
+        return { user: data.user, error: null };
+      } catch (error: any) { 
+        handleAuthError(error); 
+        return { user: null, error };
+      } finally { 
+        setIsLoading(false); 
+      }
     }, [supabase, handleAuthError, toast]
   );
 
@@ -423,7 +433,7 @@ const refreshProfile = async () => {
       authError,
       setAuthError,
       loginWithEmail,
-      registerWithEmail,
+      registerWithEmail: registerWithEmail as any,
       loginWithGoogle,
       logout,
       updateUserProfile: updateUserProfile as any,
