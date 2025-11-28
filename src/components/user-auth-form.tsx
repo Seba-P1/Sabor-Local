@@ -42,7 +42,7 @@ export function UserAuthForm() {
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isSubmitting },
     reset,
   } = useForm<AuthFormValues>({
     resolver: zodResolver(authSchema),
