@@ -9,13 +9,14 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
+import Link from "next/link";
 
+// UI Components
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
-import { AuthLoader } from "@/components/auth-loader";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import {
   AlertDialog,
@@ -27,54 +28,63 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from "@/components/ui/alert-dialog"
+} from "@/components/ui/alert-dialog";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
+} from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { PlusCircle, UtensilsCrossed, Upload, User as UserIcon, Trash2, Edit, ShoppingBag, Contact, Truck, Store, Package, Clock, CheckCircle, XCircle, CookingPot, Phone, Settings, Link as LinkIcon, CheckCircle2, Send, Bell, UserCheck, Star, MessageSquareQuote, Copy, Timer, Loader2, ImageIcon, Pencil, MoreVertical, Eye, Plus, AlertCircle, Check, Home, ArrowLeft, Bike } from "lucide-react";
-import type { Product, Order, OrderStatus, SellerType, ShippingAlert, Rating, OrderItem, UserProfile, VariantGroup, VariantOption, Buyer, TimeShift, SellerProfileData } from "@/types";
-import { useProducts } from "@/hooks/use-products";
-import { useOrders } from "@/hooks/use-orders";
-import Link from "next/link";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useToast } from "@/hooks/use-toast";
 import { Separator } from "@/components/ui/separator";
-import { cn } from "@/lib/utils";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
-import { PREDEFINED_CATEGORIES } from "@/lib/constants";
-import { useShippingAlerts } from "@/hooks/use-shipping-alerts";
-import { useRatings } from "@/hooks/use-ratings";
-import { WorkingHoursManager } from "@/components/working-hours-manager";
-import { uploadImage } from "@/lib/storage";
-import { NotificationsModal } from '@/components/notifications-modal';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+} from "@/components/ui/dropdown-menu";
+
+// Icons
+import { 
+  PlusCircle, UtensilsCrossed, Upload, User as UserIcon, Trash2, Edit, 
+  ShoppingBag, Contact, Truck, Store, Package, Clock, CheckCircle, XCircle, 
+  CookingPot, Phone, CheckCircle2, Send, Bell, UserCheck, Star, Loader2, 
+  ImageIcon, Pencil, MoreVertical, Eye, Plus, AlertCircle, Check, Home, 
+  ArrowLeft, Bike 
+} from "lucide-react";
+
+// Hooks & Libs
+import { useToast } from "@/hooks/use-toast";
+import { useProducts } from "@/hooks/use-products";
+import { useOrders } from "@/hooks/use-orders";
+import { useRatings } from "@/hooks/use-ratings";
+import { useShippingAlerts } from "@/hooks/use-shipping-alerts";
+import { uploadImage } from "@/lib/storage";
 import { compressImage } from "@/lib/image-compression";
 import { createClient } from "@/lib/supabase/client";
+import { cn } from "@/lib/utils";
+import { PREDEFINED_CATEGORIES } from "@/lib/constants";
+
+// Types & Components
+import type { Product, Order, OrderStatus, SellerType, ShippingAlert, Rating, OrderItem, UserProfile, SellerFormValues as SellerFormValuesType } from "@/types";
+import { NotificationsModal } from '@/components/notifications-modal';
+import { WorkingHoursManager } from "@/components/working-hours-manager";
+
+// --- CONSTANTS & SCHEMAS ---
 
 const MAX_FILE_SIZE = 8 * 1024 * 1024; // 8MB
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp", "image/heic"];
 
 const imageSchema = z.union([
   z.string().url("URL inválida"),
-  z.any().refine(
-    (file) => file instanceof File, "Debe ser un archivo."
-  )
+  z.any().refine((file) => file instanceof File, "Debe ser un archivo.")
 ]);
-
 
 const variantOptionSchema = z.object({
   id: z.string().min(1),
@@ -84,12 +94,11 @@ const variantOptionSchema = z.object({
 });
 
 const variantGroupSchema = z.object({
-    variantGroup: z.string().min(1, "El nombre del grupo no puede estar vacío."),
-    type: z.enum(['single', 'multi']),
-    selectionCount: z.coerce.number().int().min(1, "Debe ser al menos 1.").default(1),
-    options: z.array(variantOptionSchema).min(1, "Debe haber al menos una opción."),
+  variantGroup: z.string().min(1, "El nombre del grupo no puede estar vacío."),
+  type: z.enum(['single', 'multi']),
+  selectionCount: z.coerce.number().int().min(1, "Debe ser al menos 1.").default(1),
+  options: z.array(variantOptionSchema).min(1, "Debe haber al menos una opción."),
 });
-
 
 const productSchema = z.object({
   name: z.string().min(3, "El nombre debe tener al menos 3 caracteres."),
@@ -112,165 +121,185 @@ const sellerSchema = z.object({
   street: z.string().min(5, "La calle debe tener al menos 5 caracteres.").optional().or(z.literal('')),
   streetNumber: z.string().min(1, "La altura es requerida.").optional().or(z.literal('')),
   shippingPrice: z.coerce.number().min(0, "El costo de envío no puede ser negativo.").optional(),
-  avatar: z
-    .any()
-    .optional()
-    .refine((files) => !files || files?.length === 0 || files?.[0]?.size <= MAX_FILE_SIZE, `El tamaño máximo es de 5MB.`)
-    .refine(
-      (files) => !files || files?.length === 0 || ACCEPTED_IMAGE_TYPES.includes(files?.[0]?.type),
-      "Solo se aceptan formatos .jpg, .jpeg, .png y .webp."
-    ).or(z.string()),
+  avatar: z.any().optional(),
 });
-
 
 type ProductFormValues = z.infer<typeof productSchema>;
 type SellerFormValues = z.infer<typeof sellerSchema>;
 
 const statusConfig: Record<OrderStatus, { label: string; icon: React.ElementType; color: string }> = {
-    pendiente: { label: 'Pendiente', icon: Clock, color: 'bg-yellow-500' },
-    aceptado: { label: 'Aceptado', icon: CookingPot, color: 'bg-blue-500' },
-    entregado: { label: 'Entregado', icon: CheckCircle, color: 'bg-green-500' },
-    cancelado: { label: 'Cancelado', icon: XCircle, color: 'bg-red-500' },
+  pendiente: { label: 'Pendiente', icon: Clock, color: 'bg-yellow-500' },
+  aceptado: { label: 'Aceptado', icon: CookingPot, color: 'bg-blue-500' },
+  entregado: { label: 'Entregado', icon: CheckCircle, color: 'bg-green-500' },
+  cancelado: { label: 'Cancelado', icon: XCircle, color: 'bg-red-500' },
+  preparando: { label: 'Preparando', icon: UtensilsCrossed, color: 'bg-orange-500' },
+  listo: { label: 'Listo', icon: CheckCircle2, color: 'bg-indigo-500' },
+  en_camino: { label: 'En Camino', icon: Bike, color: 'bg-cyan-500' },
+  rechazado: { label: 'Rechazado', icon: XCircle, color: 'bg-red-700' },
+  reembolsado: { label: 'Reembolsado', icon: XCircle, color: 'bg-gray-500' },
 };
 
 const SELLER_TYPES: {value: SellerType, label: string}[] = [
-    { value: 'cocinero', label: 'Cocinero Particular' },
-    { value: 'cocinera', label: 'Cocinera Particular' },
-    { value: 'restaurante', label: 'Restaurante' },
-    { value: 'bar', label: 'Bar' },
-    { value: 'local', label: 'Local de Comida' }
+  { value: 'cocinero', label: 'Cocinero Particular' },
+  { value: 'cocinera', label: 'Cocinera Particular' },
+  { value: 'restaurante', label: 'Restaurante' },
+  { value: 'bar', label: 'Bar' },
+  { value: 'local', label: 'Local de Comida' }
 ];
 
+// --- SUB-COMPONENTS ---
+
 function GeneralRating({ order, roleToRate, onRated }: { order: Order, roleToRate: 'seller' | 'buyer', onRated: () => void }) {
-    const { addRating } = useRatings();
-    const { user, userProfile } = useUser();
-    const [hoverRating, setHoverRating] = useState(0);
-    const [currentRating, setCurrentRating] = useState(0);
-    const [comment, setComment] = useState('');
-    const [ratedUser, setRatedUser] = useState<UserProfile | null>(null);
+  const { addRating } = useRatings();
+  const { user } = useUser();
+  const [hoverRating, setHoverRating] = useState(0);
+  const [currentRating, setCurrentRating] = useState(0);
+  const [comment, setComment] = useState('');
+  const [ratedUser, setRatedUser] = useState<UserProfile | null>(null);
+  
+  // Instancia local de supabase para fetching directo
+  const supabase = createClient();
 
-    useEffect(() => {
-        const fetchRatedUser = async () => {
-            let userToRate: UserProfile | null = null;
-            // This logic needs to be updated to fetch from Supabase
-            // For now, it will likely fail.
-            setRatedUser(userToRate);
-        };
-        fetchRatedUser();
-    }, [order, roleToRate]);
-    
-    const ratedRole = roleToRate === 'seller' ? 'vendedor' : 'comprador';
-
-    const handleRating = () => {
-        if (!ratedUser || !user || currentRating === 0) return;
+  useEffect(() => {
+    const fetchRatedUser = async () => {
+      // Determinamos a quién hay que calificar
+      const targetUserId = roleToRate === 'seller' ? order.sellerId : order.buyerId;
+      
+      const { data, error } = await supabase
+        .from('users')
+        .select('*')
+        .eq('id', targetUserId)
+        .single();
         
-        addRating({
-            orderId: order.id,
-            ratedByUserId: user.id,
-            ratedUserId: ratedUser.id,
-            roleOfRatedUser: roleToRate,
-            score: currentRating,
-            comment: comment
-        });
+      if (!error && data) {
+         // Mapeo simple para que coincida con UserProfile
+         setRatedUser({
+             id: data.id,
+             name: data.display_name || 'Usuario',
+             email: data.email,
+             avatar: data.avatar_url,
+             roles: data.roles,
+             // otros campos si son necesarios
+         } as any);
+      }
+    };
+    if (order) fetchRatedUser();
+  }, [order, roleToRate, supabase]);
 
-        onRated();
-    }
-    
-    return (
-        <Card className="bg-accent/10 border-accent/20 p-4 mt-4">
-            <CardHeader className="p-0 pb-2">
-                <CardTitle className="text-base">¡Valora al ${"ratedRole"}!</CardTitle>
-                <CardDescription className="text-sm">Califica tu experiencia con ${"ratedUser?.name || `el ${ratedRole}`"}.</CardDescription>
-            </CardHeader>
-            <CardContent className="p-0 flex flex-col gap-4">
-                <div className="flex items-center gap-1 my-2 self-center">
-                    {[1, 2, 3, 4, 5].map((star) => (
-                        <Star
-                            key={star}
-                            className={cn(
-                                "h-8 w-8 cursor-pointer",
-                                (hoverRating >= star || currentRating >= star) 
-                                    ? 'text-yellow-500 fill-yellow-400' 
-                                    : 'text-gray-300'
-                            )}
-                            onMouseEnter={() => setHoverRating(star)}
-                            onMouseLeave={() => setHoverRating(0)}
-                            onClick={() => setCurrentRating(star)}
-                        />
-                    ))}
-                </div>
-                <Textarea 
-                    placeholder="Deja un comentario (opcional)..."
-                    value={comment}
-                    onChange={(e) => setComment(e.target.value)}
-                    maxLength={250}
-                    className="bg-background"
-                />
-                <Button 
-                    size="sm" 
-                    disabled={currentRating === 0} 
-                    onClick={handleRating}
-                >
-                    Enviar Calificación
-                </Button>
-            </CardContent>
-        </Card>
-    )
+  const ratedRoleLabel = roleToRate === 'seller' ? 'vendedor' : 'comprador';
+
+  const handleRating = async () => {
+    if (!ratedUser || !user || currentRating === 0) return;
+
+    await addRating({
+      orderId: order.id,
+      ratedByUserId: user.id,
+      ratedUserId: ratedUser.id,
+      roleOfRatedUser: roleToRate,
+      score: currentRating,
+      comment: comment
+    });
+    onRated();
+  }
+
+  return (
+    <Card className="bg-accent/10 border-accent/20 p-4 mt-4">
+      <CardHeader className="p-0 pb-2">
+        <CardTitle className="text-base">¡Valora al {ratedRoleLabel}!</CardTitle>
+        <CardDescription className="text-sm">Califica tu experiencia con {ratedUser?.name || `el ${ratedRoleLabel}`}.</CardDescription>
+      </CardHeader>
+      <CardContent className="p-0 flex flex-col gap-4">
+        <div className="flex items-center gap-1 my-2 self-center">
+          {[1, 2, 3, 4, 5].map((star) => (
+            <Star
+              key={star}
+              className={cn(
+                "h-8 w-8 cursor-pointer transition-colors",
+                (hoverRating >= star || currentRating >= star)
+                  ? 'text-yellow-500 fill-yellow-400'
+                  : 'text-gray-300'
+              )}
+              onMouseEnter={() => setHoverRating(star)}
+              onMouseLeave={() => setHoverRating(0)}
+              onClick={() => setCurrentRating(star)}
+            />
+          ))}
+        </div>
+        <Textarea
+          placeholder="Deja un comentario (opcional)..."
+          value={comment}
+          onChange={(e) => setComment(e.target.value)}
+          maxLength={250}
+          className="bg-background"
+        />
+        <Button
+          size="sm"
+          disabled={currentRating === 0}
+          onClick={handleRating}
+        >
+          Enviar Calificación
+        </Button>
+      </CardContent>
+    </Card>
+  )
 }
 
 function MercadoPagoConnectCard({ seller, onConnect }: { seller: UserProfile | null, onConnect: () => void }) {
-    if (seller?.seller_profile?.mp_access_token) return null;
-
-    return (
-        <div className="mx-4 mb-4 p-4 rounded-2xl bg-orange-100 dark:bg-neutral-800 flex flex-col items-center space-y-3 text-center">
-             <div className="flex items-center gap-2">
-                <AlertCircle className="w-6 h-6 text-orange-500 dark:text-orange-400 flex-shrink-0" />
-                <h4 className="font-bold text-gray-800 dark:text-white">Mercado Pago</h4>
-             </div>
-             <div>
-                <p className="text-sm text-gray-600 dark:text-neutral-400">Conectá tu cuenta para recibir pagos de forma automática y segura.</p>
-             </div>
-             <Button 
-                size="sm"
-                onClick={onConnect} 
-                className="mt-3 bg-orange-500 text-white font-semibold py-2 px-4 rounded-full text-sm shadow hover:bg-orange-600 w-auto"
-                disabled={!seller?.seller_profile}
-             >
-                {seller?.seller_profile ? 'Conectar' : 'Guarda tu perfil para conectar'}
-             </Button>
-        </div>
-    );
+  if (seller?.seller_profile?.mp_access_token) return null;
+  return (
+    <div className="mx-4 mb-4 p-4 rounded-2xl bg-orange-100 dark:bg-neutral-800 flex flex-col items-center space-y-3 text-center border border-orange-200 dark:border-orange-900/50">
+      <div className="flex items-center gap-2">
+        <AlertCircle className="w-6 h-6 text-orange-500 dark:text-orange-400 flex-shrink-0" />
+        <h4 className="font-bold text-gray-800 dark:text-white">Mercado Pago</h4>
+      </div>
+      <div>
+        <p className="text-sm text-gray-600 dark:text-neutral-400">Conectá tu cuenta para recibir pagos de forma automática y segura.</p>
+      </div>
+      <Button
+        size="sm"
+        onClick={onConnect}
+        className="mt-3 bg-orange-500 hover:bg-orange-600 text-white font-semibold py-2 px-4 rounded-full text-sm shadow w-auto"
+        disabled={!seller?.seller_profile}
+      >
+        {seller?.seller_profile ? 'Conectar' : 'Guarda tu perfil para conectar'}
+      </Button>
+    </div>
+  );
 }
-
 
 function ActiveShippingAlertCard({ alert }: { alert: ShippingAlert }) {
   const [deliveryPerson, setDeliveryPerson] = useState<UserProfile | null>(null);
-  
+  const supabase = createClient();
+
   useEffect(() => {
     const fetchPerson = async () => {
-      // This needs to be migrated to Supabase
+      if (!alert.deliveryPersonId) return;
+      const { data } = await supabase.from('users').select('display_name, phone_number').eq('id', alert.deliveryPersonId).single();
+      if (data) {
+        setDeliveryPerson({ name: data.display_name, phone: data.phone_number } as any);
+      }
     };
     fetchPerson();
-  }, [alert.deliveryPersonId]);
-  
+  }, [alert.deliveryPersonId, supabase]);
+
   const formatPrice = (price: number) => {
     return price.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0 });
   };
-
+  
   return (
     <Card className="p-3 sm:p-4">
       <p className="font-semibold text-sm sm:text-base">Destino: {alert.deliveryAddress}</p>
       <p className="text-xs sm:text-sm text-muted-foreground">Total: {formatPrice(alert.total)}</p>
       <Separator className="my-2" />
-      {alert.status === 'pending' && (
-        <Badge variant="secondary" className="flex items-center gap-2"><Bell/>Buscando repartidor...</Badge>
+      {alert.status === 'pendiente' && (
+        <Badge variant="secondary" className="flex items-center gap-2 w-fit"><Bell className="w-3 h-3"/>Buscando repartidor...</Badge>
       )}
-      {alert.status === 'accepted' && deliveryPerson && (
-        <div className="flex items-center gap-2 text-sm">
-          <UserCheck />
+      {alert.status === 'aceptada' && deliveryPerson && (
+        <div className="flex items-center gap-2 text-sm mt-2 p-2 bg-green-500/10 rounded-md">
+          <UserCheck className="w-5 h-5 text-green-600"/>
           <div>
-            <p className="font-semibold">Repartidor asignado: {deliveryPerson.name}</p>
-            <p className="text-xs sm:text-sm">Teléfono: {deliveryPerson.phone}</p>
+            <p className="font-semibold text-green-700 dark:text-green-400">Repartidor asignado: {deliveryPerson.name}</p>
+            <p className="text-xs sm:text-sm text-muted-foreground">Teléfono: {deliveryPerson.phone}</p>
           </div>
         </div>
       )}
@@ -279,112 +308,121 @@ function ActiveShippingAlertCard({ alert }: { alert: ShippingAlert }) {
 }
 
 function VariantOptions({ groupIndex, control }: { groupIndex: number, control: any }) {
-    const { fields, append, remove } = useFieldArray({
-        control,
-        name: `variants.${groupIndex}.options`
-    });
-
-    return (
-        <div className="space-y-3">
-             <Label>Opciones</Label>
-            {fields.map((optionField, optionIndex) => (
-                <div key={optionField.id} className="grid grid-cols-12 gap-2 items-center">
-                    <div className="col-span-5 space-y-1">
-                        <Input
-                            placeholder="Nombre Opción"
-                            {...control.register(`variants.${groupIndex}.options.${optionIndex}.label`)}
-                        />
-                    </div>
-                    <div className="col-span-3 space-y-1">
-                        <Input
-                            type="number"
-                            placeholder="Stock"
-                            {...control.register(`variants.${groupIndex}.options.${optionIndex}.stock`)}
-                        />
-                    </div>
-                    <div className="col-span-3 space-y-1 relative">
-                         <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">$</span>
-                        <Input
-                            type="number"
-                            placeholder="Precio Extra"
-                            className="pl-6"
-                            {...control.register(`variants.${groupIndex}.options.${optionIndex}.extraUnitPrice`)}
-                        />
-                    </div>
-                     <div className="col-span-1 flex justify-end">
-                        <Button type="button" variant="ghost" size="icon" onClick={() => remove(optionIndex)}>
-                            <Trash2 className="h-4 w-4 text-destructive" />
-                        </Button>
-                    </div>
-                </div>
-            ))}
-             <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="mt-2"
-                onClick={() => append({ id: crypto.randomUUID(), label: '', stock: 0, extraUnitPrice: 0 })}
-            >
-                <PlusCircle className="mr-2"/>
-                Agregar Opción
+  const { fields, append, remove } = useFieldArray({
+    control,
+    name: `variants.${groupIndex}.options`
+  });
+  return (
+    <div className="space-y-3">
+      <Label>Opciones</Label>
+      {fields.map((optionField, optionIndex) => (
+        <div key={optionField.id} className="grid grid-cols-12 gap-2 items-center">
+          <div className="col-span-5 space-y-1">
+            <Input
+              placeholder="Nombre Opción"
+              {...control.register(`variants.${groupIndex}.options.${optionIndex}.label`)}
+            />
+          </div>
+          <div className="col-span-3 space-y-1">
+            <Input
+              type="number"
+              placeholder="Stock"
+              {...control.register(`variants.${groupIndex}.options.${optionIndex}.stock`)}
+            />
+          </div>
+          <div className="col-span-3 space-y-1 relative">
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">$</span>
+            <Input
+              type="number"
+              placeholder="Precio Extra"
+              className="pl-6"
+              {...control.register(`variants.${groupIndex}.options.${optionIndex}.extraUnitPrice`)}
+            />
+          </div>
+          <div className="col-span-1 flex justify-end">
+            <Button type="button" variant="ghost" size="icon" onClick={() => remove(optionIndex)}>
+              <Trash2 className="h-4 w-4 text-destructive" />
             </Button>
+          </div>
         </div>
-    );
+      ))}
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className="mt-2"
+        onClick={() => append({ id: crypto.randomUUID(), label: '', stock: 0, extraUnitPrice: 0 })}
+      >
+        <PlusCircle className="mr-2 h-4 w-4"/>
+        Agregar Opción
+      </Button>
+    </div>
+  );
 }
+
+// --- MAIN COMPONENT ---
 
 export default function SellerDashboardPage() {
   const { user, userProfile, updateUserProfile, addRoleToUser, isLoading: isAuthLoading } = useUser();
   const router = useRouter();
-  
+  const supabase = createClient();
+  const { toast } = useToast();
+  const searchParams = useSearchParams();
+
+  // Redirección segura
   useEffect(() => {
-    // Si terminó de cargar, hay usuario, pero NO tiene el rol de vendedor...
-    if (!isAuthLoading && user && userProfile && !userProfile.roles?.includes("seller")) {
-      // Opcional: Redirigir o mostrar mensaje
-      // router.push("/"); 
-      console.log("Usuario sin rol de vendedor detectado en página de vendedor");
+    if (!isAuthLoading && user) {
+        if (!userProfile) {
+            // Esperando carga de perfil
+            return;
+        }
+        if (!userProfile.roles?.includes("seller")) {
+            console.log("Usuario sin rol de vendedor detectado. Redirigiendo.");
+            router.push("/");
+        }
+    } else if (!isAuthLoading && !user) {
+        router.push("/login");
     }
   }, [isAuthLoading, user, userProfile, router]);
 
-  // MUESTRA ESTO MIENTRAS CARGA - Evita el 404 visual y el error de hidratación
+  // Loading State
   if (isAuthLoading || !userProfile) {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-neutral-950">
         <div className="flex flex-col items-center gap-4">
           <Loader2 className="h-10 w-10 animate-spin text-primary" />
-          <p className="text-muted-foreground">Verificando permisos de vendedor...</p>
+          <p className="text-muted-foreground">Cargando panel de vendedor...</p>
         </div>
       </div>
     );
   }
 
-  const searchParams = useSearchParams();
-  const { 
-    products: sellerProducts, 
-    isLoading: productsLoading, 
-    addProduct, 
-    removeProduct, 
-    updateProduct, 
-    getProductById 
+  // --- HOOKS & STATE ---
+  const {
+    products: sellerProducts,
+    isLoading: productsLoading,
+    addProduct,
+    removeProduct,
+    updateProduct,
+    getProductById
   } = useProducts();
 
   const { orders, loadUserOrders, updateOrderStatus, setBuyerAsRated, isLoaded: ordersLoaded } = useOrders();
   const { createShippingAlert } = useShippingAlerts();
-  const { getRatingsForUser, isLoaded: ratingsLoaded } = useRatings();
   
+  // Local States
   const [sellerRatings, setSellerRatings] = useState<Rating[]>([]);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
-  const { toast } = useToast();
   const [isEditingShipping, setIsEditingShipping] = useState(false);
-  const [activeTab, setActiveTab] = useState("profile");
   const [sellerActiveAlerts, setSellerActiveAlerts] = useState<ShippingAlert[]>([]);
   const [isUploading, setIsUploading] = useState(false);
-  
   const [isHeaderVisible, setIsHeaderVisible] = useState(true);
-  
+
+  // Scroll Handler
   const handleScroll = useCallback(() => {
     const currentScrollY = window.scrollY;
     if (currentScrollY > 50) {
@@ -394,14 +432,12 @@ export default function SellerDashboardPage() {
     }
   }, [isHeaderVisible]);
 
-
   useEffect(() => {
     window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => {
-      window.removeEventListener('scroll', handleScroll);
-    };
+    return () => window.removeEventListener('scroll', handleScroll);
   }, [handleScroll]);
-  
+
+  // Forms
   const {
     register: registerSeller,
     handleSubmit: handleSellerSubmit,
@@ -410,136 +446,18 @@ export default function SellerDashboardPage() {
     setValue: setSellerValue,
     formState: { errors: sellerErrors }
   } = useForm<SellerFormValues>({
-      resolver: zodResolver(sellerSchema),
+    resolver: zodResolver(sellerSchema),
   });
-
-  const handleBannerChange = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (!user) return;
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    setIsUploading(true);
-    try {
-      const compressedFile = await compressImage(file);
-      const imageUrl = await uploadImage(compressedFile, `banners/${user.id}`);
-      
-      await updateUserProfile({
-        seller_profile: {
-          bannerUrl: imageUrl
-        }
-      });
-
-      toast({ title: "¡Éxito!", description: "El banner de portada se actualizó correctamente." });
-
-    } catch (error: any) {
-        if (error?.message?.includes('No autenticado')) {
-            toast({ variant: 'destructive', title: 'Sesión expirada', description: 'Tu sesión expiró. Por favor, vuelve a iniciar sesión.' });
-            const supabase = createClient();
-            await supabase.auth.signOut();
-            router.push('/login');
-            return;
-        }
-      console.error('[handleBannerChange] Error en el proceso de subida:', error);
-      toast({ title: "Error al actualizar", description: error.message || "No se pudo actualizar el banner. Por favor, intenta de nuevo.", variant: "destructive" });
-    } finally {
-      setIsUploading(false);
-    }
-  }, [user, toast, updateUserProfile, router]);
-
-
-  const handleRemoveBanner = async () => {
-    if (!user || !userProfile?.seller_profile?.bannerUrl) return;
-
-    setIsUploading(true);
-    try {
-      await updateUserProfile({
-        seller_profile: {
-            ...userProfile.seller_profile,
-            bannerUrl: null
-        }
-      });
-  
-      toast({
-        title: "Banner eliminado",
-        description: "Se eliminó la imagen de portada."
-      });
-    } catch (error) {
-      console.error('Error al eliminar banner:', error);
-      toast({
-        title: "Error",
-        description: "No se pudo eliminar el banner.",
-        variant: "destructive"
-      });
-    } finally {
-        setIsUploading(false);
-    }
-  };
-
-  useEffect(() => {
-    if(user?.id && ordersLoaded) {
-      loadUserOrders(user.id);
-    }
-  }, [user?.id, ordersLoaded, loadUserOrders]);
-
-  useEffect(() => {
-    if (isAuthLoading) return;
-    if (!user) {
-        router.push('/login');
-        return;
-    }
-    
-    if (userProfile) {
-        const sellerData = userProfile.seller_profile;
-        const addressString = sellerData?.address || '';
-        const lastSpaceIndex = addressString.lastIndexOf(' ');
-        
-        let street = addressString;
-        let streetNumber = '';
-
-        if (lastSpaceIndex > -1 && /\d/.test(addressString.substring(lastSpaceIndex + 1))) {
-            street = addressString.substring(0, lastSpaceIndex);
-            streetNumber = addressString.substring(lastSpaceIndex + 1);
-        }
-
-        const defaultProfile: SellerFormValues = {
-            name: userProfile.name || '',
-            bio: sellerData?.bio || '',
-            street: street,
-            streetNumber: streetNumber,
-            phone: userProfile.phone || '',
-            shippingPrice: sellerData?.shippingPrice || 0,
-            sellerType: sellerData?.sellerType || 'cocinero',
-            avatar: sellerData?.avatar || userProfile.avatar,
-        };
-        resetSellerForm(defaultProfile);
-        setAvatarPreview(defaultProfile.avatar as string);
-    }
-  }, [user, isAuthLoading, userProfile, router, resetSellerForm]);
-  
-  useEffect(() => {
-    // This should be migrated to Supabase
-    setSellerRatings([]);
-  }, []);
-
-  useEffect(() => {
-    // This should be migrated to Supabase
-      setSellerActiveAlerts([]);
-  }, []);
 
   const {
     register: registerProduct,
     handleSubmit: handleProductSubmit,
     reset: resetProductForm,
     control: productControl,
-    watch: watchProduct,
     formState: { errors: productErrors },
   } = useForm<ProductFormValues>({
     resolver: zodResolver(productSchema),
-    defaultValues: {
-        isActive: true,
-        images: [],
-        variants: [],
-    }
+    defaultValues: { isActive: true, images: [], variants: [] }
   });
 
   const { fields: imageFields, append: appendImage, remove: removeImage } = useFieldArray({
@@ -552,42 +470,246 @@ export default function SellerDashboardPage() {
     name: "variants"
   });
 
+  // --- DATA FETCHING (Supabase Direct) ---
+  
+  // 1. Cargar Ratings
+  useEffect(() => {
+    const fetchRatings = async () => {
+        if (!user) return;
+        const { data, error } = await supabase
+            .from('ratings')
+            .select('*')
+            .eq('rated_user_id', user.id)
+            .eq('role_of_rated_user', 'seller')
+            .order('created_at', { ascending: false });
+        
+        if (!error && data) {
+            // Mapeo a tipo Rating si es necesario, o uso directo
+            // Asumimos que la estructura de BD coincide con el tipo Rating
+            setSellerRatings(data as any[]); 
+        }
+    };
+    fetchRatings();
+  }, [user, supabase]);
+
+  // 2. Cargar Alertas de Envío
+  useEffect(() => {
+    const fetchAlerts = async () => {
+        if (!user) return;
+        const { data, error } = await supabase
+            .from('alerts')
+            .select('*')
+            .eq('seller_id', user.id)
+            .in('status', ['pendiente', 'aceptada'])
+            .order('created_at', { ascending: false });
+            
+        if (!error && data) {
+            // Mapeo de snake_case a camelCase si es necesario
+            const mappedAlerts = data.map((a: any) => ({
+                id: a.id,
+                sellerId: a.seller_id,
+                deliveryPersonId: a.delivery_person_id,
+                orderId: a.order_ids[0], // Asumiendo array
+                status: a.status,
+                deliveryAddress: a.delivery_address,
+                items: [], // Simplificación
+                total: a.delivery_fee // O total del pedido
+            }));
+            setSellerActiveAlerts(mappedAlerts as any[]);
+        }
+    };
+    fetchAlerts();
+  }, [user, supabase]);
+
+  // 3. Cargar Ordenes (Usa el Hook existente)
+  useEffect(() => {
+    if(user?.id && ordersLoaded) {
+      loadUserOrders(user.id);
+    }
+  }, [user?.id, ordersLoaded, loadUserOrders]);
+
+  // 4. Inicializar formulario de perfil
+  useEffect(() => {
+    if (userProfile) {
+      const sellerData = userProfile.seller_profile;
+      const addressString = sellerData?.address || '';
+      const lastSpaceIndex = addressString.lastIndexOf(' ');
+
+      let street = addressString;
+      let streetNumber = '';
+      if (lastSpaceIndex > -1 && /\d/.test(addressString.substring(lastSpaceIndex + 1))) {
+        street = addressString.substring(0, lastSpaceIndex);
+        streetNumber = addressString.substring(lastSpaceIndex + 1);
+      }
+      const defaultProfile: SellerFormValues = {
+        name: userProfile.name || '',
+        bio: sellerData?.bio || '',
+        street: street,
+        streetNumber: streetNumber,
+        phone: userProfile.phone || '',
+        shippingPrice: sellerData?.shippingPrice || 0,
+        sellerType: sellerData?.sellerType || 'cocinero',
+        avatar: sellerData?.avatar || userProfile.avatar,
+      };
+      resetSellerForm(defaultProfile);
+      setAvatarPreview(defaultProfile.avatar as string);
+    }
+  }, [userProfile, resetSellerForm]);
+
+  // 5. Manejar Retorno de Mercado Pago
   useEffect(() => {
     const mpStatus = searchParams.get('mp_status');
     if (mpStatus) {
       if (mpStatus === 'connected') {
-        toast({
-          title: "¡Cuenta conectada!",
-          description: "Tu cuenta de Mercado Pago se ha vinculado correctamente.",
-          variant: "default"
-        });
-         setActiveTab("products");
+        toast({ title: "¡Cuenta conectada!", description: "Tu cuenta de Mercado Pago se ha vinculado correctamente." });
       } else {
-        toast({
-          title: "Error de conexión",
-          description: "No se pudo conectar tu cuenta de Mercado Pago. Por favor, intenta de nuevo.",
-          variant: "destructive"
-        });
+        toast({ title: "Error de conexión", description: "No se pudo conectar tu cuenta. Intenta de nuevo.", variant: "destructive" });
       }
-      router.replace('/dashboard/vendedor');
+      router.replace('/vendedor');
     }
   }, [searchParams, router, toast]);
 
-  const ordersReadyForShipping = useMemo(() => {
-    if (!user) return [];
-    return orders
-      .filter(o => o.sellerId === user.id && o.status === 'aceptado' && o.shippingOption === 'delivery' && !sellerActiveAlerts.some(sa => sa.orderId === o.id));
-  }, [orders, user, sellerActiveAlerts]);
-  
-  const pendingOrdersCount = useMemo(() => {
-    if (!user) return 0;
-    return orders.filter(o => o.sellerId === user.id && o.status === 'pendiente' && o.paymentStatus === 'approved').length;
-  }, [orders, user]);
+
+  // --- HANDLERS ---
+
+  const handleBannerChange = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!user) return;
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setIsUploading(true);
+    try {
+      const compressedFile = await compressImage(file);
+      const imageUrl = await uploadImage(compressedFile, `banners/${user.id}`);
+
+      await updateUserProfile({
+        seller_profile: {
+          bannerUrl: imageUrl
+        }
+      });
+      toast({ title: "¡Éxito!", description: "El banner de portada se actualizó correctamente." });
+    } catch (error: any) {
+      console.error('Error banner:', error);
+      toast({ title: "Error", description: error.message || "No se pudo actualizar.", variant: "destructive" });
+    } finally {
+      setIsUploading(false);
+    }
+  }, [user, toast, updateUserProfile]);
+
+  const handleRemoveBanner = async () => {
+    if (!user || !userProfile?.seller_profile?.bannerUrl) return;
+    setIsUploading(true);
+    try {
+      await updateUserProfile({
+        seller_profile: {
+          ...userProfile.seller_profile,
+          bannerUrl: null
+        }
+      });
+      toast({ title: "Banner eliminado" });
+    } catch (error) {
+      toast({ title: "Error", description: "No se pudo eliminar el banner.", variant: "destructive" });
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const onProductSubmit: SubmitHandler<ProductFormValues> = useCallback(async (data) => {
+    if(!user) return;
+    setIsUploading(true);
+    try {
+      const imagePromises = data.images.map(async (image) => {
+        if (typeof image === 'string') return image;
+        if (image instanceof File) {
+          const compressedFile = await compressImage(image);
+          return await uploadImage(compressedFile, `products/${user.id}`);
+        }
+        return null;
+      });
+
+      const finalImages = (await Promise.all(imagePromises)).filter((url): url is string => url !== null);
+      if (finalImages.length === 0) {
+        toast({ variant: 'destructive', title: "Error", description: "Debes subir al menos una imagen." });
+        setIsUploading(false);
+        return;
+      }
+
+      const productData = {
+        name: data.name,
+        description: data.description,
+        basePrice: data.basePrice,
+        category: data.category,
+        isActive: data.isActive,
+        images: finalImages,
+        stock: data.stock,
+        dataAiHint: `${data.category} ${data.name}`.toLowerCase().substring(0, 20),
+        variants: data.variants || [],
+      };
+
+      if (editingProduct) {
+        await updateProduct(editingProduct.id, productData);
+        toast({ title: "Producto Actualizado" });
+      } else {
+        await addProduct({ ...productData });
+        toast({ title: "Producto Creado" });
+      }
+
+      resetProductForm({isActive: true, images: [], variants: []});
+      setEditingProduct(null);
+      setIsFormOpen(false);
+    } catch (error: any) {
+      console.error("Error producto:", error);
+      toast({ variant: 'destructive', title: "Error", description: "No se pudo guardar el producto." });
+    } finally {
+      setIsUploading(false);
+    }
+  }, [user, editingProduct, addProduct, updateProduct, resetProductForm, toast]);
+
+  const onSellerSubmit: SubmitHandler<SellerFormValues> = useCallback(async (data) => {
+    if (!user || !userProfile) return;
+    try {
+      let avatarUrl = userProfile?.seller_profile?.avatar || userProfile?.avatar || '';
+      if (data.avatar && data.avatar instanceof FileList && data.avatar[0]) {
+        const avatarFile = data.avatar[0];
+        const compressedAvatar = await compressImage(avatarFile);
+        avatarUrl = await uploadImage(compressedAvatar, `avatars/${user.id}`);
+      }
+      
+      const fullAddress = `${data.street || ''} ${data.streetNumber || ''}`.trim();
+      
+      const profileUpdate: Partial<UserProfile> = {
+        name: data.name,
+        phone: data.phone,
+        avatar: avatarUrl,
+        seller_profile: {
+          storeName: data.name,
+          sellerType: data.sellerType,
+          bio: data.bio || '',
+          address: fullAddress,
+          shippingPrice: data.shippingPrice || 0,
+          avatar: avatarUrl,
+        },
+      };
+
+      await updateUserProfile(profileUpdate);
+      
+      if (!userProfile.roles.includes('seller')) {
+        await addRoleToUser('seller');
+        toast({ title: "¡Perfil Creado!", description: "Tu perfil de vendedor ha sido activado." });
+        // Forzar refresh para actualizar roles en UI
+        window.location.reload(); 
+      } else {
+        toast({ title: "Perfil Actualizado" });
+      }
+    } catch (error: any) {
+      console.error("Error saving profile:", error);
+      toast({ variant: "destructive", title: "Error", description: error.message });
+    }
+  }, [user, userProfile, updateUserProfile, addRoleToUser, toast]);
 
   const handleMercadoPagoConnect = useCallback(() => {
     if (!user || !userProfile?.seller_profile) {
-        toast({ variant: 'destructive', title: 'Perfil no encontrado', description: 'Guarda tu perfil de vendedor antes de conectar Mercado Pago.'});
-        return;
+      toast({ variant: 'destructive', title: 'Perfil incompleto', description: 'Guarda tu perfil antes de conectar Mercado Pago.'});
+      return;
     };
     const clientId = process.env.NEXT_PUBLIC_MERCADOPAGO_CLIENT_ID;
     const redirectUri = `${process.env.NEXT_PUBLIC_BASE_URL}/api/mercadopago/oauth/callback`;
@@ -596,137 +718,15 @@ export default function SellerDashboardPage() {
     router.push(oauthUrl);
   }, [user, userProfile, router, toast]);
 
-   const readFileAsDataURL = (file: File): Promise<string> => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onloadend = () => resolve(reader.result as string);
-      reader.onerror = reject;
-      reader.readAsDataURL(file);
-    });
-  };
-
-  const onProductSubmit: SubmitHandler<ProductFormValues> = useCallback(async (data) => {
-    if(!user) return;
-    setIsUploading(true);
-    try {
-        const imagePromises = data.images.map(async (image) => {
-            if (typeof image === 'string') return image; 
-            if (image instanceof File) {
-                 const compressedFile = await compressImage(image);
-                 const imageUrl = await uploadImage(compressedFile, `products/${user.id}`);
-                 return imageUrl;
-            }
-            return null;
-        });
-        
-        const finalImages = (await Promise.all(imagePromises)).filter((url): url is string => url !== null);
-
-        if (finalImages.length === 0) {
-            toast({ variant: 'destructive', title: "Error", description: "Debes subir al menos una imagen." });
-            setIsUploading(false);
-            return;
-        }
-        
-        const productData = {
-            name: data.name,
-            description: data.description,
-            basePrice: data.basePrice,
-            category: data.category,
-            isActive: data.isActive,
-            images: finalImages,
-            stock: data.stock,
-            dataAiHint: `${data.category} ${data.name}`.toLowerCase().substring(0, 20),
-            variants: data.variants || [],
-        };
-        
-        if (editingProduct) {
-            await updateProduct(editingProduct.id, productData);
-        } else {
-            await addProduct({ ...productData });
-        }
-      
-        resetProductForm({isActive: true, images: [], variants: []});
-        setEditingProduct(null);
-        setIsFormOpen(false);
-
-    } catch (error: any) {
-      console.error("Error al procesar el formulario de producto:", error);
-       toast({ variant: 'destructive', title: "Error", description: error.message || "No se pudo guardar el producto." });
-    } finally {
-       setIsUploading(false);
-    }
-  }, [user, editingProduct, addProduct, updateProduct, resetProductForm, toast]);
-
-  const onSellerSubmit: SubmitHandler<SellerFormValues> = useCallback(async (data) => {
-    if (!user || !userProfile) return;
-
-    try {
-        let avatarUrl = userProfile?.seller_profile?.avatar || userProfile?.avatar || '';
-        if (data.avatar && data.avatar instanceof FileList && data.avatar[0]) {
-            const avatarFile = data.avatar[0];
-            const compressedAvatar = await compressImage(avatarFile);
-            avatarUrl = await uploadImage(compressedAvatar, `avatars/${user.id}`);
-        }
-
-        const fullAddress = `${data.street || ''} ${data.streetNumber || ''}`.trim();
-
-        const profileUpdate: Partial<UserProfile> = {
-            name: data.name,
-            phone: data.phone,
-            avatar: avatarUrl,
-            seller_profile: {
-                storeName: data.name,
-                sellerType: data.sellerType,
-                bio: data.bio || '',
-                address: fullAddress,
-                shippingPrice: data.shippingPrice || 0,
-                avatar: avatarUrl,
-            },
-        };
-        
-        await updateUserProfile(profileUpdate);
-
-        if (!userProfile.roles.includes('seller')) {
-            await addRoleToUser('seller');
-            toast({ title: "¡Perfil Creado!", description: "Tu perfil de vendedor ha sido creado exitosamente." });
-        } else {
-            toast({ title: "Perfil Actualizado", description: "Tus cambios han sido guardados." });
-        }
-    } catch (error: any) {
-        console.error("Error saving seller profile:", error);
-        toast({ variant: "destructive", title: "Error al actualizar", description: error.message || "No se pudo guardar el perfil." });
-    }
-}, [user, userProfile, updateUserProfile, addRoleToUser, toast]);
-
-  const handleScheduleSave = useCallback(async (data: Partial<Pick<UserProfile, 'seller_profile'>>) => {
-    if (userProfile?.seller_profile) {
-      await updateUserProfile(data);
-    }
-  }, [userProfile, updateUserProfile]);
-
-  const onShippingSubmit: SubmitHandler<{shippingPrice?: number}> = useCallback(async (data) => {
-     if (userProfile?.seller_profile) {
-        await updateUserProfile({ seller_profile: { shippingPrice: data.shippingPrice || 0 }});
-        setSellerValue("shippingPrice", data.shippingPrice);
-        setIsEditingShipping(false);
-    }
-  }, [userProfile, updateUserProfile, setSellerValue]);
-  
-  const formatPrice = (price: number) => {
-    return price.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0 });
-  };
-  
+  // Helpers de Producto
   const handleEditProduct = useCallback(async (product: Product) => {
     if(!user) return;
     const fullProduct = await getProductById(product.id);
-    if(!fullProduct) {
-       toast({ variant: 'destructive', title: "Error", description: "No se pudo cargar el producto para editar." });
-       return;
-    }
+    if(!fullProduct) return;
     setEditingProduct(fullProduct);
     resetProductForm({...fullProduct, images: fullProduct.images || [], variants: fullProduct.variants || [] });
     setIsFormOpen(true);
-  }, [user, getProductById, resetProductForm, toast]);
+  }, [user, getProductById, resetProductForm]);
 
   const handleDuplicateProduct = useCallback((product: Product) => {
     setEditingProduct(null);
@@ -736,19 +736,19 @@ export default function SellerDashboardPage() {
       isActive: false,
     });
     setIsFormOpen(true);
-    toast({ title: "Producto Duplicado", description: "Revisa los datos y guarda el nuevo producto." });
+    toast({ title: "Producto Duplicado", description: "Edita y guarda para confirmar." });
   }, [resetProductForm, toast]);
-  
+
   const handleNewProductClick = useCallback(() => {
     setEditingProduct(null);
     resetProductForm({
-        isActive: true, 
-        images: [], 
-        name: '', 
-        description: '', 
-        basePrice: 0, 
-        stock: 0, 
-        variants: [],
+      isActive: true,
+      images: [],
+      name: '',
+      description: '',
+      basePrice: 0,
+      stock: 0,
+      variants: [],
     });
     setIsFormOpen(true);
   }, [resetProductForm]);
@@ -760,31 +760,32 @@ export default function SellerDashboardPage() {
       resetProductForm({isActive: true, images: [], variants: []});
     }, 300);
   }, [resetProductForm]);
-  
-  const formatDate = (dateString: string) => {
-    return format(new Date(dateString), "dd 'de' MMMM 'de' yyyy, HH:mm", { locale: es });
-  };
 
   const handleCreateAlert = useCallback((order: Order) => {
     if (!userProfile?.id) return;
     createShippingAlert({
-        orderId: order.id,
+      orderId: order.id,
+      sellerId: userProfile.id,
+      deliveryAddress: order.deliveryAddress!,
+      items: order.items,
+      total: order.totalPrice
+    });
+    toast({ title: "Alerta creada", description: "Notificando repartidores..." });
+    
+    // Actualización optimista local
+    setSellerActiveAlerts(prev => [...prev, {
+        id: crypto.randomUUID(),
         sellerId: userProfile.id,
+        orderId: order.id,
+        status: 'pendiente',
         deliveryAddress: order.deliveryAddress!,
-        items: order.items,
         total: order.totalPrice
-    });
-    toast({
-        title: "Alerta de envío creada",
-        description: "Los repartidores disponibles han sido notificados."
-    });
+    } as any]);
+
   }, [userProfile, createShippingAlert, toast]);
 
-   const handleLoadTemplate = useCallback(async (productId: string) => {
-    if (!productId || !user) {
-      resetProductForm({isActive: true, images: [], name: '', description: '', basePrice: 0, stock: 0, variants: []});
-      return;
-    };
+  const handleLoadTemplate = useCallback(async (productId: string) => {
+    if (!productId || !user) return;
     const templateProduct = await getProductById(productId);
     if (templateProduct) {
       resetProductForm({
@@ -792,918 +793,786 @@ export default function SellerDashboardPage() {
         stock: 0,
         isActive: true,
       });
-      toast({title: "Plantilla cargada", description: `Datos de "${templateProduct.name}" listos para usar.`})
+      toast({title: "Plantilla cargada"});
     }
   }, [user, getProductById, resetProductForm, toast]);
 
   const handleAvailabilityToggle = useCallback(async (isAvailable: boolean) => {
     if (userProfile?.seller_profile) {
-        const newStatus = isAvailable ? 'open' : 'closed';
-        await updateUserProfile({ seller_profile: { manualStatus: newStatus }});
+      const newStatus = isAvailable ? 'open' : 'closed';
+      await updateUserProfile({ seller_profile: { manualStatus: newStatus }});
+      toast({ title: isAvailable ? "Tienda Abierta" : "Tienda Cerrada" });
     }
-}, [userProfile, updateUserProfile]);
+  }, [userProfile, updateUserProfile, toast]);
 
+  const handleScheduleSave = useCallback(async (data: Partial<Pick<UserProfile, 'seller_profile'>>) => {
+    if (userProfile?.seller_profile) {
+      await updateUserProfile(data);
+    }
+  }, [userProfile, updateUserProfile]);
 
-const displaySeller = userProfile?.seller_profile || {
+  const onShippingSubmit: SubmitHandler<{shippingPrice?: number}> = useCallback(async (data) => {
+    if (userProfile?.seller_profile) {
+      await updateUserProfile({ seller_profile: { shippingPrice: data.shippingPrice || 0 }});
+      setSellerValue("shippingPrice", data.shippingPrice);
+      setIsEditingShipping(false);
+    }
+  }, [userProfile, updateUserProfile, setSellerValue]);
+
+  // Derived State
+  const ordersReadyForShipping = useMemo(() => {
+    if (!user) return [];
+    // Filtramos ordenes que YA tienen alerta creada
+    return orders
+      .filter(o => o.sellerId === user.id && o.status === 'aceptado' && o.shippingOption === 'delivery' && !sellerActiveAlerts.some(sa => sa.orderId === o.id));
+  }, [orders, user, sellerActiveAlerts]);
+
+  const pendingOrdersCount = useMemo(() => {
+    if (!user) return 0;
+    return orders.filter(o => o.sellerId === user.id && o.status === 'pendiente' && o.paymentStatus === 'approved').length;
+  }, [orders, user]);
+
+  const displaySeller = userProfile?.seller_profile || {
     storeName: user?.displayName || "Nuevo Vendedor",
     avatar: userProfile?.avatar || '',
     reputation: { average: 0, count: 0 },
-};
+  };
 
-const isMpConnected = !!userProfile?.seller_profile?.mp_access_token;
-const isManuallyOpen = userProfile?.seller_profile?.manualStatus === 'open';
+  const isMpConnected = !!userProfile?.seller_profile?.mp_access_token;
+  const isManuallyOpen = userProfile?.seller_profile?.manualStatus === 'open';
 
-return (
-    <div className="bg-background dark:bg-neutral-darkest min-h-screen">
+  const formatPrice = (price: number) => {
+    return price.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0 });
+  };
+  
+  const formatDate = (dateString: string) => {
+    return format(new Date(dateString), "dd 'de' MMMM, HH:mm", { locale: es });
+  };
+
+  return (
+    <div className="bg-background dark:bg-neutral-darkest min-h-screen pb-20 md:pb-0">
       
+      {/* HEADER MÓVIL */}
       <div className={cn(
-          "md:hidden fixed top-0 left-0 right-0 z-50 transition-all duration-300",
-          isHeaderVisible ? "translate-y-0 opacity-100" : "-translate-y-full opacity-0"
+        "md:hidden fixed top-0 left-0 right-0 z-50 transition-all duration-300 bg-background/80 backdrop-blur-md border-b",
+        isHeaderVisible ? "translate-y-0" : "-translate-y-full"
       )}>
-          <div className="container mx-auto flex items-center justify-between h-16 px-4">
-              <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => router.back()}
-                  className="h-10 w-10 p-2 rounded-full bg-transparent active:bg-black/20"
-              >
-                  <ArrowLeft className="w-5 h-5 text-white" />
-              </Button>
-
-              <div className="flex items-center gap-2">
-                <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => router.push('/')}
-                    className="h-10 w-10 p-2 rounded-full bg-transparent active:bg-black/20"
-                >
-                    <Home className="w-5 h-5 text-white" />
-                </Button>
-                <NotificationsModal>
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-10 w-10 p-2 rounded-full bg-transparent active:bg-black/20"
-                    >
-                        <Bell className="w-5 h-5 text-white" />
-                    </Button>
-                </NotificationsModal>
-              </div>
+        <div className="container mx-auto flex items-center justify-between h-14 px-4">
+          <Button variant="ghost" size="icon" onClick={() => router.back()}>
+            <ArrowLeft className="w-5 h-5" />
+          </Button>
+          <span className="font-semibold text-sm">Panel Vendedor</span>
+          <div className="flex items-center gap-1">
+            <Link href="/">
+                <Button variant="ghost" size="icon"><Home className="w-5 h-5" /></Button>
+            </Link>
+            <NotificationsModal>
+              <Button variant="ghost" size="icon"><Bell className="w-5 h-5" /></Button>
+            </NotificationsModal>
           </div>
+        </div>
       </div>
-      
-      <div className="bg-primary md:bg-transparent text-white md:text-foreground pt-8 md:pt-24 rounded-b-3xl">
-        <div className="container mx-auto">
-            <h1 className="text-3xl font-bold px-4 hidden md:block">Panel de Vendedor</h1>
-            <h2 className="text-2xl font-bold px-4 text-left mt-4 md:hidden">Panel de Vendedor</h2>
-            <div className="flex items-center space-x-4 px-4 pb-10 pt-4">
-                <Avatar className="h-16 w-16 rounded-full border-2 border-white/80 dark:border-neutral-border">
-                    <AvatarImage src={userProfile?.seller_profile?.avatar || userProfile?.avatar || undefined} alt="Perfil" />
-                    <AvatarFallback><UserIcon /></AvatarFallback>
-                </Avatar>
-                <div>
-                    <h3 className="text-xl font-bold text-white md:text-foreground">{displaySeller.storeName}</h3>
-                    <p className="text-sm text-primary-foreground md:text-muted-foreground">{user?.email}</p>
-                </div>
+
+      {/* HEADER DESKTOP / HERO */}
+      <div className="bg-primary md:bg-transparent text-white md:text-foreground pt-16 md:pt-24 pb-12 md:pb-4 rounded-b-[2rem] md:rounded-none shadow-lg md:shadow-none relative overflow-hidden">
+        <div className="absolute inset-0 bg-black/10 md:hidden pointer-events-none" />
+        <div className="container mx-auto px-4 relative z-10">
+          <h1 className="text-3xl font-bold hidden md:block mb-6">Panel de Vendedor</h1>
+          
+          <div className="flex items-center gap-4 md:gap-6">
+            <Avatar className="h-20 w-20 md:h-24 md:w-24 border-4 border-white/20 shadow-xl">
+              <AvatarImage src={displaySeller.avatar || undefined} className="object-cover" />
+              <AvatarFallback className="bg-neutral-200 text-neutral-500 text-2xl"><UserIcon /></AvatarFallback>
+            </Avatar>
+            <div className="flex-1 min-w-0">
+              <h2 className="text-2xl font-bold truncate">{displaySeller.storeName}</h2>
+              <div className="flex items-center gap-2 mt-1 opacity-90 text-sm">
+                <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
+                <span className="font-medium">{displaySeller.reputation?.average.toFixed(1) || "Nuevo"}</span>
+                <span>•</span>
+                <span>{user?.email}</span>
+              </div>
             </div>
+          </div>
         </div>
       </div>
 
-      <div className="container mx-auto">
-        <div className="mx-4 -mt-8 mb-4 p-4 px-6 rounded-full bg-card dark:bg-neutral-800 shadow-lg dark:shadow-black/20 z-10 relative flex justify-between items-center">
-            <span className="font-medium text-lg">Disponibilidad</span>
-            {userProfile?.seller_profile && (
-              <Switch
-                  id="availability-switch"
-                  checked={isManuallyOpen}
-                  onCheckedChange={handleAvailabilityToggle}
-                  className="data-[state=checked]:bg-primary data-[state=unchecked]:bg-input"
-              />
-            )}
-        </div>
+      {/* DISPONIBILIDAD TOGGLE */}
+      <div className="container mx-auto px-4 -mt-6 md:mt-6 mb-8 relative z-20">
+        <Card className="flex items-center justify-between p-4 shadow-lg border-none bg-card/95 backdrop-blur-sm">
+          <div className="flex items-center gap-3">
+             <div className={cn("w-3 h-3 rounded-full animate-pulse", isManuallyOpen ? "bg-green-500" : "bg-red-500")} />
+             <div className="flex flex-col">
+                <span className="font-semibold text-sm sm:text-base">Estado de la Tienda</span>
+                <span className="text-xs text-muted-foreground">{isManuallyOpen ? "Recibiendo pedidos" : "Cerrado temporalmente"}</span>
+             </div>
+          </div>
+          {userProfile?.seller_profile && (
+            <Switch
+              checked={isManuallyOpen}
+              onCheckedChange={handleAvailabilityToggle}
+            />
+          )}
+        </Card>
       </div>
-      
-      <div className="container mx-auto px-4 md:px-6 py-4 md:py-8">
 
-      {!userProfile?.seller_profile && (
-        <div className="mb-4 sm:mb-6">
-            <Card className="bg-yellow-100 dark:bg-yellow-900/20 border border-yellow-400/30">
-                <CardHeader className="p-4">
-                    <CardTitle className="flex items-center gap-2 text-yellow-800 dark:text-yellow-500 text-sm sm:text-base">
-                        <div className="h-2 w-2 rounded-full bg-yellow-400 animate-pulse"></div>
-                        Primeros Pasos: ¡Completá tu perfil!
-                    </CardTitle>
-                    <CardDescription className="text-yellow-700 dark:text-yellow-400 text-xs">
-                        Para empezar a vender, primero necesitamos que completes la información de tu perfil y guardes los cambios. Una vez guardado, podrás conectar tu cuenta de Mercado Pago.
-                    </CardDescription>
+      <div className="container mx-auto px-4 md:px-6">
+        
+        {/* ALERTA PERFIL INCOMPLETO */}
+        {!userProfile?.seller_profile && (
+          <Alert className="mb-6 bg-yellow-500/10 border-yellow-500/50 text-yellow-700 dark:text-yellow-400">
+            <AlertCircle className="h-4 w-4" />
+            <AlertTitle>Perfil incompleto</AlertTitle>
+            <AlertDescription>
+              Completa la información de tu tienda en la pestaña "Perfil" para comenzar a vender.
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {/* ALERTA MERCADO PAGO */}
+        {userProfile?.seller_profile && !isMpConnected && (
+           <div className="mb-6">
+             <MercadoPagoConnectCard seller={userProfile} onConnect={handleMercadoPagoConnect} />
+           </div>
+        )}
+
+        {/* CONTENIDO PRINCIPAL - TABS */}
+        <Tabs defaultValue="profile" className="w-full space-y-6">
+          <TabsList className="w-full justify-start h-auto p-1 bg-muted/50 rounded-xl overflow-x-auto">
+            <TabsTrigger value="profile" className="rounded-lg py-2.5 px-4 text-xs sm:text-sm">Perfil</TabsTrigger>
+            <TabsTrigger value="schedule" className="rounded-lg py-2.5 px-4 text-xs sm:text-sm">Horarios</TabsTrigger>
+            <TabsTrigger value="products" className="rounded-lg py-2.5 px-4 text-xs sm:text-sm">Productos</TabsTrigger>
+            <TabsTrigger value="sales" className="rounded-lg py-2.5 px-4 text-xs sm:text-sm relative">
+              Ventas
+              {pendingOrdersCount > 0 && (
+                <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[10px] text-white animate-bounce">
+                  {pendingOrdersCount}
+                </span>
+              )}
+            </TabsTrigger>
+            <TabsTrigger value="shipping" className="rounded-lg py-2.5 px-4 text-xs sm:text-sm">Envíos</TabsTrigger>
+          </TabsList>
+
+          {/* TAB: PERFIL */}
+          <TabsContent value="profile" className="space-y-4">
+            <form onSubmit={handleSellerSubmit(onSellerSubmit)}>
+              <Card>
+                <CardHeader>
+                  <CardTitle>Información Pública</CardTitle>
+                  <CardDescription>Así te verán tus clientes en la app.</CardDescription>
                 </CardHeader>
-            </Card>
-        </div>
-      )}
-      
-      {userProfile?.seller_profile && !isMpConnected && (
-         <div className="mb-4 sm:mb-6">
-           <MercadoPagoConnectCard seller={userProfile} onConnect={handleMercadoPagoConnect} />
-         </div>
-      )}
-
-      <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-          <DialogContent className="sm:max-w-4xl" onInteractOutside={(e) => { e.preventDefault(); handleCloseDialog(); }} onEscapeKeyDown={handleCloseDialog}>
-               <form onSubmit={handleProductSubmit(onProductSubmit)} className="flex flex-col h-full overflow-hidden">
-                  <DialogHeader>
-                      <DialogTitle>{editingProduct ? 'Editar Producto' : 'Nuevo Producto'}</DialogTitle>
-                      <DialogDescription>
-                          {editingProduct ? 'Modifica los datos de tu producto.' : 'Completa los datos para agregar un nuevo producto a tu tienda.'}
-                      </DialogDescription>
-                  </DialogHeader>
-                  <div className="flex-grow overflow-y-auto p-4 sm:p-6 space-y-4">
-                      {!editingProduct && sellerProducts.length > 0 && (
-                        <div className="space-y-2">
-                            <Label htmlFor="template">Usar plantilla (opcional)</Label>
-                            <Select onValueChange={handleLoadTemplate}>
-                                <SelectTrigger>
-                                    <SelectValue placeholder="Selecciona un producto existente" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {sellerProducts.map(prod => (
-                                        <SelectItem key={prod.id} value={prod.id}>{prod.name}</SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
+                <CardContent className="space-y-6">
+                   {/* Avatar Upload */}
+                   <div className="flex items-center gap-6">
+                      <div className="relative group cursor-pointer" onClick={() => avatarInputRef.current?.click()}>
+                        <Avatar className="h-24 w-24 border-2 border-border group-hover:opacity-80 transition-opacity">
+                          <AvatarImage src={avatarPreview || undefined} className="object-cover" />
+                          <AvatarFallback><UserIcon className="w-8 h-8 text-muted-foreground"/></AvatarFallback>
+                        </Avatar>
+                        <div className="absolute inset-0 flex items-center justify-center bg-black/40 rounded-full opacity-0 group-hover:opacity-100 transition-opacity text-white">
+                           <Pencil className="w-6 h-6" />
                         </div>
-                      )}
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                          <div className="space-y-2">
-                                  <Label htmlFor="name">Nombre del Producto</Label>
-                                  <Input id="name" {...registerProduct("name")} />
-                                  {productErrors.name && <p className="text-sm text-destructive">{productErrors.name.message}</p>}
-                          </div>
-                           <div className="space-y-2">
-                              <Label htmlFor="category">Categoría</Label>
-                              <Controller
-                                  name="category"
-                                  control={productControl}
-                                  render={({ field }) => (
-                                      <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                          <SelectTrigger>
-                                              <SelectValue placeholder="Selecciona una categoría" />
-                                          </SelectTrigger>
-                                          <SelectContent>
-                                              {PREDEFINED_CATEGORIES.sort().map(cat => (
-                                                  <SelectItem key={cat} value={cat}>{cat}</SelectItem>
-                                              ))}
-                                          </SelectContent>
-                                      </Select>
-                                  )}
-                              />
-                              {productErrors.category && <p className="text-sm text-destructive">{productErrors.category.message}</p>}
-                          </div>
+                      </div>
+                      <div className="flex-1">
+                         <h4 className="font-medium text-sm mb-1">Foto de Perfil</h4>
+                         <p className="text-xs text-muted-foreground mb-3">Recomendado: 500x500px, PNG o JPG.</p>
+                         <Controller
+                            name="avatar"
+                            control={sellerControl}
+                            render={({ field }) => (
+                               <Input
+                                  type="file"
+                                  className="hidden"
+                                  ref={avatarInputRef}
+                                  onChange={(e) => {
+                                     const file = e.target.files?.[0];
+                                     if(file) {
+                                        field.onChange([file]);
+                                        setAvatarPreview(URL.createObjectURL(file));
+                                     }
+                                  }}
+                                  accept="image/*"
+                               />
+                            )}
+                         />
+                         <Button type="button" variant="outline" size="sm" onClick={() => avatarInputRef.current?.click()}>Cambiar imagen</Button>
+                      </div>
+                   </div>
+
+                   {/* Banner Upload */}
+                   <div className="space-y-2">
+                      <Label>Imagen de Portada</Label>
+                      <div className="relative w-full h-40 bg-muted rounded-xl overflow-hidden border group">
+                         {userProfile?.seller_profile?.bannerUrl ? (
+                            <Image src={userProfile.seller_profile.bannerUrl} alt="Banner" fill className="object-cover" />
+                         ) : (
+                            <div className="flex flex-col items-center justify-center h-full text-muted-foreground">
+                               <ImageIcon className="w-8 h-8 mb-2 opacity-50"/>
+                               <span className="text-xs">Sin portada</span>
+                            </div>
+                         )}
+                         <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                             <label className="cursor-pointer">
+                                <Input type="file" className="hidden" accept="image/*" onChange={handleBannerChange} disabled={isUploading} />
+                                <div className="bg-white text-black px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-2 hover:bg-gray-100 transition-colors">
+                                   <Upload className="w-3 h-3"/> {userProfile?.seller_profile?.bannerUrl ? "Cambiar" : "Subir"}
+                                </div>
+                             </label>
+                             {userProfile?.seller_profile?.bannerUrl && (
+                                <Button type="button" variant="destructive" size="sm" className="h-8 text-xs" onClick={handleRemoveBanner}><Trash2 className="w-3 h-3 mr-1"/> Borrar</Button>
+                             )}
+                         </div>
+                      </div>
+                   </div>
+
+                   {/* Basic Info */}
+                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                         <Label htmlFor="sellerName">Nombre de la Tienda</Label>
+                         <Input id="sellerName" {...registerSeller("name")} />
+                         {sellerErrors.name && <p className="text-destructive text-xs">{sellerErrors.name.message}</p>}
                       </div>
                       <div className="space-y-2">
-                          <Label htmlFor="description">Descripción</Label>
-                          <Textarea id="description" {...registerProduct("description")} />
-                          {productErrors.description && <p className="text-sm text-destructive">{productErrors.description.message}</p>}
+                         <Label htmlFor="sellerType">Categoría del Negocio</Label>
+                         <Controller
+                            name="sellerType"
+                            control={sellerControl}
+                            render={({ field }) => (
+                               <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                  <SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
+                                  <SelectContent>
+                                     {SELLER_TYPES.map(t => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}
+                                  </SelectContent>
+                               </Select>
+                            )}
+                         />
+                         {sellerErrors.sellerType && <p className="text-destructive text-xs">{sellerErrors.sellerType.message}</p>}
                       </div>
+                   </div>
+
+                   <div className="space-y-2">
+                      <Label htmlFor="sellerBio">Descripción / Biografía</Label>
+                      <Textarea id="sellerBio" {...registerSeller("bio")} placeholder="Ej: Especialistas en pastas caseras..." />
+                      {sellerErrors.bio && <p className="text-destructive text-xs">{sellerErrors.bio.message}</p>}
+                   </div>
+
+                   <Separator/>
+                   
+                   <div className="space-y-4">
+                      <h4 className="font-medium">Datos Privados (Contacto y Retiro)</h4>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                          <div className="space-y-2">
-                              <Label htmlFor="basePrice">Precio</Label>
-                              <Input id="basePrice" type="number" step="1" {...registerProduct("basePrice")} />
-                              {productErrors.basePrice && <p className="text-sm text-destructive">{productErrors.basePrice.message}</p>}
+                         <div className="space-y-2">
+                            <Label htmlFor="sellerPhone">Teléfono</Label>
+                            <Input id="sellerPhone" {...registerSeller("phone")} />
+                            {sellerErrors.phone && <p className="text-destructive text-xs">{sellerErrors.phone.message}</p>}
+                         </div>
+                         <div className="flex gap-2">
+                             <div className="space-y-2 flex-1">
+                                <Label htmlFor="street">Calle</Label>
+                                <Input id="street" {...registerSeller("street")} />
+                             </div>
+                             <div className="space-y-2 w-24">
+                                <Label htmlFor="streetNumber">Altura</Label>
+                                <Input id="streetNumber" {...registerSeller("streetNumber")} />
+                             </div>
+                         </div>
+                      </div>
+                   </div>
+                </CardContent>
+                <CardFooter className="bg-muted/30 border-t py-4">
+                   <Button type="submit" className="ml-auto" disabled={isUploading}>
+                      {isUploading ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : null}
+                      Guardar Cambios
+                   </Button>
+                </CardFooter>
+              </Card>
+
+              {/* REPUTATION CARD */}
+              <Card className="mt-6">
+                 <CardHeader>
+                    <CardTitle>Mi Reputación</CardTitle>
+                 </CardHeader>
+                 <CardContent>
+                    <div className="flex items-center gap-3 mb-6">
+                       <div className="bg-yellow-100 dark:bg-yellow-900/30 p-3 rounded-full">
+                          <Star className="w-8 h-8 text-yellow-500 fill-yellow-500"/>
+                       </div>
+                       <div>
+                          <div className="text-3xl font-bold">{displaySeller.reputation?.average.toFixed(1) || "0.0"}</div>
+                          <div className="text-sm text-muted-foreground">{displaySeller.reputation?.count || 0} calificaciones</div>
+                       </div>
+                    </div>
+                    
+                    <div className="space-y-4">
+                       <h4 className="font-medium text-sm text-muted-foreground uppercase tracking-wider">Últimos Comentarios</h4>
+                       {sellerRatings.length > 0 ? (
+                          <div className="grid gap-3">
+                             {sellerRatings.slice(0, 5).map(r => (
+                                <div key={r.id} className="bg-muted/50 p-3 rounded-lg text-sm">
+                                   <div className="flex gap-1 mb-1">
+                                      {[...Array(5)].map((_, i) => (
+                                         <Star key={i} className={cn("w-3 h-3", i < r.score ? "text-yellow-500 fill-yellow-500" : "text-gray-300")}/>
+                                      ))}
+                                   </div>
+                                   <p className="italic text-muted-foreground">"{r.comment}"</p>
+                                </div>
+                             ))}
                           </div>
+                       ) : <p className="text-sm text-muted-foreground">Aún no hay comentarios.</p>}
+                    </div>
+                 </CardContent>
+              </Card>
+            </form>
+          </TabsContent>
+
+          {/* TAB: HORARIOS */}
+          <TabsContent value="schedule">
+             {userProfile?.seller_profile ? (
+                <WorkingHoursManager seller={userProfile.seller_profile} onSave={handleScheduleSave} />
+             ) : (
+                <div className="flex flex-col items-center justify-center py-12 text-center space-y-3 opacity-50">
+                   <Clock className="w-12 h-12 text-muted-foreground"/>
+                   <p>Debes guardar tu perfil primero.</p>
+                </div>
+             )}
+          </TabsContent>
+
+          {/* TAB: PRODUCTOS */}
+          <TabsContent value="products" className="space-y-6">
+             {/* Shipping cost mini-editor */}
+             <Card>
+                <CardContent className="p-4 flex flex-col sm:flex-row justify-between items-center gap-4">
+                   <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center text-blue-600">
+                         <Bike className="w-5 h-5"/>
+                      </div>
+                      <div>
+                         <p className="text-xs text-muted-foreground font-medium uppercase">Costo de Envío Base</p>
+                         <p className="text-xl font-bold">{formatPrice(userProfile?.seller_profile?.shippingPrice || 0)}</p>
+                      </div>
+                   </div>
+                   {isEditingShipping ? (
+                      <form onSubmit={handleSellerSubmit(onShippingSubmit)} className="flex gap-2">
+                         <Input type="number" {...registerSeller("shippingPrice")} placeholder="$" className="w-24"/>
+                         <Button type="submit" size="sm">Ok</Button>
+                      </form>
+                   ) : (
+                      <Button variant="outline" size="sm" onClick={() => setIsEditingShipping(true)}>Editar</Button>
+                   )}
+                </CardContent>
+             </Card>
+
+             <div className="flex justify-between items-center">
+                <h3 className="font-semibold text-lg">Mis Productos ({sellerProducts.length})</h3>
+                <Button onClick={handleNewProductClick} disabled={!userProfile?.seller_profile}>
+                   <Plus className="w-4 h-4 mr-2"/> Nuevo
+                </Button>
+             </div>
+
+             {productsLoading ? (
+                 <div className="flex justify-center py-12"><Loader2 className="w-8 h-8 animate-spin text-primary"/></div>
+             ) : sellerProducts.length > 0 ? (
+                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {sellerProducts.map(product => (
+                       <Card key={product.id} className="overflow-hidden group hover:shadow-md transition-shadow">
+                          <div className="aspect-video relative bg-muted">
+                             <Image 
+                                src={product.images[0]} 
+                                alt={product.name} 
+                                fill 
+                                className="object-cover"
+                             />
+                             <div className="absolute top-2 right-2">
+                                <Badge variant={product.isActive ? "default" : "secondary"} className="shadow-sm">
+                                   {product.isActive ? "Activo" : "Pausado"}
+                                </Badge>
+                             </div>
+                          </div>
+                          <CardContent className="p-4">
+                             <div className="flex justify-between items-start mb-2">
+                                <h4 className="font-semibold truncate flex-1" title={product.name}>{product.name}</h4>
+                                <DropdownMenu>
+                                   <DropdownMenuTrigger asChild>
+                                      <Button variant="ghost" size="icon" className="h-6 w-6 -mr-2"><MoreVertical className="w-4 h-4"/></Button>
+                                   </DropdownMenuTrigger>
+                                   <DropdownMenuContent align="end">
+                                      <DropdownMenuItem onClick={() => handleEditProduct(product)}><Pencil className="w-4 h-4 mr-2"/> Editar</DropdownMenuItem>
+                                      <DropdownMenuItem onClick={() => handleDuplicateProduct(product)}><PlusCircle className="w-4 h-4 mr-2"/> Duplicar</DropdownMenuItem>
+                                      <DropdownMenuSeparator/>
+                                      <AlertDialog>
+                                         <AlertDialogTrigger asChild>
+                                            <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-red-600"><Trash2 className="w-4 h-4 mr-2"/> Eliminar</DropdownMenuItem>
+                                         </AlertDialogTrigger>
+                                         <AlertDialogContent>
+                                            <AlertDialogHeader>
+                                               <AlertDialogTitle>¿Eliminar producto?</AlertDialogTitle>
+                                               <AlertDialogDescription>Esta acción no se puede deshacer.</AlertDialogDescription>
+                                            </AlertDialogHeader>
+                                            <AlertDialogFooter>
+                                               <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                               <AlertDialogAction onClick={() => removeProduct(product.id)} className="bg-red-600">Eliminar</AlertDialogAction>
+                                            </AlertDialogFooter>
+                                         </AlertDialogContent>
+                                      </AlertDialog>
+                                   </DropdownMenuContent>
+                                </DropdownMenu>
+                             </div>
+                             <p className="text-2xl font-bold mb-1">{formatPrice(product.basePrice)}</p>
+                             <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                                <Package className="w-3 h-3"/> Stock: {product.stock}
+                             </div>
+                          </CardContent>
+                       </Card>
+                    ))}
+                 </div>
+             ) : (
+                 <div className="text-center py-12 border-2 border-dashed rounded-xl">
+                    <UtensilsCrossed className="w-12 h-12 text-muted-foreground mx-auto mb-3 opacity-50"/>
+                    <h3 className="font-medium text-lg">Tu menú está vacío</h3>
+                    <p className="text-muted-foreground mb-4">Agrega tu primer plato para comenzar a vender.</p>
+                    <Button onClick={handleNewProductClick} disabled={!userProfile?.seller_profile}>Crear Producto</Button>
+                 </div>
+             )}
+          </TabsContent>
+
+          {/* TAB: VENTAS */}
+          <TabsContent value="sales" className="space-y-6">
+             <Card>
+                <CardHeader>
+                   <CardTitle>Pedidos Activos</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                   {orders.filter(o => o.sellerId === user?.id).length > 0 ? (
+                      orders.filter(o => o.sellerId === user?.id).map(order => {
+                         if (!order.status || !statusConfig[order.status]) return null;
+                         const { icon: StatusIcon, label, color } = statusConfig[order.status];
+                         const isPaid = order.paymentStatus === 'approved';
                          
-                          <div className="space-y-2">
-                              <Label htmlFor="stock">Stock General</Label>
-                              <Input id="stock" type="number" step="1" {...registerProduct("stock")} />
-                              {productErrors.stock && <p className="text-sm text-destructive">{productErrors.stock.message}</p>}
-                          </div>
-                      </div>
-                      
-                      <div className="space-y-2">
-                          <Label htmlFor="images">Imágenes</Label>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            className="w-full"
-                            onClick={() => fileInputRef.current?.click()}
-                            disabled={isUploading || isAuthLoading || !user}
-                          >
-                            {isUploading ? <Loader2 className="mr-2 animate-spin"/> : <Upload className="mr-2"/>}
-                            {isUploading ? 'Procesando imágenes...' : 'Agregar imágenes'}
-                          </Button>
-                          <Input
-                              type="file"
-                              multiple
-                              className="hidden"
-                              ref={fileInputRef}
-                              onChange={(e) => {
-                                const files = Array.from(e.target.files || []);
-                                for (const file of files) {
-                                  if (file.size > MAX_FILE_SIZE) {
-                                    toast({ variant: 'destructive', title: "Archivo muy grande", description: `La imagen ${file.name} supera los 8MB.`});
-                                    continue;
-                                  }
-                                  if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
-                                     toast({ variant: 'destructive', title: "Formato no válido", description: `La imagen ${file.name} no es un formato válido.`});
-                                     continue;
-                                  }
-                                  appendImage(file);
-                                }
-                              }}
-                              accept={ACCEPTED_IMAGE_TYPES.join(',')}
-                              disabled={isUploading || isAuthLoading || !user}
-                          />
-                          {productErrors.images && <p className="text-sm text-destructive">{productErrors.images.message as string}</p>}
-                      </div>
-                      
-                      {imageFields.length > 0 && (
-                          <div className="space-y-2">
-                              <Label>Vistas Previas</Label>
-                              <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
-                                {imageFields.map((field, index) => {
-                                  const fileOrUrl = (field as any).value || field;
-                                  let previewUrl;
-                                  
-                                  if (typeof fileOrUrl === 'string') {
-                                      previewUrl = fileOrUrl;
-                                  } else if (fileOrUrl instanceof File) {
-                                      previewUrl = URL.createObjectURL(fileOrUrl);
-                                  } else {
-                                      return null;
-                                  }
+                         return (
+                            <div key={order.id} className="border rounded-xl p-4 space-y-4">
+                               <div className="flex justify-between items-start">
+                                  <div>
+                                     <div className={cn("inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium text-white mb-2", color)}>
+                                        <StatusIcon className="w-3 h-3"/> {label}
+                                     </div>
+                                     <p className="text-sm text-muted-foreground">{formatDate(order.createdAt)}</p>
+                                     <h4 className="font-bold text-lg">{formatPrice(order.totalPrice)}</h4>
+                                  </div>
+                                  <div className="text-right">
+                                     <Badge variant="outline" className="gap-1">
+                                        {order.shippingOption === 'delivery' ? <Truck className="w-3 h-3"/> : <Store className="w-3 h-3"/>}
+                                        {order.shippingOption === 'delivery' ? 'Delivery' : 'Retiro'}
+                                     </Badge>
+                                  </div>
+                               </div>
 
-                                  return (
-                                    <div key={field.id} className="relative aspect-square rounded-md overflow-hidden border">
-                                      <Image src={previewUrl} alt={`Vista previa ${index + 1}`} fill className="object-cover" />
-                                      <Button
-                                        type="button"
-                                        variant="destructive"
-                                        size="icon"
-                                        className="absolute top-1 right-1 h-6 w-6"
-                                        onClick={() => removeImage(index)}
-                                      >
-                                        <Trash2 className="h-3 w-3" />
-                                      </Button>
-                                    </div>
-                                  )
-                                })}
-                              </div>
-                          </div>
+                               <Separator/>
+                               
+                               <div className="space-y-2">
+                                  <div className="flex items-center gap-2 text-sm font-medium"><Package className="w-4 h-4 text-muted-foreground"/> Detalle del pedido</div>
+                                  <ul className="text-sm space-y-1 pl-6 list-disc text-muted-foreground">
+                                     {order.items.map(item => (
+                                        <li key={item.id}>
+                                           <span className="text-foreground font-medium">{item.quantity}x {item.name}</span>
+                                           {item.variants?.flatMap(v => v.selectedOptions).length > 0 && (
+                                              <span className="text-xs block text-muted-foreground">
+                                                 + {item.variants.flatMap(v => v.selectedOptions).map(o => o.label).join(", ")}
+                                              </span>
+                                           )}
+                                        </li>
+                                     ))}
+                                  </ul>
+                               </div>
+
+                               <div className="bg-muted/30 p-3 rounded-lg text-sm space-y-1">
+                                  <div className="flex items-center gap-2 font-medium"><Contact className="w-4 h-4"/> Datos del Cliente</div>
+                                  <p>{order.buyer.name}</p>
+                                  {order.shippingOption === 'delivery' && <p className="text-muted-foreground">{order.deliveryAddress}</p>}
+                                  {order.buyer.phone && <p className="text-muted-foreground flex items-center gap-1"><Phone className="w-3 h-3"/> {order.buyer.phone}</p>}
+                               </div>
+
+                               {/* ACTIONS */}
+                               {order.status !== 'entregado' && order.status !== 'cancelado' && (
+                                  <div className="flex gap-2 pt-2">
+                                     {order.status === 'pendiente' && isPaid && (
+                                        <Button className="flex-1" onClick={() => updateOrderStatus(order.id, 'aceptado')}>
+                                           Aceptar Pedido
+                                        </Button>
+                                     )}
+                                     {order.status === 'aceptado' && (
+                                        <div className="flex gap-2 flex-1">
+                                           <Button className="flex-1" variant="outline" onClick={() => updateOrderStatus(order.id, 'preparando')}>En Preparación</Button>
+                                           <Button className="flex-1" onClick={() => updateOrderStatus(order.id, 'listo')}>Listo</Button>
+                                        </div>
+                                     )}
+                                     {order.status === 'listo' && (
+                                        <Button className="flex-1 bg-green-600 hover:bg-green-700" onClick={() => updateOrderStatus(order.id, 'entregado')}>
+                                           Marcar Entregado
+                                        </Button>
+                                     )}
+                                     
+                                     <AlertDialog>
+                                        <AlertDialogTrigger asChild>
+                                           <Button variant="ghost" size="icon" className="text-red-500 hover:text-red-600 hover:bg-red-50"><XCircle className="w-5 h-5"/></Button>
+                                        </AlertDialogTrigger>
+                                        <AlertDialogContent>
+                                           <AlertDialogHeader>
+                                              <AlertDialogTitle>¿Cancelar Pedido?</AlertDialogTitle>
+                                              <AlertDialogDescription>El dinero será reembolsado al cliente.</AlertDialogDescription>
+                                           </AlertDialogHeader>
+                                           <AlertDialogFooter>
+                                              <AlertDialogCancel>Volver</AlertDialogCancel>
+                                              <AlertDialogAction onClick={() => updateOrderStatus(order.id, 'cancelado')} className="bg-red-600">Cancelar Pedido</AlertDialogAction>
+                                           </AlertDialogFooter>
+                                        </AlertDialogContent>
+                                     </AlertDialog>
+                                  </div>
+                               )}
+                               
+                               {/* RATING */}
+                               {order.status === 'entregado' && !order.isBuyerRated && (
+                                  <GeneralRating order={order} roleToRate="buyer" onRated={() => setBuyerAsRated(order.id)} />
+                               )}
+                            </div>
+                         );
+                      })
+                   ) : (
+                      <div className="text-center py-12 text-muted-foreground">
+                         <ShoppingBag className="w-12 h-12 mx-auto mb-3 opacity-30"/>
+                         <p>No tienes pedidos activos por el momento.</p>
+                      </div>
+                   )}
+                </CardContent>
+             </Card>
+          </TabsContent>
+
+          {/* TAB: ENVÍOS */}
+          <TabsContent value="shipping" className="space-y-6">
+             <Card>
+                <CardHeader>
+                   <CardTitle>Delivery & Envíos</CardTitle>
+                   <CardDescription>Solicita repartidores para tus pedidos listos.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                   <div className="space-y-4">
+                      <h4 className="font-medium text-sm text-muted-foreground uppercase tracking-wider">Pedidos Listos para Enviar</h4>
+                      {ordersReadyForShipping.length > 0 ? (
+                         ordersReadyForShipping.map(order => (
+                            <div key={order.id} className="flex flex-col sm:flex-row justify-between items-center gap-4 p-4 border rounded-lg bg-blue-50/50 dark:bg-blue-900/10 border-blue-100 dark:border-blue-900/30">
+                               <div>
+                                  <div className="font-bold">Pedido de {order.buyer.name}</div>
+                                  <div className="text-sm text-muted-foreground">{order.deliveryAddress}</div>
+                                  <div className="text-sm font-medium mt-1">{formatPrice(order.totalPrice)}</div>
+                               </div>
+                               <Button onClick={() => handleCreateAlert(order)} className="w-full sm:w-auto gap-2 shadow-md shadow-primary/20">
+                                  <Send className="w-4 h-4"/> Solicitar Repartidor
+                               </Button>
+                            </div>
+                         ))
+                      ) : (
+                         <p className="text-sm text-muted-foreground italic">No hay pedidos esperando envío.</p>
                       )}
-                      
-                      <Separator />
+                   </div>
+                   
+                   <Separator/>
 
-                      <div className="space-y-4">
-                          <div>
-                              <h3 className="text-lg font-medium">Variantes de Producto</h3>
-                              <p className="text-sm text-muted-foreground">Define opciones como sabores, tamaños o extras. Cada opción puede tener su propio stock y precio adicional.</p>
-                          </div>
+                   <div className="space-y-4">
+                      <h4 className="font-medium text-sm text-muted-foreground uppercase tracking-wider">Alertas Activas</h4>
+                      {sellerActiveAlerts.length > 0 ? (
+                         <div className="grid gap-3">
+                            {sellerActiveAlerts.map(alert => <ActiveShippingAlertCard key={alert.id} alert={alert}/>)}
+                         </div>
+                      ) : (
+                         <p className="text-sm text-muted-foreground italic">No estás buscando repartidores actualmente.</p>
+                      )}
+                   </div>
+                </CardContent>
+             </Card>
+          </TabsContent>
+        </Tabs>
+      </div>
 
-                          {variantGroupFields.map((groupField, groupIndex) => (
-                              <Card key={groupField.id} className="p-4 bg-muted/50">
-                                  <div className="flex justify-between items-center mb-4">
-                                      <h4 className="font-semibold">Grupo de Variantes</h4>
-                                      <Button type="button" variant="ghost" size="icon" onClick={() => removeVariantGroup(groupIndex)}>
-                                          <Trash2 className="h-4 w-4 text-destructive" />
-                                      </Button>
-                                  </div>
-                                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                      <div className="space-y-2">
-                                          <Label>Nombre del Grupo (ej: Sabores)</Label>
-                                          <Input {...registerProduct(`variants.${groupIndex}.variantGroup`)} />
-                                      </div>
-                                      <div className="space-y-2">
-                                          <Label>Tipo de Selección</Label>
-                                           <Controller
-                                              name={`variants.${groupIndex}.type`}
-                                              control={productControl}
-                                              render={({ field }) => (
-                                                  <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                                      <SelectTrigger><SelectValue/></SelectTrigger>
-                                                      <SelectContent>
-                                                          <SelectItem value="single">Única</SelectItem>
-                                                          <SelectItem value="multi">Múltiple</SelectItem>
-                                                      </SelectContent>
-                                                  </Select>
-                                              )}
-                                          />
-                                      </div>
-                                      <div className="space-y-2">
-                                          <Label>N° de Opciones a Elegir</Label>
-                                          <Input type="number" {...registerProduct(`variants.${groupIndex}.selectionCount`)} />
-                                      </div>
-                                  </div>
+      {/* DIALOG: PRODUCT FORM */}
+      <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
+         <DialogContent className="max-w-3xl max-h-[90vh] overflow-hidden flex flex-col p-0">
+            <DialogHeader className="p-6 pb-2">
+               <DialogTitle>{editingProduct ? 'Editar Producto' : 'Nuevo Producto'}</DialogTitle>
+               <DialogDescription>Completa los detalles de tu plato.</DialogDescription>
+            </DialogHeader>
+            <div className="flex-1 overflow-y-auto p-6 pt-2">
+               <form id="product-form" onSubmit={handleProductSubmit(onProductSubmit)} className="space-y-6">
+                  
+                  {/* Template Loader */}
+                  {!editingProduct && sellerProducts.length > 0 && (
+                     <div className="bg-muted/30 p-3 rounded-lg border text-sm">
+                        <Label className="mb-1.5 block">Copiar datos de otro producto</Label>
+                        <Select onValueChange={handleLoadTemplate}>
+                           <SelectTrigger><SelectValue placeholder="Seleccionar plantilla..."/></SelectTrigger>
+                           <SelectContent>
+                              {sellerProducts.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
+                           </SelectContent>
+                        </Select>
+                     </div>
+                  )}
 
-                                  <Separator className="my-4"/>
-                                  
-                                  <VariantOptions control={productControl} groupIndex={groupIndex} />
-
-                                </Card>
-                            ))}
-                           <Button type="button" variant="outline" size="sm" onClick={() => appendVariantGroup({ variantGroup: '', type: 'multi', selectionCount: 1, options: [{id: crypto.randomUUID(), label: '', stock: 0, extraUnitPrice: 0}] })}>
-                              <PlusCircle className="mr-2"/>
-                              Agregar Grupo de Variantes
-                          </Button>
-                      </div>
-
-
-                      <div className="space-y-2 flex items-center justify-between rounded-lg border p-4">
-                          <div className="space-y-0.5">
-                              <Label htmlFor="isActive">Producto Activo</Label>
-                              <p className="text-xs text-muted-foreground">
-                                  Si está activo, aparecerá en tu tienda. Desactívalo para ocultarlo.
-                              </p>
-                          </div>
-                           <Controller
-                              name="isActive"
-                              control={productControl}
-                              render={({ field }) => (
-                                  <Switch
-                                      id="isActive"
-                                      checked={field.value}
-                                      onCheckedChange={field.onChange}
-                                  />
-                              )}
-                          />
-                      </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                     <div className="space-y-2">
+                        <Label htmlFor="name">Nombre</Label>
+                        <Input id="name" {...registerProduct("name")} placeholder="Ej: Hamburguesa Completa"/>
+                        {productErrors.name && <p className="text-destructive text-xs">{productErrors.name.message}</p>}
+                     </div>
+                     <div className="space-y-2">
+                        <Label htmlFor="category">Categoría</Label>
+                        <Controller
+                           name="category"
+                           control={productControl}
+                           render={({ field }) => (
+                              <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                 <SelectTrigger><SelectValue placeholder="Seleccionar..."/></SelectTrigger>
+                                 <SelectContent>
+                                    {PREDEFINED_CATEGORIES.sort().map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                                 </SelectContent>
+                              </Select>
+                           )}
+                        />
+                        {productErrors.category && <p className="text-destructive text-xs">{productErrors.category.message}</p>}
+                     </div>
                   </div>
-                  <DialogFooter className="border-t flex-shrink-0 bg-background">
-                      <Button type="button" variant="ghost" onClick={handleCloseDialog}>Cerrar</Button>
-                      <Button type="submit" disabled={isUploading}>
-                        {isUploading && <Loader2 className="mr-2 animate-spin" />}
-                        {isUploading ? 'Guardando...' : (editingProduct ? 'Guardar Cambios' : 'Agregar Producto')}
-                      </Button>
-                  </DialogFooter>
+
+                  <div className="space-y-2">
+                     <Label htmlFor="description">Descripción</Label>
+                     <Textarea id="description" {...registerProduct("description")} placeholder="Ingredientes, tamaño, detalles..."/>
+                     {productErrors.description && <p className="text-destructive text-xs">{productErrors.description.message}</p>}
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                     <div className="space-y-2">
+                        <Label htmlFor="basePrice">Precio</Label>
+                        <div className="relative">
+                           <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">$</span>
+                           <Input id="basePrice" type="number" className="pl-6" {...registerProduct("basePrice")} />
+                        </div>
+                     </div>
+                     <div className="space-y-2">
+                        <Label htmlFor="stock">Stock Diario</Label>
+                        <Input id="stock" type="number" {...registerProduct("stock")} />
+                     </div>
+                  </div>
+
+                  <div className="space-y-3">
+                     <Label>Imágenes</Label>
+                     <div className="grid grid-cols-4 gap-2">
+                        {imageFields.map((field, index) => {
+                           const val = (field as any).value || field;
+                           const preview = typeof val === 'string' ? val : (val instanceof File ? URL.createObjectURL(val) : '');
+                           if(!preview) return null;
+                           return (
+                              <div key={field.id} className="aspect-square relative rounded-md overflow-hidden border">
+                                 <Image src={preview} alt="preview" fill className="object-cover"/>
+                                 <button type="button" onClick={() => removeImage(index)} className="absolute top-1 right-1 bg-black/50 text-white rounded-full p-1 hover:bg-red-500 transition-colors">
+                                    <XCircle className="w-4 h-4"/>
+                                 </button>
+                              </div>
+                           )
+                        })}
+                        <div 
+                           className="aspect-square rounded-md border-2 border-dashed border-muted-foreground/25 flex flex-col items-center justify-center cursor-pointer hover:bg-muted/50 transition-colors text-muted-foreground hover:text-foreground"
+                           onClick={() => fileInputRef.current?.click()}
+                        >
+                           <Upload className="w-6 h-6 mb-1"/>
+                           <span className="text-xs">Subir</span>
+                        </div>
+                     </div>
+                     <Input 
+                        type="file" 
+                        multiple 
+                        className="hidden" 
+                        ref={fileInputRef} 
+                        accept={ACCEPTED_IMAGE_TYPES.join(',')}
+                        onChange={(e) => {
+                           const files = Array.from(e.target.files || []);
+                           files.forEach(f => {
+                              if(f.size <= MAX_FILE_SIZE) appendImage(f);
+                              else toast({variant: "destructive", title: "Archivo muy grande", description: `${f.name} excede 8MB`});
+                           });
+                        }}
+                     />
+                     {productErrors.images && <p className="text-destructive text-xs">{productErrors.images.message as string}</p>}
+                  </div>
+
+                  <Separator/>
+
+                  <div className="space-y-4">
+                     <div className="flex items-center justify-between">
+                        <h4 className="font-medium">Variantes y Adicionales</h4>
+                        <Button type="button" variant="outline" size="sm" onClick={() => appendVariantGroup({ variantGroup: '', type: 'single', selectionCount: 1, options: [{id: crypto.randomUUID(), label: '', stock: 0, extraUnitPrice: 0}] })}>
+                           <Plus className="w-4 h-4 mr-2"/> Agregar Grupo
+                        </Button>
+                     </div>
+                     
+                     {variantGroupFields.length === 0 && <p className="text-sm text-muted-foreground italic">No hay variantes configuradas (ej: Sabores, Salsas, Bebidas).</p>}
+
+                     {variantGroupFields.map((group, idx) => (
+                        <Card key={group.id} className="p-4 bg-muted/20">
+                           <div className="flex justify-between items-start mb-3">
+                              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1 mr-4">
+                                 <div className="space-y-1">
+                                    <Label className="text-xs">Título del Grupo</Label>
+                                    <Input {...registerProduct(`variants.${idx}.variantGroup`)} placeholder="Ej: Elije tu salsa" className="h-8 text-sm"/>
+                                 </div>
+                                 <div className="space-y-1">
+                                    <Label className="text-xs">Tipo</Label>
+                                    <Controller
+                                       name={`variants.${idx}.type`}
+                                       control={productControl}
+                                       render={({field}) => (
+                                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                             <SelectTrigger className="h-8 text-sm"><SelectValue/></SelectTrigger>
+                                             <SelectContent>
+                                                <SelectItem value="single">Selección Única</SelectItem>
+                                                <SelectItem value="multi">Múltiple</SelectItem>
+                                             </SelectContent>
+                                          </Select>
+                                       )}
+                                    />
+                                 </div>
+                                 <div className="space-y-1">
+                                    <Label className="text-xs">Máx. Opciones</Label>
+                                    <Input type="number" {...registerProduct(`variants.${idx}.selectionCount`)} className="h-8 text-sm"/>
+                                 </div>
+                              </div>
+                              <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => removeVariantGroup(idx)}><Trash2 className="w-4 h-4"/></Button>
+                           </div>
+                           <Separator className="mb-3"/>
+                           <VariantOptions control={productControl} groupIndex={idx} />
+                        </Card>
+                     ))}
+                  </div>
+
+                  <div className="flex items-center justify-between p-4 border rounded-lg bg-muted/10">
+                     <div className="space-y-0.5">
+                        <Label>Producto Activo</Label>
+                        <p className="text-xs text-muted-foreground">Desactivar para ocultar de la tienda sin borrar.</p>
+                     </div>
+                     <Controller
+                        name="isActive"
+                        control={productControl}
+                        render={({field}) => <Switch checked={field.value} onCheckedChange={field.onChange}/>}
+                     />
+                  </div>
+
                </form>
-          </DialogContent>
+            </div>
+            <DialogFooter className="p-4 border-t bg-background">
+               <Button variant="outline" onClick={handleCloseDialog}>Cancelar</Button>
+               <Button type="submit" form="product-form" disabled={isUploading}>
+                  {isUploading && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}
+                  {editingProduct ? 'Guardar Cambios' : 'Crear Producto'}
+               </Button>
+            </DialogFooter>
+         </DialogContent>
       </Dialog>
 
-
-      <Tabs defaultValue="profile" className="w-full">
-        <div className="border-b border-border bg-background sticky top-0 z-10 -mx-4 px-4 sm:mx-0 sm:px-0">
-          <div className="overflow-x-auto whitespace-nowrap scrollbar-hide flex justify-start sm:justify-center">
-            <TabsList className="h-auto p-0 bg-transparent w-full min-w-max">
-              <TabsTrigger value="profile" className="flex-shrink-0 text-xs sm:text-sm px-2 py-2 xs:px-3 xs:py-2.5 sm:px-4 sm:py-3 bg-transparent shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors rounded-none">
-                Perfil
-              </TabsTrigger>
-              <TabsTrigger value="schedule" className="flex-shrink-0 text-xs sm:text-sm px-2 py-2 xs:px-3 xs:py-2.5 sm:px-4 sm:py-3 bg-transparent shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors rounded-none">
-                Horarios
-              </TabsTrigger>
-              <TabsTrigger value="products" className="flex-shrink-0 text-xs sm:text-sm px-2 py-2 xs:px-3 xs:py-2.5 sm:px-4 sm:py-3 bg-transparent shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors rounded-none">
-                Productos
-              </TabsTrigger>
-              <TabsTrigger value="sales" className="flex-shrink-0 text-xs sm:text-sm px-2 py-2 xs:px-3 xs:py-2.5 sm:px-4 sm:py-3 relative bg-transparent shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors rounded-none">
-                Ventas
-                {pendingOrdersCount > 0 && (
-                  <Badge variant="destructive" className="absolute -top-1 -right-1 h-4 w-4 rounded-full flex items-center justify-center p-0 text-[10px]">
-                    {pendingOrdersCount}
-                  </Badge>
-                )}
-              </TabsTrigger>
-              <TabsTrigger value="shipping" className="flex-shrink-0 text-xs sm:text-sm px-2 py-2 xs:px-3 xs:py-2.5 sm:px-4 sm:py-3 bg-transparent shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary hover:bg-muted/50 transition-colors rounded-none">
-                Envíos
-              </TabsTrigger>
-            </TabsList>
-          </div>
-        </div>
-          
-          <div className="pt-4 space-y-4">
-            <TabsContent value="profile" className="mt-0">
-                <form onSubmit={handleSellerSubmit(onSellerSubmit)}>
-                <Card>
-                    <CardHeader className="p-4 sm:p-6">
-                        <CardTitle className="text-base sm:text-xl">Perfil de Vendedor</CardTitle>
-                        <CardDescription className="text-xs sm:text-sm">Esta información será pública para tus clientes.</CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-4 p-4 sm:p-6 pt-0">
-                        <div className="space-y-2">
-                                <Label className="text-sm sm:text-base">Foto de Perfil de la Tienda</Label>
-                                <div className="flex items-center gap-4">
-                                     {avatarPreview && (
-                                        <Avatar className="h-16 w-16 sm:h-24 sm:w-24">
-                                            <AvatarImage src={avatarPreview} className="object-cover" />
-                                            <AvatarFallback><UserIcon/></AvatarFallback>
-                                        </Avatar>
-                                    )}
-                                    <Controller
-                                        name="avatar"
-                                        control={sellerControl}
-                                        render={({ field }) => (
-                                            <>
-                                                <Button
-                                                type="button"
-                                                variant="outline"
-                                                size="sm"
-                                                className="text-xs sm:text-sm"
-                                                onClick={() => avatarInputRef.current?.click()}
-                                                disabled={isUploading || isAuthLoading || !user}
-                                                >
-                                                    <Upload className="w-3.5 h-3.5 mr-1.5" />
-                                                    Cambiar foto
-                                                </Button>
-                                                <Input
-                                                    type="file"
-                                                    className="hidden"
-                                                    ref={avatarInputRef}
-                                                    onBlur={field.onBlur}
-                                                    name={field.name}
-                                                    onChange={(e) => {
-                                                        const files = e.target.files;
-                                                        if (files && files[0]) {
-                                                            const file = files[0];
-                                                            field.onChange([file]);
-                                                            const reader = new FileReader();
-                                                            reader.onload = (event) => {
-                                                                if (event.target?.result) {
-                                                                    setAvatarPreview(event.target.result as string);
-                                                                }
-                                                            };
-                                                            reader.readAsDataURL(file);
-                                                        } else {
-                                                           field.onChange(null);
-                                                           setAvatarPreview(userProfile?.seller_profile?.avatar || null);
-                                                        }
-                                                    }}
-                                                    accept="image/png, image/jpeg, image/webp"
-                                                    disabled={isUploading || isAuthLoading || !user}
-                                                />
-                                            </>
-                                        )}
-                                    />
-                                </div>
-                                {sellerErrors.avatar && <p className="text-sm text-destructive">{sellerErrors.avatar.message as string}</p>}
-                        </div>
-                        <div className="space-y-3">
-                            <h3 className="text-base font-semibold text-foreground">
-                                Banner de Portada
-                            </h3>
-                            <p className="text-xs text-muted-foreground">
-                                Esta imagen se mostrará en la parte superior de tu perfil público.
-                                Recomendamos una imagen horizontal (mínimo 1200x400px).
-                            </p>
-                            
-                            <div className="relative w-full h-48 bg-muted rounded-xl overflow-hidden border">
-                                {isUploading ? (
-                                    <div className="flex flex-col items-center justify-center h-full text-muted-foreground">
-                                        <Loader2 className="w-8 h-8 animate-spin mb-2" />
-                                        <span className="text-xs">Subiendo...</span>
-                                    </div>
-                                ) : userProfile?.seller_profile?.bannerUrl ? (
-                                <Image
-                                    src={userProfile.seller_profile.bannerUrl}
-                                    alt="Banner de portada"
-                                    fill
-                                    className="object-cover"
-                                />
-                                ) : (
-                                <div className="flex flex-col items-center justify-center h-full text-muted-foreground">
-                                    <ImageIcon className="w-10 h-10 mb-2" />
-                                    <span className="text-xs">Sin banner</span>
-                                </div>
-                                )}
-                            </div>
-                            
-                            <div className="flex gap-2">
-                                <label className="cursor-pointer">
-                                <input
-                                    type="file"
-                                    accept="image/jpeg,image/png,image/webp,image/gif"
-                                    className="hidden"
-                                    onChange={handleBannerChange}
-                                    disabled={isUploading || isAuthLoading || !user}
-                                />
-                                <Button size="sm" variant="outline" className="w-full sm:w-auto" asChild disabled={isUploading || isAuthLoading || !user}>
-                                    <span className="text-xs sm:text-sm flex items-center">
-                                    <Upload className="w-4 h-4 mr-2" />
-                                    {userProfile?.seller_profile?.bannerUrl ? 'Cambiar banner' : 'Subir banner'}
-                                    </span>
-                                </Button>
-                                </label>
-                                
-                                {userProfile?.seller_profile?.bannerUrl && (
-                                <Button
-                                    size="sm"
-                                    variant="ghost"
-                                    className="text-destructive hover:text-destructive"
-                                    onClick={handleRemoveBanner}
-                                    disabled={isUploading}
-                                >
-                                    <Trash2 className="w-4 h-4 mr-2" />
-                                    Eliminar
-                                </Button>
-                                )}
-                            </div>
-                        </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div className="space-y-2">
-                                <Label className="text-sm sm:text-base" htmlFor="sellerName">Nombre de tu tienda o local</Label>
-                                <Input id="sellerName" {...registerSeller("name")} className="text-sm"/>
-                                {sellerErrors.name && <p className="text-sm text-destructive">{sellerErrors.name.message}</p>}
-                            </div>
-                            <div className="space-y-2">
-                                <Label className="text-sm sm:text-base" htmlFor="sellerType">Tipo de perfil</Label>
-                                <Controller
-                                    name="sellerType"
-                                    control={sellerControl}
-                                    render={({ field }) => (
-                                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                            <SelectTrigger className="text-sm">
-                                                <SelectValue placeholder="Define tu perfil" />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                {SELLER_TYPES.map(type => (
-                                                    <SelectItem key={type.value} value={type.value}>{type.label}</SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                        </Select>
-                                    )}
-                                />
-                                {sellerErrors.sellerType && <p className="text-sm text-destructive">{sellerErrors.sellerType.message}</p>}
-                            </div>
-                        </div>
-                        <div className="space-y-2">
-                            <Label className="text-sm sm:text-base" htmlFor="sellerBio">Describe lo que vendes (ej: Comida casera)</Label>
-                            <Textarea id="sellerBio" {...registerSeller("bio")} className="text-sm"/>
-                            {sellerErrors.bio && <p className="text-sm text-destructive">{sellerErrors.bio.message}</p>}
-                        </div>
-
-                        <Separator />
-                        <h3 className="text-md font-medium">Información de Contacto y Horarios</h3>
-                        <p className="text-xs text-muted-foreground -mt-2">Estos datos solo se comparten con el cliente después de una compra.</p>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div className="space-y-2">
-                                <Label className="text-sm sm:text-base" htmlFor="sellerPhone">Teléfono de contacto (privado)</Label>
-                                <Input id="sellerPhone" {...registerSeller("phone")} className="text-sm"/>
-                                {sellerErrors.phone && <p className="text-sm text-destructive">{sellerErrors.phone.message}</p>}
-                            </div>
-                             <div className="grid grid-cols-3 gap-2">
-                                <div className="space-y-2 col-span-2">
-                                    <Label className="text-sm sm:text-base" htmlFor="street">Calle de retiro (privada)</Label>
-                                    <Input id="street" {...registerSeller("street")} className="text-sm"/>
-                                    {sellerErrors.street && <p className="text-sm text-destructive">{sellerErrors.street.message}</p>}
-                                </div>
-                                 <div className="space-y-2 col-span-1">
-                                    <Label className="text-sm sm:text-base" htmlFor="streetNumber">Altura</Label>
-                                    <Input id="streetNumber" {...registerSeller("streetNumber")} className="text-sm"/>
-                                    {sellerErrors.streetNumber && <p className="text-sm text-destructive">{sellerErrors.streetNumber.message}</p>}
-                                </div>
-                            </div>
-                        </div>
-                    </CardContent>
-                    <CardFooter className="border-t px-4 sm:px-6 py-3">
-                        <Button type="submit" className="w-full sm:w-auto text-sm py-2 sm:py-2.5">Guardar Cambios de Perfil</Button>
-                    </CardFooter>
-                </Card>
-
-                {userProfile?.seller_profile && (
-                    <div className="mt-4">
-                        <MercadoPagoConnectCard seller={userProfile} onConnect={handleMercadoPagoConnect} />
-                    </div>
-                )}
-
-                <Card className="mt-4">
-                    <CardHeader className="p-4 sm:p-6">
-                        <CardTitle className="text-base sm:text-xl">Mi Reputación</CardTitle>
-                    </CardHeader>
-                    <CardContent className="p-4 sm:p-6 pt-0">
-                        <div className="flex items-center gap-2 text-muted-foreground mt-2">
-                            <Star className="h-5 w-5 text-yellow-500 fill-yellow-500" />
-                            <span className="font-bold text-lg">{displaySeller.reputation?.average.toFixed(1) ?? 'N/A'}</span>
-                            <span className="text-sm">({displaySeller.reputation?.count ?? 0} calificaciones)</span>
-                        </div>
-                        <h4 className="font-semibold mt-4 mb-2 text-sm sm:text-base">Comentarios Recibidos:</h4>
-                        {sellerRatings.length > 0 ? (
-                            <div className="space-y-3 max-h-60 overflow-y-auto pr-2">
-                                {sellerRatings.map(rating => (
-                                    <Card key={rating.id} className="p-3 bg-muted/50">
-                                        <div className="flex items-center gap-2 mb-1">
-                                            {[...Array(5)].map((_, i) => (
-                                                <Star key={i} className={cn("h-4 w-4", i < rating.score ? "text-yellow-500 fill-yellow-500" : "text-gray-300")} />
-                                            ))}
-                                        </div>
-                                        <blockquote className="italic text-xs sm:text-sm text-foreground">"{rating.comment}"</blockquote>
-                                    </Card>
-                                ))}
-                            </div>
-                        ) : (
-                            <p className="text-sm text-muted-foreground">Aún no has recibido comentarios.</p>
-                        )}
-                    </CardContent>
-                </Card>
-                </form>
-            </TabsContent>
-            <TabsContent value="schedule" className="mt-0">
-                {userProfile?.seller_profile ? (
-                    <WorkingHoursManager seller={userProfile.seller_profile} onSave={handleScheduleSave} />
-                ) : (
-                    <Alert>
-                        <Clock className="h-4 w-4" />
-                        <AlertTitle>Completa tu perfil</AlertTitle>
-                        <AlertDescription>
-                            Guarda tu perfil de vendedor primero para poder configurar tus horarios.
-                        </AlertDescription>
-                    </Alert>
-                )}
-            </TabsContent>
-            <TabsContent value="sales" className="mt-0">
-                <Card>
-                    <CardHeader className="p-4 sm:p-6">
-                        <CardTitle className="text-base sm:text-xl">Historial de Ventas</CardTitle>
-                        <CardDescription className="text-xs sm:text-sm">Gestiona todos los pedidos que has recibido.</CardDescription>
-                    </CardHeader>
-                    <CardContent className="p-4 sm:p-6 pt-0">
-                        {orders.filter(o => o.sellerId === user.id).length > 0 ? (
-                            <div className="space-y-4">
-                                {orders.filter(o => o.sellerId === user.id).map(order => {
-                                    if (!order.status || !statusConfig[order.status]) return null;
-                                    const { icon: StatusIcon, label: statusLabel, color: statusColor } = statusConfig[order.status];
-                                    const isPaid = order.paymentStatus === 'approved';
-                                    return (
-                                        <Card key={order.id} className="p-3 sm:p-4">
-                                            <div className="flex flex-col sm:flex-row justify-between items-start gap-3">
-                                                <div>
-                                                    <p className="font-semibold text-sm sm:text-base">{formatPrice(order.totalPrice)}</p>
-                                                    <p className="text-xs text-muted-foreground">{formatDate(order.createdAt)}</p>
-                                                </div>
-                                                <div className="flex flex-col gap-2 items-start sm:items-end w-full sm:w-auto">
-                                                    <div className={cn("flex items-center gap-2 text-xs font-medium py-1 px-2 rounded-full text-white", statusColor)}>
-                                                        <StatusIcon className="h-3 w-3" />
-                                                        <span>{statusLabel}</span>
-                                                    </div>
-                                                    <div className={`flex items-center gap-2 text-xs font-medium p-1.5 rounded-md bg-secondary text-secondary-foreground`}>
-                                                        {order.shippingOption === 'delivery' ? <Truck className="w-3 h-3" /> : <Store className="w-3 h-3" />}
-                                                        <span>{order.shippingOption === 'delivery' ? 'Envío a domicilio' : 'Retira en local'}</span>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <Separator className="my-3" />
-                                            
-                                            <div className="mb-3">
-                                                <h4 className="font-semibold flex items-center gap-2 mb-2 text-sm"><Package className="w-4 h-4"/>Productos</h4>
-                                                <ul className="space-y-1 text-xs list-disc pl-5 text-muted-foreground">
-                                                    {order.items.map((item: OrderItem) => {
-                                                         return (
-                                                            <li key={item.id}>
-                                                                {item.quantity}x {item.name} ({formatPrice(item.price)} c/u)
-                                                                {item.variants && item.variants.length > 0 && (
-                                                                    <ul className="list-[circle] pl-5 text-xs">
-                                                                        {item.variants.flatMap(v => v.selectedOptions).map(opt => <li key={opt.id}>{opt.label}</li>)}
-                                                                    </ul>
-                                                                )}
-                                                            </li>
-                                                        )
-                                                    })}
-                                                </ul>
-                                            </div>
-
-                                            <Separator className="my-3" />
-                                            
-                                            <div>
-                                                <h4 className="font-semibold flex items-center gap-2 mb-2 text-sm"><Contact className="w-4 h-4"/>Info Cliente</h4>
-                                                <p className="text-xs"><strong>Nombre:</strong> {order.buyer.name}</p>
-                                                <p className="text-xs"><strong>Email:</strong> {order.buyer.email}</p>
-                                                 {order.buyer.phone && (
-                                                    <p className="text-xs flex items-center gap-1">
-                                                        <Phone className="h-3 w-3" />
-                                                        <strong>Teléfono:</strong> {order.buyer.phone}
-                                                    </p>
-                                                )}
-                                                {order.shippingOption === 'delivery' && (
-                                                    <p className="text-xs"><strong>Dirección:</strong> {order.deliveryAddress}</p>
-                                                )}
-                                            </div>
-                                            
-                                            {order.status !== 'entregado' && order.status !== 'cancelado' && (
-                                            <>
-                                            <Separator className="my-3"/>
-                                            <div className="flex flex-col sm:flex-row justify-end gap-2">
-                                                {order.status === 'pendiente' && isPaid && (
-                                                    <Button onClick={() => updateOrderStatus(order.id, 'aceptado')} size="sm" className="w-full sm:w-auto">
-                                                        <CookingPot/>Aceptar Pedido
-                                                    </Button>
-                                                )}
-                                                 <AlertDialog>
-                                                    <AlertDialogTrigger asChild>
-                                                         <Button variant="destructive" size="sm" className="w-full sm:w-auto" disabled={!isPaid && order.status === 'pendiente'}><XCircle/>Cancelar</Button>
-                                                    </AlertDialogTrigger>
-                                                    <AlertDialogContent>
-                                                        <AlertDialogHeader>
-                                                        <AlertDialogTitle>¿Cancelar este pedido?</AlertDialogTitle>
-                                                        <AlertDialogDescription>
-                                                            Esta acción no se puede deshacer. El cliente será notificado.
-                                                        </AlertDialogDescription>
-                                                        </AlertDialogHeader>
-                                                        <AlertDialogFooter>
-                                                            <AlertDialogCancel>No, mantener</AlertDialogCancel>
-                                                            <AlertDialogAction onClick={() => updateOrderStatus(order.id, 'cancelado')}>
-                                                                Sí, cancelar
-                                                            </AlertDialogAction>
-                                                        </AlertDialogFooter>
-                                                    </AlertDialogContent>
-                                                </AlertDialog>
-                                            </div>
-                                            </>
-                                            )}
-                                             {order.status === 'entregado' && !order.isBuyerRated && (
-                                                <GeneralRating order={order} roleToRate="buyer" onRated={() => setBuyerAsRated(order.id)} />
-                                            )}
-                                        </Card>
-                                    )
-                                })}
-                            </div>
-                        ) : (
-                            <Alert className="max-w-md mx-auto">
-                                <ShoppingBag className="h-4 w-4" />
-                                <AlertTitle>¡Aún no tienes ventas!</AlertTitle>
-                                <AlertDescription>
-                                    Cuando un cliente realice una compra, aparecerá aquí.
-                                </AlertDescription>
-                            </Alert>
-                        )}
-                    </CardContent>
-                </Card>
-            </TabsContent>
-            <TabsContent value="shipping" className="mt-0">
-                <Card>
-                    <CardHeader className="p-4 sm:p-6">
-                        <CardTitle className="text-base sm:text-xl">Gestión de Envíos</CardTitle>
-                        <CardDescription className="text-xs sm:text-sm">Crea alertas para los pedidos listos para enviar y gestiona los envíos en curso.</CardDescription>
-                    </CardHeader>
-                    <CardContent className="p-4 sm:p-6 pt-0 space-y-4">
-                        <div>
-                            <h3 className="font-semibold mb-2 text-sm sm:text-base">Pedidos Listos para Enviar</h3>
-                            {ordersReadyForShipping.length > 0 ? (
-                                <div className="space-y-4">
-                                {ordersReadyForShipping.map(order => (
-                                    <Card key={order.id} className="p-3 sm:p-4 flex flex-col sm:flex-row justify-between items-start gap-3">
-                                        <div>
-                                            <p className="font-semibold text-sm">Pedido para: {order.buyer.name}</p>
-                                            <p className="text-xs text-muted-foreground">Dirección: {order.deliveryAddress}</p>
-                                            <p className="text-xs text-muted-foreground">Total: {formatPrice(order.totalPrice)}</p>
-                                        </div>
-                                        <Button size="sm" onClick={() => handleCreateAlert(order)}>
-                                            <Send className="mr-2"/>
-                                            Crear Alerta
-                                        </Button>
-                                    </Card>
-                                ))}
-                                </div>
-                            ) : (
-                                <p className="text-sm text-muted-foreground">No tienes pedidos de delivery listos para enviar.</p>
-                            )}
-                        </div>
-                        <Separator />
-                        <div>
-                            <h3 className="font-semibold mb-2 text-sm sm:text-base">Alertas de Envío Activas</h3>
-                            {sellerActiveAlerts.length > 0 ? (
-                                <div className="space-y-4">
-                                    {sellerActiveAlerts.map(alert => (
-                                      <ActiveShippingAlertCard key={alert.id} alert={alert} />
-                                    ))}
-                                </div>
-                            ) : (
-                                <p className="text-sm text-muted-foreground">No tienes alertas de envío activas.</p>
-                            )}
-                        </div>
-                    </CardContent>
-                </Card>
-            </TabsContent>
-            <TabsContent value="products" className="mt-0">
-                <div className="space-y-3 mb-4">
-                    <Card className="border-border">
-                        {isEditingShipping ? (
-                            <form onSubmit={handleSellerSubmit(onShippingSubmit)}>
-                                <CardContent className="p-3">
-                                    <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
-                                        <div className="flex-grow w-full">
-                                            <Label htmlFor="shippingPrice" className="sr-only">Tarifa de envío</Label>
-                                            <Input id="shippingPrice" type="number" step="1" {...registerSeller("shippingPrice")} placeholder="Costo de envío" className="h-9 text-xs sm:text-sm" />
-                                        </div>
-                                        <Button type="submit" size="sm" className="w-full sm:w-auto h-9 text-xs sm:text-sm">Guardar</Button>
-                                    </div>
-                                    {sellerErrors.shippingPrice && <p className="text-sm text-destructive mt-1">{sellerErrors.shippingPrice.message}</p>}
-                                </CardContent>
-                            </form>
-                        ) : (
-                            <div className="flex items-center justify-between p-3">
-                                <div className="flex items-center gap-3">
-                                    <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center flex-shrink-0">
-                                        <Bike className="w-5 h-5 text-green-500" />
-                                    </div>
-                                    <div>
-                                        <p className="text-xs text-muted-foreground">Costo de Envío</p>
-                                        <p className="text-foreground font-bold text-sm sm:text-base">{formatPrice(userProfile?.seller_profile?.shippingPrice || 0)}</p>
-                                    </div>
-                                </div>
-                                <Button variant="ghost" size="sm" onClick={() => setIsEditingShipping(true)} disabled={!userProfile?.seller_profile} className="text-primary hover:text-primary gap-1.5 text-xs h-9">
-                                    <Pencil className="w-3.5 h-3.5" />
-                                    Editar
-                                </Button>
-                            </div>
-                        )}
-                    </Card>
-                </div>
-                <Button onClick={handleNewProductClick} className="w-full font-bold py-3 text-sm active:scale-95 shadow-lg shadow-primary/20 rounded-full mb-4" disabled={!userProfile?.seller_profile}>
-                    <Plus className="w-5 h-5" />
-                    Agregar Producto
-                </Button>
-
-                {productsLoading ? (
-                     <div className="flex items-center justify-center p-10 mt-6">
-                        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                    </div>
-                ) : sellerProducts.length > 0 ? (
-                    <div className="space-y-3">
-                        {sellerProducts.map((product) => (
-                           <div key={product.id} className="bg-card rounded-xl border border-border transition-all group overflow-hidden">
-                                <div className="flex p-3 gap-3">
-                                    <div className="relative w-20 h-20 flex-shrink-0">
-                                        <div className="w-full h-full rounded-lg overflow-hidden bg-muted">
-                                            <Image 
-                                                src={product.images[0]} 
-                                                alt={product.name}
-                                                width={80}
-                                                height={80}
-                                                className="w-full h-full object-cover"
-                                            />
-                                        </div>
-                                         <Badge className={cn(
-                                            "absolute top-1 right-1 px-1.5 py-0.5 text-[10px] leading-none font-bold backdrop-blur-sm shadow-md flex items-center gap-1",
-                                            product.isActive ? 'bg-primary/90 text-white' : 'bg-gray-800/90 text-gray-300'
-                                        )}>
-                                            {product.isActive ? <><Check className="w-2.5 h-2.5" />Activo</> : 'Inactivo'}
-                                        </Badge>
-                                    </div>
-                                    <div className="flex-1 min-w-0 flex flex-col">
-                                        <div className="flex items-start justify-between gap-2 mb-1">
-                                            <h3 className="text-sm font-semibold line-clamp-2 flex-1">
-                                                {product.name}
-                                            </h3>
-                                            <DropdownMenu>
-                                                <DropdownMenuTrigger asChild>
-                                                    <Button variant="ghost" size="icon" className="flex-shrink-0 p-1.5 h-auto w-auto hover:bg-muted rounded-lg transition-colors -mr-2">
-                                                        <MoreVertical className="w-5 h-5 text-muted-foreground" />
-                                                    </Button>
-                                                </DropdownMenuTrigger>
-                                                <DropdownMenuContent align="end">
-                                                     <DropdownMenuItem onClick={() => handleEditProduct(product)}><Pencil className="mr-2 text-primary" />Editar producto</DropdownMenuItem>
-                                                    <DropdownMenuItem asChild><Link href={`/vendedor/${user?.id}/producto/${product.id}`}><Eye className="mr-2 text-blue-400"/>Ver en tienda</Link></DropdownMenuItem>
-                                                    <DropdownMenuItem onClick={() => handleDuplicateProduct(product)}><Copy className="mr-2 text-green-400"/>Duplicar</DropdownMenuItem>
-                                                    <DropdownMenuSeparator />
-                                                    <AlertDialog>
-                                                        <AlertDialogTrigger asChild>
-                                                            <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-red-400 focus:text-red-400 focus:bg-red-500/10">
-                                                                <Trash2 className="mr-2" />Eliminar
-                                                            </DropdownMenuItem>
-                                                        </AlertDialogTrigger>
-                                                        <AlertDialogContent>
-                                                            <AlertDialogHeader>
-                                                                <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
-                                                                <AlertDialogDescription>
-                                                                    Esta acción eliminará permanentemente tu producto.
-                                                                </AlertDialogDescription>
-                                                            </AlertDialogHeader>
-                                                            <AlertDialogFooter>
-                                                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                                                <AlertDialogAction onClick={() => removeProduct(product.id)}>
-                                                                    Sí, eliminar
-                                                                </AlertDialogAction>
-                                                            </AlertDialogFooter>
-                                                        </AlertDialogContent>
-                                                    </AlertDialog>
-                                                </DropdownMenuContent>
-                                            </DropdownMenu>
-                                        </div>
-                                       <div className="flex flex-col items-start justify-between gap-1 mt-auto">
-                                            <div className="text-foreground font-bold text-lg">
-                                                {formatPrice(product.basePrice)}
-                                            </div>
-                                            <div className="flex items-center gap-1.5">
-                                                <div className={cn("w-2 h-2 rounded-full", product.stock > 0 ? 'bg-green-500' : 'bg-red-500')} />
-                                                <span className="text-xs text-muted-foreground">
-                                                    {product.stock > 0 ? `${product.stock} disponibles` : 'Agotado'}
-                                                </span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                           </div>
-                        ))}
-                    </div>
-                ) : (
-                    userProfile?.seller_profile && (
-                        <Alert className="max-w-md mx-auto mt-6">
-                            <UtensilsCrossed className="h-4 w-4" />
-                            <AlertTitle>¡Aún no tienes productos!</AlertTitle>
-                            <AlertDescription>
-                                Usa el botón "Agregar Producto" para empezar a vender.
-                            </AlertDescription>
-                        </Alert>
-                    )
-                )}
-            </TabsContent>
-        </div>
-      </Tabs>
-      </div>
     </div>
   );
 }

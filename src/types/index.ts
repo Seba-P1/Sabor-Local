@@ -260,7 +260,7 @@ export interface UserContextType {
   authError: string | null;
   setAuthError: (error: string | null) => void;
   loginWithEmail: (email: string, pass: string) => Promise<FirebaseUser | null>;
-  registerWithEmail: (email: string, pass: string) => Promise<{user: FirebaseUser | null, error: any | null}>;
+  registerWithEmail: (email: string, pass: string, roles?: UserRole[]) => Promise<{user: FirebaseUser | null, error: any | null}>;
   loginWithGoogle: () => Promise<FirebaseUser | null>;
   logout: () => Promise<void>;
   updateUserProfile: (data: Partial<UserProfile>) => Promise<void>;
@@ -342,3 +342,5 @@ export type SellerFormValues = Partial<Omit<Seller, 'id' | 'avatar'>> & {
     avatar?: FileList | string | null;
     sellerType?: SellerType;
 };
+
+    

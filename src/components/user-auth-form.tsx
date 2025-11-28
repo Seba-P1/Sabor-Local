@@ -14,6 +14,7 @@ import { AlertCircle, Loader2 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import Link from "next/link";
 import { toast } from "@/hooks/use-toast";
+import { createClient } from "@/lib/supabase/client";
 import type { UserRole } from "@/types";
 
 const authSchema = z.object({
@@ -41,7 +42,7 @@ export function UserAuthForm() {
   const {
     register,
     handleSubmit,
-    formState: { errors, isSubmitting },
+    formState: { errors },
     reset,
   } = useForm<AuthFormValues>({
     resolver: zodResolver(authSchema),
@@ -53,61 +54,48 @@ export function UserAuthForm() {
     reset();
   };
 
+  const getRoleFromRedirect = (redirect: string): UserRole[] => {
+    if (redirect.includes('/vendedor')) return ['seller'];
+    if (redirect.includes('/repartidor')) return ['delivery_person'];
+    return ['buyer'];
+  };
+
   const onSubmit: SubmitHandler<AuthFormValues> = async (data) => {
     const isLogin = activeTab === 'login';
     const redirect = searchParams.get('redirect') || "/";
-    let userActionSuccessful = false;
+    const roles = getRoleFromRedirect(redirect);
 
-    try {
-      if (isLogin) {
-        const user = await loginWithEmail(data.email, data.password);
-        if (user) userActionSuccessful = true;
-      } else {
-        // Lógica de Registro
-        const { user: newUser, error: registerError } = await registerWithEmail(data.email, data.password);
-        
-        if (registerError && (registerError.message.includes("already registered") || registerError.message.includes("User already registered"))) {
-           toast({
-             title: "Cuenta existente",
-             description: "Tu cuenta ya existe. Iniciando sesión...",
-           });
-
-           const loginUser = await loginWithEmail(data.email, data.password);
-           if (!loginUser) {
-             setAuthError("El usuario existe pero la contraseña es incorrecta.");
-             return;
-           }
-           userActionSuccessful = true;
-        } else if (registerError) {
-            // Otro tipo de error de registro, el hook ya lo setea
-            return;
-        } else {
-            userActionSuccessful = !!newUser;
-        }
-      }
-
-      if (userActionSuccessful) {
-        toast({ title: "¡Bienvenido!", description: "Accediendo a tu cuenta..." });
-        
-        // La creación de perfil ahora es automática en la DB.
-        // La asignación de roles adicionales (seller/delivery) se hará desde el panel de usuario.
-        
-        await new Promise(r => setTimeout(r, 500)); // Pequeña pausa para la propagación de sesión
+    if (isLogin) {
+      const user = await loginWithEmail(data.email, data.password);
+      if (user) {
+        toast({ title: "¡Bienvenido de nuevo!" });
         router.push(redirect);
-        router.refresh(); // Forzar refresco de componentes de servidor
+        router.refresh();
       }
-
-    } catch (error: any) {
-      console.error("Error en el formulario de autenticación:", error);
+    } else {
+      const { user, error } = await registerWithEmail(data.email, data.password, roles);
+      if (error) {
+        if (error.message.includes("already registered")) {
+          toast({
+            title: "Cuenta existente",
+            description: "Este email ya está registrado. Intenta iniciar sesión.",
+          });
+          setActiveTab('login');
+        }
+        return;
+      }
+      
+      if (user) {
+        toast({ title: "¡Cuenta creada!", description: "Revisa tu email para verificar tu cuenta." });
+        router.push(redirect);
+        router.refresh();
+      }
     }
   };
 
   const handleGoogleLogin = async () => {
-    // La asignación de rol por redirect no es compatible con OAuth de forma simple
-    // El usuario deberá seleccionar su rol después si es necesario
     await loginWithGoogle();
-    router.push(searchParams.get('redirect') || "/");
-  }
+  };
 
   const isFormDisabled = isSubmitting || isLoading;
 
@@ -115,18 +103,34 @@ export function UserAuthForm() {
     <div className="grid gap-6">
       <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
         <TabsList className="grid w-full grid-cols-2 bg-neutral-800">
-          <TabsTrigger value="login" className="data-[state=active]:bg-background">Ingresar</TabsTrigger>
-          <TabsTrigger value="register" className="data-[state=active]:bg-background">Registrarse</TabsTrigger>
+          <TabsTrigger value="login" className="data-[state=active]:bg-background">
+            Ingresar
+          </TabsTrigger>
+          <TabsTrigger value="register" className="data-[state=active]:bg-background">
+            Registrarse
+          </TabsTrigger>
         </TabsList>
+        
         <form onSubmit={handleSubmit(onSubmit)}>
           <div className="mt-4 grid gap-4">
             <div className="grid gap-2">
               <Label htmlFor="email" className="text-muted-foreground">Email</Label>
-              <Input id="email" placeholder="tu@email.com" type="email" autoComplete="email" disabled={isFormDisabled} {...register("email")} className="bg-neutral-800 border-neutral-700"/>
-              {errors.email && <p className="text-sm text-destructive">{errors.email.message}</p>}
+              <Input 
+                id="email" 
+                placeholder="tu@email.com" 
+                type="email" 
+                autoComplete="email"
+                disabled={isFormDisabled} 
+                {...register("email")} 
+                className="bg-neutral-800 border-neutral-700"
+              />
+              {errors.email && (
+                <p className="text-sm text-destructive">{errors.email.message}</p>
+              )}
             </div>
+            
             <div className="grid gap-2">
-               <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between">
                 <Label htmlFor="password" className="text-muted-foreground">Contraseña</Label>
                 {activeTab === 'login' && (
                   <Link
@@ -137,10 +141,23 @@ export function UserAuthForm() {
                   </Link>
                 )}
               </div>
-              <Input id="password" type="password" disabled={isFormDisabled} {...register("password")} className="bg-neutral-800 border-neutral-700"/>
-              {errors.password && <p className="text-sm text-destructive">{errors.password.message}</p>}
+              <Input 
+                id="password" 
+                type="password" 
+                disabled={isFormDisabled} 
+                {...register("password")} 
+                className="bg-neutral-800 border-neutral-700"
+              />
+              {errors.password && (
+                <p className="text-sm text-destructive">{errors.password.message}</p>
+              )}
             </div>
-            <Button type="submit" disabled={isFormDisabled} className="mt-2 w-full bg-primary hover:bg-primary/90">
+            
+            <Button 
+              type="submit" 
+              disabled={isFormDisabled} 
+              className="mt-2 w-full bg-primary hover:bg-primary/90"
+            >
               {isFormDisabled && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               {activeTab === 'login' ? 'Ingresar' : 'Continuar'}
             </Button>
@@ -166,7 +183,14 @@ export function UserAuthForm() {
           </span>
         </div>
       </div>
-      <Button variant="outline" type="button" disabled={isFormDisabled} onClick={handleGoogleLogin} className="bg-neutral-800 border-neutral-700 hover:bg-neutral-700 text-primary-foreground">
+      
+      <Button 
+        variant="outline" 
+        type="button" 
+        disabled={isFormDisabled} 
+        onClick={handleGoogleLogin} 
+        className="bg-neutral-800 border-neutral-700 hover:bg-neutral-700 text-primary-foreground"
+      >
         {isLoading ? (
           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
         ) : (
@@ -176,7 +200,7 @@ export function UserAuthForm() {
             <path fill="#4CAF50" d="M24,44c5.166,0,9.86-1.977,13.409-5.192l-6.19-5.238C29.211,35.091,26.715,36,24,36c-5.202,0-9.619-3.317-11.283-7.946l-6.522,5.025C9.505,39.556,16.227,44,24,44z"></path>
             <path fill="#1976D2" d="M43.611,20.083H42V20H24v8h11.303c-0.792,2.237-2.231,4.166-4.087,5.571l6.19,5.238C39.99,35.533,44,30.138,44,24C44,22.659,43.862,21.35,43.611,20.083z"></path>
           </svg>
-        )}{" "}
+        )}
         Google
       </Button>
     </div>

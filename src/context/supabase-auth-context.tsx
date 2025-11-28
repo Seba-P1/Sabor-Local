@@ -49,13 +49,10 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
-      setIsLoading(true);
       const sessionUser = session?.user ?? null;
       console.log('[onAuthStateChange] Evento:', event, 'User ID:', sessionUser?.id);
       
       if (sessionUser) {
-        // El perfil ahora se crea automáticamente con un trigger en la BD.
-        // Solo necesitamos leerlo.
         console.log('[Auth] 🔍 Buscando perfil para:', sessionUser.id);
         
         try {
@@ -65,12 +62,11 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
             .eq('id', sessionUser.id)
             .single();
 
-          if (error) {
-              console.error('[Auth] ❌ Error buscando el perfil que debería existir:', error);
-              // Si el trigger fallara, el perfil sería null, pero el usuario está logueado.
+          if (error && error.code !== 'PGRST116') { // PGRST116 = no rows found
+              console.error('[Auth] ❌ Error buscando el perfil:', error);
               setProfile(null);
           } else {
-              console.log('[Auth] ✅ Perfil encontrado y cargado');
+              console.log('[Auth] ✅ Perfil encontrado y cargado:', profileData);
               setProfile(profileData);
           }
         } catch(err) {
@@ -90,7 +86,6 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
       console.log('[Auth] ✅ Finalizando carga');
       setIsLoading(false);
       setIsLoaded(true);
-
     });
 
     return () => subscription.unsubscribe();
@@ -129,11 +124,19 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
     [supabase, handleAuthError]
   );
   
-  const registerWithEmail = useCallback(async (email: string, password: string): Promise<{user: SupabaseUser | null, error: AuthError | null}> => {
+  const registerWithEmail = useCallback(async (email: string, password: string, roles: UserRole[] = ['buyer']): Promise<{user: SupabaseUser | null, error: AuthError | null}> => {
       setAuthError(null);
       setIsLoading(true);
       try {
-        const { data, error } = await supabase.auth.signUp({ email, password });
+        const { data, error } = await supabase.auth.signUp({ 
+            email, 
+            password,
+            options: {
+                data: {
+                    roles: roles
+                }
+            }
+        });
         if (error) { 
           handleAuthError(error); 
           return { user: null, error };
