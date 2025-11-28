@@ -56,7 +56,7 @@ import {
   ShoppingBag, Contact, Truck, Store, Package, Clock, CheckCircle, XCircle, 
   CookingPot, Phone, CheckCircle2, Send, Bell, UserCheck, Star, Loader2, 
   ImageIcon, Pencil, MoreVertical, Eye, Plus, AlertCircle, Check, Home, 
-  ArrowLeft, Bike 
+  ArrowLeft, Bike, LayoutDashboard
 } from "lucide-react";
 
 // Hooks & Libs
@@ -163,7 +163,7 @@ function GeneralRating({ order, roleToRate, onRated }: { order: Order, roleToRat
   useEffect(() => {
     const fetchRatedUser = async () => {
       // Determinamos a quién hay que calificar
-      const targetUserId = roleToRate === 'seller' ? order.sellerId : order.buyerId;
+      const targetUserId = roleToRate === 'seller' ? order.sellerId : order.buyer.id;
       
       const { data, error } = await supabase
         .from('users')
@@ -291,10 +291,10 @@ function ActiveShippingAlertCard({ alert }: { alert: ShippingAlert }) {
       <p className="font-semibold text-sm sm:text-base">Destino: {alert.deliveryAddress}</p>
       <p className="text-xs sm:text-sm text-muted-foreground">Total: {formatPrice(alert.total)}</p>
       <Separator className="my-2" />
-      {alert.status === 'pendiente' && (
+      {alert.status === 'pending' && (
         <Badge variant="secondary" className="flex items-center gap-2 w-fit"><Bell className="w-3 h-3"/>Buscando repartidor...</Badge>
       )}
-      {alert.status === 'aceptada' && deliveryPerson && (
+      {alert.status === 'accepted' && deliveryPerson && (
         <div className="flex items-center gap-2 text-sm mt-2 p-2 bg-green-500/10 rounded-md">
           <UserCheck className="w-5 h-5 text-green-600"/>
           <div>
@@ -371,19 +371,10 @@ export default function SellerDashboardPage() {
 
   // Redirección segura
   useEffect(() => {
-    if (!isAuthLoading && user) {
-        if (!userProfile) {
-            // Esperando carga de perfil
-            return;
-        }
-        if (!userProfile.roles?.includes("seller")) {
-            console.log("Usuario sin rol de vendedor detectado. Redirigiendo.");
-            router.push("/");
-        }
-    } else if (!isAuthLoading && !user) {
-        router.push("/login");
+    if (!isAuthLoading && !user) {
+        router.push("/login?redirect=/dashboard/vendedor");
     }
-  }, [isAuthLoading, user, userProfile, router]);
+  }, [isAuthLoading, user, router]);
 
   // Loading State
   if (isAuthLoading || !userProfile) {
@@ -391,11 +382,33 @@ export default function SellerDashboardPage() {
       <div className="flex h-screen w-full items-center justify-center bg-neutral-950">
         <div className="flex flex-col items-center gap-4">
           <Loader2 className="h-10 w-10 animate-spin text-primary" />
-          <p className="text-muted-foreground">Cargando panel de vendedor...</p>
+          <p className="text-muted-foreground">Verificando permisos de vendedor...</p>
         </div>
       </div>
     );
   }
+  
+  // Nueva verificación de seguridad en UI en lugar de redirect inmediato
+   if (!userProfile?.roles?.includes("seller")) {
+     return (
+       <div className="flex h-screen w-full flex-col items-center justify-center gap-4 bg-neutral-950 p-4 text-center">
+         <div className="rounded-full bg-yellow-500/20 p-4">
+           <LayoutDashboard className="h-10 w-10 text-yellow-500" />
+         </div>
+         <h2 className="text-xl font-bold text-white">Activando cuenta de vendedor...</h2>
+         <p className="max-w-md text-muted-foreground">
+           Tu usuario ha sido registrado, pero estamos sincronizando tus permisos.
+           Si esto persiste, por favor recarga la página.
+         </p>
+         <Button onClick={() => window.location.reload()} variant="outline">
+           Recargar Perfil
+         </Button>
+         <Button onClick={() => router.push("/")} variant="ghost" className="text-sm">
+           Volver al inicio
+         </Button>
+       </div>
+     );
+   }
 
   // --- HOOKS & STATE ---
   const {
@@ -500,7 +513,7 @@ export default function SellerDashboardPage() {
             .from('alerts')
             .select('*')
             .eq('seller_id', user.id)
-            .in('status', ['pendiente', 'aceptada'])
+            .in('status', ['pending', 'accepted'])
             .order('created_at', { ascending: false });
             
         if (!error && data) {
@@ -777,7 +790,7 @@ export default function SellerDashboardPage() {
         id: crypto.randomUUID(),
         sellerId: userProfile.id,
         orderId: order.id,
-        status: 'pendiente',
+        status: 'pending',
         deliveryAddress: order.deliveryAddress!,
         total: order.totalPrice
     } as any]);
