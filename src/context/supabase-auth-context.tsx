@@ -128,6 +128,7 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
       setAuthError(null);
       setIsLoading(true);
       try {
+        console.log('Enviando metadata a Supabase:', { roles });
         const { data, error } = await supabase.auth.signUp({ 
             email, 
             password,
@@ -171,8 +172,6 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
     } catch (error: any) {
         handleAuthError(error);
         return null;
-    } finally {
-        setIsLoading(false);
     }
 }, [supabase, handleAuthError]);
 
