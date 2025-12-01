@@ -34,43 +34,27 @@ export default function SellerDashboardPage() {
 }
 
 function DashboardContent() {
+  // ========================================
+  // HOOKS (DEBEN ESTAR ANTES DE CUALQUIER RETURN)
+  // ========================================
   const { user, userProfile, isLoading: isAuthLoading, refreshProfile, updateUserProfile } = useUser();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { toast } = useToast();
-  
   const [activeTab, setActiveTab] = useState("overview");
 
   // ========================================
-  // GUARD 1: Authentication Check
+  // EFECTOS (TAMBIÉN SON HOOKS)
   // ========================================
   
+  // GUARD 1: Authentication Check
   useEffect(() => {
     if (!isAuthLoading && !user) {
       router.replace("/login?redirect=/dashboard/vendedor");
     }
   }, [isAuthLoading, user, router]);
 
-  // ========================================
-  // GUARD 2: Loading State
-  // ========================================
-  
-  if (isAuthLoading || !userProfile) {
-    return <LoadingState />;
-  }
-
-  // ========================================
-  // GUARD 3: Seller Role Check
-  // ========================================
-  
-  if (!userProfile.roles?.includes("seller")) {
-    return <SellerActivationState onRefresh={refreshProfile} />;
-  }
-
-  // ========================================
   // EFECTO: Manejo de Retorno de Mercado Pago
-  // ========================================
-  
   useEffect(() => {
     const mpStatus = searchParams?.get('mp_status');
     
@@ -90,6 +74,24 @@ function DashboardContent() {
     }
   }, [searchParams, router, toast]);
 
+  // ========================================
+  // RETORNOS ANTICIPADOS (GUARD CLAUSES)
+  // ========================================
+  
+  // GUARD 2: Loading State
+  if (isAuthLoading || !userProfile) {
+    return <LoadingState />;
+  }
+
+  // GUARD 3: Seller Role Check
+  if (!userProfile.roles?.includes("seller")) {
+    return <SellerActivationState onRefresh={refreshProfile} />;
+  }
+
+  // ========================================
+  // LÓGICA DEL COMPONENTE
+  // ========================================
+  
   const handleScheduleSave = async (data: Partial<Pick<UserProfile, 'seller_profile'>>) => {
       await updateUserProfile(data);
       toast({ title: "Horarios guardados" });
@@ -145,7 +147,9 @@ function DashboardContent() {
             <ProductManager sellerId={user!.id} />
           </TabsContent>
            <TabsContent value="schedule">
-             <WorkingHoursManager seller={userProfile.seller_profile!} onSave={handleScheduleSave} />
+            {userProfile.seller_profile && (
+             <WorkingHoursManager seller={userProfile.seller_profile} onSave={handleScheduleSave} />
+            )}
           </TabsContent>
           <TabsContent value="profile" className="animate-in fade-in-50 duration-300">
             <SellerProfileForm initialData={userProfile} />
