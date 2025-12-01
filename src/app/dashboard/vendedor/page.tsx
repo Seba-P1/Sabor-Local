@@ -66,7 +66,7 @@ import { useProducts } from "@/hooks/use-products";
 import { useOrders } from "@/hooks/use-orders";
 import { useRatings } from "@/hooks/use-ratings";
 import { useShippingAlerts } from "@/hooks/use-shipping-alerts";
-import { uploadImage } from "@/lib/storage";
+import { uploadAndProcessImage } from "@/lib/actions/image-actions";
 import { compressImage } from "@/lib/image-compression";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
@@ -587,14 +587,24 @@ export default function SellerDashboardPage() {
     if (!user) return;
     const file = e.target.files?.[0];
     if (!file) return;
+    
     setIsUploading(true);
     try {
       const compressedFile = await compressImage(file);
-      const imageUrl = await uploadImage(compressedFile, `banners/${user.id}`);
+      const formData = new FormData();
+      formData.append('image', compressedFile);
+      formData.append('userId', user.id);
+      formData.append('path', `banners/${user.id}`);
+      
+      const result = await uploadAndProcessImage(formData);
+
+      if (!result.success || !result.imageUrl) {
+        throw new Error(result.message || "Error en la subida del banner.");
+      }
 
       await updateUserProfile({
         seller_profile: {
-          bannerUrl: imageUrl
+          bannerUrl: result.imageUrl
         }
       });
       toast({ title: "¡Éxito!", description: "El banner de portada se actualizó correctamente." });
@@ -628,17 +638,24 @@ export default function SellerDashboardPage() {
     if(!user) return;
     setIsUploading(true);
     try {
-      const imagePromises = data.images.map(async (image) => {
-        if (typeof image === 'string') return image;
+      const imageUploadPromises = data.images.map(async (image) => {
+        if (typeof image === 'string') return image; // Already a URL
         if (image instanceof File) {
           const compressedFile = await compressImage(image);
-          return await uploadImage(compressedFile, `products/${user.id}`);
+          const formData = new FormData();
+          formData.append('image', compressedFile);
+          formData.append('userId', user.id);
+          formData.append('path', `products/${user.id}`);
+          const result = await uploadAndProcessImage(formData);
+          if (!result.success) throw new Error(result.message || 'Error al subir imagen de producto');
+          return result.imageUrl;
         }
         return null;
       });
 
-      const finalImages = (await Promise.all(imagePromises)).filter((url): url is string => url !== null);
-      if (finalImages.length === 0) {
+      const finalImageUrls = (await Promise.all(imageUploadPromises)).filter((url): url is string => url !== null);
+
+      if (finalImageUrls.length === 0) {
         toast({ variant: 'destructive', title: "Error", description: "Debes subir al menos una imagen." });
         setIsUploading(false);
         return;
@@ -650,7 +667,7 @@ export default function SellerDashboardPage() {
         basePrice: data.basePrice,
         category: data.category,
         isActive: data.isActive,
-        images: finalImages,
+        images: finalImageUrls,
         stock: data.stock,
         dataAiHint: `${data.category} ${data.name}`.toLowerCase().substring(0, 20),
         variants: data.variants || [],
@@ -682,7 +699,17 @@ export default function SellerDashboardPage() {
       if (data.avatar && data.avatar instanceof FileList && data.avatar[0]) {
         const avatarFile = data.avatar[0];
         const compressedAvatar = await compressImage(avatarFile);
-        avatarUrl = await uploadImage(compressedAvatar, `avatars/${user.id}`);
+        
+        const formData = new FormData();
+        formData.append('image', compressedAvatar);
+        formData.append('userId', user.id);
+        formData.append('path', `avatars/${user.id}`);
+        const result = await uploadAndProcessImage(formData);
+
+        if (!result.success || !result.imageUrl) {
+          throw new Error(result.message || "No se pudo subir la foto de perfil.");
+        }
+        avatarUrl = result.imageUrl;
       }
       
       const fullAddress = `${data.street || ''} ${data.streetNumber || ''}`.trim();
