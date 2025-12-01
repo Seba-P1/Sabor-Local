@@ -4,14 +4,15 @@ import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { useForm, type SubmitHandler, Controller, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { useUser } from "@/hooks/use-user";
+// IMPORTANTE: Asegurarse de que useUser tenga la función 'refreshProfile'
+import { useUser } from "@/hooks/use-user"; 
 import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import Link from "next/link";
 
-// UI Components
+// Componentes UI
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -50,7 +51,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-// Icons
+// Iconos
 import { 
   PlusCircle, UtensilsCrossed, Upload, User as UserIcon, Trash2, Edit, 
   ShoppingBag, Contact, Truck, Store, Package, Clock, CheckCircle, XCircle, 
@@ -59,7 +60,7 @@ import {
   ArrowLeft, Bike, LayoutDashboard
 } from "lucide-react";
 
-// Hooks & Libs
+// Hooks y Librerías
 import { useToast } from "@/hooks/use-toast";
 import { useProducts } from "@/hooks/use-products";
 import { useOrders } from "@/hooks/use-orders";
@@ -71,12 +72,12 @@ import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import { PREDEFINED_CATEGORIES } from "@/lib/constants";
 
-// Types & Components
+// Tipos y Componentes
 import type { Product, Order, OrderStatus, SellerType, ShippingAlert, Rating, OrderItem, UserProfile, SellerFormValues as SellerFormValuesType } from "@/types";
 import { NotificationsModal } from '@/components/notifications-modal';
 import { WorkingHoursManager } from "@/components/working-hours-manager";
 
-// --- CONSTANTS & SCHEMAS ---
+// --- CONSTANTES Y ESQUEMAS ---
 
 const MAX_FILE_SIZE = 8 * 1024 * 1024; // 8MB
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp", "image/heic"];
@@ -147,7 +148,7 @@ const SELLER_TYPES: {value: SellerType, label: string}[] = [
   { value: 'local', label: 'Local de Comida' }
 ];
 
-// --- SUB-COMPONENTS ---
+// --- SUB-COMPONENTES ---
 
 function GeneralRating({ order, roleToRate, onRated }: { order: Order, roleToRate: 'seller' | 'buyer', onRated: () => void }) {
   const { addRating } = useRatings();
@@ -156,13 +157,10 @@ function GeneralRating({ order, roleToRate, onRated }: { order: Order, roleToRat
   const [currentRating, setCurrentRating] = useState(0);
   const [comment, setComment] = useState('');
   const [ratedUser, setRatedUser] = useState<UserProfile | null>(null);
-  
-  // Instancia local de supabase para fetching directo
   const supabase = createClient();
 
   useEffect(() => {
     const fetchRatedUser = async () => {
-      // Determinamos a quién hay que calificar
       const targetUserId = roleToRate === 'seller' ? order.sellerId : order.buyer.id;
       
       const { data, error } = await supabase
@@ -172,14 +170,12 @@ function GeneralRating({ order, roleToRate, onRated }: { order: Order, roleToRat
         .single();
         
       if (!error && data) {
-         // Mapeo simple para que coincida con UserProfile
          setRatedUser({
              id: data.id,
              name: data.display_name || 'Usuario',
              email: data.email,
              avatar: data.avatar_url,
              roles: data.roles,
-             // otros campos si son necesarios
          } as any);
       }
     };
@@ -360,36 +356,34 @@ function VariantOptions({ groupIndex, control }: { groupIndex: number, control: 
   );
 }
 
-// --- MAIN COMPONENT ---
+// --- COMPONENTE PRINCIPAL ---
 
 export default function SellerDashboardPage() {
-  const { user, userProfile, updateUserProfile, addRoleToUser, isLoading: isAuthLoading } = useUser();
+  const { user, userProfile, updateUserProfile, addRoleToUser, isLoading: isAuthLoading, refreshProfile } = useUser();
   const router = useRouter();
-  const supabase = createClient();
-  const { toast } = useToast();
-  const searchParams = useSearchParams();
-
-  // Redirección segura
+  
   useEffect(() => {
     if (!isAuthLoading && !user) {
-        router.push("/login?redirect=/dashboard/vendedor");
+      router.replace("/login?redirect=/dashboard/vendedor");
     }
   }, [isAuthLoading, user, router]);
 
-  // Loading State
+  // =====================================================
+  // ESTADOS DE CARGA Y VERIFICACIÓN
+  // =====================================================
+
   if (isAuthLoading || !userProfile) {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-neutral-950">
         <div className="flex flex-col items-center gap-4">
           <Loader2 className="h-10 w-10 animate-spin text-primary" />
-          <p className="text-muted-foreground">Verificando permisos de vendedor...</p>
+          <p className="text-muted-foreground">Verificando sesión...</p>
         </div>
       </div>
     );
   }
   
-  // Nueva verificación de seguridad en UI en lugar de redirect inmediato
-   if (!userProfile?.roles?.includes("seller")) {
+  if (!userProfile?.roles?.includes("seller")) {
      return (
        <div className="flex h-screen w-full flex-col items-center justify-center gap-4 bg-neutral-950 p-4 text-center">
          <div className="rounded-full bg-yellow-500/20 p-4">
@@ -410,7 +404,15 @@ export default function SellerDashboardPage() {
      );
    }
 
-  // --- HOOKS & STATE ---
+  // ========================================
+  // AQUÍ CONTINÚA EL RESTO DEL DASHBOARD
+  // ========================================
+
+  const supabase = createClient();
+  const { toast } = useToast();
+  const searchParams = useSearchParams();
+
+  // Estados locales
   const {
     products: sellerProducts,
     isLoading: productsLoading,
@@ -423,7 +425,6 @@ export default function SellerDashboardPage() {
   const { orders, loadUserOrders, updateOrderStatus, setBuyerAsRated, isLoaded: ordersLoaded } = useOrders();
   const { createShippingAlert } = useShippingAlerts();
   
-  // Local States
   const [sellerRatings, setSellerRatings] = useState<Rating[]>([]);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -435,22 +436,7 @@ export default function SellerDashboardPage() {
   const [isUploading, setIsUploading] = useState(false);
   const [isHeaderVisible, setIsHeaderVisible] = useState(true);
 
-  // Scroll Handler
-  const handleScroll = useCallback(() => {
-    const currentScrollY = window.scrollY;
-    if (currentScrollY > 50) {
-      if (isHeaderVisible) setIsHeaderVisible(false);
-    } else {
-      if (!isHeaderVisible) setIsHeaderVisible(true);
-    }
-  }, [isHeaderVisible]);
-
-  useEffect(() => {
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, [handleScroll]);
-
-  // Forms
+  // Formularios
   const {
     register: registerSeller,
     handleSubmit: handleSellerSubmit,
@@ -483,9 +469,24 @@ export default function SellerDashboardPage() {
     name: "variants"
   });
 
-  // --- DATA FETCHING (Supabase Direct) ---
+  // Manejador de Scroll
+  const handleScroll = useCallback(() => {
+    const currentScrollY = window.scrollY;
+    if (currentScrollY > 50) {
+      if (isHeaderVisible) setIsHeaderVisible(false);
+    } else {
+      if (!isHeaderVisible) setIsHeaderVisible(true);
+    }
+  }, [isHeaderVisible]);
+
+  useEffect(() => {
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [handleScroll]);
+
+  // --- CARGA DE DATOS (Supabase Directo) ---
   
-  // 1. Cargar Ratings
+  // 1. Cargar Calificaciones
   useEffect(() => {
     const fetchRatings = async () => {
         if (!user) return;
@@ -497,8 +498,6 @@ export default function SellerDashboardPage() {
             .order('created_at', { ascending: false });
         
         if (!error && data) {
-            // Mapeo a tipo Rating si es necesario, o uso directo
-            // Asumimos que la estructura de BD coincide con el tipo Rating
             setSellerRatings(data as any[]); 
         }
     };
@@ -534,7 +533,7 @@ export default function SellerDashboardPage() {
     fetchAlerts();
   }, [user, supabase]);
 
-  // 3. Cargar Ordenes (Usa el Hook existente)
+  // 3. Cargar Órdenes (Usa el Hook existente)
   useEffect(() => {
     if(user?.id && ordersLoaded) {
       loadUserOrders(user.id);
@@ -578,12 +577,11 @@ export default function SellerDashboardPage() {
       } else {
         toast({ title: "Error de conexión", description: "No se pudo conectar tu cuenta. Intenta de nuevo.", variant: "destructive" });
       }
-      router.replace('/vendedor');
+      router.replace('/dashboard/vendedor');
     }
   }, [searchParams, router, toast]);
 
-
-  // --- HANDLERS ---
+  // --- MANEJADORES ---
 
   const handleBannerChange = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!user) return;
@@ -709,15 +707,15 @@ export default function SellerDashboardPage() {
         await addRoleToUser('seller');
         toast({ title: "¡Perfil Creado!", description: "Tu perfil de vendedor ha sido activado." });
         // Forzar refresh para actualizar roles en UI
-        window.location.reload(); 
+        await refreshProfile(); 
       } else {
         toast({ title: "Perfil Actualizado" });
       }
     } catch (error: any) {
-      console.error("Error saving profile:", error);
+      console.error("Error guardando perfil:", error);
       toast({ variant: "destructive", title: "Error", description: error.message });
     }
-  }, [user, userProfile, updateUserProfile, addRoleToUser, toast]);
+  }, [user, userProfile, updateUserProfile, addRoleToUser, refreshProfile, toast]);
 
   const handleMercadoPagoConnect = useCallback(() => {
     if (!user || !userProfile?.seller_profile) {
@@ -731,10 +729,10 @@ export default function SellerDashboardPage() {
     router.push(oauthUrl);
   }, [user, userProfile, router, toast]);
 
-  // Helpers de Producto
+  // Ayudantes de Producto
   const handleEditProduct = useCallback(async (product: Product) => {
     if(!user) return;
-    const fullProduct = await getProductById(product.id);
+    const fullProduct = await getProductById(user.id, product.id);
     if(!fullProduct) return;
     setEditingProduct(fullProduct);
     resetProductForm({...fullProduct, images: fullProduct.images || [], variants: fullProduct.variants || [] });
@@ -799,7 +797,7 @@ export default function SellerDashboardPage() {
 
   const handleLoadTemplate = useCallback(async (productId: string) => {
     if (!productId || !user) return;
-    const templateProduct = await getProductById(productId);
+    const templateProduct = await getProductById(user.id, productId);
     if (templateProduct) {
       resetProductForm({
         ...templateProduct,
@@ -832,10 +830,10 @@ export default function SellerDashboardPage() {
     }
   }, [userProfile, updateUserProfile, setSellerValue]);
 
-  // Derived State
+  // Estado Derivado
   const ordersReadyForShipping = useMemo(() => {
     if (!user) return [];
-    // Filtramos ordenes que YA tienen alerta creada
+    // Filtramos órdenes que YA tienen alerta creada
     return orders
       .filter(o => o.sellerId === user.id && o.status === 'aceptado' && o.shippingOption === 'delivery' && !sellerActiveAlerts.some(sa => sa.orderId === o.id));
   }, [orders, user, sellerActiveAlerts]);
@@ -886,7 +884,7 @@ export default function SellerDashboardPage() {
         </div>
       </div>
 
-      {/* HEADER DESKTOP / HERO */}
+      {/* HEADER ESCRITORIO / HERO */}
       <div className="bg-primary md:bg-transparent text-white md:text-foreground pt-16 md:pt-24 pb-12 md:pb-4 rounded-b-[2rem] md:rounded-none shadow-lg md:shadow-none relative overflow-hidden">
         <div className="absolute inset-0 bg-black/10 md:hidden pointer-events-none" />
         <div className="container mx-auto px-4 relative z-10">
@@ -910,7 +908,7 @@ export default function SellerDashboardPage() {
         </div>
       </div>
 
-      {/* DISPONIBILIDAD TOGGLE */}
+      {/* INTERRUPTOR DE DISPONIBILIDAD */}
       <div className="container mx-auto px-4 -mt-6 md:mt-6 mb-8 relative z-20">
         <Card className="flex items-center justify-between p-4 shadow-lg border-none bg-card/95 backdrop-blur-sm">
           <div className="flex items-center gap-3">
@@ -949,7 +947,7 @@ export default function SellerDashboardPage() {
            </div>
         )}
 
-        {/* CONTENIDO PRINCIPAL - TABS */}
+        {/* CONTENIDO PRINCIPAL - PESTAÑAS */}
         <Tabs defaultValue="profile" className="w-full space-y-6">
           <TabsList className="w-full justify-start h-auto p-1 bg-muted/50 rounded-xl overflow-x-auto">
             <TabsTrigger value="profile" className="rounded-lg py-2.5 px-4 text-xs sm:text-sm">Perfil</TabsTrigger>
@@ -966,7 +964,7 @@ export default function SellerDashboardPage() {
             <TabsTrigger value="shipping" className="rounded-lg py-2.5 px-4 text-xs sm:text-sm">Envíos</TabsTrigger>
           </TabsList>
 
-          {/* TAB: PERFIL */}
+          {/* PESTAÑA: PERFIL */}
           <TabsContent value="profile" className="space-y-4">
             <form onSubmit={handleSellerSubmit(onSellerSubmit)}>
               <Card>
@@ -975,12 +973,12 @@ export default function SellerDashboardPage() {
                   <CardDescription>Así te verán tus clientes en la app.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
-                   {/* Avatar Upload */}
+                   {/* Carga de Avatar */}
                    <div className="flex items-center gap-6">
                       <div className="relative group cursor-pointer" onClick={() => avatarInputRef.current?.click()}>
                         <Avatar className="h-24 w-24 border-2 border-border group-hover:opacity-80 transition-opacity">
                           <AvatarImage src={avatarPreview || undefined} className="object-cover" />
-                          <AvatarFallback><UserIcon className="w-8 h-8 text-muted-foreground"/></AvatarFallback>
+                          <AvatarFallback className="bg-neutral-200 text-neutral-500 text-2xl"><UserIcon /></AvatarFallback>
                         </Avatar>
                         <div className="absolute inset-0 flex items-center justify-center bg-black/40 rounded-full opacity-0 group-hover:opacity-100 transition-opacity text-white">
                            <Pencil className="w-6 h-6" />
@@ -1012,7 +1010,7 @@ export default function SellerDashboardPage() {
                       </div>
                    </div>
 
-                   {/* Banner Upload */}
+                   {/* Carga de Banner */}
                    <div className="space-y-2">
                       <Label>Imagen de Portada</Label>
                       <div className="relative w-full h-40 bg-muted rounded-xl overflow-hidden border group">
@@ -1038,7 +1036,7 @@ export default function SellerDashboardPage() {
                       </div>
                    </div>
 
-                   {/* Basic Info */}
+                   {/* Información Básica */}
                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div className="space-y-2">
                          <Label htmlFor="sellerName">Nombre de la Tienda</Label>
@@ -1100,7 +1098,7 @@ export default function SellerDashboardPage() {
                 </CardFooter>
               </Card>
 
-              {/* REPUTATION CARD */}
+              {/* TARJETA DE REPUTACIÓN */}
               <Card className="mt-6">
                  <CardHeader>
                     <CardTitle>Mi Reputación</CardTitle>
@@ -1138,7 +1136,7 @@ export default function SellerDashboardPage() {
             </form>
           </TabsContent>
 
-          {/* TAB: HORARIOS */}
+          {/* PESTAÑA: HORARIOS */}
           <TabsContent value="schedule">
              {userProfile?.seller_profile ? (
                 <WorkingHoursManager seller={userProfile.seller_profile} onSave={handleScheduleSave} />
@@ -1150,9 +1148,9 @@ export default function SellerDashboardPage() {
              )}
           </TabsContent>
 
-          {/* TAB: PRODUCTOS */}
+          {/* PESTAÑA: PRODUCTOS */}
           <TabsContent value="products" className="space-y-6">
-             {/* Shipping cost mini-editor */}
+             {/* Editor mini de costo de envío */}
              <Card>
                 <CardContent className="p-4 flex flex-col sm:flex-row justify-between items-center gap-4">
                    <div className="flex items-center gap-3">
@@ -1248,7 +1246,7 @@ export default function SellerDashboardPage() {
              )}
           </TabsContent>
 
-          {/* TAB: VENTAS */}
+          {/* PESTAÑA: VENTAS */}
           <TabsContent value="sales" className="space-y-6">
              <Card>
                 <CardHeader>
@@ -1304,7 +1302,7 @@ export default function SellerDashboardPage() {
                                   {order.buyer.phone && <p className="text-muted-foreground flex items-center gap-1"><Phone className="w-3 h-3"/> {order.buyer.phone}</p>}
                                </div>
 
-                               {/* ACTIONS */}
+                               {/* ACCIONES */}
                                {order.status !== 'entregado' && order.status !== 'cancelado' && (
                                   <div className="flex gap-2 pt-2">
                                      {order.status === 'pendiente' && isPaid && (
@@ -1342,7 +1340,7 @@ export default function SellerDashboardPage() {
                                   </div>
                                )}
                                
-                               {/* RATING */}
+                               {/* CALIFICACIÓN */}
                                {order.status === 'entregado' && !order.isBuyerRated && (
                                   <GeneralRating order={order} roleToRate="buyer" onRated={() => setBuyerAsRated(order.id)} />
                                )}
@@ -1359,7 +1357,7 @@ export default function SellerDashboardPage() {
              </Card>
           </TabsContent>
 
-          {/* TAB: ENVÍOS */}
+          {/* PESTAÑA: ENVÍOS */}
           <TabsContent value="shipping" className="space-y-6">
              <Card>
                 <CardHeader>
@@ -1405,7 +1403,7 @@ export default function SellerDashboardPage() {
         </Tabs>
       </div>
 
-      {/* DIALOG: PRODUCT FORM */}
+      {/* DIÁLOGO: FORMULARIO DE PRODUCTO */}
       <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
          <DialogContent className="max-w-3xl max-h-[90vh] overflow-hidden flex flex-col p-0">
             <DialogHeader className="p-6 pb-2">
@@ -1415,7 +1413,7 @@ export default function SellerDashboardPage() {
             <div className="flex-1 overflow-y-auto p-6 pt-2">
                <form id="product-form" onSubmit={handleProductSubmit(onProductSubmit)} className="space-y-6">
                   
-                  {/* Template Loader */}
+                  {/* Cargador de Plantilla */}
                   {!editingProduct && sellerProducts.length > 0 && (
                      <div className="bg-muted/30 p-3 rounded-lg border text-sm">
                         <Label className="mb-1.5 block">Copiar datos de otro producto</Label>
@@ -1444,7 +1442,7 @@ export default function SellerDashboardPage() {
                                  <SelectTrigger><SelectValue placeholder="Seleccionar..."/></SelectTrigger>
                                  <SelectContent>
                                     {PREDEFINED_CATEGORIES.sort().map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-                                 </SelectContent>
+                                  </SelectContent>
                               </Select>
                            )}
                         />

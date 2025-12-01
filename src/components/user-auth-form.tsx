@@ -14,7 +14,6 @@ import { AlertCircle, Loader2 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import Link from "next/link";
 import { toast } from "@/hooks/use-toast";
-import { createClient } from "@/lib/supabase/client";
 import type { UserRole } from "@/types";
 
 const authSchema = z.object({
@@ -55,16 +54,19 @@ export function UserAuthForm() {
   };
 
   const getRoleFromRedirect = (redirect: string): UserRole[] => {
-    if (redirect.includes('/dashboard/vendedor')) return ['seller'];
-    if (redirect.includes('/dashboard/repartidor')) return ['delivery_person'];
+    if (redirect.includes('/dashboard/vendedor')) {
+      return ['seller'];
+    }
+    if (redirect.includes('/dashboard/repartidor')) {
+      return ['delivery_person'];
+    }
     return ['buyer'];
   };
 
   const onSubmit: SubmitHandler<AuthFormValues> = async (data) => {
     const isLogin = activeTab === 'login';
     const redirect = searchParams.get('redirect') || "/";
-    const roles = getRoleFromRedirect(redirect);
-
+    
     if (isLogin) {
       const user = await loginWithEmail(data.email, data.password);
       if (user) {
@@ -73,12 +75,15 @@ export function UserAuthForm() {
         router.refresh();
       }
     } else {
+      const roles = getRoleFromRedirect(redirect);
       const { user, error } = await registerWithEmail(data.email, data.password, roles);
+      
       if (error) {
         if (error.message.includes("already registered")) {
           toast({
             title: "Cuenta existente",
             description: "Este email ya está registrado. Intenta iniciar sesión.",
+            variant: "default"
           });
           setActiveTab('login');
         }
@@ -86,9 +91,14 @@ export function UserAuthForm() {
       }
       
       if (user) {
-        toast({ title: "¡Cuenta creada!", description: "Revisa tu email para verificar tu cuenta." });
-        router.push(redirect);
-        router.refresh();
+        toast({ 
+          title: "¡Cuenta creada!", 
+          description: "Redirigiendo a tu dashboard..." 
+        });
+        setTimeout(() => {
+          router.push(redirect);
+          router.refresh();
+        }, 500);
       }
     }
   };

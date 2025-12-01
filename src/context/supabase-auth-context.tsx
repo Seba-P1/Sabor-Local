@@ -1,4 +1,3 @@
-
 "use client";
 
 import type { ReactNode } from "react";
@@ -124,37 +123,105 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
     [supabase, handleAuthError]
   );
   
-  const registerWithEmail = useCallback(async (email: string, password: string, roles: UserRole[] = ['buyer']): Promise<{user: SupabaseUser | null, error: AuthError | null}> => {
+  // ✅ MODIFICACIÓN CRÍTICA: Añadido POLLING para esperar a que public.users exista
+  const registerWithEmail = useCallback(
+    async (
+      email: string, 
+      password: string, 
+      roles: UserRole[] = ['buyer']
+    ): Promise<{ user: SupabaseUser | null; profile: DbProfile | null; error: AuthError | null }> => {
       setAuthError(null);
       setIsLoading(true);
+      
       try {
-        console.log('Enviando metadata a Supabase:', { roles });
+        console.log('🔹 [registerWithEmail] Enviando metadata a Supabase:', { roles });
+        
+        // PASO 1: Crear usuario en auth.users
         const { data, error } = await supabase.auth.signUp({ 
-            email, 
-            password,
-            options: {
-                data: {
-                    roles: roles
-                }
-            }
+          email, 
+          password,
+          options: {
+            data: { roles } // ✅ Esto activa el trigger handle_new_user
+          }
         });
+        
         if (error) { 
           handleAuthError(error); 
-          return { user: null, error };
+          return { user: null, profile: null, error };
         }
+        
         if (!data.user) { 
-          setAuthError("No se pudo crear el usuario."); 
-          return { user: null, error: { name: "CustomError", message: "No se pudo crear el usuario." } as AuthError };
+          const customError = { 
+            name: "CustomError", 
+            message: "No se pudo crear el usuario." 
+          } as AuthError;
+          setAuthError(customError.message);
+          return { user: null, profile: null, error: customError };
         }
-        toast({ title: "¡Revisa tu correo!", description: "Te enviamos un enlace para verificar tu cuenta." });
-        return { user: data.user, error: null };
+        
+        console.log('✅ [registerWithEmail] Usuario creado en auth.users:', data.user.id);
+        
+        // PASO 2: POLLING - Esperar a que el trigger cree el perfil en public.users
+        console.log('⏳ [registerWithEmail] Esperando creación de perfil en public.users...');
+        
+        let profileData: DbProfile | null = null;
+        let attempts = 0;
+        const maxAttempts = 10; // 10 intentos = 5 segundos
+        
+        while (attempts < maxAttempts) {
+          const { data: fetchedProfile, error: profileError } = await supabase
+            .from('users')
+            .select('*')
+            .eq('id', data.user.id)
+            .single();
+          
+          if (fetchedProfile) {
+            profileData = fetchedProfile;
+            console.log('✅ [registerWithEmail] Perfil creado exitosamente:', {
+              id: profileData.id,
+              email: profileData.email,
+              roles: profileData.roles
+            });
+            break;
+          }
+          
+          // Si hay error diferente a "no encontrado", loguear pero continuar
+          if (profileError && profileError.code !== 'PGRST116') {
+            console.warn('⚠️ [registerWithEmail] Error al buscar perfil:', profileError);
+          }
+          
+          // Esperar 500ms antes de reintentar
+          await new Promise((resolve) => setTimeout(resolve, 500));
+          attempts++;
+          console.log(`🔄 [registerWithEmail] Reintento ${attempts}/${maxAttempts}...`);
+        }
+        
+        // PASO 3: Verificar resultado del polling
+        if (!profileData) {
+          console.warn('⚠️ [registerWithEmail] Perfil NO disponible después de 5 segundos');
+          toast({ 
+            title: "Perfil en proceso", 
+            description: "Tu cuenta se está configurando. Espera 10 segundos y actualiza la página.",
+            variant: "default"
+          });
+        } else {
+          toast({ 
+            title: "¡Cuenta creada!", 
+            description: "Tu perfil está listo. Redirigiendo..."
+          });
+        }
+        
+        return { user: data.user, profile: profileData, error: null };
+        
       } catch (error: any) { 
+        console.error('❌ [registerWithEmail] Excepción capturada:', error);
         handleAuthError(error); 
-        return { user: null, error };
+        return { user: null, profile: null, error };
       } finally { 
         setIsLoading(false); 
       }
-    }, [supabase, handleAuthError, toast]
+    }, 
+    [supabase, handleAuthError, toast]
   );
 
   const loginWithGoogle = useCallback(async (): Promise<SupabaseUser | null> => {
@@ -175,7 +242,6 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
     }
 }, [supabase, handleAuthError]);
 
-
   const logout = useCallback(async () => {
     setIsLoading(true);
     await supabase.auth.signOut();
@@ -184,13 +250,14 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
     setIsLoading(false);
   }, [supabase]);
 
-  const refreshProfile = async () => {
+  // ✅ MODIFICACIÓN: Mejorado con logs detallados
+  const refreshProfile = useCallback(async () => {
     if (!user) {
-      console.log('[Auth] ⚠️ No hay usuario para refrescar');
+      console.log('[refreshProfile] ⚠️ No hay usuario para refrescar');
       return;
     }
     
-    console.log('[Auth] 🔄 Refrescando perfil del usuario:', user.id);
+    console.log('[refreshProfile] 🔄 Refrescando perfil del usuario:', user.id);
     
     try {
       const { data: profileData, error } = await supabase
@@ -200,26 +267,40 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
         .single();
       
       if (error) {
-        console.error('[Auth] ❌ Error al refrescar perfil:', error);
+        console.error('[refreshProfile] ❌ Error:', error);
+        
+        // Si es "no encontrado", mostrar mensaje específico
+        if (error.code === 'PGRST116') {
+          console.warn('[refreshProfile] ⚠️ Perfil aún no existe en public.users');
+          toast({
+            title: "Perfil en proceso",
+            description: "Tu cuenta se está sincronizando. Intenta de nuevo en 5 segundos.",
+            variant: "default"
+          });
+        }
         return;
       }
       
       if (profileData) {
-        console.log('[Auth] ✅ Perfil refrescado exitosamente:', {
+        console.log('[refreshProfile] ✅ Perfil refrescado:', {
           id: profileData.id,
           email: profileData.email,
           roles: profileData.roles
         });
         setProfile(profileData);
+        toast({
+          title: "Perfil actualizado",
+          description: "Tus datos se han sincronizado correctamente."
+        });
       }
     } catch (err) {
-      console.error('[Auth] ❌ Excepción al refrescar perfil:', err);
+      console.error('[refreshProfile] ❌ Excepción:', err);
     }
-  };
+  }, [user, supabase, toast]);
 
- const updateUserProfile = useCallback(async (data: Partial<UserProfile>) => {
+  const updateUserProfile = useCallback(async (data: Partial<UserProfile>) => {
     if (!user || !profile) {
-      console.error("updateUserProfile: No hay usuario o perfil para actualizar.");
+      console.error("[updateUserProfile] No hay usuario o perfil para actualizar.");
       return;
     }
     
@@ -244,28 +325,28 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
     }
 
     if (Object.keys(updatePayload).length === 0) {
-        console.warn("updateUserProfile: no hay datos para actualizar.");
+        console.warn("[updateUserProfile] No hay datos para actualizar.");
         setIsLoading(false);
         return;
     }
     
-    console.log("[updateUserProfile] Payload para actualizar:", updatePayload);
+    console.log("[updateUserProfile] Payload:", updatePayload);
     
     try {
         const { error } = await supabase.from('users').update(updatePayload).eq('id', user.id);
         if (error) {
-            console.error("Error updating profile:", error);
+            console.error("[updateUserProfile] Error:", error);
             toast({ variant: "destructive", title: "Error al actualizar", description: error.message });
         } else {
             const { data: updatedProfile, error: fetchError } = await supabase.from('users').select('*').eq('id', user.id).single();
             if (fetchError) {
-               console.error("Error refetching profile after update:", fetchError);
+               console.error("[updateUserProfile] Error refetching:", fetchError);
             } else {
                setProfile(updatedProfile);
             }
         }
     } catch (err: any) {
-        console.error("Exception in updateUserProfile:", err);
+        console.error("[updateUserProfile] Excepción:", err);
         toast({ variant: "destructive", title: "Error inesperado", description: err.message });
     } finally {
         setIsLoading(false);
@@ -274,19 +355,19 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
 
   const addRoleToUser = useCallback(async (role: UserRole) => {
     if (!profile) {
-        console.error("addRoleToUser: Perfil no cargado.");
+        console.error("[addRoleToUser] Perfil no cargado.");
         toast({ variant: 'destructive', title: 'Error', description: 'No se pudo cargar tu perfil para añadir el rol.'});
         return;
     };
     const currentRoles = Array.isArray(profile.roles) ? profile.roles : [];
     if (currentRoles.includes(role)) {
-        console.log(`[Auth] El usuario ya tiene el rol: ${role}`);
+        console.log(`[addRoleToUser] El usuario ya tiene el rol: ${role}`);
         return;
     }
 
     const updatedRoles = [...currentRoles, role];
     await updateUserProfile({ roles: updatedRoles });
-    console.log(`[Auth] Rol '${role}' añadido al perfil local.`);
+    console.log(`[addRoleToUser] Rol '${role}' añadido.`);
   }, [profile, updateUserProfile, toast]);
   
   const addFavoriteProduct = useCallback(async (productId: string) => {
