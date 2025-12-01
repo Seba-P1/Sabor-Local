@@ -3,6 +3,7 @@ import { create } from "zustand";
 import { createClient } from "@/lib/supabase/client";
 import type { Order, OrderStatus, UserProfile } from "@/types";
 import type { Database } from "@/types/supabase";
+import { useEffect } from "react";
 
 type DbOrder = Database['public']['Tables']['orders']['Row'];
 type DbUser = Database['public']['Tables']['users']['Row'];
