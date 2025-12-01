@@ -13,3 +13,16 @@ export const getCartItemIdentifier = (item: CartItem): string => {
         .join(';');
     return `${item.productId}::${variantsId || 'no-variant'}`;
 }
+
+/**
+ * Formatea un número como moneda ARS.
+ * @param price El número a formatear.
+ * @returns El precio formateado como string.
+ */
+export const formatPrice = (price: number): string => {
+    return price.toLocaleString('es-AR', {
+      style: 'currency',
+      currency: 'ARS',
+      minimumFractionDigits: 0,
+    });
+};
