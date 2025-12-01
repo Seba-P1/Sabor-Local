@@ -1,17 +1,17 @@
 "use client";
 
-import { useContext, useCallback } from "react";
-import { SellerContext } from "@/context/seller-context";
-import type { SellerContextType, PublicUserProfile } from "@/types";
+import { useCallback, useState } from "react";
+import type { PublicUserProfile } from "@/types";
 import { createClient } from "@/lib/supabase/client";
 
-export const useSellers = (): SellerContextType => {
-  const context = useContext(SellerContext);
-  if (context === undefined) {
-    throw new Error("useSellers debe ser usado dentro de un SellerProvider");
-  }
+/**
+ * Hook para interactuar con perfiles públicos de vendedores.
+ * No depende de ningún contexto, realiza consultas directas a Supabase.
+ */
+export const useSellers = () => {
+  const [isLoaded, setIsLoaded] = useState(true); // Se asume cargado ya que no hay carga inicial.
 
-  // Esta función ahora consulta el perfil público del usuario.
+  // Esta función consulta el perfil público de un usuario.
   const getSellerById = useCallback(async (id: string): Promise<PublicUserProfile | null> => {
     if (!id) return null;
     
@@ -33,17 +33,24 @@ export const useSellers = (): SellerContextType => {
         }
         
         if (data && data.roles.includes('seller')) {
+          const sellerProfileData = (data.seller_profile as any) || {};
           return {
             id: data.id,
             name: data.display_name || '',
             avatar: data.avatar_url || undefined,
             roles: data.roles as any,
             seller_profile: {
-                storeName: data.seller_business_name || '',
-                bio: data.seller_description || '',
-                reputation: { average: data.seller_reputation || 0, count: 0},
-                avatar: data.avatar_url || '',
-                shippingPrice: 0, // Placeholder
+                storeName: sellerProfileData.storeName || data.seller_business_name || '',
+                bio: sellerProfileData.bio || data.seller_description || '',
+                reputation: sellerProfileData.reputation || { average: data.seller_reputation || 0, count: 0},
+                avatar: sellerProfileData.avatar || data.avatar_url || '',
+                shippingPrice: sellerProfileData.shippingPrice || 0, // Placeholder
+                bannerUrl: sellerProfileData.bannerUrl,
+                manualStatus: sellerProfileData.manualStatus,
+                temporaryCloseUntil: sellerProfileData.temporaryCloseUntil,
+                workingDays: sellerProfileData.workingDays,
+                shifts: sellerProfileData.shifts,
+                sellerType: sellerProfileData.sellerType,
             }
           } as PublicUserProfile;
         }
@@ -58,7 +65,7 @@ export const useSellers = (): SellerContextType => {
   }, []);
 
   return {
-    ...context,
+    isLoaded,
     getSellerById,
   };
 };
