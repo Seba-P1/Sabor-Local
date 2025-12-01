@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import React, { useState, useCallback, useEffect, useRef } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { sellerSchema, type SellerFormValues } from "@/lib/validators/seller";
@@ -51,7 +51,7 @@ export function SellerProfileForm({ initialData }: SellerProfileFormProps) {
   
   const [isUploading, setIsUploading] = useState(false);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(initialData.seller_profile?.avatar || initialData.avatar || null);
-  const avatarInputRef = React.useRef<HTMLInputElement>(null);
+  const avatarInputRef = useRef<HTMLInputElement>(null);
 
   const form = useForm<SellerFormValues>({
     resolver: zodResolver(sellerSchema),
@@ -205,3 +205,5 @@ export function SellerProfileForm({ initialData }: SellerProfileFormProps) {
     </div>
   );
 }
+
+    
