@@ -2,93 +2,83 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { createContext, useState, useMemo, useCallback, useEffect, useContext } from "react";
-import type { Rating, RatingContextType, RoleOfRatedUser, UserProfile } from "@/types";
+import { createContext, useState, useMemo, useCallback, useEffect } from "react";
+import type { Rating, RatingContextType, UserProfile } from "@/types";
 import { useToast } from "@/hooks/use-toast";
-import { OrderContext } from "./order-context";
 import { db } from "@/lib/firebase";
-import { collection, addDoc, onSnapshot, query, where, getDocs, orderBy, doc, updateDoc, runTransaction } from "firebase/firestore";
+import { collection, addDoc, runTransaction, doc } from "firebase/firestore";
 import { useUser } from "@/hooks/use-user";
-import { useSellers } from "@/hooks/use-sellers";
+import { useOrdersStore } from "@/hooks/use-orders-store";
 
 export const RatingContext = createContext<RatingContextType | undefined>(undefined);
 
 export const RatingProvider = ({ children }: { children: ReactNode }) => {
   const [isLoaded, setIsLoaded] = useState(false);
-  const { user, updateUserProfile, userProfile } = useUser();
+  const { user } = useUser();
   const { toast } = useToast();
-  
-  const orderContext = useContext(OrderContext);
-  const { addSellerRating, getSellerById } = useSellers();
-
+  const { setBuyerAsRated, setSellerAsRated } = useOrdersStore();
 
   useEffect(() => {
     setIsLoaded(true);
   }, []);
 
   const addRating = useCallback(async (ratingData: Omit<Rating, 'id' | 'createdAt'>) => {
-    if (!orderContext || !user) return;
+    if (!user) return;
 
-    const newRating: Rating = {
-      ...ratingData,
-      id: `rating_${new Date().getTime()}_${ratingData.orderId}`,
-      createdAt: new Date().toISOString(),
-    };
-    
-    await addDoc(collection(db, 'ratings'), newRating);
-    
-    const userRef = doc(db, "users", ratingData.ratedUserId);
+    try {
+      const newRating: Omit<Rating, 'id'> = {
+        ...ratingData,
+        createdAt: new Date().toISOString(),
+      };
+      
+      // 1. Guardar la nueva calificación en Firestore
+      const ratingRef = await addDoc(collection(db, 'ratings'), newRating);
 
-    // Update reputation and order status based on role
-    switch (ratingData.roleOfRatedUser) {
-        case 'seller':
-            await addSellerRating(ratingData.ratedUserId, ratingData.score);
-            await orderContext.setSellerAsRated(ratingData.orderId);
-            break;
-        case 'buyer':
-            await runTransaction(db, async (transaction) => {
-                const userDoc = await transaction.get(userRef);
-                if (!userDoc.exists()) { throw new Error("User not found!"); }
-                const profile = userDoc.data() as UserProfile;
-                const currentRep = profile.buyerReputation || { average: 0, count: 0 };
-                const newCount = currentRep.count + 1;
-                const newAverage = ((currentRep.average * currentRep.count) + ratingData.score) / newCount;
-                transaction.update(userRef, { buyerReputation: { average: newAverage, count: newCount }});
-            });
-            await orderContext.setBuyerAsRated(ratingData.orderId);
-            break;
-        case 'delivery_person':
-            await runTransaction(db, async (transaction) => {
-                const userDoc = await transaction.get(userRef);
-                if (!userDoc.exists()) { throw new Error("User not found!"); }
-                const profile = userDoc.data() as UserProfile;
-                const currentRep = profile.deliveryReputation || { average: 0, count: 0 };
-                const newCount = currentRep.count + 1;
-                const newAverage = ((currentRep.average * currentRep.count) + ratingData.score) / newCount;
-                transaction.update(userRef, { deliveryReputation: { average: newAverage, count: newCount }});
-            });
-            await orderContext.setDeliveryAsRated(ratingData.orderId);
-            break;
-    }
+      // 2. Actualizar la reputación del usuario calificado en un solo lugar
+      const userToRateRef = doc(db, "users", ratingData.ratedUserId);
+      const roleToUpdate = `${ratingData.roleOfRatedUser}_reputation`; // ej: 'seller_reputation'
 
-    toast({
+      await runTransaction(db, async (transaction) => {
+        const userDoc = await transaction.get(userToRateRef);
+        if (!userDoc.exists()) { throw new Error("User not found!"); }
+        
+        const profile = userDoc.data() as UserProfile;
+        const currentRep = (profile as any)[roleToUpdate] || { average: 0, count: 0 };
+        const newCount = currentRep.count + 1;
+        const newAverage = ((currentRep.average * currentRep.count) + ratingData.score) / newCount;
+
+        transaction.update(userToRateRef, { 
+          [roleToUpdate]: { average: newAverage, count: newCount }
+        });
+      });
+
+      // 3. Actualizar el estado de la orden para reflejar que ya fue calificada
+      if (ratingData.roleOfRatedUser === 'seller') {
+        await setSellerAsRated(ratingData.orderId);
+      } else if (ratingData.roleOfRatedUser === 'buyer') {
+        await setBuyerAsRated(ratingData.orderId);
+      }
+      
+      toast({
         title: "¡Gracias por tu opinión!",
         description: "Tu calificación ha sido guardada."
-    })
-  }, [orderContext, user, toast, addSellerRating]);
-  
-  const getRatingsForUser = useCallback(async (userId: string): Promise<Rating[]> => {
-    if (!userId) return [];
-    const q = query(collection(db, "ratings"), where("ratedUserId", "==", userId), orderBy("createdAt", "desc"));
-    const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map(doc => ({id: doc.id, ...doc.data()} as Rating));
-  }, []);
+      });
+
+    } catch (error: any) {
+        console.error("Error al agregar la calificación:", error);
+        toast({
+            variant: "destructive",
+            title: "Error al calificar",
+            description: "No se pudo guardar tu calificación. Intenta de nuevo."
+        });
+    }
+  }, [user, toast, setSellerAsRated, setBuyerAsRated]);
 
   const value = useMemo(() => ({
     addRating,
-    getRatingsForUser,
-    isLoaded
-  }), [addRating, getRatingsForUser, isLoaded]);
+    isLoaded,
+    // getRatingsForUser ya no es necesario aquí, se podría mover a un hook si se necesita
+  }), [addRating, isLoaded]);
 
   return (
     <RatingContext.Provider value={value}>
@@ -96,5 +86,3 @@ export const RatingProvider = ({ children }: { children: ReactNode }) => {
     </RatingContext.Provider>
   );
 };
-
-    
