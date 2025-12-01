@@ -217,21 +217,21 @@ export function PantallaDeOportunidad() {
                 title="Quiero Comprar"
                 description="Descubrí sabores únicos cerca tuyo."
                 buttonText="Explorar Comidas"
-                onClick={() => handleNavigate('/tienda')}
+                onClick={() => handleNavigate('/')}
               />
               <ActionCard3D
                 icon={<Utensils className="w-10 h-10" />}
                 title="Quiero Vender"
                 description="Publicá tus platos y gestioná tu tienda."
                 buttonText="Acceder al Panel"
-                onClick={() => handleNavigate('/vendedor')}
+                onClick={() => handleNavigate('/dashboard/vendedor')}
               />
               <ActionCard3D
                 icon={<Bike className="w-10 h-10" />}
                 title="Quiero Repartir"
                 description="Generá ingresos en tu tiempo libre."
                 buttonText="Ver Envíos Disponibles"
-                onClick={() => handleNavigate('/repartidor')}
+                onClick={() => handleNavigate('/dashboard/repartidor')}
               />
             </div>
           </section>
@@ -296,21 +296,21 @@ export function PantallaDeOportunidad() {
                             title="Quiero Comprar"
                             description="Descubrí sabores únicos."
                             buttonText="Comprar"
-                            onClick={() => handleNavigate('/tienda')}
+                            onClick={() => handleNavigate('/')}
                         />
                         <ActionPill
                             icon={<Utensils className="w-4 h-4"/>}
                             title="Quiero Vender"
                             description="Publicá tus platos."
                             buttonText="Vender"
-                            onClick={() => handleNavigate('/vendedor')}
+                            onClick={() => handleNavigate('/dashboard/vendedor')}
                         />
                         <ActionPill
                             icon={<Bike className="w-4 h-4"/>}
                             title="Quiero Repartir"
                             description="Generá ingresos extra."
                             buttonText="Repartir"
-                            onClick={() => handleNavigate('/repartidor')}
+                            onClick={() => handleNavigate('/dashboard/repartidor')}
                         />
                     </div>
                 </div>
