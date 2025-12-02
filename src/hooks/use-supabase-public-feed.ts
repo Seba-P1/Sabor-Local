@@ -91,7 +91,8 @@ export function useSupabasePublicFeed() {
                     workingDays: sellerProfileJson.workingDays,
                     shifts: sellerProfileJson.shifts,
                     sellerType: sellerProfileJson.sellerType,
-                }
+                    address: sellerProfileJson.address
+                } as any
             };
             
             return {

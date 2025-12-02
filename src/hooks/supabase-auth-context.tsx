@@ -307,7 +307,7 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
         const currentSellerProfile = (profile.seller_profile as SellerProfileData) || {};
         const mergedSellerProfile = { ...currentSellerProfile, ...data.seller_profile };
         updatePayload.seller_profile = mergedSellerProfile;
-        // Marcar al vendedor como activo si se está actualizando su perfil
+        // Siempre marcar como activo al actualizar el perfil de vendedor
         updatePayload.seller_is_active = true;
     }
     
@@ -322,20 +322,22 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
         return;
     }
     
-    console.log("[updateUserProfile] Payload:", updatePayload);
+    console.log("[updateUserProfile] Payload enviado a Supabase:", updatePayload);
     
     try {
-        const { error } = await supabase.from('users').update(updatePayload).eq('id', user.id);
+        const { error } = await supabase
+            .from('users')
+            .update(updatePayload)
+            .eq('id', user.id); // <- **Asegurar que se modifica solo la fila del usuario**
+
         if (error) {
-            console.error("[updateUserProfile] Error:", error);
-            toast({ variant: "destructive", title: "Error al actualizar", description: error.message });
+            console.error("[updateUserProfile] Error en Supabase:", error);
+            toast({ variant: "destructive", title: "Error al actualizar", description: `La base de datos rechazó el cambio: ${error.message}` });
+            throw new Error(error.message);
         } else {
-            const { data: updatedProfile, error: fetchError } = await supabase.from('users').select('*').eq('id', user.id).single();
-            if (fetchError) {
-               console.error("[updateUserProfile] Error refetching:", fetchError);
-            } else {
-               setProfile(updatedProfile);
-            }
+            console.log("[updateUserProfile] ✅ Éxito. Refrescando perfil local...");
+            const { data: updatedProfile } = await supabase.from('users').select('*').eq('id', user.id).single();
+            setProfile(updatedProfile);
         }
     } catch (err: any) {
         console.error("[updateUserProfile] Excepción:", err);
@@ -442,7 +444,7 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
     const firebaseStyleProfile = profile ? {
       id: profile.id,
       name: profile.display_name || '',
-      email: profile.email,
+      email: profile.email || '',
       phone: profile.phone_number || '',
       avatar: profile.avatar_url || '',
       roles: profile.roles as UserRole[],

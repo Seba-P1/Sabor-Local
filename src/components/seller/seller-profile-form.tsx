@@ -71,6 +71,7 @@ export function SellerProfileForm({ initialData }: SellerProfileFormProps) {
 
   const onSellerSubmit = useCallback(async (data: SellerFormValues) => {
     if (!user) return;
+    
     setIsUploading(true);
 
     try {
@@ -95,7 +96,6 @@ export function SellerProfileForm({ initialData }: SellerProfileFormProps) {
             phone: data.phone,
             avatar: finalAvatarUrl as string,
             seller_profile: {
-                ...(initialData.seller_profile || {}),
                 storeName: data.name,
                 sellerType: data.sellerType,
                 bio: data.bio,
@@ -103,16 +103,15 @@ export function SellerProfileForm({ initialData }: SellerProfileFormProps) {
                 shippingPrice: data.shippingPrice,
                 avatar: finalAvatarUrl as string,
             },
-            // Este campo es crucial para que el vendedor aparezca en el feed público
-            seller_is_active: true,
         });
         toast({ title: "Perfil actualizado" });
     } catch (error: any) {
-        toast({ variant: "destructive", title: "Error", description: error.message });
+        toast({ variant: "destructive", title: "Error al guardar", description: error.message });
+        console.error('[onSellerSubmit] Error:', error);
     } finally {
         setIsUploading(false);
     }
-  }, [user, initialData, updateUserProfile, toast]);
+  }, [user, updateUserProfile, toast]);
 
   const handleBannerChange = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!user) return;
@@ -132,7 +131,7 @@ export function SellerProfileForm({ initialData }: SellerProfileFormProps) {
       await updateUserProfile({ seller_profile: { bannerUrl: result.imageUrl } });
       toast({ title: "Banner actualizado" });
     } catch (error: any) {
-      toast({ title: "Error", description: error.message, variant: "destructive" });
+      toast({ title: "Error al subir banner", description: error.message, variant: "destructive" });
     } finally {
       setIsUploading(false);
     }
@@ -169,7 +168,7 @@ export function SellerProfileForm({ initialData }: SellerProfileFormProps) {
                                  const file = e.target.files?.[0];
                                  if (file) {
                                     setAvatarPreview(URL.createObjectURL(file));
-                                    field.onChange(file); // Pasar el objeto File directamente
+                                    field.onChange(file);
                                  }
                               }}
                            />
