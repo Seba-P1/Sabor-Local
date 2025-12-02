@@ -1,4 +1,3 @@
-
 "use client";
 
 import type { ReactNode } from "react";
@@ -260,6 +259,7 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
       
       if (error) {
         console.error('[refreshProfile] ❌ Error:', error);
+        
         if (error.code === 'PGRST116') {
           console.warn('[refreshProfile] ⚠️ Perfil aún no existe en public.users');
           toast({
@@ -289,56 +289,55 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
   }, [user, supabase, toast]);
 
   const updateUserProfile = useCallback(async (data: Partial<UserProfile>) => {
-    if (!user || !profile) {
-      console.error("[updateUserProfile] No hay usuario o perfil para actualizar.");
+    if (!user) {
+      toast({ variant: "destructive", title: "Error", description: "Sesión no encontrada. Por favor, recarga la página." });
       return;
     }
     
     setIsLoading(true);
     
-    const updatePayload: { [key: string]: any } = {};
-    if (data.name !== undefined) updatePayload.display_name = data.name;
-    if (data.phone !== undefined) updatePayload.phone_number = data.phone;
-    if (data.avatar !== undefined) updatePayload.avatar_url = data.avatar;
-    if (data.roles !== undefined) updatePayload.roles = data.roles;
-    if (data.address !== undefined) updatePayload.address = data.address;
-
-    if (data.seller_profile) {
-        const currentSellerProfile = (profile.seller_profile as SellerProfileData) || {};
-        const mergedSellerProfile = { ...currentSellerProfile, ...data.seller_profile };
-        updatePayload.seller_profile = mergedSellerProfile;
-        // Siempre marcar como activo al actualizar el perfil de vendedor
-        updatePayload.seller_is_active = true;
-    }
-    
-    if (data.buyer_profile) {
-        const currentBuyerProfile = (profile.buyer_profile as BuyerProfileData) || {};
-        updatePayload.buyer_profile = { ...currentBuyerProfile, ...data.buyer_profile };
-    }
-
-    if (Object.keys(updatePayload).length === 0) {
-        console.warn("[updateUserProfile] No hay datos para actualizar.");
-        setIsLoading(false);
-        return;
-    }
-    
-    console.log("[updateUserProfile] Payload enviado a Supabase:", updatePayload);
-    
     try {
-        const { error } = await supabase
-            .from('users')
-            .update(updatePayload)
-            .eq('id', user.id); // <- **Asegurar que se modifica solo la fila del usuario**
+      const updatePayload: { [key: string]: any } = {};
+      if (data.name !== undefined) updatePayload.display_name = data.name;
+      if (data.phone !== undefined) updatePayload.phone_number = data.phone;
+      if (data.avatar !== undefined) updatePayload.avatar_url = data.avatar;
+      if (data.roles !== undefined) updatePayload.roles = data.roles;
+      if (data.address !== undefined) updatePayload.address = data.address;
 
-        if (error) {
-            console.error("[updateUserProfile] Error en Supabase:", error);
-            toast({ variant: "destructive", title: "Error al actualizar", description: `La base de datos rechazó el cambio: ${error.message}` });
-            throw new Error(error.message);
-        } else {
-            console.log("[updateUserProfile] ✅ Éxito. Refrescando perfil local...");
-            const { data: updatedProfile } = await supabase.from('users').select('*').eq('id', user.id).single();
-            setProfile(updatedProfile);
-        }
+      if (data.seller_profile) {
+          const currentSellerProfile = (profile?.seller_profile as SellerProfileData) || {};
+          const mergedSellerProfile = { ...currentSellerProfile, ...data.seller_profile };
+          updatePayload.seller_profile = mergedSellerProfile;
+          updatePayload.seller_is_active = true; // Critical fix: always activate seller on profile update
+      }
+      
+      if (data.buyer_profile) {
+          const currentBuyerProfile = (profile?.buyer_profile as BuyerProfileData) || {};
+          updatePayload.buyer_profile = { ...currentBuyerProfile, ...data.buyer_profile };
+      }
+
+      if (Object.keys(updatePayload).length === 0) {
+          console.warn("[updateUserProfile] No hay datos para actualizar.");
+          setIsLoading(false);
+          return;
+      }
+      
+      console.log("[updateUserProfile] Payload enviado a Supabase:", updatePayload);
+      
+      const { error } = await supabase
+          .from('users')
+          .update(updatePayload)
+          .eq('id', user.id); // <- CRITICAL FIX FOR RLS
+
+      if (error) {
+          console.error("[updateUserProfile] Error en Supabase:", error);
+          toast({ variant: "destructive", title: "Error al actualizar", description: `La base de datos rechazó el cambio: ${error.message}` });
+          throw new Error(error.message);
+      } else {
+          console.log("[updateUserProfile] ✅ Éxito. Refrescando perfil local...");
+          const { data: updatedProfile } = await supabase.from('users').select('*').eq('id', user.id).single();
+          setProfile(updatedProfile);
+      }
     } catch (err: any) {
         console.error("[updateUserProfile] Excepción:", err);
         toast({ variant: "destructive", title: "Error inesperado", description: err.message });

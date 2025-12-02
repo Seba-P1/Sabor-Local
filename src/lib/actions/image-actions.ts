@@ -1,7 +1,6 @@
-
 "use server";
 
-import { createServerClient as createSupabaseServerClient } from '@supabase/ssr'
+import { createServerClient } from '@supabase/ssr'
 import { cookies } from "next/headers";
 import { nanoid } from "nanoid";
 import { compressImage } from '../image-compression';
@@ -13,48 +12,52 @@ interface UploadResult {
 }
 
 const determineBucket = (path: string): 'products' | 'avatars' | 'banners' => {
-  if (path.includes('products')) return 'products';
-  if (path.includes('banners')) return 'banners';
+  if (path?.includes('products')) return 'products';
+  if (path?.includes('banners')) return 'banners';
   return 'avatars';
 };
 
 export async function uploadAndProcessImage(formData: FormData): Promise<UploadResult> {
   const imageFile = formData.get("image") as File | null;
-  const userId = formData.get("userId") as string;
-  const path = formData.get("path") as string | null;
+  const pathHint = formData.get("path") as string | null;
 
   const cookieStore = cookies();
-  const supabase = createSupabaseServerClient(
+  const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
       cookies: {
         getAll: () => cookieStore.getAll(),
-        set: (name, value, options) => cookieStore.set(name, value, options),
-        remove: (name, options) => cookieStore.delete(name, options),
+        setAll: (cookiesToSet) => {
+          try {
+            cookiesToSet.forEach(({ name, value, options }) => 
+                cookieStore.set(name, value, options)
+            );
+          } catch {
+            // Ignored for Server Actions
+          }
+        }
       },
     }
   );
 
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
 
-  if (!user) {
-    return { success: false, message: "No autenticado: inicia sesión antes de subir imágenes." };
+  if (authError || !user) {
+    console.error("[Server Action] ❌ No autenticado:", authError?.message);
+    return { success: false, message: "Sesión expirada o inválida. Recarga la página." };
   }
   
   if (!imageFile) {
-    return { success: false, message: "No se proporcionó ningún archivo." };
-  }
-  if (!userId || user.id !== userId) {
-    return { success: false, message: "Permiso denegado." };
+    return { success: false, message: "No se recibió ningún archivo." };
   }
   
-  const bucket = determineBucket(path || 'avatars');
-  
+  const bucket = determineBucket(pathHint || 'avatars');
   const imageId = nanoid();
   const fileExtension = imageFile.name.split('.').pop() || 'webp';
-  const fileName = `${imageId}.${fileExtension}`;
-  const filePath = `${userId}/${fileName}`;
+  
+  // Secure path using server-side user ID
+  const filePath = `${user.id}/${imageId}.${fileExtension}`;
   
   try {
     const compressedFile = await compressImage(imageFile);
@@ -64,26 +67,26 @@ export async function uploadAndProcessImage(formData: FormData): Promise<UploadR
       .upload(filePath, compressedFile, {
         cacheControl: '3600',
         upsert: true,
+        contentType: compressedFile.type,
       });
 
     if (error) {
-      console.error(`[Server Action] Error de Supabase:`, error);
-      throw error;
+      console.error(`[Server Action] ❌ Error Storage:`, error);
+      throw new Error(`Error al guardar en storage: ${error.message}`);
     }
 
     const { data: { publicUrl } } = supabase.storage
       .from(bucket)
       .getPublicUrl(data.path);
 
-    console.log(`[Server Action] ✅ Imagen subida a ${bucket}: ${publicUrl}`);
-    
+    console.log(`[Server Action] ✅ Éxito: ${publicUrl}`);
     return { success: true, imageUrl: publicUrl };
 
   } catch (error: any) {
-    console.error(`[Server Action] ❌ Error al subir imagen:`, error);
+    console.error(`[Server Action] ❌ Excepción:`, error);
     return { 
       success: false, 
-      message: error.message || "Error del servidor al procesar la imagen." 
+      message: error.message || "Error interno del servidor." 
     };
   }
 }

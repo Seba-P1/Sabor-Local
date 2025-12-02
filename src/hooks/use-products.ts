@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from 'react';
@@ -39,7 +38,7 @@ export function useProducts() {
         const supabase = createClient();
         const { data, error: fetchError } = await supabase
           .from('products')
-          .select('id, name, description, price, category, image_url, is_active, stock, created_at')
+          .select('*, seller:seller_id(*)')
           .eq('seller_id', user.id)
           .order('created_at', { ascending: false });
 
@@ -50,6 +49,11 @@ export function useProducts() {
           return;
         }
         
+        console.log(`✅ Productos recibidos: ${data.length}`);
+        if(data.length === 0) {
+            console.log("ℹ️ No hay productos para este vendedor");
+        }
+
         const mappedProducts: Product[] = data.map((p: any) => ({
             id: p.id,
             name: p.name,
@@ -60,8 +64,8 @@ export function useProducts() {
             stock: p.stock || 0,
             isActive: p.is_active,
             sellerId: user.id,
-            seller: userProfile as any,
-            variants: [],
+            seller: userProfile as any, // Should be enriched from the query
+            variants: p.variants || [],
             createdAt: new Date(p.created_at) as any,
         }));
         setProducts(mappedProducts);
@@ -78,10 +82,9 @@ export function useProducts() {
     };
 
     fetchProducts();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id, userProfile?.id]); // Depender solo de los IDs previene el bucle
+  }, [user?.id, userProfile?.id]); 
 
-  const addProduct = useCallback(async (productData: Omit<Product, 'id' | 'seller' | 'createdAt' | 'sellerId' | 'isActive'>): Promise<Product | null> => {
+  const addProduct = useCallback(async (productData: Omit<Product, 'id' | 'seller' | 'createdAt' | 'sellerId'>): Promise<Product | null> => {
     if (!user?.id || !userProfile) {
       throw new Error('Usuario no autenticado');
     }
@@ -97,11 +100,12 @@ export function useProducts() {
                 price: productData.basePrice,
                 category: productData.category,
                 image_url: productData.images[0] || null,
-                is_active: true,
+                is_active: productData.isActive,
                 is_available: (productData.stock || 0) > 0,
                 stock: productData.stock || 0,
+                variants: productData.variants as any || [],
             })
-            .select('id, name, description, price, category, image_url, is_active, stock, created_at')
+            .select('*, seller:seller_id(*)')
             .single();
 
         if (error) throw error;
@@ -117,7 +121,7 @@ export function useProducts() {
           isActive: data.is_active,
           sellerId: user.id,
           seller: userProfile as any,
-          variants: [],
+          variants: (data.variants as any) || [],
           createdAt: new Date(data.created_at) as any,
         };
         
@@ -152,6 +156,7 @@ export function useProducts() {
         updatePayload.stock = productData.stock;
         updatePayload.is_available = productData.stock > 0;
       }
+      if (productData.variants !== undefined) updatePayload.variants = productData.variants;
       
       const { error } = await supabase
         .from('products')
@@ -187,16 +192,14 @@ export function useProducts() {
         const supabase = createClient();
         const { error } = await supabase
             .from('products')
-            .update({ is_active: false })
+            .delete()
             .eq('id', productId)
             .eq('seller_id', user.id);
         
         if (error) throw error;
         
-        setProducts(prev => 
-            prev.map(p => p.id === productId ? { ...p, isActive: false } : p)
-        );
-        toast({ title: "Producto eliminado", description: "El producto ha sido desactivado."});
+        setProducts(prev => prev.filter(p => p.id !== productId));
+        toast({ title: "Producto eliminado", description: "El producto ha sido eliminado permanentemente."});
         
     } catch (err: any) {
       setError(err);
@@ -209,35 +212,41 @@ export function useProducts() {
   }, [user, toast]);
 
   const getProductById = useCallback(async (sellerId: string, productId: string): Promise<Product | null> => {
-    if (!userProfile) return null;
-    
     try {
         const supabase = createClient();
-        const { data, error } = await supabase
+        const { data: productData, error: productError } = await supabase
             .from('products')
-            .select('*')
+            .select('*, seller:seller_id(*)')
             .eq('id', productId)
             .eq('seller_id', sellerId)
             .single();
             
-        if (error) {
-            if (error.code === 'PGRST116') return null;
-            throw error;
+        if (productError) {
+            if (productError.code === 'PGRST116') return null;
+            throw productError;
         }
+
+        const seller = productData.seller as any;
         
         return {
-          id: data.id,
-          name: data.name,
-          description: data.description || '',
-          basePrice: Number(data.price),
-          images: data.image_url ? [data.image_url] : [],
-          category: data.category,
-          stock: data.stock || 0,
-          isActive: data.is_active,
-          sellerId: data.seller_id,
-          seller: userProfile as any,
-          variants: [],
-          createdAt: new Date(data.created_at) as any,
+          id: productData.id,
+          name: productData.name,
+          description: productData.description || '',
+          basePrice: Number(productData.price),
+          images: productData.image_url ? [productData.image_url] : [],
+          category: productData.category,
+          stock: productData.stock || 0,
+          isActive: productData.is_active,
+          sellerId: productData.seller_id,
+          seller: {
+              id: seller.id,
+              name: seller.display_name,
+              avatar: seller.avatar_url,
+              roles: seller.roles,
+              seller_profile: seller.seller_profile as any,
+          },
+          variants: (productData.variants as any) || [],
+          createdAt: new Date(productData.created_at) as any,
         };
         
     } catch(err: any) {
@@ -249,8 +258,8 @@ export function useProducts() {
         });
         return null;
     }
-  }, [userProfile, toast]);
-
+  }, [toast]);
+  
   return { 
     products, 
     isLoading: loading,

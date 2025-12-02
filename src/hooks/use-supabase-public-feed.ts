@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -6,24 +5,18 @@ import { createClient } from '@/lib/supabase/client';
 import type { Database } from '@/types/supabase';
 import type { Product, PublicUserProfile } from '@/types';
 
-// Tipos de Supabase para mayor claridad
 type SupabaseProduct = Database['public']['Tables']['products']['Row'];
 type SupabaseUser = Database['public']['Tables']['users']['Row'];
 
-// Tipo para el producto con el perfil del vendedor anidado desde la consulta
 type ProductWithSellerProfile = SupabaseProduct & {
   seller: SupabaseUser | null;
 };
 
-// El estado que expondrá nuestro hook
 interface PublicFeedState {
   products: Product[];
   sellers: PublicUserProfile[];
 }
 
-/**
- * Hook para obtener el feed público (productos y vendedores) desde Supabase.
- */
 export function useSupabasePublicFeed() {
   const [data, setData] = useState<PublicFeedState | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -79,10 +72,7 @@ export function useSupabasePublicFeed() {
                 seller_profile: {
                     storeName: sellerProfile.seller_business_name || '',
                     bio: sellerProfile.seller_description || '',
-                    reputation: {
-                        average: sellerProfile.seller_reputation || 0,
-                        count: 0
-                    },
+                    reputation: sellerProfileJson.reputation || { average: sellerProfile.seller_reputation || 0, count: 0},
                     avatar: sellerProfile.avatar_url || '',
                     shippingPrice: sellerProfileJson.shippingPrice || 0,
                     bannerUrl: sellerProfileJson.bannerUrl,
