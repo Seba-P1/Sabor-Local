@@ -8,9 +8,9 @@ import { sellerSchema, type SellerFormValues } from "@/lib/validators/seller";
 import { useUser } from "@/hooks/use-user";
 import { useToast } from "@/hooks/use-toast";
 import { uploadAndProcessImage } from "@/lib/actions/image-actions";
-import { compressImage } from "@/lib/image-compression";
 import { cn } from "@/lib/utils";
 import type { UserProfile } from "@/types";
+import Image from "next/image";
 
 // UI Components
 import { Button } from "@/components/ui/button";
@@ -69,7 +69,7 @@ export function SellerProfileForm({ initialData }: SellerProfileFormProps) {
 
   const { register, handleSubmit, control, formState: { errors, isSubmitting } } = form;
 
-  const onSellerSubmit: SubmitHandler<SellerFormValues> = useCallback(async (data) => {
+  const onSellerSubmit = useCallback(async (data: SellerFormValues) => {
     if (!user) return;
     setIsUploading(true);
 
@@ -95,7 +95,7 @@ export function SellerProfileForm({ initialData }: SellerProfileFormProps) {
             phone: data.phone,
             avatar: finalAvatarUrl as string,
             seller_profile: {
-                ...initialData.seller_profile,
+                ...(initialData.seller_profile || {}),
                 storeName: data.name,
                 sellerType: data.sellerType,
                 bio: data.bio,
@@ -103,6 +103,8 @@ export function SellerProfileForm({ initialData }: SellerProfileFormProps) {
                 shippingPrice: data.shippingPrice,
                 avatar: finalAvatarUrl as string,
             },
+            // Este campo es crucial para que el vendedor aparezca en el feed público
+            seller_is_active: true,
         });
         toast({ title: "Perfil actualizado" });
     } catch (error: any) {
@@ -110,7 +112,7 @@ export function SellerProfileForm({ initialData }: SellerProfileFormProps) {
     } finally {
         setIsUploading(false);
     }
-  }, [user, initialData.seller_profile, updateUserProfile, toast]);
+  }, [user, initialData, updateUserProfile, toast]);
 
   const handleBannerChange = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!user) return;

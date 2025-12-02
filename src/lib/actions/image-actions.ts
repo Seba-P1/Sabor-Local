@@ -1,8 +1,10 @@
 
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { createServerClient as createSupabaseServerClient } from '@supabase/ssr'
+import { cookies } from "next/headers";
 import { nanoid } from "nanoid";
+import { compressImage } from '../image-compression';
 
 interface UploadResult {
     success: boolean;
@@ -10,49 +12,58 @@ interface UploadResult {
     message?: string;
 }
 
-/**
- * Determina el bucket de Supabase correcto basado en la ruta proporcionada.
- * @param path La ruta contextual de la imagen.
- * @returns El nombre del bucket ('products', 'avatars', 'banners').
- */
 const determineBucket = (path: string): 'products' | 'avatars' | 'banners' => {
-  if (path.includes('products/') || path.includes('product')) return 'products';
-  if (path.includes('banners/') || path.includes('banner')) return 'banners';
-  return 'avatars'; // Por defecto (avatares de perfil)
+  if (path.includes('products')) return 'products';
+  if (path.includes('banners')) return 'banners';
+  return 'avatars';
 };
-
 
 export async function uploadAndProcessImage(formData: FormData): Promise<UploadResult> {
   const imageFile = formData.get("image") as File | null;
   const userId = formData.get("userId") as string;
-  let path = formData.get("path") as string | null;
-  
-  const supabase = await createClient();
+  const path = formData.get("path") as string | null;
 
-  // Validaciones
+  const cookieStore = cookies();
+  const supabase = createSupabaseServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookies: {
+        getAll: () => cookieStore.getAll(),
+        set: (name, value, options) => cookieStore.set(name, value, options),
+        remove: (name, options) => cookieStore.delete(name, options),
+      },
+    }
+  );
+
+  const { data: { user } } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { success: false, message: "No autenticado: inicia sesión antes de subir imágenes." };
+  }
+  
   if (!imageFile) {
     return { success: false, message: "No se proporcionó ningún archivo." };
   }
-  if (!userId) {
-    return { success: false, message: "No se proporcionó el ID de usuario." };
+  if (!userId || user.id !== userId) {
+    return { success: false, message: "Permiso denegado." };
   }
-
-  // Determinar bucket según el tipo de imagen
+  
   const bucket = determineBucket(path || 'avatars');
   
-  // Generar nombre único
   const imageId = nanoid();
   const fileExtension = imageFile.name.split('.').pop() || 'webp';
   const fileName = `${imageId}.${fileExtension}`;
   const filePath = `${userId}/${fileName}`;
   
   try {
-    // Subir a Supabase Storage
+    const compressedFile = await compressImage(imageFile);
+
     const { data, error } = await supabase.storage
       .from(bucket)
-      .upload(filePath, imageFile, {
+      .upload(filePath, compressedFile, {
         cacheControl: '3600',
-        upsert: true, // Permitir sobreescribir
+        upsert: true,
       });
 
     if (error) {
@@ -60,7 +71,6 @@ export async function uploadAndProcessImage(formData: FormData): Promise<UploadR
       throw error;
     }
 
-    // Obtener URL pública
     const { data: { publicUrl } } = supabase.storage
       .from(bucket)
       .getPublicUrl(data.path);
