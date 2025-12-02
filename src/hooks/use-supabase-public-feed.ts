@@ -1,11 +1,10 @@
 
-
 "use client";
 
 import { useState, useEffect } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import type { Database } from '@/types/supabase';
-import type { Product, PublicUserProfile, Reputation } from '@/types';
+import type { Product, PublicUserProfile } from '@/types';
 
 // Tipos de Supabase para mayor claridad
 type SupabaseProduct = Database['public']['Tables']['products']['Row'];
@@ -24,7 +23,6 @@ interface PublicFeedState {
 
 /**
  * Hook para obtener el feed público (productos y vendedores) desde Supabase.
- * Reemplaza la funcionalidad de `use-public-feed.ts` que usaba Firestore.
  */
 export function useSupabasePublicFeed() {
   const [data, setData] = useState<PublicFeedState | null>(null);
@@ -39,7 +37,6 @@ export function useSupabasePublicFeed() {
       const supabase = createClient();
 
       try {
-        // 1. Obtener productos activos y disponibles, con la información del vendedor anidada.
         const { data: productsData, error: productsError } = await supabase
           .from('products')
           .select(`
@@ -52,7 +49,8 @@ export function useSupabasePublicFeed() {
               seller_description,
               seller_reputation,
               seller_is_active,
-              roles
+              roles,
+              seller_profile
             )
           `)
           .eq('is_active', true)
@@ -63,53 +61,55 @@ export function useSupabasePublicFeed() {
           throw new Error(`Error al obtener productos: ${productsError.message}`);
         }
         
-        // 2. Filtrar productos que no tengan un vendedor válido o cuyo vendedor no sea activo.
         const validProductsWithSeller = (productsData as ProductWithSellerProfile[]).filter(p => 
           p.seller && 
           p.seller.seller_is_active &&
           p.seller.roles.includes('seller')
         );
 
-        // 3. Mapear los datos de Supabase (snake_case) al formato de la UI (camelCase).
         const products: Product[] = validProductsWithSeller.map(p => {
-            const sellerProfile = p.seller!; // Sabemos que no es nulo por el filtro anterior
-            
-            // Mapeo del perfil público del vendedor
+            const sellerProfile = p.seller!;
+            const sellerProfileJson = (sellerProfile.seller_profile as any) || {};
+
             const sellerPublicProfile: PublicUserProfile = {
                 id: sellerProfile.id,
                 name: sellerProfile.display_name || '',
                 avatar: sellerProfile.avatar_url || undefined,
-                roles: sellerProfile.roles as any[], // El tipo es string[], se ajusta
+                roles: sellerProfile.roles as any[],
                 seller_profile: {
                     storeName: sellerProfile.seller_business_name || '',
                     bio: sellerProfile.seller_description || '',
                     reputation: {
                         average: sellerProfile.seller_reputation || 0,
-                        count: 0 // Supabase no almacena 'count', lo dejamos en 0. Podría añadirse si es necesario.
+                        count: 0
                     },
                     avatar: sellerProfile.avatar_url || '',
-                    shippingPrice: 0 // El precio de envío no está en la tabla, se asume 0.
+                    shippingPrice: sellerProfileJson.shippingPrice || 0,
+                    bannerUrl: sellerProfileJson.bannerUrl,
+                    manualStatus: sellerProfileJson.manualStatus,
+                    temporaryCloseUntil: sellerProfileJson.temporaryCloseUntil,
+                    workingDays: sellerProfileJson.workingDays,
+                    shifts: sellerProfileJson.shifts,
+                    sellerType: sellerProfileJson.sellerType,
                 }
             };
             
-            // Mapeo del producto
             return {
                 id: p.id,
                 name: p.name,
                 description: p.description || '',
                 basePrice: p.price,
-                images: p.image_url ? [p.image_url] : [], // Supabase tiene una sola imagen
+                images: p.image_url ? [p.image_url] : [],
                 category: p.category,
                 stock: p.stock || 0,
                 isActive: p.is_active,
                 sellerId: p.seller_id,
                 seller: sellerPublicProfile,
-                variants: [], // La estructura de variantes no está en Supabase, se deja vacío.
-                createdAt: new Date(p.created_at) as any, // Convertir a Timestamp o Date si es necesario
+                variants: [],
+                createdAt: new Date(p.created_at) as any,
             };
         });
 
-        // 4. Obtener una lista única de vendedores activos a partir de los productos filtrados.
         const sellersMap = new Map<string, PublicUserProfile>();
         products.forEach(p => {
             if (!sellersMap.has(p.seller.id)) {

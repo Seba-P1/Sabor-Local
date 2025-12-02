@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useState, useCallback, useEffect, useRef } from "react";
+import React, { useState, useCallback, useRef } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { sellerSchema, type SellerFormValues } from "@/lib/validators/seller";
@@ -69,21 +69,23 @@ export function SellerProfileForm({ initialData }: SellerProfileFormProps) {
 
   const { register, handleSubmit, control, formState: { errors, isSubmitting } } = form;
 
-  const onSubmit = useCallback(async (data: SellerFormValues) => {
+  const onSellerSubmit: SubmitHandler<SellerFormValues> = useCallback(async (data) => {
     if (!user) return;
     setIsUploading(true);
 
     try {
         let finalAvatarUrl = data.avatar;
-        if (data.avatar instanceof FileList && data.avatar[0]) {
-            const compressedFile = await compressImage(data.avatar[0]);
+        if (data.avatar instanceof File) {
+            console.log('[onSellerSubmit] Subiendo avatar...');
             const formData = new FormData();
-            formData.append('image', compressedFile);
+            formData.append('image', data.avatar);
             formData.append('userId', user.id);
             formData.append('path', `avatars/${user.id}`);
+            
             const result = await uploadAndProcessImage(formData);
-            if (!result.success) throw new Error(result.message || 'Error al subir avatar');
+            if (!result.success || !result.imageUrl) throw new Error(result.message || 'Error al subir avatar');
             finalAvatarUrl = result.imageUrl;
+            console.log('[onSellerSubmit] Avatar subido:', finalAvatarUrl);
         }
 
         const fullAddress = `${data.street || ''} ${data.streetNumber || ''}`.trim();
@@ -117,9 +119,8 @@ export function SellerProfileForm({ initialData }: SellerProfileFormProps) {
     
     setIsUploading(true);
     try {
-      const compressedFile = await compressImage(file);
       const formData = new FormData();
-      formData.append('image', compressedFile);
+      formData.append('image', file);
       formData.append('userId', user.id);
       formData.append('path', `banners/${user.id}`);
       
@@ -137,7 +138,7 @@ export function SellerProfileForm({ initialData }: SellerProfileFormProps) {
 
   return (
     <div className="space-y-6">
-      <form onSubmit={handleSubmit(onSubmit)}>
+      <form onSubmit={handleSubmit(onSellerSubmit)}>
         <Card>
           <CardHeader>
             <CardTitle>Información Pública</CardTitle>
@@ -153,7 +154,25 @@ export function SellerProfileForm({ initialData }: SellerProfileFormProps) {
                 <div>
                     <h4 className="font-medium text-sm mb-1">Foto de Perfil</h4>
                     <p className="text-xs text-muted-foreground mb-3">Recomendado: 500x500px.</p>
-                    <Input type="file" className="hidden" ref={avatarInputRef} {...register("avatar")} onChange={(e) => { form.setValue("avatar", e.target.files); setAvatarPreview(e.target.files ? URL.createObjectURL(e.target.files[0]) : null); }} accept="image/*" />
+                     <Controller
+                        name="avatar"
+                        control={control}
+                        render={({ field }) => (
+                           <Input
+                              type="file"
+                              className="hidden"
+                              ref={avatarInputRef}
+                              accept="image/*"
+                              onChange={(e) => {
+                                 const file = e.target.files?.[0];
+                                 if (file) {
+                                    setAvatarPreview(URL.createObjectURL(file));
+                                    field.onChange(file); // Pasar el objeto File directamente
+                                 }
+                              }}
+                           />
+                        )}
+                     />
                     <Button type="button" variant="outline" size="sm" onClick={() => avatarInputRef.current?.click()}>Cambiar imagen</Button>
                 </div>
             </div>
@@ -205,5 +224,3 @@ export function SellerProfileForm({ initialData }: SellerProfileFormProps) {
     </div>
   );
 }
-
-    
