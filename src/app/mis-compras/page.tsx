@@ -91,15 +91,9 @@ function EmptyState() {
 
 export default function MisComprasPage() {
     const { user, isLoaded: userLoaded } = useUser();
-    const { orders, loadUserOrders, isLoaded: ordersLoaded } = useOrders();
+    const { orders, isLoaded: ordersLoaded } = useOrders(user?.id);
     const { getSellerById, isLoaded: sellersLoaded } = useSellers();
     const [sellersMap, setSellersMap] = useState<Map<string, PublicUserProfile>>(new Map());
-
-    useEffect(() => {
-        if (user && userLoaded) {
-            loadUserOrders(user.id);
-        }
-    }, [user, userLoaded, loadUserOrders]);
 
     useEffect(() => {
         const fetchSellers = async () => {

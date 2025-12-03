@@ -1,14 +1,16 @@
 "use server";
 
-import { createServerClient } from '@supabase/ssr'
+import { createServerClient } from '@supabase/ssr';
 import { cookies } from "next/headers";
 import { nanoid } from "nanoid";
-import { compressImage } from '../image-compression';
+import { compressImage } from '../image-compression'; // Asegúrate de que esta importación sea correcta en tu proyecto
 
+// Definición de tipos para respuesta estructurada
 interface UploadResult {
-    success: boolean;
-    imageUrl?: string;
-    message?: string;
+  success: boolean;
+  imageUrl?: string;
+  message?: string;
+  errorDetail?: string; // Para debugging interno
 }
 
 const determineBucket = (path: string): 'products' | 'avatars' | 'banners' => {
@@ -21,7 +23,14 @@ export async function uploadAndProcessImage(formData: FormData): Promise<UploadR
   const imageFile = formData.get("image") as File | null;
   const pathHint = formData.get("path") as string | null;
 
-  const cookieStore = cookies();
+  // 1. Validación temprana (Fail Fast)
+  if (!imageFile) {
+    return { success: false, message: "No se recibió ningún archivo de imagen." };
+  }
+
+  // ✅ CORRECCIÓN CRÍTICA PARA NEXT.JS 15: await cookies()
+  const cookieStore = await cookies();
+  
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -29,40 +38,44 @@ export async function uploadAndProcessImage(formData: FormData): Promise<UploadR
       cookies: {
         getAll: () => cookieStore.getAll(),
         setAll: (cookiesToSet) => {
-          try {
-            cookiesToSet.forEach(({ name, value, options }) => 
-                cookieStore.set(name, value, options)
-            );
-          } catch {
-            // Ignored for Server Actions
-          }
-        }
+           try {
+             cookiesToSet.forEach(({ name, value, options }) => 
+               cookieStore.set(name, value, options)
+             )
+           } catch {
+             // Ignoramos errores de seteo en Server Action (manejado por Middleware)
+           }
+        },
       },
     }
   );
 
+  // 2. Autenticación y Seguridad
   const { data: { user }, error: authError } = await supabase.auth.getUser();
 
   if (authError || !user) {
-    console.error("[Server Action] ❌ No autenticado:", authError?.message);
-    return { success: false, message: "Sesión expirada o inválida. Recarga la página." };
+    console.error("[Server Action] ❌ Fallo de Autenticación:", authError?.message);
+    return { 
+      success: false, 
+      message: "Sesión expirada o inválida. Por favor, recarga la página." 
+    };
   }
-  
-  if (!imageFile) {
-    return { success: false, message: "No se recibió ningún archivo." };
-  }
-  
+
+  // 3. Preparación del archivo alineada con RLS
+  // RLS Policy: (storage.foldername(name))[1] = auth.uid()
+  // Por eso el path DEBE empezar con user.id
   const bucket = determineBucket(pathHint || 'avatars');
   const imageId = nanoid();
-  const fileExtension = imageFile.name.split('.').pop() || 'webp';
+  const fileExtension = imageFile.name.split('.').pop()?.toLowerCase() || 'webp';
   
-  // Secure path using server-side user ID
+  // Secure path structure: {userId}/{imageId}.{ext}
   const filePath = `${user.id}/${imageId}.${fileExtension}`;
-  
+
   try {
+    // 4. Procesamiento y Subida
     const compressedFile = await compressImage(imageFile);
 
-    const { data, error } = await supabase.storage
+    const { data, error: uploadError } = await supabase.storage
       .from(bucket)
       .upload(filePath, compressedFile, {
         cacheControl: '3600',
@@ -70,23 +83,29 @@ export async function uploadAndProcessImage(formData: FormData): Promise<UploadR
         contentType: compressedFile.type,
       });
 
-    if (error) {
-      console.error(`[Server Action] ❌ Error Storage:`, error);
-      throw new Error(`Error al guardar en storage: ${error.message}`);
+    if (uploadError) {
+      console.error(`[Server Action] ❌ Error Storage Upload:`, uploadError);
+      return { 
+        success: false, 
+        message: "Error de permisos o almacenamiento al guardar la imagen.", 
+        errorDetail: uploadError.message 
+      };
     }
 
+    // 5. Generación de URL
     const { data: { publicUrl } } = supabase.storage
       .from(bucket)
       .getPublicUrl(data.path);
 
-    console.log(`[Server Action] ✅ Éxito: ${publicUrl}`);
+    console.log(`[Server Action] ✅ Imagen subida: ${publicUrl}`);
     return { success: true, imageUrl: publicUrl };
 
   } catch (error: any) {
     console.error(`[Server Action] ❌ Excepción:`, error);
-    return { 
-      success: false, 
-      message: error.message || "Error interno del servidor." 
+    return {
+      success: false,
+      message: "Ocurrió un error inesperado al procesar la imagen.",
+      errorDetail: error.message
     };
   }
 }

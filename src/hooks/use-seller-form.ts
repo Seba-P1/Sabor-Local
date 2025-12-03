@@ -1,4 +1,5 @@
 "use client";
+
 import { useState, useCallback } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -30,38 +31,43 @@ export const useSellerForm = (initialData: UserProfile) => {
     },
   });
 
+  // Función auxiliar mejorada para manejar la respuesta del Server Action
   const uploadImage = useCallback(async (file: File, pathPrefix: string): Promise<string> => {
     if (!user?.id) throw new Error("Usuario no autenticado. Recarga la página.");
-
+    
     const formData = new FormData();
     formData.append("image", file);
     formData.append("path", `${pathPrefix}/${user.id}`);
-
-    const result = await uploadAndProcessImage(formData);
     
+    const result = await uploadAndProcessImage(formData);
+
     if (!result.success || !result.imageUrl) {
+      // Lanzamos el error con el mensaje específico que nos devolvió el servidor
       throw new Error(result.message || "Error al subir imagen");
     }
+    
     return result.imageUrl;
   }, [user]);
 
   const onSellerSubmit = useCallback(async (data: SellerFormValues) => {
     if (!user) {
-        toast({ variant: "destructive", title: "Error", description: "No hay sesión activa." });
-        return;
+      toast({ variant: "destructive", title: "Error", description: "No hay sesión activa." });
+      return;
     }
-
+    
     setIsUploading(true);
+    
     try {
       let finalAvatarUrl = data.avatar;
-
+      
+      // Lógica clara para detectar si hay nueva imagen
       if (data.avatar instanceof File) {
         console.log("[useSellerForm] Subiendo nuevo avatar...");
         finalAvatarUrl = await uploadImage(data.avatar, "avatars");
       }
-
+      
       const fullAddress = `${data.street || ""} ${data.streetNumber || ""}`.trim();
-
+      
       const sellerProfileUpdate = {
         storeName: data.name,
         sellerType: data.sellerType,
@@ -69,47 +75,54 @@ export const useSellerForm = (initialData: UserProfile) => {
         address: fullAddress,
         shippingPrice: data.shippingPrice,
         avatar: finalAvatarUrl as string,
-        bannerUrl: initialData.seller_profile?.bannerUrl, 
+        bannerUrl: initialData.seller_profile?.bannerUrl,
       };
 
       await updateUserProfile({
         name: data.name,
         phone: data.phone,
         avatar: finalAvatarUrl as string,
+        roles: initialData.roles,
         seller_profile: sellerProfileUpdate,
       });
 
       toast({ title: "Perfil actualizado correctamente" });
+      
     } catch (error: any) {
       console.error("[onSellerSubmit] Error:", error);
-      toast({ 
-        variant: "destructive", 
-        title: "Error al guardar", 
-        description: error.message || "Ocurrió un error inesperado." 
+      toast({
+        variant: "destructive",
+        title: "Error al guardar",
+        description: error.message || "Ocurrió un error inesperado."
       });
     } finally {
       setIsUploading(false);
     }
-  }, [user, initialData.seller_profile, updateUserProfile, toast, uploadImage]);
+  }, [user, initialData, updateUserProfile, toast, uploadImage]);
 
   const handleBannerChange = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !user) return;
-
+    
     setIsUploading(true);
+    
     try {
       const imageUrl = await uploadImage(file, "banners");
-      
-      await updateUserProfile({ 
-          seller_profile: { 
-            ...(initialData.seller_profile || {}),
-            bannerUrl: imageUrl 
-          } as any
+
+      await updateUserProfile({
+        seller_profile: {
+          ...(initialData.seller_profile || {}),
+          bannerUrl: imageUrl
+        } as any
       });
-      
+
       toast({ title: "Banner actualizado" });
     } catch (error: any) {
-      toast({ variant: "destructive", title: "Error al subir banner", description: error.message });
+      toast({ 
+        variant: "destructive", 
+        title: "Error al subir banner", 
+        description: error.message 
+      });
     } finally {
       setIsUploading(false);
     }
