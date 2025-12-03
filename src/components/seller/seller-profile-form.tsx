@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useRef } from "react";
@@ -28,7 +27,8 @@ import {
     Facebook,
     Twitter,
     Storefront,
-    Person
+    Person,
+    ImagePlus
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -238,5 +238,3 @@ export function SellerProfileForm({ initialData }: SellerProfileFormProps) {
     </form>
   );
 }
-
-    

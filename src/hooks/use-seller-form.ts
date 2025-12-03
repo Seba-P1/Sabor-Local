@@ -23,7 +23,6 @@ export const useSellerForm = (initialData: UserProfile) => {
       name: initialData.name || "",
       bio: initialData.seller_profile?.bio || "",
       phone: initialData.phone || "",
-      // Nuevos campos del formulario
       storeName: initialData.seller_profile?.storeName || initialData.name || "",
       address: initialData.seller_profile?.address || "",
       socialLinks: initialData.seller_profile?.socialLinks || { instagram: '', facebook: '', twitter: ''},
