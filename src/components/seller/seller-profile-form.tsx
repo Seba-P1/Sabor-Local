@@ -18,7 +18,8 @@ import {
     User as UserIcon, 
     Pencil, 
     Upload, 
-    Storefront, 
+    Store,
+    BookText,
     Mail, 
     MapPin, 
     Edit, 
@@ -26,9 +27,8 @@ import {
     Instagram,
     Facebook,
     Twitter,
-    Person,
-    Store,
-    BookText
+    Storefront,
+    Person
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -238,3 +238,5 @@ export function SellerProfileForm({ initialData }: SellerProfileFormProps) {
     </form>
   );
 }
+
+    
