@@ -1,16 +1,12 @@
-
 import * as z from "zod";
 import { PREDEFINED_CATEGORIES } from "../constants";
 
-// ========================================
-// CONSTANTES DE VALIDACIÓN (OWASP ASVS L1)
-// ========================================
 export const VALIDATION_RULES = {
   PRODUCT_NAME_MIN: 3,
   PRODUCT_NAME_MAX: 100,
   DESCRIPTION_MIN: 10,
   DESCRIPTION_MAX: 500,
-  BIO_MAX: 200,
+  BIO_MAX: 500, // Aumentado para la descripción de la tienda
   MAX_FILE_SIZE: 8 * 1024 * 1024, // 8MB
   MAX_VARIANTS: 10,
   MAX_OPTIONS_PER_VARIANT: 20,
@@ -28,19 +24,8 @@ export const ACCEPTED_IMAGE_TYPES = [
   "image/heic",
 ] as const;
 
-// ========================================
-// SCHEMAS DE VALIDACIÓN SEGUROS
-// ========================================
-
-/**
- * Valida imágenes: URL existente o File nuevo con tipo/tamaño válido
- * @security Previene carga de archivos maliciosos
- */
 export const imageSchema = z.union([
-  // Caso 1: URL de imagen existente
   z.string().url("URL inválida").startsWith("https://", "Solo HTTPS permitido"),
-  
-  // Caso 2: Archivo nuevo (FileList que se transforma a File)
   z.custom<FileList>()
     .refine(files => files && files.length === 1, "Debes seleccionar un archivo.")
     .transform(files => files[0]!)
@@ -53,16 +38,11 @@ export const imageSchema = z.union([
           message: `Tipo no permitido. Usa: .jpg, .png, .webp`
         })
     ),
-    
-   // Caso 3: Array de archivos (para el formulario de productos)
    z.array(z.instanceof(File))
      .refine(files => files.every(file => file.size <= VALIDATION_RULES.MAX_FILE_SIZE), `Cada archivo debe ser menor a ${VALIDATION_RULES.MAX_FILE_SIZE / (1024*1024)}MB`)
      .refine(files => files.every(file => ACCEPTED_IMAGE_TYPES.includes(file.type as any)), `Solo se permiten formatos .jpg, .png, .webp`)
 ]);
 
-/**
- * Opción de variante (ej: "Grande", "Con queso")
- */
 export const variantOptionSchema = z.object({
   id: z.string().uuid("ID inválido"),
   label: z.string()
@@ -76,9 +56,6 @@ export const variantOptionSchema = z.object({
     .default(0),
 });
 
-/**
- * Grupo de variantes (ej: "Tamaño", "Extras")
- */
 export const variantGroupSchema = z.object({
   variantGroup: z.string()
     .min(1, "Nombre del grupo requerido")
@@ -92,9 +69,6 @@ export const variantGroupSchema = z.object({
     .max(VALIDATION_RULES.MAX_OPTIONS_PER_VARIANT, `Máximo ${VALIDATION_RULES.MAX_OPTIONS_PER_VARIANT} opciones`)
 });
 
-/**
- * Schema de Producto con validaciones estrictas
- */
 export const productSchema = z.object({
   name: z.string()
     .min(VALIDATION_RULES.PRODUCT_NAME_MIN, `Mínimo ${VALIDATION_RULES.PRODUCT_NAME_MIN} caracteres`)
@@ -129,49 +103,47 @@ export const productSchema = z.object({
 });
 
 /**
- * Schema de Perfil de Vendedor
+ * Schema de Perfil de Vendedor, actualizado para el nuevo diseño.
  */
 export const sellerSchema = z.object({
   name: z.string()
     .min(3, "Mínimo 3 caracteres")
     .max(100, "Máximo 100 caracteres")
     .transform(val => val.trim()),
-  
-  sellerType: z.enum(["cocinero", "cocinera", "restaurante", "bar", "local"], {
-    errorMap: () => ({ message: "Tipo de vendedor inválido" })
-  }),
-  
+
+  storeName: z.string()
+    .min(3, "El nombre de la tienda es requerido.")
+    .max(100, "Máximo 100 caracteres"),
+
   bio: z.string()
     .max(VALIDATION_RULES.BIO_MAX, `Máximo ${VALIDATION_RULES.BIO_MAX} caracteres`)
     .optional()
     .or(z.literal("")),
-  
+
   phone: z.string()
     .regex(VALIDATION_RULES.PHONE_REGEX, "Formato de teléfono inválido")
     .min(8, "Teléfono muy corto")
     .max(20, "Teléfono muy largo")
     .optional()
     .or(z.literal("")),
-  
-  street: z.string()
+
+  address: z.string()
     .min(VALIDATION_RULES.ADDRESS_MIN, `Mínimo ${VALIDATION_RULES.ADDRESS_MIN} caracteres`)
     .max(100, "Dirección muy larga")
     .optional()
     .or(z.literal("")),
-  
-  streetNumber: z.string()
-    .min(1, "Número requerido")
-    .max(10, "Número muy largo")
-    .regex(/^[0-9a-zA-Z\s\-]+$/, "Formato inválido")
-    .optional()
-    .or(z.literal("")),
-  
-  shippingPrice: z.coerce.number()
-    .min(0, "El costo no puede ser negativo")
-    .max(99999, "Costo muy alto")
-    .optional(),
-  
+
   avatar: z.any().optional(),
+
+  socialLinks: z.object({
+      instagram: z.string().url("URL de Instagram inválida").optional().or(z.literal('')),
+      facebook: z.string().url("URL de Facebook inválida").optional().or(z.literal('')),
+      twitter: z.string().url("URL de Twitter/X inválida").optional().or(z.literal('')),
+  }).optional(),
+  
+  gallery: z.array(z.string().url()).optional(),
+
+  manualStatus: z.enum(['open', 'closed']).optional(),
 });
 
 

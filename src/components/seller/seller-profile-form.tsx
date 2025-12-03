@@ -6,201 +6,234 @@ import { useSellerForm } from "@/hooks/use-seller-form";
 import type { UserProfile } from "@/types";
 import Image from "next/image";
 
-// UI Components
+// UI Components & Icons
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
-import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Separator } from "@/components/ui/separator";
-import { Loader2, User as UserIcon, Pencil, Upload, ImageIcon, Star } from "lucide-react";
-
-const SELLER_TYPES = [
-  { value: 'cocinero', label: 'Cocinero Particular' },
-  { value: 'cocinera', label: 'Cocinera Particular' },
-  { value: 'restaurante', label: 'Restaurante' },
-  { value: 'bar', label: 'Bar' },
-  { value: 'local', label: 'Local de Comida' }
-];
+import { Switch } from "@/components/ui/switch";
+import { 
+    Loader2, 
+    User as UserIcon, 
+    Pencil, 
+    Upload, 
+    Storefront, 
+    Mail, 
+    MapPin, 
+    Edit, 
+    Trash2, 
+    Instagram,
+    Facebook,
+    Twitter,
+    Person,
+    Store,
+    BookText
+} from "lucide-react";
+import { cn } from "@/lib/utils";
 
 interface SellerProfileFormProps {
   initialData: UserProfile;
 }
 
+const socialLinksConfig = [
+  { id: 'instagram', label: 'Instagram', icon: <Instagram className="w-6 h-6 text-white/50"/>, placeholder: 'https://instagram.com/usuario' },
+  { id: 'facebook', label: 'Facebook', icon: <Facebook className="w-6 h-6 text-white/50"/>, placeholder: 'https://facebook.com/pagina' },
+  { id: 'twitter', label: 'Twitter / X', icon: <Twitter className="w-6 h-6 text-white/50"/>, placeholder: 'https://twitter.com/usuario' },
+] as const;
+
+
 export function SellerProfileForm({ initialData }: SellerProfileFormProps) {
-  const {
-    form,
-    isUploading,
-    avatarPreview,
-    setAvatarPreview,
-    onSellerSubmit,
+  const { 
+    form, 
+    isUploading, 
+    avatarPreview, 
+    setAvatarPreview, 
+    onSellerSubmit, 
     handleBannerChange,
-    user
+    user 
   } = useSellerForm(initialData);
 
   const { register, handleSubmit, control, formState: { errors, isSubmitting } } = form;
   const avatarInputRef = useRef<HTMLInputElement>(null);
+  const galleryInputRef = useRef<HTMLInputElement>(null);
 
   if (!user) {
     return (
-      <div className="flex items-center justify-center p-8">
+      <div className="flex flex-col items-center justify-center p-8 gap-4 text-center">
         <Loader2 className="h-8 w-8 animate-spin" />
+        <p className="text-muted-foreground">Cargando sesión de usuario...</p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
-      <form onSubmit={handleSubmit(onSellerSubmit)}>
-        <Card>
-          <CardHeader>
-            <CardTitle>Información Pública</CardTitle>
-            <CardDescription>Así te verán tus clientes en la app.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            {/* Avatar */}
-            <div className="flex items-center gap-6">
-              <div className="relative group cursor-pointer" onClick={() => avatarInputRef.current?.click()}>
-                <Avatar className="h-24 w-24 border-2">
-                  <AvatarImage src={avatarPreview || undefined} />
-                  <AvatarFallback><UserIcon /></AvatarFallback>
-                </Avatar>
-                <div className="absolute inset-0 flex items-center justify-center bg-black/40 rounded-full opacity-0 group-hover:opacity-100 transition-opacity">
-                  <Pencil className="w-6 h-6 text-white" />
+    <form onSubmit={handleSubmit(onSellerSubmit)} className="flex flex-col gap-8 pb-32">
+      {/* Sección de Avatar */}
+      <section className="flex flex-col gap-4 items-center">
+        <div className="relative">
+          <Controller
+            name="avatar"
+            control={control}
+            render={({ field }) => (
+              <>
+                <div 
+                  className="bg-white/10 flex items-center justify-center bg-center bg-no-repeat aspect-square bg-cover rounded-full h-32 w-32 ring-2 ring-primary/50" 
+                  style={{backgroundImage: avatarPreview ? `url(${avatarPreview})` : undefined}}
+                  data-alt="Vendor profile picture placeholder"
+                  onClick={() => avatarInputRef.current?.click()}
+                >
+                  {!avatarPreview && <Storefront className="text-6xl text-white/50" />}
                 </div>
-              </div>
-              <div>
-                <h4 className="font-medium text-sm mb-1">Foto de Perfil</h4>
-                <p className="text-xs text-muted-foreground mb-3">Recomendado: 500x500px.</p>
-                <Controller
-                  name="avatar"
-                  control={control}
-                  render={({ field }) => (
-                    <Input
-                      type="file"
-                      className="hidden"
-                      ref={avatarInputRef}
-                      accept="image/*"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) {
+                <label 
+                  className="absolute bottom-0 right-0 bg-primary text-white rounded-full h-10 w-10 flex items-center justify-center border-4 border-background-dark cursor-pointer hover:bg-primary/90 transition-colors" 
+                  htmlFor="profile-upload"
+                >
+                  <Edit className="text-xl" />
+                  <input 
+                    type="file"
+                    className="hidden"
+                    id="profile-upload"
+                    ref={avatarInputRef}
+                    accept="image/png, image/jpeg, image/webp"
+                    onChange={(e) => {
+                       const file = e.target.files?.[0];
+                       if (file) {
                           setAvatarPreview(URL.createObjectURL(file));
                           field.onChange(file);
-                        }
-                      }}
-                    />
-                  )}
-                />
-                <Button type="button" variant="outline" size="sm" onClick={() => avatarInputRef.current?.click()}>
-                  Cambiar imagen
-                </Button>
-              </div>
-            </div>
+                       }
+                    }}
+                  />
+                </label>
+              </>
+            )}
+          />
+        </div>
+        <label className="text-primary font-bold cursor-pointer hover:underline" htmlFor="profile-upload">
+          Cambiar imagen
+        </label>
+      </section>
 
-            {/* Banner */}
-            <div className="space-y-2">
-              <Label>Imagen de Portada</Label>
-              <div className="relative w-full h-40 bg-muted rounded-xl overflow-hidden border group">
-                {initialData.seller_profile?.bannerUrl ? (
-                  <Image src={initialData.seller_profile.bannerUrl} alt="Banner" fill className="object-cover" />
-                ) : (
-                  <div className="flex flex-col items-center justify-center h-full text-muted-foreground">
-                    <ImageIcon className="w-8 h-8 mb-2 opacity-50" />
-                    <span className="text-xs">Sin portada</span>
-                  </div>
-                )}
-                <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                  <label className="cursor-pointer">
-                    <Input
-                      type="file"
-                      className="hidden"
-                      accept="image/*"
-                      onChange={handleBannerChange}
-                      disabled={isUploading}
-                    />
-                    <div className="bg-white text-black px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-2 hover:bg-gray-100">
-                      <Upload className="w-3 h-3" /> Cambiar
-                    </div>
-                  </label>
-                </div>
-              </div>
-            </div>
+      {/* Sección Descripción */}
+      <section className="flex flex-col gap-2">
+        <Label htmlFor="store-description" className="text-sm font-medium text-white/70 px-4">Descripción / Historia de la tienda</Label>
+        <Textarea 
+            id="store-description" 
+            {...register("bio")}
+            placeholder="Cuenta la historia de tu negocio, qué te hace especial..." 
+            rows={5}
+            className="w-full resize-none rounded-xl text-white focus:outline-0 focus:ring-2 focus:ring-primary/50 border border-white/20 bg-white/5 focus:border-primary/50 placeholder:text-white/40 p-4 text-base font-normal leading-normal"
+        />
+        {errors.bio && <p className="text-destructive text-xs px-4">{errors.bio.message}</p>}
+      </section>
 
-            {/* Fields */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="sellerName">Nombre de la Tienda</Label>
-                <Input id="sellerName" {...register("name")} />
-                {errors.name && <p className="text-destructive text-xs">{errors.name.message}</p>}
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="sellerType">Categoría del Negocio</Label>
-                <Controller
-                  name="sellerType"
-                  control={control}
-                  render={({ field }) => (
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                      <SelectTrigger><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        {SELLER_TYPES.map(t => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-                {errors.sellerType && <p className="text-destructive text-xs">{errors.sellerType.message}</p>}
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="sellerBio">Biografía</Label>
-              <Textarea id="sellerBio" {...register("bio")} />
-              {errors.bio && <p className="text-destructive text-xs">{errors.bio.message}</p>}
-            </div>
-            <Separator />
-            <div className="space-y-4">
-              <h4 className="font-medium">Datos Privados (Contacto y Retiro)</h4>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="sellerPhone">Teléfono</Label>
-                  <Input id="sellerPhone" {...register("phone")} />
-                  {errors.phone && <p className="text-destructive text-xs">{errors.phone.message}</p>}
+      {/* Sección Galería */}
+      <section className="flex flex-col gap-4 bg-white/5 p-4 rounded-xl">
+        <h2 className="text-lg font-bold text-white">Galería de la Tienda</h2>
+        <div className="grid grid-cols-3 gap-3">
+          {/* Aquí irían las imágenes de la galería */}
+          <label className="flex flex-col items-center justify-center aspect-square border-2 border-dashed border-white/30 rounded-lg cursor-pointer hover:bg-white/10 hover:border-white/50 transition-colors" htmlFor="gallery-upload">
+            <Upload className="text-3xl text-white/50" />
+            <span className="text-sm text-white/60 mt-1 text-center">Añadir imagen</span>
+            <input className="hidden" id="gallery-upload" multiple name="gallery-upload" type="file" />
+          </label>
+        </div>
+      </section>
+
+      {/* Sección Redes Sociales */}
+      <section className="flex flex-col gap-4 bg-white/5 p-4 rounded-xl">
+        <h2 className="text-lg font-bold text-white">Redes Sociales</h2>
+        {socialLinksConfig.map(social => (
+            <div key={social.id} className="relative flex flex-col min-w-40 flex-1">
+                <Label className="text-sm font-medium text-white/70 absolute left-12 top-2" htmlFor={`${social.id}-link`}>{social.label}</Label>
+                <div className="flex items-center gap-3">
+                    {social.icon}
+                    <Input 
+                        id={`${social.id}-link`}
+                        {...register(`socialLinks.${social.id}`)}
+                        placeholder={social.placeholder} 
+                        type="url"
+                        className="flex w-full min-w-0 flex-1 resize-none overflow-hidden rounded-lg text-white focus:outline-0 focus:ring-2 focus:ring-primary/50 border border-white/20 bg-transparent focus:border-primary/50 h-16 placeholder:text-white/40 pt-7 p-3 text-base font-normal leading-normal"
+                    />
                 </div>
-                <div className="flex gap-2">
-                  <div className="space-y-2 flex-1">
-                    <Label htmlFor="street">Calle</Label>
-                    <Input id="street" {...register("street")} />
-                  </div>
-                  <div className="space-y-2 w-24">
-                    <Label htmlFor="streetNumber">Altura</Label>
-                    <Input id="streetNumber" {...register("streetNumber")} />
-                  </div>
-                </div>
-              </div>
             </div>
-          </CardContent>
-          <CardFooter className="bg-muted/30 border-t py-4">
-            <Button type="submit" className="ml-auto" disabled={isSubmitting || isUploading}>
-              {(isSubmitting || isUploading) && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Guardar Cambios
-            </Button>
-          </CardFooter>
-        </Card>
-      </form>
-      <Card>
-        <CardHeader><CardTitle>Mi Reputación</CardTitle></CardHeader>
-        <CardContent>
-          <div className="flex items-center gap-3">
-            <div className="bg-yellow-100 dark:bg-yellow-900/30 p-3 rounded-full">
-              <Star className="w-8 h-8 text-yellow-500 fill-yellow-500" />
+        ))}
+      </section>
+
+      {/* Secciones de Información */}
+      <div className="grid md:grid-cols-2 gap-8">
+        <section className="flex flex-col gap-4 bg-white/5 p-4 rounded-xl">
+          <h2 className="text-lg font-bold text-white">Información Personal</h2>
+          <div className="relative flex flex-col">
+            <Label className="text-sm font-medium text-white/70 absolute left-12 top-2" htmlFor="vendor-name">Nombre del Vendedor</Label>
+            <div className="flex items-center gap-3">
+                <Person className="text-white/50"/>
+                <Input {...register("name")} id="vendor-name" className="h-16 pt-7 p-3" />
             </div>
-            <div>
-              <div className="text-3xl font-bold">{initialData.seller_profile?.reputation?.average.toFixed(1) || "0.0"}</div>
-              <div className="text-sm text-muted-foreground">{initialData.seller_profile?.reputation?.count || 0} calificaciones</div>
+             {errors.name && <p className="text-destructive text-xs mt-1">{errors.name.message}</p>}
+          </div>
+          <div className="relative flex flex-col">
+            <Label className="text-sm font-medium text-white/70 absolute left-12 top-2" htmlFor="vendor-email">Email de Contacto</Label>
+            <div className="flex items-center gap-3">
+                <Mail className="text-white/50"/>
+                <Input id="vendor-email" value={user.email || ''} readOnly disabled className="h-16 pt-7 p-3" />
             </div>
           </div>
-        </CardContent>
-      </Card>
-    </div>
+        </section>
+
+        <section className="flex flex-col gap-4 bg-white/5 p-4 rounded-xl">
+          <h2 className="text-lg font-bold text-white">Detalles de la Tienda</h2>
+          <div className="relative flex flex-col">
+            <Label className="text-sm font-medium text-white/70 absolute left-12 top-2" htmlFor="store-name">Nombre de la Tienda</Label>
+            <div className="flex items-center gap-3">
+                <Store className="text-white/50"/>
+                <Input {...register("storeName")} id="store-name" className="h-16 pt-7 p-3" />
+            </div>
+            {errors.storeName && <p className="text-destructive text-xs mt-1">{errors.storeName.message}</p>}
+          </div>
+          <div className="relative flex flex-col">
+            <Label className="text-sm font-medium text-white/70 absolute left-12 top-2" htmlFor="store-address">Dirección</Label>
+            <div className="flex items-center gap-3">
+                <MapPin className="text-white/50"/>
+                <Input {...register("address")} id="store-address" className="h-16 pt-7 p-3" />
+            </div>
+            {errors.address && <p className="text-destructive text-xs mt-1">{errors.address.message}</p>}
+          </div>
+        </section>
+      </div>
+
+       {/* Sección Estado de la Tienda */}
+       <section className="flex flex-col gap-4 bg-white/5 p-4 rounded-xl">
+            <h2 className="text-lg font-bold text-white">Estado de la Tienda</h2>
+             <Controller
+                name="manualStatus"
+                control={control}
+                render={({ field }) => (
+                  <div className="flex items-center justify-between">
+                    <div className="flex flex-col">
+                        <Label htmlFor="store-status-toggle" className="font-medium text-white cursor-pointer">Tienda Abierta</Label>
+                        <span className="text-sm text-white/60">Los clientes pueden hacer pedidos</span>
+                    </div>
+                    <Switch
+                        id="store-status-toggle"
+                        checked={field.value === 'open'}
+                        onCheckedChange={(checked) => field.onChange(checked ? 'open' : 'closed')}
+                    />
+                  </div>
+                )}
+            />
+        </section>
+
+      {/* Footer Fijo */}
+      <footer className="fixed bottom-0 left-0 right-0 z-10 p-4 bg-background-dark border-t border-white/10">
+        <Button 
+          type="submit" 
+          className="flex w-full items-center justify-center gap-2.5 rounded-full bg-primary px-6 py-4 text-center font-bold text-white shadow-lg transition-all hover:bg-primary/90 h-auto"
+          disabled={isSubmitting || isUploading}
+        >
+          {(isSubmitting || isUploading) && <Loader2 className="animate-spin" />}
+          Guardar Cambios
+        </Button>
+      </footer>
+    </form>
   );
 }

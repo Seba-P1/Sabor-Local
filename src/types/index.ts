@@ -44,6 +44,13 @@ export interface SellerProfileData {
     temporaryCloseUntil?: Timestamp | null;
     workingDays?: DayOfWeek[];
     shifts?: TimeShift[];
+    // Nuevos campos para el perfil rediseñado
+    gallery?: string[];
+    socialLinks?: {
+        instagram?: string;
+        facebook?: string;
+        twitter?: string;
+    };
 }
 
 export interface DeliveryProfileData {
@@ -53,6 +60,7 @@ export interface DeliveryProfileData {
     dni?: string;
     avatar?: string;
 }
+
 
 export interface UserProfile {
     id: string;
@@ -162,7 +170,7 @@ export interface CartItem {
   productId: string;
   productName: string;
   sellerId: string;
-  quantity: number; - All the rows in the table `profiles` are affected. The update operation is initiated by the `profiles` table. The update operation is initiated by the `profiles` table.
+  quantity: number;
   basePrice: number;
   selected_variants: SelectedVariant[];
   totalPrice: number;
@@ -342,5 +350,3 @@ export type SellerFormValues = Partial<Omit<Seller, 'id' | 'avatar'>> & {
     avatar?: FileList | string | null;
     sellerType?: SellerType;
 };
-
-    

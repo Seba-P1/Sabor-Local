@@ -1,16 +1,16 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { sellerSchema, type SellerFormValues } from "@/lib/validators/seller";
 import { useUser } from "@/hooks/use-user";
 import { useToast } from "@/hooks/use-toast";
 import { uploadAndProcessImage } from "@/lib/actions/image-actions";
-import { UserProfile } from "@/types";
+import type { UserProfile, SellerProfileData } from "@/types";
 
 export const useSellerForm = (initialData: UserProfile) => {
-  const { user, updateUserProfile } = useUser();
+  const { user, userProfile, updateUserProfile } = useUser();
   const { toast } = useToast();
   const [isUploading, setIsUploading] = useState(false);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(
@@ -21,112 +21,86 @@ export const useSellerForm = (initialData: UserProfile) => {
     resolver: zodResolver(sellerSchema),
     defaultValues: {
       name: initialData.name || "",
-      sellerType: initialData.seller_profile?.sellerType || "cocinero",
       bio: initialData.seller_profile?.bio || "",
       phone: initialData.phone || "",
-      street: initialData.seller_profile?.address?.split(" ")[0] || "",
-      streetNumber: initialData.seller_profile?.address?.split(" ").slice(1).join(" ") || "",
-      shippingPrice: initialData.seller_profile?.shippingPrice || 0,
+      // Nuevos campos del formulario
+      storeName: initialData.seller_profile?.storeName || initialData.name || "",
+      address: initialData.seller_profile?.address || "",
+      socialLinks: initialData.seller_profile?.socialLinks || { instagram: '', facebook: '', twitter: ''},
+      manualStatus: initialData.seller_profile?.manualStatus || 'closed',
       avatar: initialData.seller_profile?.avatar || initialData.avatar,
     },
   });
-
-  // Función auxiliar mejorada para manejar la respuesta del Server Action
-  const uploadImage = useCallback(async (file: File, pathPrefix: string): Promise<string> => {
-    if (!user?.id) throw new Error("Usuario no autenticado. Recarga la página.");
-    
-    const formData = new FormData();
-    formData.append("image", file);
-    formData.append("path", `${pathPrefix}/${user.id}`);
-    
-    const result = await uploadAndProcessImage(formData);
-
-    if (!result.success || !result.imageUrl) {
-      // Lanzamos el error con el mensaje específico que nos devolvió el servidor
-      throw new Error(result.message || "Error al subir imagen");
+  
+  useEffect(() => {
+    if (initialData) {
+        form.reset({
+            name: initialData.name || "",
+            bio: initialData.seller_profile?.bio || "",
+            phone: initialData.phone || "",
+            storeName: initialData.seller_profile?.storeName || initialData.name || "",
+            address: initialData.seller_profile?.address || "",
+            socialLinks: initialData.seller_profile?.socialLinks || { instagram: '', facebook: '', twitter: ''},
+            manualStatus: initialData.seller_profile?.manualStatus || 'closed',
+            avatar: initialData.seller_profile?.avatar || initialData.avatar,
+        })
+        setAvatarPreview(initialData.seller_profile?.avatar || initialData.avatar || null)
     }
-    
-    return result.imageUrl;
-  }, [user]);
+  }, [initialData, form]);
 
   const onSellerSubmit = useCallback(async (data: SellerFormValues) => {
     if (!user) {
-      toast({ variant: "destructive", title: "Error", description: "No hay sesión activa." });
-      return;
+        toast({ variant: "destructive", title: "Error", description: "No hay sesión activa." });
+        return;
     }
-    
+
     setIsUploading(true);
-    
     try {
       let finalAvatarUrl = data.avatar;
-      
-      // Lógica clara para detectar si hay nueva imagen
+
       if (data.avatar instanceof File) {
-        console.log("[useSellerForm] Subiendo nuevo avatar...");
-        finalAvatarUrl = await uploadImage(data.avatar, "avatars");
+        const formData = new FormData();
+        formData.append("image", data.avatar);
+        formData.append("path", `avatars/${user.id}`);
+        
+        const result = await uploadAndProcessImage(formData);
+        if (!result.success) throw new Error(result.message);
+        finalAvatarUrl = result.imageUrl;
       }
-      
-      const fullAddress = `${data.street || ""} ${data.streetNumber || ""}`.trim();
-      
-      const sellerProfileUpdate = {
-        storeName: data.name,
-        sellerType: data.sellerType,
+
+      const sellerProfileUpdate: Partial<SellerProfileData> = {
+        storeName: data.storeName,
         bio: data.bio,
-        address: fullAddress,
-        shippingPrice: data.shippingPrice,
+        address: data.address,
         avatar: finalAvatarUrl as string,
-        bannerUrl: initialData.seller_profile?.bannerUrl,
+        socialLinks: data.socialLinks,
+        manualStatus: data.manualStatus,
+        gallery: userProfile?.seller_profile?.gallery || [],
       };
 
       await updateUserProfile({
         name: data.name,
         phone: data.phone,
         avatar: finalAvatarUrl as string,
-        roles: initialData.roles,
         seller_profile: sellerProfileUpdate,
       });
 
       toast({ title: "Perfil actualizado correctamente" });
-      
     } catch (error: any) {
       console.error("[onSellerSubmit] Error:", error);
-      toast({
-        variant: "destructive",
-        title: "Error al guardar",
-        description: error.message || "Ocurrió un error inesperado."
-      });
-    } finally {
-      setIsUploading(false);
-    }
-  }, [user, initialData, updateUserProfile, toast, uploadImage]);
-
-  const handleBannerChange = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || !user) return;
-    
-    setIsUploading(true);
-    
-    try {
-      const imageUrl = await uploadImage(file, "banners");
-
-      await updateUserProfile({
-        seller_profile: {
-          ...(initialData.seller_profile || {}),
-          bannerUrl: imageUrl
-        } as any
-      });
-
-      toast({ title: "Banner actualizado" });
-    } catch (error: any) {
       toast({ 
         variant: "destructive", 
-        title: "Error al subir banner", 
-        description: error.message 
+        title: "Error al guardar", 
+        description: error.message || "Ocurrió un error inesperado." 
       });
     } finally {
       setIsUploading(false);
     }
-  }, [user, initialData.seller_profile, updateUserProfile, toast, uploadImage]);
+  }, [user, userProfile, updateUserProfile, toast]);
+
+  const handleBannerChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    // Esta lógica podría adaptarse para la galería en el futuro
+  };
 
   return {
     form,

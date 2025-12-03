@@ -1,8 +1,6 @@
-
 "use client";
 
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { Switch } from "@/components/ui/switch";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Home, Bell, User as UserIcon, ArrowLeft, Star } from "lucide-react";
@@ -12,8 +10,6 @@ import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { NotificationsModal } from "@/components/notifications-modal";
 import { useCallback, useEffect, useState } from "react";
-import { useUser } from "@/hooks/use-user";
-import { useToast } from "@/hooks/use-toast";
 
 interface SellerHeaderProps {
   userProfile: UserProfile;
@@ -21,8 +17,6 @@ interface SellerHeaderProps {
 
 export function SellerHeader({ userProfile }: SellerHeaderProps) {
   const router = useRouter();
-  const { toast } = useToast();
-  const { updateUserProfile } = useUser();
   const [isHeaderVisible, setIsHeaderVisible] = useState(true);
 
   const displaySeller = userProfile.seller_profile || {
@@ -31,14 +25,6 @@ export function SellerHeader({ userProfile }: SellerHeaderProps) {
     reputation: { average: 0, count: 0 },
   };
 
-  const isManuallyOpen = userProfile.seller_profile?.manualStatus === 'open';
-
-  const handleAvailabilityToggle = useCallback(async (isAvailable: boolean) => {
-    const newStatus = isAvailable ? 'open' : 'closed';
-    await updateUserProfile({ seller_profile: { manualStatus: newStatus }});
-    toast({ title: isAvailable ? "Tienda Abierta" : "Tienda Cerrada" });
-  }, [updateUserProfile, toast]);
-  
   const handleScroll = useCallback(() => {
     setIsHeaderVisible(window.scrollY <= 50);
   }, []);
@@ -72,7 +58,7 @@ export function SellerHeader({ userProfile }: SellerHeaderProps) {
       </div>
 
       {/* Hero Section */}
-      <div className="bg-primary md:bg-transparent text-white md:text-foreground pt-16 md:pt-24 pb-12 md:pb-4 rounded-b-[2rem] md:rounded-none shadow-lg md:shadow-none relative overflow-hidden">
+      <div className="bg-primary md:bg-transparent text-white md:text-foreground pt-16 md:pt-24 pb-4 md:pb-4 rounded-b-[2rem] md:rounded-none shadow-lg md:shadow-none relative overflow-hidden">
         <div className="absolute inset-0 bg-black/10 md:hidden pointer-events-none" />
         <div className="container mx-auto px-4 relative z-10">
           <h1 className="text-3xl font-bold hidden md:block mb-6">Panel de Vendedor</h1>
@@ -92,23 +78,6 @@ export function SellerHeader({ userProfile }: SellerHeaderProps) {
             </div>
           </div>
         </div>
-      </div>
-      
-       {/* Store Status Toggle */}
-      <div className="container mx-auto px-4 -mt-6 md:mt-6 mb-8 relative z-20">
-        <Card className="flex items-center justify-between p-4 shadow-lg border-none bg-card/95 backdrop-blur-sm">
-          <div className="flex items-center gap-3">
-             <div className={cn("w-3 h-3 rounded-full animate-pulse", isManuallyOpen ? "bg-green-500" : "bg-red-500")} />
-             <div className="flex flex-col">
-                <span className="font-semibold text-sm sm:text-base">Estado de la Tienda</span>
-                <span className="text-xs text-muted-foreground">{isManuallyOpen ? "Recibiendo pedidos" : "Cerrado temporalmente"}</span>
-             </div>
-          </div>
-          <Switch
-            checked={isManuallyOpen}
-            onCheckedChange={handleAvailabilityToggle}
-          />
-        </Card>
       </div>
     </>
   );
