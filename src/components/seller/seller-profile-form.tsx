@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useCallback } from 'react';
@@ -5,7 +6,6 @@ import { useForm, Controller } from 'react-hook-form';
 import { 
   Store, 
   Edit2, 
-  Trash2, 
   ImagePlus, 
   Instagram, 
   Facebook, 
@@ -23,7 +23,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useUser } from "@/hooks/use-user";
 import { uploadAndProcessImage } from '@/lib/actions/image-actions';
 
-// Definición de Tipos (Mantenidos para la estructura del formulario)
+// Definición de Tipos
 interface SocialLinks {
   instagram?: string;
   facebook?: string;
@@ -300,7 +300,7 @@ export function SellerProfileForm() {
               />
             </section>
 
-             <section className="flex flex-col gap-4 rounded-xl bg-card p-4 shadow-sm border">
+            <section className="flex flex-col gap-4 rounded-xl bg-card p-4 shadow-sm border">
               <h2 className="text-lg font-bold">Redes Sociales</h2>
               
               <div className="space-y-4">
