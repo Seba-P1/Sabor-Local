@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useCallback } from 'react';
@@ -20,7 +21,7 @@ import {
 
 import { useToast } from "@/hooks/use-toast";
 import { useUser } from "@/hooks/use-user";
-import { uploadAndProcessImage } from '@/lib/actions/image-actions';
+import { uploadAndProcessImage } from "@/lib/actions/image-actions";
 import type { SellerProfileData as SellerProfileFormValues } from '@/types';
 
 // Componentes auxiliares (Inputs)

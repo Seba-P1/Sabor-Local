@@ -1,3 +1,4 @@
+
 "use client";
 
 import type { ReactNode } from "react";
@@ -289,7 +290,7 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
   }, [user, supabase, toast]);
 
   const updateUserProfile = useCallback(async (data: Partial<UserProfile>) => {
-    if (!user || !profile) {
+    if (!user) {
       toast({ variant: "destructive", title: "Error", description: "Sesión no encontrada. Por favor, recarga la página." });
       return;
     }
@@ -297,33 +298,36 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
     setIsLoading(true);
     
     try {
-      const updatePayload: { [key: string]: any } = {};
+        const currentProfile = profile || {} as DbProfile;
+        const currentSellerProfile = (currentProfile.seller_profile as SellerProfileData) || {};
+        const currentBuyerProfile = (currentProfile.buyer_profile as BuyerProfileData) || {};
 
-      // Merge general profile data
-      if (data.name !== undefined) updatePayload.display_name = data.name;
-      if (data.phone !== undefined) updatePayload.phone_number = data.phone;
-      if (data.avatar !== undefined) updatePayload.avatar_url = data.avatar;
-      if (data.roles !== undefined) updatePayload.roles = data.roles;
-      
-      // Smartly merge seller_profile JSONB column
-      if (data.seller_profile) {
-        const currentSellerProfile = (profile.seller_profile as SellerProfileData) || {};
-        updatePayload.seller_profile = { ...currentSellerProfile, ...data.seller_profile };
-        updatePayload.seller_is_active = true; // Activate seller on any profile update
-      }
-      
-      // Smartly merge buyer_profile JSONB column
-      if (data.buyer_profile) {
-          const currentBuyerProfile = (profile.buyer_profile as BuyerProfileData) || {};
-          updatePayload.buyer_profile = { ...currentBuyerProfile, ...data.buyer_profile };
-      }
+        const updatePayload: { [key: string]: any } = {};
 
-      if (Object.keys(updatePayload).length === 0) {
-          console.warn("[updateUserProfile] No hay datos para actualizar.");
-          setIsLoading(false);
-          return;
-      }
-      
+        // Merge top-level fields
+        if (data.name !== undefined) updatePayload.display_name = data.name;
+        if (data.phone !== undefined) updatePayload.phone_number = data.phone;
+        if (data.avatar !== undefined) updatePayload.avatar_url = data.avatar;
+        if (data.roles !== undefined) updatePayload.roles = data.roles;
+        if (data.address !== undefined) updatePayload.address = data.address;
+
+        // Merge seller_profile JSONB column
+        if (data.seller_profile) {
+            updatePayload.seller_profile = { ...currentSellerProfile, ...data.seller_profile };
+            updatePayload.seller_is_active = true; // Activate seller on any profile update
+        }
+        
+        // Merge buyer_profile JSONB column
+        if (data.buyer_profile) {
+            updatePayload.buyer_profile = { ...currentBuyerProfile, ...data.buyer_profile };
+        }
+
+        if (Object.keys(updatePayload).length === 0) {
+            console.warn("[updateUserProfile] No hay datos para actualizar.");
+            setIsLoading(false);
+            return;
+        }
+
       console.log("[updateUserProfile] Payload enviado a Supabase:", updatePayload);
       
       const { error } = await supabase

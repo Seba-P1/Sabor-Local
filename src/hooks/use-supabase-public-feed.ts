@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -45,6 +46,7 @@ export function useSupabasePublicFeed() {
           `)
           .eq('is_active', true)
           .eq('is_available', true)
+          .eq('seller:seller_is_active', true) // Filter directly in the query
           .order('created_at', { ascending: false });
 
         if (productsError) {
@@ -53,7 +55,6 @@ export function useSupabasePublicFeed() {
         
         const validProductsWithSeller = (productsData as ProductWithSellerProfile[]).filter(p => 
           p.seller && 
-          p.seller.seller_is_active &&
           p.seller.roles.includes('seller')
         );
 
