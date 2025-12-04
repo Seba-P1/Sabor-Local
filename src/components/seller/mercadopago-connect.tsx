@@ -1,7 +1,7 @@
 
 "use client";
 
-import { AlertCircle } from "lucide-react";
+import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import type { UserProfile } from "@/types";
 import { useToast } from "@/hooks/use-toast";
@@ -43,19 +43,19 @@ export function MercadoPagoConnect({ seller }: MercadoPagoConnectProps) {
 
     return (
         <div className="p-4 rounded-2xl bg-orange-100 dark:bg-neutral-800 flex flex-col items-center space-y-3 text-center border border-orange-200 dark:border-orange-900/50">
-            <div className="flex items-center gap-2">
-                <AlertCircle className="w-6 h-6 text-orange-500 dark:text-orange-400 flex-shrink-0" />
-                <h4 className="font-bold text-gray-800 dark:text-white">Mercado Pago</h4>
+            <div className="flex items-center gap-3">
+                <Image src="/logo-mercadopago.svg" alt="Mercado Pago" width={32} height={32} className="h-8 w-8" />
+                <h4 className="font-bold text-gray-800 dark:text-white">Conecta tu Mercado Pago</h4>
             </div>
             <div>
-                <p className="text-sm text-gray-600 dark:text-neutral-400">Conectá tu cuenta para recibir pagos de forma automática y segura.</p>
+                <p className="text-sm text-gray-600 dark:text-neutral-400">Recibe los pagos de tus ventas de forma automática y segura en tu cuenta.</p>
             </div>
             <Button
                 size="sm"
                 onClick={handleMercadoPagoConnect}
                 className="mt-3 bg-orange-500 hover:bg-orange-600 text-white font-semibold py-2 px-4 rounded-full text-sm shadow w-auto"
             >
-                Conectar
+                Conectar ahora
             </Button>
         </div>
     );

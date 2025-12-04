@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
@@ -47,41 +48,40 @@ export function SellerHeader({ userProfile }: SellerHeaderProps) {
         "md:hidden fixed top-0 left-0 right-0 z-50 transition-transform duration-300",
         isHeaderVisible ? "translate-y-0" : "-translate-y-full"
       )}>
-        <div className="container mx-auto flex items-center justify-between h-14 px-2">
-            <Button variant="ghost" size="icon" className="h-10 w-10 rounded-full bg-background/50 backdrop-blur-md border border-white/10" onClick={() => router.back()}>
-              <ArrowLeft className="w-5 h-5 text-foreground" />
+        <div className="container mx-auto flex items-center justify-between h-16 px-2">
+            <Button variant="ghost" size="icon" className="h-10 w-10 rounded-full bg-white/10 backdrop-blur-xl border border-white/20 text-foreground" onClick={() => router.back()}>
+              <ArrowLeft className="w-5 h-5" />
             </Button>
             
-            <div className="bg-background/50 backdrop-blur-md border border-white/10 rounded-full px-4 py-2">
+            <div className="bg-white/10 backdrop-blur-xl border border-white/20 rounded-full px-4 py-2">
               <span className="font-semibold text-sm text-foreground">Panel Vendedor</span>
             </div>
 
             <div className="flex items-center gap-1">
               <Link href="/" passHref>
-                  <Button variant="ghost" size="icon" className="h-10 w-10 rounded-full bg-background/50 backdrop-blur-md border border-white/10"><Home className="w-5 h-5 text-foreground" /></Button>
+                  <Button variant="ghost" size="icon" className="h-10 w-10 rounded-full bg-white/10 backdrop-blur-xl border border-white/20 text-foreground"><Home className="w-5 h-5" /></Button>
               </Link>
               <NotificationsModal>
-                <Button variant="ghost" size="icon" className="h-10 w-10 rounded-full bg-background/50 backdrop-blur-md border border-white/10"><Bell className="w-5 h-5 text-foreground" /></Button>
+                <Button variant="ghost" size="icon" className="h-10 w-10 rounded-full bg-white/10 backdrop-blur-xl border border-white/20 text-foreground"><Bell className="w-5 h-5" /></Button>
               </NotificationsModal>
             </div>
         </div>
       </div>
       
       {/* Hero Section con espacio para header móvil */}
-      <div className="bg-primary text-white pt-20 md:pt-24 pb-4 md:pb-4 rounded-b-[2rem] shadow-lg relative overflow-hidden">
-        <div className="absolute inset-0 bg-black/10 pointer-events-none" />
+      <div className="bg-transparent text-foreground pt-20 md:pt-24 pb-4 md:pb-4 relative">
         <div className="container mx-auto px-4 relative z-10">
           <h1 className="text-3xl font-bold hidden md:block mb-6 text-foreground">Panel de Vendedor</h1>
           <div className="flex items-center gap-4 md:gap-6">
-            <Avatar className="h-20 w-20 md:h-24 md:w-24 border-4 border-white/20 shadow-xl">
+            <Avatar className="h-20 w-20 md:h-24 md:w-24 border-4 border-background shadow-xl">
               <AvatarImage src={displaySeller.avatar || undefined} className="object-cover" />
-              <AvatarFallback className="bg-neutral-200 text-neutral-500 text-2xl"><UserIcon /></AvatarFallback>
+              <AvatarFallback className="bg-muted text-muted-foreground text-2xl"><UserIcon /></AvatarFallback>
             </Avatar>
             <div className="flex-1 min-w-0">
               <h2 className="text-2xl font-bold truncate">{displaySeller.storeName}</h2>
-              <div className="flex items-center gap-2 mt-1 opacity-90 text-sm">
+              <div className="flex items-center gap-2 mt-1 text-muted-foreground text-sm">
                 <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
-                <span className="font-medium">{displaySeller.reputation?.average.toFixed(1) || "Nuevo"}</span>
+                <span className="font-medium text-foreground">{displaySeller.reputation?.average.toFixed(1) || "Nuevo"}</span>
                 <span>•</span>
                 <span className="truncate">{userProfile.email}</span>
               </div>

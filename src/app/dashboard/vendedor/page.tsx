@@ -162,7 +162,7 @@ function DashboardContent() {
       </main>
 
       {/* Bottom Navigation Bar */}
-      <div className="fixed bottom-0 left-0 right-0 z-50 h-20 bg-background/80 backdrop-blur-md border-t border-border/50 md:hidden">
+      <div className="fixed bottom-0 left-0 right-0 z-50 h-16 bg-background/80 backdrop-blur-md border-t border-border/50 md:hidden">
         <div className="grid h-full grid-cols-5 max-w-lg mx-auto">
           {TABS.map(tab => (
             <button
@@ -173,7 +173,7 @@ function DashboardContent() {
                 activeTab === tab.id ? "text-primary" : "text-muted-foreground"
               )}
             >
-              <tab.icon className={cn("w-6 h-6 mb-1 transition-transform", activeTab === tab.id && "scale-110")} />
+              <tab.icon className={cn("w-5 h-5 mb-1 transition-transform", activeTab === tab.id && "scale-110")} />
               <span className="text-[10px] font-medium">{tab.label}</span>
             </button>
           ))}

@@ -4,18 +4,20 @@ import React from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { 
   ArrowLeft, 
-  Store,       // ✅ Correcto para "Tienda"
+  Store, 
   Edit2, 
   Trash2, 
   ImagePlus, 
   Instagram, 
   Facebook, 
   Twitter, 
-  User,        // ✅ Correcto para "Vendedor"
+  User, 
   Mail, 
   MapPin, 
-  Clock
-} from 'lucide-react';
+  Clock, 
+  Storefront
+} from 'lucide-react'; // [cite: 1] Importación explícita para evitar error "Element type is invalid"
+import type { UserProfile } from '@/types';
 
 // Definición de Tipos
 interface SocialLinks {
@@ -104,11 +106,23 @@ function StandardInput({ icon, label, register, name, readOnly, type = "text" }:
   );
 }
 
-export function SellerProfileForm() {
+export function SellerProfileForm({ initialData }: { initialData: UserProfile }) {
   const { control, handleSubmit, register } = useForm<SellerProfileData>({
-    defaultValues,
+    defaultValues: {
+      ...defaultValues,
+      storeName: initialData.seller_profile?.storeName || initialData.name || '',
+      storeDescription: initialData.seller_profile?.bio || '',
+      vendorName: initialData.name || '',
+      email: initialData.email || '',
+      address: initialData.seller_profile?.address || '',
+      socials: initialData.seller_profile?.socialLinks || { instagram: '', facebook: '', twitter: ''},
+      isOpen: initialData.seller_profile?.manualStatus === 'open',
+    },
     mode: "onBlur"
   });
+  
+  const [avatarPreview, setAvatarPreview] = React.useState(initialData.avatar || null);
+  const avatarInputRef = React.useRef<HTMLInputElement>(null);
 
   const onSubmit = (data: SellerProfileData) => {
     console.log("Saving Data:", data);
@@ -117,7 +131,7 @@ export function SellerProfileForm() {
   return (
     <form
       onSubmit={handleSubmit(onSubmit)}
-      className="relative flex min-h-screen w-full flex-col bg-[#f8f6f6] dark:bg-[#0A0A0A] text-[#111] dark:text-[#E0E0E0] font-sans"
+      className="relative flex min-h-screen w-full flex-col bg-background text-foreground font-sans"
     >
       <main className="flex-1 px-4 py-6 flex flex-col gap-8">
         
@@ -125,14 +139,14 @@ export function SellerProfileForm() {
         <section className="flex flex-col gap-4 items-center">
           <div className="relative group">
             <div 
-              className="bg-white/10 flex items-center justify-center bg-center bg-no-repeat aspect-square bg-cover rounded-full h-32 w-32 ring-2 ring-primary/50"
+              className="bg-muted flex items-center justify-center bg-center bg-no-repeat aspect-square bg-cover rounded-full h-32 w-32 ring-2 ring-primary/50"
+              onClick={() => avatarInputRef.current?.click()}
             >
-               {/* Usamos Store que SÍ existe */}
-               <Store className="h-16 w-16 text-gray-400 dark:text-white/50" />
+               {!avatarPreview && <Storefront className="text-6xl text-muted-foreground" />}
             </div>
             <label 
-              htmlFor="profile-upload" 
-              className="absolute bottom-0 right-0 bg-primary text-white rounded-full h-10 w-10 flex items-center justify-center border-4 border-background-dark cursor-pointer hover:bg-primary/90 transition-colors"
+              className="absolute bottom-0 right-0 bg-primary text-white rounded-full h-10 w-10 flex items-center justify-center border-4 border-background cursor-pointer hover:bg-primary/90 transition-colors" 
+              htmlFor="profile-upload"
             >
               <Edit2 className="h-4 w-4" />
               <input id="profile-upload" type="file" className="hidden" accept="image/*" />
@@ -146,24 +160,24 @@ export function SellerProfileForm() {
           {/* COLUMNA IZQUIERDA */}
           <div className="flex flex-col gap-8">
             <section className="flex flex-col gap-3">
-              <label htmlFor="storeDescription" className="px-1 text-sm font-medium text-gray-600 dark:text-white/70">
+              <label htmlFor="storeDescription" className="px-1 text-sm font-medium text-muted-foreground">
                 Descripción / Historia de la tienda
               </label>
               <textarea
                 {...register("storeDescription")}
                 id="storeDescription"
                 rows={5}
-                className="w-full resize-none rounded-xl border border-black/10 dark:border-white/20 bg-white dark:bg-white/5 p-4 text-base focus:border-[#ec3013] focus:outline-none focus:ring-2 focus:ring-[#ec3013]/50 transition-all placeholder:text-gray-400"
+                className="w-full resize-none rounded-xl border border-input bg-card p-4 text-base focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all placeholder:text-muted-foreground"
                 placeholder="Cuenta la historia de tu negocio, qué te hace especial..."
               />
             </section>
 
-            <section className="flex flex-col gap-4 rounded-xl bg-white p-4 shadow-sm dark:bg-white/5 dark:shadow-none border border-black/5 dark:border-transparent">
-              <h2 className="text-lg font-bold text-gray-900 dark:text-white">Galería de la Tienda</h2>
+            <section className="flex flex-col gap-4 rounded-xl bg-card p-4 shadow-sm border">
+              <h2 className="text-lg font-bold text-foreground">Galería de la Tienda</h2>
               <div className="grid grid-cols-3 gap-3">
                 {[1, 2, 3].map((i) => (
-                  <div key={i} className="relative aspect-square group rounded-lg overflow-hidden bg-gray-100 dark:bg-black/20">
-                     <div className="w-full h-full bg-gradient-to-br from-gray-200 to-gray-300 dark:from-white/10 dark:to-white/5" />
+                  <div key={i} className="relative aspect-square group rounded-lg overflow-hidden bg-muted">
+                     <div className="w-full h-full bg-gradient-to-br from-muted to-background" />
                     <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity group-hover:opacity-100">
                       <button type="button" className="rounded-full bg-white/20 p-2 text-white hover:bg-white/40 backdrop-blur-sm">
                         <Trash2 className="h-5 w-5" />
@@ -172,16 +186,16 @@ export function SellerProfileForm() {
                   </div>
                 ))}
                 
-                <label className="flex aspect-square cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-gray-300 dark:border-white/30 hover:bg-gray-50 dark:hover:bg-white/10 transition-colors">
-                  <ImagePlus className="h-8 w-8 text-gray-400 dark:text-white/50" />
-                  <span className="mt-1 text-xs text-gray-500 dark:text-white/60">Añadir</span>
+                <label className="flex aspect-square cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-border hover:bg-muted/50 transition-colors">
+                  <ImagePlus className="h-8 w-8 text-muted-foreground" />
+                  <span className="mt-1 text-xs text-muted-foreground">Añadir</span>
                   <input type="file" multiple className="hidden" accept="image/*" />
                 </label>
               </div>
             </section>
 
-             <section className="flex flex-col gap-4 rounded-xl bg-white p-4 shadow-sm dark:bg-white/5 dark:shadow-none border border-black/5 dark:border-transparent">
-              <h2 className="text-lg font-bold text-gray-900 dark:text-white">Redes Sociales</h2>
+             <section className="flex flex-col gap-4 rounded-xl bg-card p-4 shadow-sm border">
+              <h2 className="text-lg font-bold text-foreground">Redes Sociales</h2>
               
               <div className="space-y-4">
                 <SocialInput 
@@ -212,11 +226,10 @@ export function SellerProfileForm() {
           {/* COLUMNA DERECHA */}
           <div className="flex flex-col gap-8">
             
-            <section className="flex flex-col gap-4 rounded-xl bg-white p-4 shadow-sm dark:bg-white/5 dark:shadow-none border border-black/5 dark:border-transparent">
-              <h2 className="text-lg font-bold text-gray-900 dark:text-white">Información Personal</h2>
+            <section className="flex flex-col gap-4 rounded-xl bg-card p-4 shadow-sm border">
+              <h2 className="text-lg font-bold text-foreground">Información Personal</h2>
               
               <div className="space-y-4">
-                 {/* REEMPLAZO CLAVE: PersonStanding (undefined) -> User (existente) */}
                  <StandardInput 
                     icon={<User className="h-5 w-5" />} 
                     label="Nombre del Vendedor" 
@@ -233,8 +246,8 @@ export function SellerProfileForm() {
               </div>
             </section>
 
-            <section className="flex flex-col gap-4 rounded-xl bg-white p-4 shadow-sm dark:bg-white/5 dark:shadow-none border border-black/5 dark:border-transparent">
-              <h2 className="text-lg font-bold text-gray-900 dark:text-white">Detalles de la Tienda</h2>
+            <section className="flex flex-col gap-4 rounded-xl bg-card p-4 shadow-sm border">
+              <h2 className="text-lg font-bold text-foreground">Detalles de la Tienda</h2>
               
               <div className="space-y-4">
                 <StandardInput 
@@ -259,13 +272,13 @@ export function SellerProfileForm() {
               </div>
             </section>
 
-            <section className="flex flex-col gap-4 rounded-xl bg-white p-4 shadow-sm dark:bg-white/5 dark:shadow-none border border-black/5 dark:border-transparent">
-              <h2 className="text-lg font-bold text-gray-900 dark:text-white">Estado de la Tienda</h2>
+            <section className="flex flex-col gap-4 rounded-xl bg-card p-4 shadow-sm border">
+              <h2 className="text-lg font-bold text-foreground">Estado de la Tienda</h2>
               
               <div className="flex items-center justify-between">
                 <div className="flex flex-col">
-                  <span className="font-medium text-gray-900 dark:text-white">Tienda Abierta</span>
-                  <span className="text-sm text-gray-500 dark:text-white/60">Los clientes pueden hacer pedidos</span>
+                  <span className="font-medium text-foreground">Tienda Abierta</span>
+                  <span className="text-sm text-muted-foreground">Los clientes pueden hacer pedidos</span>
                 </div>
                 
                 <Controller
@@ -279,7 +292,7 @@ export function SellerProfileForm() {
                         checked={value} 
                         onChange={onChange} 
                       />
-                      <div className="peer h-8 w-14 rounded-full bg-gray-200 dark:bg-white/20 after:absolute after:start-[4px] after:top-1 after:h-6 after:w-6 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:bg-[#ec3013] peer-checked:after:translate-x-full peer-checked:after:border-white peer-focus:outline-none"></div>
+                      <div className="peer h-8 w-14 rounded-full bg-input after:absolute after:start-[4px] after:top-1 after:h-6 after:w-6 after:rounded-full after:border after:border-border after:bg-white after:transition-all after:content-[''] peer-checked:bg-primary peer-checked:after:translate-x-full peer-checked:after:border-white peer-focus:outline-none"></div>
                     </label>
                   )}
                 />
@@ -290,7 +303,7 @@ export function SellerProfileForm() {
         <div className="mt-8 md:w-auto md:min-w-[300px] md:mx-auto">
             <button
             type="submit"
-            className="w-full rounded-full bg-[#ec3013] px-6 py-4 text-center font-bold text-white shadow-lg shadow-orange-500/20 transition-all hover:bg-[#d92910] hover:shadow-orange-500/30 active:scale-[0.98]"
+            className="w-full rounded-full bg-primary px-6 py-4 text-center font-bold text-white shadow-lg shadow-primary/20 transition-all hover:bg-primary/90 active:scale-[0.98]"
             >
             Guardar Cambios
             </button>
