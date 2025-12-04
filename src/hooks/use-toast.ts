@@ -164,10 +164,10 @@ function toast({ ...props }: Toast) {
     },
   })
 
-  // Auto-dismiss after 1.5 seconds
+  // Auto-dismiss after 2 seconds
   setTimeout(() => {
     dismiss()
-  }, 1500)
+  }, 2000)
 
   return {
     id: id,

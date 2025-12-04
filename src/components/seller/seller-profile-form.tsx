@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useCallback } from 'react';
@@ -94,27 +93,32 @@ export function SellerProfileForm() {
     }
   });
 
-  const avatarUrl = watch('avatar_url');
-  const bannerUrl = watch('banner_url');
+  const avatarUrl = watch('avatar');
+  const bannerUrl = watch('bannerUrl');
 
   useEffect(() => {
-    if (userProfile) {
+    if (userProfile && userProfile.seller_profile) {
       reset({
-        storeName: userProfile.seller_profile?.storeName || userProfile.name || "",
-        storeDescription: userProfile.seller_profile?.bio || "",
+        storeName: userProfile.seller_profile.storeName || userProfile.name || "",
+        storeDescription: userProfile.seller_profile.bio || "",
         vendorName: userProfile.name || "",
         email: userProfile.email || "",
-        address: userProfile.seller_profile?.address || "",
-        openingHours: userProfile.seller_profile?.openingHours || "09:00 AM - 08:00 PM",
-        isOpen: userProfile.seller_profile?.isOpen ?? true,
-        socials: userProfile.seller_profile?.socialLinks || { instagram: "", facebook: "", twitter: "" },
-        avatar_url: userProfile.seller_profile?.avatar || userProfile.avatar,
-        banner_url: userProfile.seller_profile?.bannerUrl
+        address: userProfile.seller_profile.address || "",
+        openingHours: userProfile.seller_profile.openingHours || "09:00 AM - 08:00 PM",
+        isOpen: userProfile.seller_profile.isOpen ?? true,
+        socials: userProfile.seller_profile.socialLinks || { instagram: "", facebook: "", twitter: "" },
+        avatar: userProfile.seller_profile.avatar || userProfile.avatar,
+        bannerUrl: userProfile.seller_profile.bannerUrl
       });
+    } else if (userProfile) {
+        reset({
+            vendorName: userProfile.name,
+            email: userProfile.email,
+        })
     }
   }, [userProfile, reset]);
 
-  const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>, field: 'avatar_url' | 'banner_url') => {
+  const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>, field: 'avatar' | 'bannerUrl') => {
     if (!event.target.files || event.target.files.length === 0 || !user) return;
       
     setIsUploading(true);
@@ -122,7 +126,7 @@ export function SellerProfileForm() {
       const file = event.target.files[0];
       const formData = new FormData();
       formData.append('image', file);
-      formData.append('path', field === 'avatar_url' ? 'avatars' : 'banners');
+      formData.append('path', field === 'avatar' ? 'avatars' : 'banners');
 
       const result = await uploadAndProcessImage(formData);
 
@@ -132,14 +136,14 @@ export function SellerProfileForm() {
       
       setValue(field, result.imageUrl);
       
-      const profileField = field === 'avatar_url' ? 'avatar' : 'bannerUrl';
+      // Guardar inmediatamente en la DB
       await updateUserProfile({
-          seller_profile: { [profileField]: result.imageUrl }
+          seller_profile: { [field]: result.imageUrl }
       });
 
       toast({
         title: "Imagen actualizada",
-        description: `Tu ${field === 'avatar_url' ? 'foto de perfil' : 'banner'} ha sido cambiado.`,
+        description: `Tu ${field === 'avatar' ? 'foto de perfil' : 'banner'} ha sido cambiado.`,
       });
 
     } catch (error: any) {
@@ -167,8 +171,8 @@ export function SellerProfileForm() {
                 openingHours: data.openingHours,
                 isOpen: data.isOpen,
                 socialLinks: data.socials,
-                avatar: data.avatar_url,
-                bannerUrl: data.banner_url
+                avatar: data.avatar,
+                bannerUrl: data.bannerUrl
             }
         };
 
@@ -177,7 +181,6 @@ export function SellerProfileForm() {
         toast({
             title: "¡Perfil Actualizado!",
             description: "Los cambios son visibles en toda la app.",
-            className: "bg-green-500 text-white border-none"
         });
 
     } catch (error: any) {
@@ -196,8 +199,40 @@ export function SellerProfileForm() {
       onSubmit={handleSubmit(onSubmit)}
       className="relative flex min-h-screen w-full flex-col bg-background text-foreground"
     >
-      <main className="flex-1 px-4 py-6 flex flex-col gap-8">
+      <main className="flex-1 md:px-4 py-6 flex flex-col gap-8">
         
+        <section className="flex flex-col gap-4 items-center -mt-10 md:-mt-0 relative z-10">
+          <div className="relative group">
+            <div 
+              className="bg-card flex items-center justify-center overflow-hidden aspect-square rounded-full h-32 w-32 ring-4 ring-background shadow-lg"
+            >
+               {avatarUrl ? (
+                   <img src={avatarUrl} alt="Avatar" className="h-full w-full object-cover" />
+               ) : (
+                   <Store className="h-16 w-16 text-muted-foreground" />
+               )}
+            </div>
+            <label 
+              htmlFor="profile-upload" 
+              className="absolute bottom-0 right-0 bg-primary text-white rounded-full h-10 w-10 flex items-center justify-center border-4 border-background cursor-pointer hover:bg-primary/90 transition-colors shadow-sm"
+            >
+              <Edit2 className="h-4 w-4" />
+              <input 
+                id="profile-upload" 
+                type="file" 
+                className="hidden" 
+                accept="image/*" 
+                onChange={(e) => handleImageUpload(e, 'avatar')}
+                disabled={isUploading}
+              />
+            </label>
+          </div>
+          <div className="text-center">
+            <h2 className="text-xl font-bold">{watch('storeName') || "Tu Tienda"}</h2>
+            <p className="text-sm text-muted-foreground">Configura tu apariencia pública</p>
+          </div>
+        </section>
+
         <section className="relative w-full h-40 md:h-52 rounded-xl overflow-hidden group bg-muted border border-dashed border-border/50">
             {bannerUrl ? (
                 <img 
@@ -222,45 +257,12 @@ export function SellerProfileForm() {
                         type="file" 
                         className="hidden" 
                         accept="image/*" 
-                        onChange={(e) => handleImageUpload(e, 'banner_url')}
+                        onChange={(e) => handleImageUpload(e, 'bannerUrl')}
                         disabled={isUploading}
                     />
                 </label>
             </div>
             {isUploading && <div className="absolute inset-0 bg-black/50 flex items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-white"/></div>}
-        </section>
-
-
-        <section className="flex flex-col gap-4 items-center -mt-16 relative z-10">
-          <div className="relative group">
-            <div 
-              className="bg-card flex items-center justify-center overflow-hidden aspect-square rounded-full h-32 w-32 ring-4 ring-background shadow-lg"
-            >
-               {avatarUrl ? (
-                   <img src={avatarUrl} alt="Avatar" className="h-full w-full object-cover" />
-               ) : (
-                   <Store className="h-16 w-16 text-muted-foreground" />
-               )}
-            </div>
-            <label 
-              htmlFor="profile-upload" 
-              className="absolute bottom-0 right-0 bg-primary text-white rounded-full h-10 w-10 flex items-center justify-center border-4 border-background cursor-pointer hover:bg-primary/90 transition-colors shadow-sm"
-            >
-              <Edit2 className="h-4 w-4" />
-              <input 
-                id="profile-upload" 
-                type="file" 
-                className="hidden" 
-                accept="image/*" 
-                onChange={(e) => handleImageUpload(e, 'avatar_url')}
-                disabled={isUploading}
-              />
-            </label>
-          </div>
-          <div className="text-center">
-            <h2 className="text-xl font-bold">{watch('storeName') || "Tu Tienda"}</h2>
-            <p className="text-sm text-muted-foreground">Configura tu apariencia pública</p>
-          </div>
         </section>
 
         <div className="grid grid-cols-1 gap-8 md:grid-cols-2 md:gap-x-12">
@@ -395,8 +397,8 @@ export function SellerProfileForm() {
             disabled={isLoading || isUploading}
             className="w-full flex items-center justify-center gap-2 rounded-full bg-primary px-6 py-4 text-center font-bold text-white shadow-lg shadow-primary/20 transition-all hover:bg-primary/90 active:scale-[0.98] disabled:opacity-70 disabled:cursor-not-allowed"
             >
-            {isLoading ? <Loader2 className="animate-spin" /> : <Save className="h-5 w-5" />}
-            {isLoading ? "Guardando..." : "Guardar Cambios"}
+            {isLoading || isUploading ? <Loader2 className="animate-spin" /> : <Save className="h-5 w-5" />}
+            {isLoading || isUploading ? "Guardando..." : "Guardar Cambios"}
             </button>
         </div>
         <div className="flex-grow"></div>
