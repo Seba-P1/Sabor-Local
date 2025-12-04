@@ -1,7 +1,6 @@
-
 "use client";
 
-import React, { useState, useCallback, useEffect } from "react";
+import React, { useState, useCallback, useEffect, useRef } from "react";
 import { useForm, useFieldArray, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { productSchema, type ProductFormValues } from "@/lib/validators/seller";
@@ -12,12 +11,12 @@ import Image from "next/image";
 
 import { uploadAndProcessImage } from "@/lib/actions/image-actions";
 import { compressImage } from "@/lib/image-compression";
-import { cn } from "@/lib/utils";
+import { cn, formatPrice } from "@/lib/utils";
 import { PREDEFINED_CATEGORIES } from "@/lib/constants";
 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -27,7 +26,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-import { Plus, PlusCircle, Trash2, XCircle, Upload, MoreVertical, Pencil, UtensilsCrossed, Loader2 } from "lucide-react";
+import { Plus, PlusCircle, Trash2, XCircle, Upload, MoreVertical, Pencil, UtensilsCrossed, Loader2, Bike, Package } from "lucide-react";
 import type { Product } from "@/types";
 
 // ========================================
@@ -42,6 +41,21 @@ export function ProductManager({ sellerId }: ProductManagerProps) {
   const { products, isLoading, addProduct, updateProduct, removeProduct, getProductById } = useProducts();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [isEditingShipping, setIsEditingShipping] = useState(false);
+  const { userProfile, updateUserProfile } = useUser();
+  const { toast } = useToast();
+
+  const { register, handleSubmit, setValue } = useForm<{ shippingPrice?: number }>();
+  
+  const onShippingSubmit: SubmitHandler<{shippingPrice?: number}> = useCallback(async (data) => {
+    if (userProfile?.seller_profile) {
+      await updateUserProfile({ seller_profile: { ...userProfile.seller_profile, shippingPrice: data.shippingPrice || 0 }});
+      setValue("shippingPrice", data.shippingPrice);
+      setIsEditingShipping(false);
+      toast({ title: "Costo de envío actualizado." });
+    }
+  }, [userProfile, updateUserProfile, setValue, toast]);
+
 
   const handleNew = () => {
     setEditingProduct(null);
@@ -73,15 +87,39 @@ export function ProductManager({ sellerId }: ProductManagerProps) {
 
   return (
     <div className="space-y-4">
+      {/* TARJETA DE COSTO DE ENVÍO */}
+      <Card>
+        <CardContent className="p-4 flex flex-col sm:flex-row justify-between items-center gap-4">
+           <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center text-green-600">
+                 <Bike className="w-5 h-5"/>
+              </div>
+              <div>
+                 <p className="text-xs text-muted-foreground font-medium uppercase">Costo de Envío Base</p>
+                 <p className="text-xl font-bold">{formatPrice(userProfile?.seller_profile?.shippingPrice || 0)}</p>
+              </div>
+           </div>
+           {isEditingShipping ? (
+              <form onSubmit={handleSubmit(onShippingSubmit)} className="flex gap-2">
+                 <Input type="number" {...register("shippingPrice")} placeholder="$" className="w-24"/>
+                 <Button type="submit" size="sm">Ok</Button>
+              </form>
+           ) : (
+              <Button variant="outline" size="sm" onClick={() => setIsEditingShipping(true)}>Editar</Button>
+           )}
+        </CardContent>
+      </Card>
+      
+      {/* SECCIÓN DE PRODUCTOS */}
       <div className="flex justify-between items-center">
-        <h2 className="text-2xl font-bold">Mis Productos ({products.length})</h2>
+        <h2 className="text-xl sm:text-2xl font-bold">Mis Productos ({products.length})</h2>
         <Button onClick={handleNew}>
           <Plus className="mr-2 h-4 w-4" /> Nuevo Producto
         </Button>
       </div>
 
       {products.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {products.map(product => (
             <ProductDisplayCard 
               key={product.id} 
@@ -93,11 +131,11 @@ export function ProductManager({ sellerId }: ProductManagerProps) {
           ))}
         </div>
       ) : (
-        <div className="text-center py-12 border-2 border-dashed rounded-xl">
+        <div className="text-center py-12 border-2 border-dashed rounded-xl mt-6">
           <UtensilsCrossed className="w-12 h-12 text-muted-foreground mx-auto mb-3 opacity-50"/>
           <h3 className="font-medium text-lg">Tu menú está vacío</h3>
-          <p className="text-muted-foreground mb-4">Agrega tu primer plato para comenzar a vender.</p>
-          <Button onClick={handleNew}>Crear Producto</Button>
+          <p className="text-muted-foreground mb-4 text-sm max-w-xs mx-auto">Agrega tu primer plato para que los clientes puedan empezar a comprar.</p>
+          <Button onClick={handleNew} className="mx-auto">Crear Producto</Button>
         </div>
       )}
 
@@ -125,8 +163,6 @@ interface ProductDisplayCardProps {
 }
 
 function ProductDisplayCard({ product, onEdit, onDuplicate, onRemove }: ProductDisplayCardProps) {
-    const formatPrice = (price: number) => price.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0 });
-
     return (
        <Card className="overflow-hidden group hover:shadow-md transition-shadow">
           <div className="aspect-video relative bg-muted">
@@ -154,7 +190,10 @@ function ProductDisplayCard({ product, onEdit, onDuplicate, onRemove }: ProductD
                    </DropdownMenuContent>
                 </DropdownMenu>
              </div>
-             <p className="text-2xl font-bold mb-1">{formatPrice(product.basePrice)}</p>
+             <p className="text-xl font-bold mb-1">{formatPrice(product.basePrice)}</p>
+             <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <Package className="w-3 h-3"/> Stock: {product.stock}
+             </div>
           </CardContent>
        </Card>
     );
@@ -230,7 +269,6 @@ function ProductFormDialog({ isOpen, onClose, productToEdit, sellerId, addProduc
                     const compressedFile = await compressImage(image);
                     const formData = new FormData();
                     formData.append('image', compressedFile);
-                    formData.append('userId', user.id);
                     formData.append('path', `products/${user.id}`);
                     const result = await uploadAndProcessImage(formData);
                     if (!result.success || !result.imageUrl) throw new Error('Error al subir imagen');
@@ -278,7 +316,7 @@ function ProductFormDialog({ isOpen, onClose, productToEdit, sellerId, addProduc
                     </div>
                     <div className="space-y-3">
                          <Label>Imágenes</Label>
-                         <div className="grid grid-cols-4 gap-2">
+                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                             {imageFields.map((field, index) => {
                                const val = (field as any).value || field;
                                const preview = typeof val === 'string' ? val : (val instanceof File ? URL.createObjectURL(val) : '');
