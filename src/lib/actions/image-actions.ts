@@ -1,7 +1,7 @@
 
 "use server";
 
-import { createServerClient } from '@supabase/ssr';
+import { type CookieOptions, createServerClient } from '@supabase/ssr';
 import { cookies } from "next/headers";
 import { nanoid } from "nanoid";
 import { compressImage } from '../image-compression';
