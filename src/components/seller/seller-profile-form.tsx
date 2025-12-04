@@ -1,22 +1,20 @@
 "use client";
 
-import React, { useRef } from 'react';
+import React from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { 
   ArrowLeft, 
-  Store, 
-  Storefront,
+  Store,       // ✅ Correcto para "Tienda"
   Edit2, 
   Trash2, 
   ImagePlus, 
   Instagram, 
   Facebook, 
   Twitter, 
-  User, 
+  User,        // ✅ Correcto para "Vendedor"
   Mail, 
   MapPin, 
-  Clock,
-  PersonStanding
+  Clock
 } from 'lucide-react';
 
 // Definición de Tipos
@@ -61,6 +59,8 @@ interface InputProps {
 }
 
 function SocialInput({ icon, label, placeholder, register, name }: InputProps) {
+  if (!icon) return null; // Protección defensiva extra
+
   return (
     <div className="relative flex flex-col pt-1">
       <label htmlFor={name} className="absolute left-12 top-3 z-10 text-xs font-medium text-gray-500 dark:text-white/70">
@@ -121,13 +121,14 @@ export function SellerProfileForm() {
     >
       <main className="flex-1 px-4 py-6 flex flex-col gap-8">
         
-        {/* SECCIÓN 1: FOTO DE PERFIL (Centrado) */}
+        {/* SECCIÓN 1: FOTO DE PERFIL */}
         <section className="flex flex-col gap-4 items-center">
           <div className="relative group">
             <div 
               className="bg-white/10 flex items-center justify-center bg-center bg-no-repeat aspect-square bg-cover rounded-full h-32 w-32 ring-2 ring-primary/50"
             >
-               <Storefront className="h-16 w-16 text-gray-400 dark:text-white/50" />
+               {/* Usamos Store que SÍ existe */}
+               <Store className="h-16 w-16 text-gray-400 dark:text-white/50" />
             </div>
             <label 
               htmlFor="profile-upload" 
@@ -140,13 +141,10 @@ export function SellerProfileForm() {
           <label className="text-primary font-bold cursor-pointer hover:underline" htmlFor="profile-upload">Cambiar imagen</label>
         </section>
 
-        {/* LAYOUT RESPONSIVE: Grid de 1 columna en móvil, 2 columnas en Tablet/PC  */}
         <div className="grid grid-cols-1 gap-8 md:grid-cols-2 md:gap-x-12">
           
-          {/* COLUMNA IZQUIERDA (O SUPERIOR EN MÓVIL) */}
+          {/* COLUMNA IZQUIERDA */}
           <div className="flex flex-col gap-8">
-            
-            {/* SECCIÓN 2: DESCRIPCIÓN */}
             <section className="flex flex-col gap-3">
               <label htmlFor="storeDescription" className="px-1 text-sm font-medium text-gray-600 dark:text-white/70">
                 Descripción / Historia de la tienda
@@ -160,7 +158,6 @@ export function SellerProfileForm() {
               />
             </section>
 
-            {/* SECCIÓN 3: GALERÍA (Grid 3 columnas) */}
             <section className="flex flex-col gap-4 rounded-xl bg-white p-4 shadow-sm dark:bg-white/5 dark:shadow-none border border-black/5 dark:border-transparent">
               <h2 className="text-lg font-bold text-gray-900 dark:text-white">Galería de la Tienda</h2>
               <div className="grid grid-cols-3 gap-3">
@@ -183,7 +180,6 @@ export function SellerProfileForm() {
               </div>
             </section>
 
-             {/* SECCIÓN 4: REDES SOCIALES */}
              <section className="flex flex-col gap-4 rounded-xl bg-white p-4 shadow-sm dark:bg-white/5 dark:shadow-none border border-black/5 dark:border-transparent">
               <h2 className="text-lg font-bold text-gray-900 dark:text-white">Redes Sociales</h2>
               
@@ -213,16 +209,16 @@ export function SellerProfileForm() {
             </section>
           </div>
 
-          {/* COLUMNA DERECHA (O INFERIOR EN MÓVIL) */}
+          {/* COLUMNA DERECHA */}
           <div className="flex flex-col gap-8">
             
-            {/* SECCIÓN 5: INFORMACIÓN PERSONAL */}
             <section className="flex flex-col gap-4 rounded-xl bg-white p-4 shadow-sm dark:bg-white/5 dark:shadow-none border border-black/5 dark:border-transparent">
               <h2 className="text-lg font-bold text-gray-900 dark:text-white">Información Personal</h2>
               
               <div className="space-y-4">
+                 {/* REEMPLAZO CLAVE: PersonStanding (undefined) -> User (existente) */}
                  <StandardInput 
-                    icon={<PersonStanding className="h-5 w-5" />} 
+                    icon={<User className="h-5 w-5" />} 
                     label="Nombre del Vendedor" 
                     register={register}
                     name="vendorName"
@@ -237,7 +233,6 @@ export function SellerProfileForm() {
               </div>
             </section>
 
-            {/* SECCIÓN 6: DETALLES TIENDA */}
             <section className="flex flex-col gap-4 rounded-xl bg-white p-4 shadow-sm dark:bg-white/5 dark:shadow-none border border-black/5 dark:border-transparent">
               <h2 className="text-lg font-bold text-gray-900 dark:text-white">Detalles de la Tienda</h2>
               
@@ -264,7 +259,6 @@ export function SellerProfileForm() {
               </div>
             </section>
 
-            {/* SECCIÓN 7: ESTADO DE LA TIENDA (Toggle) */}
             <section className="flex flex-col gap-4 rounded-xl bg-white p-4 shadow-sm dark:bg-white/5 dark:shadow-none border border-black/5 dark:border-transparent">
               <h2 className="text-lg font-bold text-gray-900 dark:text-white">Estado de la Tienda</h2>
               
