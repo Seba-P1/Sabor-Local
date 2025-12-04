@@ -1,5 +1,5 @@
 
-"use client";
+'use client';
 
 import React from 'react';
 import { useForm, Controller } from 'react-hook-form';
@@ -18,7 +18,7 @@ import {
   Clock 
 } from 'lucide-react';
 
-// 1. Definición de Tipos (TypeScript Strict)
+// Definición de Tipos
 interface SocialLinks {
   instagram?: string;
   facebook?: string;
@@ -29,14 +29,14 @@ interface SellerProfileData {
   storeName: string;
   storeDescription: string;
   vendorName: string;
-  email: string; // Readonly habitualmente
+  email: string;
   address: string;
-  openingHours: string; // Podría ser un objeto complejo, simplificado a string por UI
+  openingHours: string;
   isOpen: boolean;
   socials: SocialLinks;
 }
 
-// Mock inicial para visualización
+// Valores por defecto
 const defaultValues: SellerProfileData = {
   storeName: "Sabores de María",
   storeDescription: "",
@@ -48,91 +48,76 @@ const defaultValues: SellerProfileData = {
   socials: { instagram: "", facebook: "", twitter: "" }
 };
 
-
 // Componentes auxiliares
 interface InputProps {
-    icon: React.ReactNode;
-    label: string;
-    placeholder?: string;
-    register: any;
-    name: any; // Se puede mejorar con tipos genéricos de RHF
-    readOnly?: boolean;
-    type?: string;
-  }
-  
-  function SocialInput({ icon, label, placeholder, register, name }: InputProps) {
-    return (
-      <div className="relative flex flex-col pt-1">
-        <label htmlFor={name} className="absolute left-12 top-3 z-10 text-xs font-medium text-gray-500 dark:text-white/70">
-          {label}
-        </label>
-        <div className="relative flex items-center">
-          <div className="absolute left-3 text-gray-400 dark:text-white/50 pointer-events-none">
-            {icon}
-          </div>
-          <input
-            {...register(name)}
-            id={name}
-            type="url"
-            placeholder={placeholder}
-            className="h-16 w-full rounded-lg border border-black/10 dark:border-white/20 bg-transparent pl-12 pt-5 pr-4 text-base text-gray-900 dark:text-white placeholder:text-gray-400 focus:border-[#ec3013] focus:outline-none focus:ring-2 focus:ring-[#ec3013]/50 transition-all"
-          />
+  icon: React.ReactNode;
+  label: string;
+  placeholder?: string;
+  register: any;
+  name: string;
+  readOnly?: boolean;
+  type?: string;
+}
+
+function SocialInput({ icon, label, placeholder, register, name }: InputProps) {
+  return (
+    <div className="relative flex flex-col pt-1">
+      <label htmlFor={name} className="absolute left-12 top-3 z-10 text-xs font-medium text-gray-500 dark:text-white/70">
+        {label}
+      </label>
+      <div className="relative flex items-center">
+        <div className="absolute left-3 text-gray-400 dark:text-white/50 pointer-events-none">
+          {icon}
         </div>
+        <input
+          {...register(name)}
+          id={name}
+          type="url"
+          placeholder={placeholder}
+          className="h-16 w-full rounded-lg border border-black/10 dark:border-white/20 bg-transparent pl-12 pt-5 pr-4 text-base text-gray-900 dark:text-white placeholder:text-gray-400 focus:border-[#ec3013] focus:outline-none focus:ring-2 focus:ring-[#ec3013]/50 transition-all"
+        />
       </div>
-    );
-  }
-  
-  function StandardInput({ icon, label, register, name, readOnly, type = "text" }: InputProps) {
-    return (
-      <div className="relative flex flex-col pt-1">
-        <label htmlFor={name} className="absolute left-12 top-3 z-10 text-xs font-medium text-gray-500 dark:text-white/70">
-          {label}
-        </label>
-        <div className="relative flex items-center">
-          <div className="absolute left-3 text-gray-400 dark:text-white/50 pointer-events-none">
-            {icon}
-          </div>
-          <input
-            {...register(name)}
-            id={name}
-            type={type}
-            readOnly={readOnly}
-            className={`h-16 w-full rounded-lg border border-black/10 dark:border-white/20 bg-transparent pl-12 pt-5 pr-4 text-base text-gray-900 dark:text-white placeholder:text-gray-400 focus:border-[#ec3013] focus:outline-none focus:ring-2 focus:ring-[#ec3013]/50 transition-all ${readOnly ? 'cursor-not-allowed opacity-80' : ''}`}
-          />
+    </div>
+  );
+}
+
+function StandardInput({ icon, label, register, name, readOnly, type = "text" }: InputProps) {
+  return (
+    <div className="relative flex flex-col pt-1">
+      <label htmlFor={name} className="absolute left-12 top-3 z-10 text-xs font-medium text-gray-500 dark:text-white/70">
+        {label}
+      </label>
+      <div className="relative flex items-center">
+        <div className="absolute left-3 text-gray-400 dark:text-white/50 pointer-events-none">
+          {icon}
         </div>
+        <input
+          {...register(name)}
+          id={name}
+          type={type}
+          readOnly={readOnly}
+          className={`h-16 w-full rounded-lg border border-black/10 dark:border-white/20 bg-transparent pl-12 pt-5 pr-4 text-base text-gray-900 dark:text-white placeholder:text-gray-400 focus:border-[#ec3013] focus:outline-none focus:ring-2 focus:ring-[#ec3013]/50 transition-all ${readOnly ? 'cursor-not-allowed opacity-80' : ''}`}
+        />
       </div>
-    )
-  }
-  
+    </div>
+  );
+}
+
 export function SellerProfileForm() {
-  // Hook Form Configuration
-  const { control, handleSubmit, register, formState: { errors } } = useForm<SellerProfileData>({
+  const { control, handleSubmit, register } = useForm<SellerProfileData>({
     defaultValues,
     mode: "onBlur"
   });
 
   const onSubmit = (data: SellerProfileData) => {
     console.log("Saving Data:", data);
-    // Aquí iría la llamada a tu API
   };
 
   return (
-    <form 
-      onSubmit={handleSubmit(onSubmit)} 
+    <form
+      onSubmit={handleSubmit(onSubmit)}
       className="relative flex min-h-screen w-full flex-col bg-[#f8f6f6] dark:bg-[#0A0A0A] text-[#111] dark:text-[#E0E0E0] font-sans"
     >
-      {/* --- HEADER (Sticky) --- */}
-      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-black/5 dark:border-white/10 bg-white dark:bg-[#0A0A0A] p-4 pb-2 backdrop-blur-md">
-        <button 
-          type="button" 
-          className="flex size-10 shrink-0 items-center justify-center rounded-full text-gray-600 hover:bg-black/5 dark:text-white dark:hover:bg-white/10 transition-colors"
-          aria-label="Volver atrás"
-        >
-          <ArrowLeft className="h-6 w-6" />
-        </button>
-        <h1 className="flex-1 text-center text-xl font-bold leading-tight">Perfil del Vendedor</h1>
-        <div className="w-10"></div> {/* Spacer para centrar título */}
-      </header>
 
       {/* --- MAIN CONTENT --- */}
       <main className="flex-1 px-4 py-6 flex flex-col gap-8 max-w-5xl mx-auto w-full">
@@ -140,7 +125,7 @@ export function SellerProfileForm() {
         {/* SECCIÓN 1: FOTO DE PERFIL (Centrado) */}
         <section className="flex flex-col items-center gap-4">
           <div className="relative group">
-            <div className="flex h-32 w-32 items-center justify-center rounded-full bg-gray-200 dark:bg-white/10 ring-4 ring-primary/20 dark:ring-[#ec3013]/50 overflow-hidden">
+            <div className="flex h-32 w-32 items-center justify-center rounded-full bg-gray-200 dark:bg-white/10 ring-4 ring-primary/20 dark:ring-primary/50 overflow-hidden">
                <Store className="h-16 w-16 text-gray-400 dark:text-white/50" />
             </div>
             <label 
@@ -180,7 +165,6 @@ export function SellerProfileForm() {
             <section className="flex flex-col gap-4 rounded-xl bg-white p-4 shadow-sm dark:bg-white/5 dark:shadow-none border border-black/5 dark:border-transparent">
               <h2 className="text-lg font-bold text-gray-900 dark:text-white">Galería de la Tienda</h2>
               <div className="grid grid-cols-3 gap-3">
-                {/* Mocks de imágenes existentes */}
                 {[1, 2, 3].map((i) => (
                   <div key={i} className="relative aspect-square group rounded-lg overflow-hidden bg-gray-100 dark:bg-black/20">
                      <div className="w-full h-full bg-gradient-to-br from-gray-200 to-gray-300 dark:from-white/10 dark:to-white/5" />
@@ -192,7 +176,6 @@ export function SellerProfileForm() {
                   </div>
                 ))}
                 
-                {/* Botón Añadir Imagen */}
                 <label className="flex aspect-square cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-gray-300 dark:border-white/30 hover:bg-gray-50 dark:hover:bg-white/10 transition-colors">
                   <ImagePlus className="h-8 w-8 text-gray-400 dark:text-white/50" />
                   <span className="mt-1 text-xs text-gray-500 dark:text-white/60">Añadir</span>
@@ -237,6 +220,7 @@ export function SellerProfileForm() {
             {/* SECCIÓN 5: INFORMACIÓN PERSONAL */}
             <section className="flex flex-col gap-4 rounded-xl bg-white p-4 shadow-sm dark:bg-white/5 dark:shadow-none border border-black/5 dark:border-transparent">
               <h2 className="text-lg font-bold text-gray-900 dark:text-white">Información Personal</h2>
+              
               <div className="space-y-4">
                  <StandardInput 
                     icon={<User className="h-5 w-5" />} 
