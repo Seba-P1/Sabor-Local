@@ -123,7 +123,6 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
     [supabase, handleAuthError]
   );
   
-  // ✅ MODIFICACIÓN CRÍTICA: Añadido POLLING para esperar a que public.users exista
   const registerWithEmail = useCallback(
     async (
       email: string, 
@@ -136,12 +135,11 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
       try {
         console.log('🔹 [registerWithEmail] Enviando metadata a Supabase:', { roles });
         
-        // PASO 1: Crear usuario en auth.users
         const { data, error } = await supabase.auth.signUp({ 
           email, 
           password,
           options: {
-            data: { roles } // ✅ Esto activa el trigger handle_new_user
+            data: { roles }
           }
         });
         
@@ -161,12 +159,9 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
         
         console.log('✅ [registerWithEmail] Usuario creado en auth.users:', data.user.id);
         
-        // PASO 2: POLLING - Esperar a que el trigger cree el perfil en public.users
-        console.log('⏳ [registerWithEmail] Esperando creación de perfil en public.users...');
-        
         let profileData: DbProfile | null = null;
         let attempts = 0;
-        const maxAttempts = 10; // 10 intentos = 5 segundos
+        const maxAttempts = 10;
         
         while (attempts < maxAttempts) {
           const { data: fetchedProfile, error: profileError } = await supabase
@@ -185,18 +180,15 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
             break;
           }
           
-          // Si hay error diferente a "no encontrado", loguear pero continuar
           if (profileError && profileError.code !== 'PGRST116') {
             console.warn('⚠️ [registerWithEmail] Error al buscar perfil:', profileError);
           }
           
-          // Esperar 500ms antes de reintentar
           await new Promise((resolve) => setTimeout(resolve, 500));
           attempts++;
           console.log(`🔄 [registerWithEmail] Reintento ${attempts}/${maxAttempts}...`);
         }
         
-        // PASO 3: Verificar resultado del polling
         if (!profileData) {
           console.warn('⚠️ [registerWithEmail] Perfil NO disponible después de 5 segundos');
           toast({ 
@@ -250,7 +242,6 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
     setIsLoading(false);
   }, [supabase]);
 
-  // ✅ MODIFICACIÓN: Mejorado con logs detallados
   const refreshProfile = useCallback(async () => {
     if (!user) {
       console.log('[refreshProfile] ⚠️ No hay usuario para refrescar');
@@ -269,7 +260,6 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
       if (error) {
         console.error('[refreshProfile] ❌ Error:', error);
         
-        // Si es "no encontrado", mostrar mensaje específico
         if (error.code === 'PGRST116') {
           console.warn('[refreshProfile] ⚠️ Perfil aún no existe en public.users');
           toast({
@@ -299,52 +289,55 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
   }, [user, supabase, toast]);
 
   const updateUserProfile = useCallback(async (data: Partial<UserProfile>) => {
-    if (!user || !profile) {
-      console.error("[updateUserProfile] No hay usuario o perfil para actualizar.");
+    if (!user) {
+      toast({ variant: "destructive", title: "Error", description: "Sesión no encontrada. Por favor, recarga la página." });
       return;
     }
     
     setIsLoading(true);
     
-    const updatePayload: { [key: string]: any } = {};
-    if (data.name !== undefined) updatePayload.display_name = data.name;
-    if (data.phone !== undefined) updatePayload.phone_number = data.phone;
-    if (data.avatar !== undefined) updatePayload.avatar_url = data.avatar;
-    if (data.roles !== undefined) updatePayload.roles = data.roles;
-    if (data.address !== undefined) updatePayload.address = data.address;
-
-    if (data.seller_profile) {
-        const currentSellerProfile = (profile.seller_profile as SellerProfileData) || {};
-        const mergedSellerProfile = { ...currentSellerProfile, ...data.seller_profile };
-        updatePayload.seller_profile = mergedSellerProfile;
-    }
-    
-    if (data.buyer_profile) {
-        const currentBuyerProfile = (profile.buyer_profile as BuyerProfileData) || {};
-        updatePayload.buyer_profile = { ...currentBuyerProfile, ...data.buyer_profile };
-    }
-
-    if (Object.keys(updatePayload).length === 0) {
-        console.warn("[updateUserProfile] No hay datos para actualizar.");
-        setIsLoading(false);
-        return;
-    }
-    
-    console.log("[updateUserProfile] Payload:", updatePayload);
-    
     try {
-        const { error } = await supabase.from('users').update(updatePayload).eq('id', user.id);
-        if (error) {
-            console.error("[updateUserProfile] Error:", error);
-            toast({ variant: "destructive", title: "Error al actualizar", description: error.message });
-        } else {
-            const { data: updatedProfile, error: fetchError } = await supabase.from('users').select('*').eq('id', user.id).single();
-            if (fetchError) {
-               console.error("[updateUserProfile] Error refetching:", fetchError);
-            } else {
-               setProfile(updatedProfile);
-            }
-        }
+      const updatePayload: { [key: string]: any } = {};
+      if (data.name !== undefined) updatePayload.display_name = data.name;
+      if (data.phone !== undefined) updatePayload.phone_number = data.phone;
+      if (data.avatar !== undefined) updatePayload.avatar_url = data.avatar;
+      if (data.roles !== undefined) updatePayload.roles = data.roles;
+      if (data.address !== undefined) updatePayload.address = data.address;
+
+      if (data.seller_profile) {
+          const currentSellerProfile = (profile?.seller_profile as SellerProfileData) || {};
+          const mergedSellerProfile = { ...currentSellerProfile, ...data.seller_profile };
+          updatePayload.seller_profile = mergedSellerProfile;
+          updatePayload.seller_is_active = true; 
+      }
+      
+      if (data.buyer_profile) {
+          const currentBuyerProfile = (profile?.buyer_profile as BuyerProfileData) || {};
+          updatePayload.buyer_profile = { ...currentBuyerProfile, ...data.buyer_profile };
+      }
+
+      if (Object.keys(updatePayload).length === 0) {
+          console.warn("[updateUserProfile] No hay datos para actualizar.");
+          setIsLoading(false);
+          return;
+      }
+      
+      console.log("[updateUserProfile] Payload enviado a Supabase:", updatePayload);
+      
+      const { error } = await supabase
+          .from('users')
+          .update(updatePayload)
+          .eq('id', user.id); 
+
+      if (error) {
+          console.error("[updateUserProfile] Error en Supabase:", error);
+          toast({ variant: "destructive", title: "Error al actualizar", description: `La base de datos rechazó el cambio: ${error.message}` });
+          throw new Error(error.message);
+      } else {
+          console.log("[updateUserProfile] ✅ Éxito. Refrescando perfil local...");
+          const { data: updatedProfile } = await supabase.from('users').select('*').eq('id', user.id).single();
+          setProfile(updatedProfile);
+      }
     } catch (err: any) {
         console.error("[updateUserProfile] Excepción:", err);
         toast({ variant: "destructive", title: "Error inesperado", description: err.message });
@@ -450,7 +443,7 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
     const firebaseStyleProfile = profile ? {
       id: profile.id,
       name: profile.display_name || '',
-      email: profile.email,
+      email: profile.email || '',
       phone: profile.phone_number || '',
       avatar: profile.avatar_url || '',
       roles: profile.roles as UserRole[],

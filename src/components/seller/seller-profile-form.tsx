@@ -152,7 +152,6 @@ export function SellerProfileForm() {
       
       setValue(field, result.imageUrl);
       
-      // Actualizar la DB inmediatamente
       const profileField = field === 'avatar_url' ? 'avatar' : 'bannerUrl';
       await updateUserProfile({
           seller_profile: { [profileField]: result.imageUrl }
