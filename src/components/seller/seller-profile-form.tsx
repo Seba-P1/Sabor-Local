@@ -122,22 +122,22 @@ export function SellerProfileForm() {
       <main className="flex-1 px-4 py-6 flex flex-col gap-8">
         
         {/* SECCIÓN 1: FOTO DE PERFIL (Centrado) */}
-        <section className="flex flex-col items-center gap-4">
+        <section className="flex flex-col gap-4 items-center">
           <div className="relative group">
-            <div className="flex h-32 w-32 items-center justify-center rounded-full bg-gray-200 dark:bg-white/10 ring-4 ring-primary/20 dark:ring-[#ec3013]/50 overflow-hidden">
+            <div 
+              className="bg-white/10 flex items-center justify-center bg-center bg-no-repeat aspect-square bg-cover rounded-full h-32 w-32 ring-2 ring-primary/50"
+            >
                <Storefront className="h-16 w-16 text-gray-400 dark:text-white/50" />
             </div>
             <label 
               htmlFor="profile-upload" 
-              className="absolute bottom-0 right-0 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-[#ec3013] text-white shadow-lg transition-transform hover:scale-110 border-4 border-[#f8f6f6] dark:border-[#0A0A0A]"
+              className="absolute bottom-0 right-0 bg-primary text-white rounded-full h-10 w-10 flex items-center justify-center border-4 border-background-dark cursor-pointer hover:bg-primary/90 transition-colors"
             >
               <Edit2 className="h-4 w-4" />
               <input id="profile-upload" type="file" className="hidden" accept="image/*" />
             </label>
           </div>
-          <button type="button" className="text-[#ec3013] font-bold hover:underline">
-            Cambiar imagen
-          </button>
+          <label className="text-primary font-bold cursor-pointer hover:underline" htmlFor="profile-upload">Cambiar imagen</label>
         </section>
 
         {/* LAYOUT RESPONSIVE: Grid de 1 columna en móvil, 2 columnas en Tablet/PC  */}
@@ -293,10 +293,10 @@ export function SellerProfileForm() {
             </section>
           </div>
         </div>
-        <div className="mt-8">
+        <div className="mt-8 md:w-auto md:min-w-[300px] md:mx-auto">
             <button
             type="submit"
-            className="w-full rounded-full bg-[#ec3013] px-6 py-4 text-center font-bold text-white shadow-lg shadow-orange-500/20 transition-all hover:bg-[#d92910] hover:shadow-orange-500/30 active:scale-[0.98] md:w-auto md:min-w-[300px] md:mx-auto md:block"
+            className="w-full rounded-full bg-[#ec3013] px-6 py-4 text-center font-bold text-white shadow-lg shadow-orange-500/20 transition-all hover:bg-[#d92910] hover:shadow-orange-500/30 active:scale-[0.98]"
             >
             Guardar Cambios
             </button>
