@@ -1,7 +1,8 @@
+
 "use client";
 
 import React, { useState, useCallback, useEffect, useRef } from "react";
-import { useForm, useFieldArray, Controller } from "react-hook-form";
+import { useForm, useFieldArray, Controller, type SubmitHandler } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { productSchema, type ProductFormValues } from "@/lib/validators/seller";
 import { useProducts } from "@/hooks/use-products";
@@ -16,7 +17,7 @@ import { PREDEFINED_CATEGORIES } from "@/lib/constants";
 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -89,23 +90,30 @@ export function ProductManager({ sellerId }: ProductManagerProps) {
     <div className="space-y-4">
       {/* TARJETA DE COSTO DE ENVÍO */}
       <Card>
-        <CardContent className="p-4 flex flex-col sm:flex-row justify-between items-center gap-4">
+        <CardContent className="p-3 flex flex-row justify-between items-center gap-2">
            <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center text-green-600">
                  <Bike className="w-5 h-5"/>
               </div>
               <div>
-                 <p className="text-xs text-muted-foreground font-medium uppercase">Costo de Envío Base</p>
-                 <p className="text-xl font-bold">{formatPrice(userProfile?.seller_profile?.shippingPrice || 0)}</p>
+                 <p className="text-xs text-muted-foreground font-medium uppercase">Envío Base</p>
+                 <p className="text-lg font-bold">{formatPrice(userProfile?.seller_profile?.shippingPrice || 0)}</p>
               </div>
            </div>
            {isEditingShipping ? (
               <form onSubmit={handleSubmit(onShippingSubmit)} className="flex gap-2">
-                 <Input type="number" {...register("shippingPrice")} placeholder="$" className="w-24"/>
-                 <Button type="submit" size="sm">Ok</Button>
+                 <Input type="number" {...register("shippingPrice")} placeholder="$" className="w-24 h-9"/>
+                 <Button type="submit" size="sm" className="h-9">Ok</Button>
               </form>
            ) : (
-              <Button variant="outline" size="sm" onClick={() => setIsEditingShipping(true)}>Editar</Button>
+              <Button 
+                variant="default" 
+                size="sm" 
+                onClick={() => setIsEditingShipping(true)}
+                className="h-9 rounded-full bg-primary text-primary-foreground hover:bg-primary/90"
+              >
+                Editar
+              </Button>
            )}
         </CardContent>
       </Card>
@@ -113,8 +121,8 @@ export function ProductManager({ sellerId }: ProductManagerProps) {
       {/* SECCIÓN DE PRODUCTOS */}
       <div className="flex justify-between items-center">
         <h2 className="text-xl sm:text-2xl font-bold">Mis Productos ({products.length})</h2>
-        <Button onClick={handleNew}>
-          <Plus className="mr-2 h-4 w-4" /> Nuevo Producto
+        <Button onClick={handleNew} className="rounded-full">
+          <Plus className="mr-2 h-4 w-4" /> Nuevo
         </Button>
       </div>
 
@@ -299,52 +307,54 @@ function ProductFormDialog({ isOpen, onClose, productToEdit, sellerId, addProduc
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
             <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col p-0">
-                <DialogHeader className="p-6 pb-4">
+                <DialogHeader className="p-6 pb-4 border-b">
                     <DialogTitle>{isEditing ? 'Editar Producto' : 'Nuevo Producto'}</DialogTitle>
                     <DialogDescription>Completa los detalles de tu plato.</DialogDescription>
                 </DialogHeader>
-                <form id="product-form" onSubmit={handleSubmit(onSubmit)} className="flex-1 overflow-y-auto px-6 space-y-6">
-                    {/* Form fields */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div className="space-y-2"><Label htmlFor="name">Nombre</Label><Input id="name" {...register("name")} />{errors.name && <p className="text-destructive text-xs">{errors.name.message}</p>}</div>
-                        <div className="space-y-2"><Label htmlFor="category">Categoría</Label><Controller name="category" control={control} render={({ field }) => (<Select onValueChange={field.onChange} defaultValue={field.value}><SelectTrigger><SelectValue placeholder="Seleccionar..."/></SelectTrigger><SelectContent>{PREDEFINED_CATEGORIES.sort().map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select>)}/>{errors.category && <p className="text-destructive text-xs">{errors.category.message}</p>}</div>
-                    </div>
-                    <div className="space-y-2"><Label htmlFor="description">Descripción</Label><Textarea id="description" {...register("description")} />{errors.description && <p className="text-destructive text-xs">{errors.description.message}</p>}</div>
-                    <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2"><Label htmlFor="basePrice">Precio</Label><div className="relative"><span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">$</span><Input id="basePrice" type="number" className="pl-6" {...register("basePrice")} /></div></div>
-                        <div className="space-y-2"><Label htmlFor="stock">Stock Diario</Label><Input id="stock" type="number" {...register("stock")} /></div>
-                    </div>
-                    <div className="space-y-3">
-                         <Label>Imágenes</Label>
-                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                            {imageFields.map((field, index) => {
-                               const val = (field as any).value || field;
-                               const preview = typeof val === 'string' ? val : (val instanceof File ? URL.createObjectURL(val) : '');
-                               return (
-                                  <div key={field.id} className="aspect-square relative rounded-md overflow-hidden border">
-                                     <Image src={preview} alt="preview" fill className="object-cover"/>
-                                     <button type="button" onClick={() => removeImage(index)} className="absolute top-1 right-1 bg-black/50 text-white rounded-full p-1 hover:bg-red-500"><XCircle className="w-4 h-4"/></button>
-                                  </div>
-                               )
-                            })}
-                            <div className="aspect-square rounded-md border-2 border-dashed flex flex-col items-center justify-center cursor-pointer hover:bg-muted/50 text-muted-foreground" onClick={() => fileInputRef.current?.click()}>
-                               <Upload className="w-6 h-6 mb-1"/><span className="text-xs">Subir</span>
+                <div className="flex-1 overflow-y-auto">
+                    <form id="product-form" onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-6">
+                        {/* Form fields */}
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div className="space-y-2"><Label htmlFor="name">Nombre</Label><Input id="name" {...register("name")} />{errors.name && <p className="text-destructive text-xs">{errors.name.message}</p>}</div>
+                            <div className="space-y-2"><Label htmlFor="category">Categoría</Label><Controller name="category" control={control} render={({ field }) => (<Select onValueChange={field.onChange} defaultValue={field.value}><SelectTrigger><SelectValue placeholder="Seleccionar..."/></SelectTrigger><SelectContent>{PREDEFINED_CATEGORIES.sort().map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select>)}/>{errors.category && <p className="text-destructive text-xs">{errors.category.message}</p>}</div>
+                        </div>
+                        <div className="space-y-2"><Label htmlFor="description">Descripción</Label><Textarea id="description" {...register("description")} />{errors.description && <p className="text-destructive text-xs">{errors.description.message}</p>}</div>
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-2"><Label htmlFor="basePrice">Precio</Label><div className="relative"><span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">$</span><Input id="basePrice" type="number" className="pl-6" {...register("basePrice")} /></div></div>
+                            <div className="space-y-2"><Label htmlFor="stock">Stock Diario</Label><Input id="stock" type="number" {...register("stock")} /></div>
+                        </div>
+                        <div className="space-y-3">
+                            <Label>Imágenes</Label>
+                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                {imageFields.map((field, index) => {
+                                const val = (field as any).value || field;
+                                const preview = typeof val === 'string' ? val : (val instanceof File ? URL.createObjectURL(val) : '');
+                                return (
+                                    <div key={field.id} className="aspect-square relative rounded-md overflow-hidden border">
+                                        <Image src={preview} alt="preview" fill className="object-cover"/>
+                                        <button type="button" onClick={() => removeImage(index)} className="absolute top-1 right-1 bg-black/50 text-white rounded-full p-1 hover:bg-red-500"><XCircle className="w-4 h-4"/></button>
+                                    </div>
+                                )
+                                })}
+                                <div className="aspect-square rounded-md border-2 border-dashed flex flex-col items-center justify-center cursor-pointer hover:bg-muted/50 text-muted-foreground" onClick={() => fileInputRef.current?.click()}>
+                                <Upload className="w-6 h-6 mb-1"/><span className="text-xs">Subir</span>
+                                </div>
                             </div>
-                         </div>
-                         <Input type="file" multiple className="hidden" ref={fileInputRef} accept="image/*"
-                            onChange={(e) => {
-                               const files = Array.from(e.target.files || []);
-                               files.forEach(f => appendImage(f));
-                            }}
-                         />
-                         {errors.images && <p className="text-destructive text-xs">{errors.images.message as string}</p>}
-                    </div>
-                    <div className="flex items-center justify-between p-4 border rounded-lg bg-muted/10">
-                        <div className="space-y-0.5"><Label>Producto Activo</Label><p className="text-xs text-muted-foreground">Desactivar para ocultar de la tienda.</p></div>
-                        <Controller name="isActive" control={control} render={({field}) => <Switch checked={field.value} onCheckedChange={field.onChange}/>} />
-                    </div>
-                </form>
-                <DialogFooter className="p-6 border-t bg-background sticky bottom-0">
+                            <Input type="file" multiple className="hidden" ref={fileInputRef} accept="image/*"
+                                onChange={(e) => {
+                                const files = Array.from(e.target.files || []);
+                                files.forEach(f => appendImage(f));
+                                }}
+                            />
+                            {errors.images && <p className="text-destructive text-xs">{errors.images.message as string}</p>}
+                        </div>
+                        <div className="flex items-center justify-between p-4 border rounded-lg bg-muted/10">
+                            <div className="space-y-0.5"><Label>Producto Activo</Label><p className="text-xs text-muted-foreground">Desactivar para ocultar de la tienda.</p></div>
+                            <Controller name="isActive" control={control} render={({field}) => <Switch checked={field.value} onCheckedChange={field.onChange}/>} />
+                        </div>
+                    </form>
+                </div>
+                <DialogFooter className="p-6 border-t bg-background flex-shrink-0">
                     <Button variant="outline" onClick={onClose}>Cancelar</Button>
                     <Button type="submit" form="product-form" disabled={isSubmitting}>
                         {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}

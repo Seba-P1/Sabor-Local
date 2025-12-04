@@ -1,9 +1,10 @@
+
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { useUser } from './use-user';
-import type { Product } from '@/types';
+import type { Product, PublicUserProfile } from '@/types';
 import { useToast } from './use-toast';
 
 export function useProducts() {
@@ -38,7 +39,7 @@ export function useProducts() {
         const supabase = createClient();
         const { data, error: fetchError } = await supabase
           .from('products')
-          .select('*, seller:seller_id(*)')
+          .select('*') // Consulta simplificada para evitar errores de relación
           .eq('seller_id', user.id)
           .order('created_at', { ascending: false });
 
@@ -64,7 +65,7 @@ export function useProducts() {
             stock: p.stock || 0,
             isActive: p.is_active,
             sellerId: user.id,
-            seller: userProfile as any, // Should be enriched from the query
+            seller: userProfile as PublicUserProfile, // Adjuntamos el perfil ya cargado
             variants: p.variants || [],
             createdAt: new Date(p.created_at) as any,
         }));
@@ -82,7 +83,7 @@ export function useProducts() {
     };
 
     fetchProducts();
-  }, [user?.id, userProfile?.id]); 
+  }, [user?.id, userProfile]); 
 
   const addProduct = useCallback(async (productData: Omit<Product, 'id' | 'seller' | 'createdAt' | 'sellerId'>): Promise<Product | null> => {
     if (!user?.id || !userProfile) {
@@ -105,7 +106,7 @@ export function useProducts() {
                 stock: productData.stock || 0,
                 variants: productData.variants as any || [],
             })
-            .select('*, seller:seller_id(*)')
+            .select('*')
             .single();
 
         if (error) throw error;
@@ -120,7 +121,7 @@ export function useProducts() {
           stock: data.stock || 0,
           isActive: data.is_active,
           sellerId: user.id,
-          seller: userProfile as any,
+          seller: userProfile as PublicUserProfile,
           variants: (data.variants as any) || [],
           createdAt: new Date(data.created_at) as any,
         };
@@ -214,20 +215,45 @@ export function useProducts() {
   const getProductById = useCallback(async (sellerId: string, productId: string): Promise<Product | null> => {
     try {
         const supabase = createClient();
+        // Usamos dos consultas separadas para robustez
         const { data: productData, error: productError } = await supabase
             .from('products')
-            .select('*, seller:seller_id(*)')
+            .select('*')
             .eq('id', productId)
             .eq('seller_id', sellerId)
             .single();
-            
+
         if (productError) {
             if (productError.code === 'PGRST116') return null;
             throw productError;
         }
 
-        const seller = productData.seller as any;
+        const { data: sellerData, error: sellerError } = await supabase
+            .from('users')
+            .select('*')
+            .eq('id', sellerId)
+            .single();
         
+        if (sellerError || !sellerData) {
+            throw new Error(sellerError?.message || 'No se encontró el vendedor');
+        }
+        
+        const sellerProfileData = (sellerData.seller_profile as any) || {};
+
+        const sellerPublicProfile: PublicUserProfile = {
+            id: sellerData.id,
+            name: sellerData.display_name || '',
+            avatar: sellerData.avatar_url || sellerProfileData.avatar || undefined,
+            roles: sellerData.roles as any[],
+            seller_profile: {
+                storeName: sellerProfileData.storeName || sellerData.display_name || '',
+                bio: sellerProfileData.bio || '',
+                reputation: sellerProfileData.reputation || { average: 0, count: 0},
+                avatar: sellerProfileData.avatar || sellerData.avatar_url || '',
+                shippingPrice: sellerProfileData.shippingPrice || 0,
+            }
+        };
+
         return {
           id: productData.id,
           name: productData.name,
@@ -238,13 +264,7 @@ export function useProducts() {
           stock: productData.stock || 0,
           isActive: productData.is_active,
           sellerId: productData.seller_id,
-          seller: {
-              id: seller.id,
-              name: seller.display_name,
-              avatar: seller.avatar_url,
-              roles: seller.roles,
-              seller_profile: seller.seller_profile as any,
-          },
+          seller: sellerPublicProfile,
           variants: (productData.variants as any) || [],
           createdAt: new Date(productData.created_at) as any,
         };
