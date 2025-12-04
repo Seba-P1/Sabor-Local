@@ -17,6 +17,8 @@ import { SellerHeader } from "@/components/seller/seller-header";
 import { MercadoPagoConnect } from "@/components/seller/mercadopago-connect";
 import type { UserProfile } from "@/types";
 import { SellerProfileForm } from "@/components/seller/seller-profile-form";
+import { motion, AnimatePresence } from 'framer-motion';
+
 
 // Dynamic Imports for Tab Components
 const DashboardOverview = dynamic(() => import('@/components/seller/dashboard-overview').then(mod => mod.DashboardOverview), {
@@ -169,11 +171,26 @@ function DashboardContent() {
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
               className={cn(
-                "inline-flex flex-col items-center justify-center px-1 py-2 hover:bg-accent/50 transition-colors group",
+                "relative inline-flex flex-col items-center justify-center px-1 py-3 transition-colors group",
                 activeTab === tab.id ? "text-primary" : "text-muted-foreground"
               )}
             >
-              <tab.icon className={cn("w-5 h-5 mb-1 transition-transform", activeTab === tab.id && "scale-110")} />
+              {activeTab === tab.id && (
+                <motion.div
+                  layoutId="active-nav-indicator"
+                  className="absolute top-0 h-0.5 w-8 bg-primary rounded-full"
+                />
+              )}
+              <AnimatePresence>
+                <motion.div
+                   key={tab.id}
+                   initial={false}
+                   animate={{ scale: activeTab === tab.id ? 1.1 : 1 }}
+                   transition={{ type: 'spring', stiffness: 400, damping: 20 }}
+                >
+                  <tab.icon className="w-5 h-5 mb-1" />
+                </motion.div>
+              </AnimatePresence>
               <span className="text-[10px] font-medium">{tab.label}</span>
             </button>
           ))}
