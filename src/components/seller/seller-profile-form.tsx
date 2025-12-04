@@ -1,3 +1,4 @@
+
 "use client";
 
 import React from 'react';
@@ -15,8 +16,7 @@ import {
   Mail, 
   MapPin, 
   Clock, 
-  Storefront
-} from 'lucide-react'; // [cite: 1] Importación explícita para evitar error "Element type is invalid"
+} from 'lucide-react'; 
 import type { UserProfile } from '@/types';
 
 // Definición de Tipos
@@ -142,7 +142,7 @@ export function SellerProfileForm({ initialData }: { initialData: UserProfile })
               className="bg-muted flex items-center justify-center bg-center bg-no-repeat aspect-square bg-cover rounded-full h-32 w-32 ring-2 ring-primary/50"
               onClick={() => avatarInputRef.current?.click()}
             >
-               {!avatarPreview && <Storefront className="text-6xl text-muted-foreground" />}
+               {!avatarPreview && <Store className="text-6xl text-muted-foreground" />}
             </div>
             <label 
               className="absolute bottom-0 right-0 bg-primary text-white rounded-full h-10 w-10 flex items-center justify-center border-4 border-background cursor-pointer hover:bg-primary/90 transition-colors" 
