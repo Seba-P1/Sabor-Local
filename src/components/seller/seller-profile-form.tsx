@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useCallback } from 'react';
@@ -22,26 +21,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { useUser } from "@/hooks/use-user";
 import { uploadAndProcessImage } from '@/lib/actions/image-actions';
-
-// Definición de Tipos
-interface SocialLinks {
-  instagram?: string;
-  facebook?: string;
-  twitter?: string;
-}
-
-interface SellerProfileData {
-  storeName: string;
-  storeDescription: string;
-  vendorName: string;
-  email: string;
-  address: string;
-  openingHours: string;
-  isOpen: boolean;
-  socials: SocialLinks;
-  avatar_url?: string;
-  banner_url?: string;
-}
+import type { SellerProfileData as SellerProfileFormValues } from '@/types';
 
 // Componentes auxiliares (Inputs)
 interface InputProps {
@@ -105,11 +85,11 @@ export function SellerProfileForm() {
   const [isLoading, setIsLoading] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
 
-  const { control, handleSubmit, register, setValue, watch, reset } = useForm<SellerProfileData>({
+  const { control, handleSubmit, register, setValue, watch, reset } = useForm<SellerProfileFormValues>({
     mode: "onBlur",
     defaultValues: {
         isOpen: true,
-        socials: { instagram: "", facebook: "", twitter: "" }
+        socialLinks: { instagram: "", facebook: "", twitter: "" }
     }
   });
 
@@ -118,18 +98,17 @@ export function SellerProfileForm() {
 
   useEffect(() => {
     if (userProfile) {
-      const profile = userProfile.seller_profile || {};
       reset({
-        storeName: profile.storeName || "",
-        storeDescription: profile.bio || "",
+        storeName: userProfile.seller_profile?.storeName || userProfile.name || "",
+        storeDescription: userProfile.seller_profile?.bio || "",
         vendorName: userProfile.name || "",
         email: userProfile.email || "",
-        address: profile.address || "",
-        openingHours: profile.openingHours || "09:00 AM - 08:00 PM",
-        isOpen: profile.isOpen ?? true,
-        socials: profile.socials || { instagram: "", facebook: "", twitter: "" },
-        avatar_url: profile.avatar || userProfile.avatar,
-        banner_url: profile.bannerUrl
+        address: userProfile.seller_profile?.address || "",
+        openingHours: userProfile.seller_profile?.openingHours || "09:00 AM - 08:00 PM",
+        isOpen: userProfile.seller_profile?.isOpen ?? true,
+        socials: userProfile.seller_profile?.socialLinks || { instagram: "", facebook: "", twitter: "" },
+        avatar_url: userProfile.seller_profile?.avatar || userProfile.avatar,
+        banner_url: userProfile.seller_profile?.bannerUrl
       });
     }
   }, [userProfile, reset]);
@@ -173,7 +152,7 @@ export function SellerProfileForm() {
     }
   };
 
-  const onSubmit = async (data: SellerProfileData) => {
+  const onSubmit = async (data: SellerProfileFormValues) => {
     if (!user) return;
     setIsLoading(true);
 
@@ -186,7 +165,7 @@ export function SellerProfileForm() {
                 address: data.address,
                 openingHours: data.openingHours,
                 isOpen: data.isOpen,
-                socials: data.socials,
+                socialLinks: data.socials,
                 avatar: data.avatar_url,
                 bannerUrl: data.banner_url
             }

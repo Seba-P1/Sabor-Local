@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import type { Database } from '@/types/supabase';
-import type { Product, PublicUserProfile } from '@/types';
+import type { Product, PublicUserProfile, SellerProfileData } from '@/types';
 
 type SupabaseProduct = Database['public']['Tables']['products']['Row'];
 type SupabaseUser = Database['public']['Tables']['users']['Row'];
@@ -38,9 +38,6 @@ export function useSupabasePublicFeed() {
               id,
               display_name,
               avatar_url,
-              seller_business_name,
-              seller_description,
-              seller_reputation,
               seller_is_active,
               roles,
               seller_profile
@@ -62,18 +59,18 @@ export function useSupabasePublicFeed() {
 
         const products: Product[] = validProductsWithSeller.map(p => {
             const sellerProfile = p.seller!;
-            const sellerProfileJson = (sellerProfile.seller_profile as any) || {};
+            const sellerProfileJson = (sellerProfile.seller_profile as SellerProfileData) || {};
 
             const sellerPublicProfile: PublicUserProfile = {
                 id: sellerProfile.id,
                 name: sellerProfile.display_name || '',
-                avatar: sellerProfile.avatar_url || undefined,
+                avatar: sellerProfile.avatar_url || sellerProfileJson.avatar || undefined,
                 roles: sellerProfile.roles as any[],
                 seller_profile: {
-                    storeName: sellerProfile.seller_business_name || '',
-                    bio: sellerProfile.seller_description || '',
-                    reputation: sellerProfileJson.reputation || { average: sellerProfile.seller_reputation || 0, count: 0},
-                    avatar: sellerProfile.avatar_url || '',
+                    storeName: sellerProfileJson.storeName || sellerProfile.display_name || '',
+                    bio: sellerProfileJson.bio || '',
+                    reputation: sellerProfileJson.reputation || { average: 0, count: 0},
+                    avatar: sellerProfileJson.avatar || sellerProfile.avatar_url || '',
                     shippingPrice: sellerProfileJson.shippingPrice || 0,
                     bannerUrl: sellerProfileJson.bannerUrl,
                     manualStatus: sellerProfileJson.manualStatus,
@@ -82,7 +79,7 @@ export function useSupabasePublicFeed() {
                     shifts: sellerProfileJson.shifts,
                     sellerType: sellerProfileJson.sellerType,
                     address: sellerProfileJson.address
-                } as any
+                }
             };
             
             return {
