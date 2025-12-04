@@ -3,14 +3,13 @@
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from "next/headers";
 import { nanoid } from "nanoid";
-import { compressImage } from '../image-compression'; // Asegúrate de que esta importación sea correcta en tu proyecto
+import { compressImage } from '../image-compression';
 
-// Definición de tipos para respuesta estructurada
 interface UploadResult {
   success: boolean;
   imageUrl?: string;
   message?: string;
-  errorDetail?: string; // Para debugging interno
+  errorDetail?: string;
 }
 
 const determineBucket = (path: string): 'products' | 'avatars' | 'banners' => {
@@ -23,34 +22,42 @@ export async function uploadAndProcessImage(formData: FormData): Promise<UploadR
   const imageFile = formData.get("image") as File | null;
   const pathHint = formData.get("path") as string | null;
 
-  // 1. Validación temprana (Fail Fast)
   if (!imageFile) {
     return { success: false, message: "No se recibió ningún archivo de imagen." };
   }
 
-  // ✅ CORRECCIÓN CRÍTICA PARA NEXT.JS 15: await cookies()
-  const cookieStore = await cookies();
+  const cookieStore = cookies();
   
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
       cookies: {
-        getAll: () => cookieStore.getAll(),
-        setAll: (cookiesToSet) => {
-           try {
-             cookiesToSet.forEach(({ name, value, options }) => 
-               cookieStore.set(name, value, options)
-             )
-           } catch {
-             // Ignoramos errores de seteo en Server Action (manejado por Middleware)
-           }
+        get(name: string) {
+          return cookieStore.get(name)?.value
+        },
+        set(name: string, value: string, options: any) {
+          try {
+            cookieStore.set({ name, value, ...options })
+          } catch (error) {
+            // The `set` method was called from a Server Component.
+            // This can be ignored if you have middleware refreshing
+            // user sessions.
+          }
+        },
+        remove(name: string, options: any) {
+          try {
+            cookieStore.set({ name, value: '', ...options })
+          } catch (error) {
+            // The `delete` method was called from a Server Component.
+            // This can be ignored if you have middleware refreshing
+            // user sessions.
+          }
         },
       },
     }
   );
 
-  // 2. Autenticación y Seguridad
   const { data: { user }, error: authError } = await supabase.auth.getUser();
 
   if (authError || !user) {
@@ -61,18 +68,13 @@ export async function uploadAndProcessImage(formData: FormData): Promise<UploadR
     };
   }
 
-  // 3. Preparación del archivo alineada con RLS
-  // RLS Policy: (storage.foldername(name))[1] = auth.uid()
-  // Por eso el path DEBE empezar con user.id
   const bucket = determineBucket(pathHint || 'avatars');
   const imageId = nanoid();
   const fileExtension = imageFile.name.split('.').pop()?.toLowerCase() || 'webp';
   
-  // Secure path structure: {userId}/{imageId}.{ext}
   const filePath = `${user.id}/${imageId}.${fileExtension}`;
 
   try {
-    // 4. Procesamiento y Subida
     const compressedFile = await compressImage(imageFile);
 
     const { data, error: uploadError } = await supabase.storage
@@ -92,7 +94,6 @@ export async function uploadAndProcessImage(formData: FormData): Promise<UploadR
       };
     }
 
-    // 5. Generación de URL
     const { data: { publicUrl } } = supabase.storage
       .from(bucket)
       .getPublicUrl(data.path);
