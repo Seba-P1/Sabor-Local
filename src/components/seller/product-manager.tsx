@@ -24,10 +24,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Badge } from "@/components/ui/badge";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-import { Plus, PlusCircle, Trash2, XCircle, Upload, MoreVertical, Pencil, UtensilsCrossed, Loader2, Bike, Package } from "lucide-react";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Plus, PlusCircle, Trash2, XCircle, Upload, MoreVertical, Pencil, UtensilsCrossed, Loader2, Bike, Package, X, Check } from "lucide-react";
 import type { Product } from "@/types";
 
 // ========================================
@@ -50,6 +52,7 @@ export function ProductManager({ sellerId }: ProductManagerProps) {
   
   const onShippingSubmit: SubmitHandler<{shippingPrice?: number}> = useCallback(async (data) => {
     if (userProfile?.seller_profile) {
+      // Usamos el ...userProfile.seller_profile para no perder otros datos del perfil
       await updateUserProfile({ seller_profile: { ...userProfile.seller_profile, shippingPrice: data.shippingPrice || 0 }});
       setValue("shippingPrice", data.shippingPrice);
       setIsEditingShipping(false);
@@ -89,7 +92,7 @@ export function ProductManager({ sellerId }: ProductManagerProps) {
   return (
     <div className="space-y-4">
       {/* TARJETA DE COSTO DE ENVÍO */}
-      <Card>
+      <Card className="p-0">
         <CardContent className="p-3 flex flex-row justify-between items-center gap-2">
            <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center text-green-600">
@@ -103,7 +106,7 @@ export function ProductManager({ sellerId }: ProductManagerProps) {
            {isEditingShipping ? (
               <form onSubmit={handleSubmit(onShippingSubmit)} className="flex gap-2">
                  <Input type="number" {...register("shippingPrice")} placeholder="$" className="w-24 h-9"/>
-                 <Button type="submit" size="sm" className="h-9">Ok</Button>
+                 <Button type="submit" size="sm" className="h-9 rounded-full bg-primary text-primary-foreground hover:bg-primary/90">Ok</Button>
               </form>
            ) : (
               <Button 
@@ -174,7 +177,7 @@ function ProductDisplayCard({ product, onEdit, onDuplicate, onRemove }: ProductD
     return (
        <Card className="overflow-hidden group hover:shadow-md transition-shadow">
           <div className="aspect-video relative bg-muted">
-             <Image src={product.images[0]} alt={product.name} fill className="object-cover"/>
+             {product.images[0] && <Image src={product.images[0]} alt={product.name} fill className="object-cover"/>}
              <Badge variant={product.isActive ? "default" : "secondary"} className="absolute top-2 right-2 shadow-sm">
                 {product.isActive ? "Activo" : "Pausado"}
              </Badge>
@@ -228,15 +231,18 @@ function ProductFormDialog({ isOpen, onClose, productToEdit, sellerId, addProduc
 
     const form = useForm<ProductFormValues>({
         resolver: zodResolver(productSchema),
-        defaultValues: { isActive: true, images: [], variants: [] }
+        defaultValues: { isActive: true, images: [], variants: [], category: '' }
     });
 
-    const { register, control, handleSubmit, reset, formState: { errors, isSubmitting } } = form;
+    const { register, control, handleSubmit, reset, watch, setValue, formState: { errors, isSubmitting } } = form;
 
     const { fields: imageFields, append: appendImage, remove: removeImage } = useFieldArray({
         control,
         name: "images"
     });
+    
+    const selectedCategories = watch('category') ? (watch('category') as string).split(',').filter(Boolean) : [];
+
 
     useEffect(() => {
         if (isOpen && productToEdit) {
@@ -287,7 +293,7 @@ function ProductFormDialog({ isOpen, onClose, productToEdit, sellerId, addProduc
 
             const finalImageUrls = (await Promise.all(imageUploadPromises)).filter((url): url is string => !!url);
             
-            const productData = { ...data, images: finalImageUrls };
+            const productData = { ...data, images: finalImageUrls, category: selectedCategories.join(',') };
             
             if (isEditing) {
                 await updateProduct(productToEdit!.id, productData);
@@ -302,7 +308,7 @@ function ProductFormDialog({ isOpen, onClose, productToEdit, sellerId, addProduc
             console.error("Error en formulario de producto:", error);
             toast({ variant: 'destructive', title: "Error", description: "No se pudo guardar el producto." });
         }
-    }, [user, isEditing, productToEdit, onClose, addProduct, updateProduct, toast]);
+    }, [user, isEditing, productToEdit, onClose, addProduct, updateProduct, toast, selectedCategories]);
 
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
@@ -316,7 +322,42 @@ function ProductFormDialog({ isOpen, onClose, productToEdit, sellerId, addProduc
                         {/* Form fields */}
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div className="space-y-2"><Label htmlFor="name">Nombre</Label><Input id="name" {...register("name")} />{errors.name && <p className="text-destructive text-xs">{errors.name.message}</p>}</div>
-                            <div className="space-y-2"><Label htmlFor="category">Categoría</Label><Controller name="category" control={control} render={({ field }) => (<Select onValueChange={field.onChange} defaultValue={field.value}><SelectTrigger><SelectValue placeholder="Seleccionar..."/></SelectTrigger><SelectContent>{PREDEFINED_CATEGORIES.sort().map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select>)}/>{errors.category && <p className="text-destructive text-xs">{errors.category.message}</p>}</div>
+                            <div className="space-y-2">
+                                <Label htmlFor="category">Categoría(s)</Label>
+                                <Popover>
+                                    <PopoverTrigger asChild>
+                                        <Button variant="outline" role="combobox" className="w-full justify-between h-10 font-normal">
+                                            <div className="flex gap-1 flex-wrap">
+                                                {selectedCategories.length > 0 ? selectedCategories.map(c => <Badge key={c} variant="secondary">{c}</Badge>) : "Seleccionar..."}
+                                            </div>
+                                        </Button>
+                                    </PopoverTrigger>
+                                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                                        <Command>
+                                            <CommandInput placeholder="Buscar categoría..."/>
+                                            <CommandList>
+                                                <CommandEmpty>No se encontró la categoría.</CommandEmpty>
+                                                <CommandGroup>
+                                                    {PREDEFINED_CATEGORIES.map(cat => (
+                                                        <CommandItem
+                                                            key={cat}
+                                                            onSelect={() => {
+                                                                const current = selectedCategories;
+                                                                const next = current.includes(cat) ? current.filter(c => c !== cat) : [...current, cat];
+                                                                setValue('category', next.join(','), { shouldValidate: true });
+                                                            }}
+                                                        >
+                                                            <Check className={cn("mr-2 h-4 w-4", selectedCategories.includes(cat) ? "opacity-100" : "opacity-0")} />
+                                                            {cat}
+                                                        </CommandItem>
+                                                    ))}
+                                                </CommandGroup>
+                                            </CommandList>
+                                        </Command>
+                                    </PopoverContent>
+                                </Popover>
+                                {errors.category && <p className="text-destructive text-xs">{errors.category.message}</p>}
+                            </div>
                         </div>
                         <div className="space-y-2"><Label htmlFor="description">Descripción</Label><Textarea id="description" {...register("description")} />{errors.description && <p className="text-destructive text-xs">{errors.description.message}</p>}</div>
                         <div className="grid grid-cols-2 gap-4">
@@ -328,7 +369,8 @@ function ProductFormDialog({ isOpen, onClose, productToEdit, sellerId, addProduc
                             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                                 {imageFields.map((field, index) => {
                                 const val = (field as any).value || field;
-                                const preview = typeof val === 'string' ? val : (val instanceof File ? URL.createObjectURL(val) : '');
+                                const preview = val instanceof File ? URL.createObjectURL(val) : (typeof val === 'string' ? val : '');
+                                if (!preview) return null; // FIX: Don't render if preview is empty
                                 return (
                                     <div key={field.id} className="aspect-square relative rounded-md overflow-hidden border">
                                         <Image src={preview} alt="preview" fill className="object-cover"/>
@@ -354,7 +396,7 @@ function ProductFormDialog({ isOpen, onClose, productToEdit, sellerId, addProduc
                         </div>
                     </form>
                 </div>
-                <DialogFooter className="p-6 border-t bg-background flex-shrink-0">
+                 <DialogFooter className="p-4 border-t bg-background">
                     <Button variant="outline" onClick={onClose}>Cancelar</Button>
                     <Button type="submit" form="product-form" disabled={isSubmitting}>
                         {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}
