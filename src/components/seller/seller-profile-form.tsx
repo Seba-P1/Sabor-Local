@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { 
   Store, 
@@ -18,11 +18,12 @@ import {
   Loader2,
   Save
 } from 'lucide-react';
-import { createClientComponentClient } from '@supabase/auth-helpers-nextjs';
-import { useToast } from "@/hooks/use-toast"; 
-import { useRouter } from 'next/navigation';
 
-// Definición de Tipos
+import { useToast } from "@/hooks/use-toast";
+import { useUser } from "@/hooks/use-user";
+import { uploadAndProcessImage } from '@/lib/actions/image-actions';
+
+// Definición de Tipos (Mantenidos para la estructura del formulario)
 interface SocialLinks {
   instagram?: string;
   facebook?: string;
@@ -38,11 +39,11 @@ interface SellerProfileData {
   openingHours: string;
   isOpen: boolean;
   socials: SocialLinks;
-  avatar_url?: string; // URL de la imagen de perfil
-  banner_url?: string; // URL del banner
+  avatar_url?: string;
+  banner_url?: string;
 }
 
-// Componentes auxiliares (Inputs) se mantienen igual para limpieza
+// Componentes auxiliares (Inputs)
 interface InputProps {
   icon: React.ReactNode;
   label: string;
@@ -99,12 +100,10 @@ function StandardInput({ icon, label, register, name, readOnly, type = "text" }:
 }
 
 export function SellerProfileForm() {
-  const supabase = createClientComponentClient();
+  const { user, userProfile, updateUserProfile } = useUser();
   const { toast } = useToast();
-  const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
-  const [userId, setUserId] = useState<string | null>(null);
 
   const { control, handleSubmit, register, setValue, watch, reset } = useForm<SellerProfileData>({
     mode: "onBlur",
@@ -114,74 +113,54 @@ export function SellerProfileForm() {
     }
   });
 
-  // Observar valores para previsualización
   const avatarUrl = watch('avatar_url');
   const bannerUrl = watch('banner_url');
 
-  // 1. Cargar datos iniciales del usuario
   useEffect(() => {
-    const fetchUserData = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) {
-        setUserId(user.id);
-        
-        // Obtener perfil de vendedor existente
-        const { data: profile, error } = await supabase
-          .from('users') 
-          .select('display_name, seller_profile')
-          .eq('id', user.id)
-          .single();
+    if (userProfile) {
+      const profile = userProfile.seller_profile || {};
+      reset({
+        storeName: profile.storeName || "",
+        storeDescription: profile.bio || "",
+        vendorName: userProfile.name || "",
+        email: userProfile.email || "",
+        address: profile.address || "",
+        openingHours: profile.openingHours || "09:00 AM - 08:00 PM",
+        isOpen: profile.isOpen ?? true,
+        socials: profile.socials || { instagram: "", facebook: "", twitter: "" },
+        avatar_url: profile.avatar || userProfile.avatar,
+        banner_url: profile.bannerUrl
+      });
+    }
+  }, [userProfile, reset]);
 
-        if (profile) {
-            const sellerData = (profile.seller_profile as SellerProfileData) || {};
-            // Mapear datos de la DB al formulario
-            reset({
-                storeName: sellerData.storeName || "",
-                storeDescription: sellerData.storeDescription || "",
-                vendorName: profile.display_name || "",
-                email: user.email || "",
-                address: sellerData.address || "",
-                openingHours: sellerData.openingHours || "09:00 AM - 08:00 PM",
-                isOpen: sellerData.isOpen ?? true,
-                socials: sellerData.socials || { instagram: "", facebook: "", twitter: "" },
-                avatar_url: sellerData.avatar_url,
-                banner_url: sellerData.banner_url
-            });
-        }
-      }
-    };
-    fetchUserData();
-  }, [supabase, reset]);
-
-  // 2. Lógica de Subida de Imágenes (Genérica)
   const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>, field: 'avatar_url' | 'banner_url') => {
+    if (!event.target.files || event.target.files.length === 0 || !user) return;
+      
+    setIsUploading(true);
     try {
-      if (!event.target.files || event.target.files.length === 0 || !userId) return;
-      
-      setIsUploading(true);
       const file = event.target.files[0];
-      const fileExt = file.name.split('.').pop();
-      const bucketFolder = field === 'avatar_url' ? 'avatars' : 'banners';
-      const fileName = `${userId}/${Math.random()}.${fileExt}`;
+      const formData = new FormData();
+      formData.append('image', file);
+      formData.append('path', field === 'avatar_url' ? 'avatars' : 'banners');
 
-      // Subir a Supabase Storage
-      const { error: uploadError } = await supabase.storage
-        .from(bucketFolder)
-        .upload(fileName, file, { upsert: true });
+      const result = await uploadAndProcessImage(formData);
 
-      if (uploadError) throw uploadError;
-
-      // Obtener URL Pública
-      const { data: { publicUrl } } = supabase.storage
-        .from(bucketFolder)
-        .getPublicUrl(fileName);
-
-      // Actualizar estado del formulario
-      setValue(field, publicUrl);
+      if (!result.success || !result.imageUrl) {
+        throw new Error(result.message || "Error al subir la imagen");
+      }
       
+      setValue(field, result.imageUrl);
+      
+      // Actualizar la DB inmediatamente
+      const profileField = field === 'avatar_url' ? 'avatar' : 'bannerUrl';
+      await updateUserProfile({
+          seller_profile: { [profileField]: result.imageUrl }
+      });
+
       toast({
-        title: "Imagen subida",
-        description: "Recuerda guardar los cambios al final.",
+        title: "Imagen actualizada",
+        description: `Tu ${field === 'avatar_url' ? 'foto de perfil' : 'banner'} ha sido cambiado.`,
       });
 
     } catch (error: any) {
@@ -195,51 +174,32 @@ export function SellerProfileForm() {
     }
   };
 
-  // 3. Guardar todo en la Base de Datos
   const onSubmit = async (data: SellerProfileData) => {
-    if (!userId) return;
+    if (!user) return;
     setIsLoading(true);
 
     try {
-        const { data: currentProfile, error: fetchError } = await supabase
-            .from('users')
-            .select('seller_profile')
-            .eq('id', userId)
-            .single();
-        
-        if(fetchError) throw fetchError;
-
-        const currentSellerProfile = (currentProfile?.seller_profile as any) || {};
-
         const updates = {
-            display_name: data.vendorName,
+            name: data.vendorName,
             seller_profile: {
-                ...currentSellerProfile,
                 storeName: data.storeName,
-                storeDescription: data.storeDescription,
+                bio: data.storeDescription,
                 address: data.address,
                 openingHours: data.openingHours,
                 isOpen: data.isOpen,
                 socials: data.socials,
-                avatar_url: data.avatar_url,
-                banner_url: data.banner_url,
+                avatar: data.avatar_url,
+                bannerUrl: data.banner_url
             }
         };
 
-        const { error } = await supabase
-            .from('users') // Tabla
-            .update(updates)
-            .eq('id', userId);
-
-        if (error) throw error;
+        await updateUserProfile(updates);
 
         toast({
             title: "¡Perfil Actualizado!",
             description: "Los cambios son visibles en toda la app.",
             className: "bg-green-500 text-white border-none"
         });
-
-        router.refresh(); // Refrescar para actualizar caches de servidor si es necesario
 
     } catch (error: any) {
         toast({
@@ -259,7 +219,6 @@ export function SellerProfileForm() {
     >
       <main className="flex-1 px-4 py-6 flex flex-col gap-8">
         
-        {/* === SECCIÓN 0: BANNER (Restaurado) === */}
         <section className="relative w-full h-40 md:h-52 rounded-xl overflow-hidden group bg-muted border border-dashed border-border/50">
             {bannerUrl ? (
                 <img 
@@ -293,7 +252,6 @@ export function SellerProfileForm() {
         </section>
 
 
-        {/* === SECCIÓN 1: FOTO DE PERFIL === */}
         <section className="flex flex-col gap-4 items-center -mt-16 relative z-10">
           <div className="relative group">
             <div 
@@ -326,13 +284,10 @@ export function SellerProfileForm() {
           </div>
         </section>
 
-        {/* LAYOUT RESPONSIVE: Grid de 1 columna en móvil, 2 columnas en Tablet/PC  */}
         <div className="grid grid-cols-1 gap-8 md:grid-cols-2 md:gap-x-12">
           
-          {/* COLUMNA IZQUIERDA */}
           <div className="flex flex-col gap-8">
             
-            {/* SECCIÓN 2: DESCRIPCIÓN */}
             <section className="flex flex-col gap-3">
               <label htmlFor="storeDescription" className="px-1 text-sm font-medium text-muted-foreground">
                 Descripción / Historia de la tienda
@@ -346,7 +301,6 @@ export function SellerProfileForm() {
               />
             </section>
 
-             {/* SECCIÓN 4: REDES SOCIALES */}
              <section className="flex flex-col gap-4 rounded-xl bg-card p-4 shadow-sm border">
               <h2 className="text-lg font-bold">Redes Sociales</h2>
               
@@ -376,10 +330,8 @@ export function SellerProfileForm() {
             </section>
           </div>
 
-          {/* COLUMNA DERECHA */}
           <div className="flex flex-col gap-8">
             
-            {/* SECCIÓN 5: INFORMACIÓN PERSONAL */}
             <section className="flex flex-col gap-4 rounded-xl bg-card p-4 shadow-sm border">
               <h2 className="text-lg font-bold">Información Personal</h2>
               
@@ -400,7 +352,6 @@ export function SellerProfileForm() {
               </div>
             </section>
 
-            {/* SECCIÓN 6: DETALLES TIENDA */}
             <section className="flex flex-col gap-4 rounded-xl bg-card p-4 shadow-sm border">
               <h2 className="text-lg font-bold">Detalles de la Tienda</h2>
               
@@ -426,7 +377,6 @@ export function SellerProfileForm() {
               </div>
             </section>
 
-            {/* SECCIÓN 7: ESTADO DE LA TIENDA (Toggle) */}
             <section className="flex flex-col gap-4 rounded-xl bg-card p-4 shadow-sm border">
               <h2 className="text-lg font-bold">Estado de la Tienda</h2>
               
@@ -460,7 +410,7 @@ export function SellerProfileForm() {
           </div>
         </div>
         
-        <div className="mt-8 md:static md:w-auto md:min-w-[300px] md:mx-auto">
+        <div className="mt-8 md:w-auto md:min-w-[300px] md:mx-auto">
             <button
             type="submit"
             disabled={isLoading || isUploading}
