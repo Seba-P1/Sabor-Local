@@ -1,7 +1,5 @@
-
-
 import type { User as FirebaseUser } from "firebase/auth";
-import type { Timestamp } from "firebase/firestore";
+import type { Timestamp, DocumentReference } from "firebase/firestore";
 
 export type UserRole = 'buyer' | 'seller' | 'delivery_person' | 'admin';
 
@@ -18,6 +16,7 @@ export interface SavedAddress {
   floorApartment?: string;
   observations?: string;
   isDefault: boolean;
+  address?: string; // compatibility
 }
 
 export interface BuyerProfileData {
@@ -45,6 +44,18 @@ export interface SellerProfileData {
     temporaryCloseUntil?: Timestamp | null;
     workingDays?: DayOfWeek[];
     shifts?: TimeShift[];
+    // Nuevos campos para el perfil rediseñado
+    gallery?: string[];
+    socialLinks?: {
+        instagram?: string;
+        facebook?: string;
+        twitter?: string;
+    };
+    isOpen?: boolean;
+    openingHours?: string;
+    avatar_url?: string;
+    banner_url?: string;
+    vendor_name?: string;
 }
 
 export interface DeliveryProfileData {
@@ -66,12 +77,11 @@ export interface UserProfile {
     createdAt: any; 
     updatedAt?: any;
     
-    buyerProfile?: BuyerProfileData;
+    buyer_profile?: BuyerProfileData;
     
-    sellerProfile?: SellerProfileData;
+    seller_profile?: SellerProfileData;
     deliveryProfile?: DeliveryProfileData;
     
-    // Legacy fields - to be deprecated
     buyerReputation?: Reputation;
     dni?: string;
     address?: string;
@@ -79,13 +89,12 @@ export interface UserProfile {
     isAvailable?: boolean;
 }
 
-
 export interface PublicUserProfile {
     id: string;
     name: string;
     avatar?: string;
     roles: UserRole[];
-    sellerProfile?: {
+    seller_profile?: {
         storeName: string;
         bio: string;
         reputation?: Reputation;
@@ -166,7 +175,7 @@ export interface CartItem {
   productId: string;
   productName: string;
   sellerId: string;
-  quantity: number; 
+  quantity: number;
   basePrice: number;
   selected_variants: SelectedVariant[];
   totalPrice: number;
@@ -264,11 +273,11 @@ export interface UserContextType {
   authError: string | null;
   setAuthError: (error: string | null) => void;
   loginWithEmail: (email: string, pass: string) => Promise<FirebaseUser | null>;
-  registerWithEmail: (email: string, pass: string) => Promise<FirebaseUser | null>;
+  registerWithEmail: (email: string, pass: string, roles?: UserRole[]) => Promise<{user: FirebaseUser | null, error: any | null}>;
   loginWithGoogle: () => Promise<FirebaseUser | null>;
   logout: () => Promise<void>;
   updateUserProfile: (data: Partial<UserProfile>) => Promise<void>;
-  addRoleToUser: (role: UserRole, profileData?: Partial<SellerProfileData> | Partial<DeliveryProfileData>) => Promise<void>;
+  addRoleToUser: (role: UserRole) => Promise<void>;
   addSavedAddress: (address: Omit<SavedAddress, 'id' | 'isDefault' | 'address'> & { isDefault?: boolean }) => Promise<void>;
   removeSavedAddress: (addressId: string) => Promise<void>;
   setDefaultAddress: (addressId: string) => Promise<void>;
@@ -276,6 +285,7 @@ export interface UserContextType {
   removeFavoriteProduct: (compositeProductId: string) => void;
   addFavoriteSeller: (sellerId: string) => void;
   removeFavoriteSeller: (sellerId: string) => void;
+  refreshProfile: () => Promise<void>;
 }
 
 export interface CartContextType {
@@ -297,7 +307,7 @@ export interface ProductContextType {
 }
 
 export interface SellerContextType {
-  sellerProfile: UserProfile | null,
+  seller_profile: UserProfile | null,
   getSellerById: (id: string) => Promise<PublicUserProfile | null>;
   createSellerProfile: (sellerId: string, initialData: Omit<Seller, 'id'>) => Promise<void>;
   updateSeller: (sellerId: string, sellerData: Partial<Omit<Seller, 'id'>>) => Promise<void>;
@@ -329,7 +339,7 @@ addRating: (id: string, newRating: number) => void;
 }
 
 export interface ShippingAlertContextType {
-    createShippingAlert: (data: Omit<ShippingAlert, 'id' | 'status' | 'createdAt' | 'deliveryPersonId'>) => void;
+    createShippingAlert: (data: Omit<ShippingAlert, 'id' | 'status' | 'createdAt' | 'deliveryPersonId'>) => Promise<void>;
     acceptShippingAlert: (alertId: string, deliveryPersonId: string) => Promise<void>;
     updateShippingAlertStatus: (alertId: string, status: ShippingAlertStatus) => void;
     isLoaded: boolean;
@@ -345,5 +355,3 @@ export type SellerFormValues = Partial<Omit<Seller, 'id' | 'avatar'>> & {
     avatar?: FileList | string | null;
     sellerType?: SellerType;
 };
-
-    

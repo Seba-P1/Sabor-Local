@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { SellerHeader } from "@/components/seller/seller-header";
 import { MercadoPagoConnect } from "@/components/seller/mercadopago-connect";
 import type { UserProfile } from "@/types";
+import { SellerProfileForm } from "@/components/seller/seller-profile-form";
 
 // Dynamic Imports for Tab Components
 const DashboardOverview = dynamic(() => import('@/components/seller/dashboard-overview').then(mod => mod.DashboardOverview), {
@@ -25,9 +26,6 @@ const ProductManager = dynamic(() => import('@/components/seller/product-manager
   loading: () => <DashboardSkeleton />,
 });
 const OrdersManager = dynamic(() => import('@/components/seller/orders-manager').then(mod => mod.OrdersManager), {
-  loading: () => <DashboardSkeleton />,
-});
-const SellerProfileForm = dynamic(() => import('@/components/seller/seller-profile-form').then(mod => mod.SellerProfileForm), {
   loading: () => <DashboardSkeleton />,
 });
 const WorkingHoursManager = dynamic(() => import('@/components/working-hours-manager').then(mod => mod.WorkingHoursManager), {
@@ -103,7 +101,7 @@ function DashboardContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { toast } = useToast();
-  const [activeTab, setActiveTab] = useState("overview");
+  const [activeTab, setActiveTab] = useState("profile");
 
   useEffect(() => {
     if (!isAuthLoading && !user) {
@@ -148,7 +146,7 @@ function DashboardContent() {
       <SellerHeader userProfile={userProfile} />
 
       <main className="container mx-auto max-w-7xl p-4 space-y-6">
-        <MercadoPagoConnect seller={userProfile} />
+        {activeTab !== 'profile' && <MercadoPagoConnect seller={userProfile} />}
 
         <div>
           {activeTab === "overview" && <DashboardOverview sellerId={user.id} />}
@@ -157,19 +155,19 @@ function DashboardContent() {
           {activeTab === "schedule" && userProfile.seller_profile && (
             <WorkingHoursManager seller={userProfile.seller_profile} onSave={handleScheduleSave} />
           )}
-          {activeTab === "profile" && <SellerProfileForm initialData={userProfile} />}
+          {activeTab === "profile" && <SellerProfileForm />}
         </div>
       </main>
 
       {/* Bottom Navigation Bar */}
-      <div className="fixed bottom-0 left-0 right-0 z-50 h-16 bg-background/80 backdrop-blur-md border-t border-border/50 md:hidden">
+       <div className="fixed bottom-0 left-0 right-0 z-50 h-auto bg-background/80 backdrop-blur-xl border-t border-border/50 md:hidden">
         <div className="grid h-full grid-cols-5 max-w-lg mx-auto">
           {TABS.map(tab => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
               className={cn(
-                "inline-flex flex-col items-center justify-center px-2 hover:bg-accent/50 transition-colors group",
+                "inline-flex flex-col items-center justify-center px-1 py-2 hover:bg-accent/50 transition-colors group",
                 activeTab === tab.id ? "text-primary" : "text-muted-foreground"
               )}
             >
