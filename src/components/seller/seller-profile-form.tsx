@@ -1,11 +1,11 @@
+"use client";
 
-'use client';
-
-import React from 'react';
+import React, { useRef } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { 
   ArrowLeft, 
   Store, 
+  Storefront,
   Edit2, 
   Trash2, 
   ImagePlus, 
@@ -15,7 +15,8 @@ import {
   User, 
   Mail, 
   MapPin, 
-  Clock 
+  Clock,
+  PersonStanding
 } from 'lucide-react';
 
 // Definición de Tipos
@@ -118,15 +119,13 @@ export function SellerProfileForm() {
       onSubmit={handleSubmit(onSubmit)}
       className="relative flex min-h-screen w-full flex-col bg-[#f8f6f6] dark:bg-[#0A0A0A] text-[#111] dark:text-[#E0E0E0] font-sans"
     >
-
-      {/* --- MAIN CONTENT --- */}
-      <main className="flex-1 px-4 py-6 flex flex-col gap-8 max-w-5xl mx-auto w-full">
+      <main className="flex-1 px-4 py-6 flex flex-col gap-8">
         
         {/* SECCIÓN 1: FOTO DE PERFIL (Centrado) */}
         <section className="flex flex-col items-center gap-4">
           <div className="relative group">
-            <div className="flex h-32 w-32 items-center justify-center rounded-full bg-gray-200 dark:bg-white/10 ring-4 ring-primary/20 dark:ring-primary/50 overflow-hidden">
-               <Store className="h-16 w-16 text-gray-400 dark:text-white/50" />
+            <div className="flex h-32 w-32 items-center justify-center rounded-full bg-gray-200 dark:bg-white/10 ring-4 ring-primary/20 dark:ring-[#ec3013]/50 overflow-hidden">
+               <Storefront className="h-16 w-16 text-gray-400 dark:text-white/50" />
             </div>
             <label 
               htmlFor="profile-upload" 
@@ -223,7 +222,7 @@ export function SellerProfileForm() {
               
               <div className="space-y-4">
                  <StandardInput 
-                    icon={<User className="h-5 w-5" />} 
+                    icon={<PersonStanding className="h-5 w-5" />} 
                     label="Nombre del Vendedor" 
                     register={register}
                     name="vendorName"
@@ -292,22 +291,18 @@ export function SellerProfileForm() {
                 />
               </div>
             </section>
-
           </div>
         </div>
-
+        <div className="mt-8">
+            <button
+            type="submit"
+            className="w-full rounded-full bg-[#ec3013] px-6 py-4 text-center font-bold text-white shadow-lg shadow-orange-500/20 transition-all hover:bg-[#d92910] hover:shadow-orange-500/30 active:scale-[0.98] md:w-auto md:min-w-[300px] md:mx-auto md:block"
+            >
+            Guardar Cambios
+            </button>
+        </div>
         <div className="flex-grow"></div>
       </main>
-
-      {/* --- FOOTER (Sticky) --- */}
-      <footer className="sticky bottom-0 z-20 border-t border-black/5 dark:border-white/10 bg-white dark:bg-[#0A0A0A] p-4 backdrop-blur-md">
-        <button
-          type="submit"
-          className="w-full rounded-full bg-[#ec3013] px-6 py-4 text-center font-bold text-white shadow-lg shadow-orange-500/20 transition-all hover:bg-[#d92910] hover:shadow-orange-500/30 active:scale-[0.98] md:w-auto md:min-w-[300px] md:mx-auto md:block"
-        >
-          Guardar Cambios
-        </button>
-      </footer>
     </form>
   );
 }

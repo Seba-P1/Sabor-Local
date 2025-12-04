@@ -1,18 +1,18 @@
 "use client";
 
-import { useEffect, useState, Suspense, lazy } from "react";
+import { useEffect, useState, Suspense } from "react";
 import dynamic from 'next/dynamic';
 import { useRouter, useSearchParams } from "next/navigation";
 import { useUser } from "@/hooks/use-user";
-import { Loader2, LayoutDashboard, Home } from "lucide-react";
+import { Loader2, LayoutDashboard, Home, ShoppingBag, Package, Clock, User } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 
 // UI Components
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
 
-// Feature Components (Code-Splitted with next/dynamic)
+// Feature Components
 import { SellerHeader } from "@/components/seller/seller-header";
 import { MercadoPagoConnect } from "@/components/seller/mercadopago-connect";
 import type { UserProfile } from "@/types";
@@ -33,7 +33,6 @@ const SellerProfileForm = dynamic(() => import('@/components/seller/seller-profi
 const WorkingHoursManager = dynamic(() => import('@/components/working-hours-manager').then(mod => mod.WorkingHoursManager), {
   loading: () => <DashboardSkeleton />,
 });
-
 
 // ========================================
 // SKELETON & LOADING STATES
@@ -86,6 +85,15 @@ function SellerActivationState({ onRefresh }: { onRefresh: () => Promise<void> }
   );
 }
 
+const TABS = [
+    { id: "overview", label: "Resumen", icon: LayoutDashboard },
+    { id: "orders", label: "Pedidos", icon: ShoppingBag },
+    { id: "products", label: "Productos", icon: Package },
+    { id: "schedule", label: "Horarios", icon: Clock },
+    { id: "profile", label: "Mi Perfil", icon: User }
+];
+
+
 // ========================================
 // MAIN COMPONENT
 // ========================================
@@ -136,56 +144,41 @@ function DashboardContent() {
   };
 
   return (
-    <div className="min-h-screen bg-background pb-20 md:pb-10">
+    <div className="min-h-screen bg-background pb-24 md:pb-10">
       <SellerHeader userProfile={userProfile} />
 
       <main className="container mx-auto max-w-7xl p-4 space-y-6">
         <MercadoPagoConnect seller={userProfile} />
 
-        <Tabs 
-          value={activeTab} 
-          onValueChange={setActiveTab}
-          className="space-y-6"
-        >
-          <div className="flex items-center justify-between overflow-x-auto pb-2 scrollbar-hide">
-            <TabsList className="h-auto p-1 bg-muted/50 rounded-xl">
-              <TabsTrigger value="overview" className="gap-2 py-2 px-4 rounded-lg data-[state=active]:bg-background" data-testid="tab-overview">
-                <LayoutDashboard className="h-4 w-4" /> Resumen
-              </TabsTrigger>
-              <TabsTrigger value="orders" className="gap-2 py-2 px-4 rounded-lg data-[state=active]:bg-background" data-testid="tab-orders">
-                Pedidos
-              </TabsTrigger>
-              <TabsTrigger value="products" className="gap-2 py-2 px-4 rounded-lg data-[state=active]:bg-background" data-testid="tab-products">
-                Productos
-              </TabsTrigger>
-               <TabsTrigger value="schedule" className="gap-2 py-2 px-4 rounded-lg data-[state=active]:bg-background" data-testid="tab-schedule">
-                Horarios
-              </TabsTrigger>
-              <TabsTrigger value="profile" className="gap-2 py-2 px-4 rounded-lg data-[state=active]:bg-background" data-testid="tab-profile">
-                Mi Perfil
-              </TabsTrigger>
-            </TabsList>
-          </div>
-
-          <TabsContent value="overview">
-            <DashboardOverview sellerId={user.id} />
-          </TabsContent>
-          <TabsContent value="orders">
-            <OrdersManager sellerId={user.id} />
-          </TabsContent>
-          <TabsContent value="products">
-            <ProductManager sellerId={user.id} />
-          </TabsContent>
-           <TabsContent value="schedule">
-            {userProfile.seller_profile && (
-             <WorkingHoursManager seller={userProfile.seller_profile} onSave={handleScheduleSave} />
-            )}
-          </TabsContent>
-          <TabsContent value="profile">
-            <SellerProfileForm initialData={userProfile} />
-          </TabsContent>
-        </Tabs>
+        <div>
+          {activeTab === "overview" && <DashboardOverview sellerId={user.id} />}
+          {activeTab === "orders" && <OrdersManager sellerId={user.id} />}
+          {activeTab === "products" && <ProductManager sellerId={user.id} />}
+          {activeTab === "schedule" && userProfile.seller_profile && (
+            <WorkingHoursManager seller={userProfile.seller_profile} onSave={handleScheduleSave} />
+          )}
+          {activeTab === "profile" && <SellerProfileForm initialData={userProfile} />}
+        </div>
       </main>
+
+      {/* Bottom Navigation Bar */}
+      <div className="fixed bottom-0 left-0 right-0 z-50 h-20 bg-background/80 backdrop-blur-md border-t border-border/50 md:hidden">
+        <div className="grid h-full grid-cols-5 max-w-lg mx-auto">
+          {TABS.map(tab => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={cn(
+                "inline-flex flex-col items-center justify-center px-2 hover:bg-accent/50 transition-colors group",
+                activeTab === tab.id ? "text-primary" : "text-muted-foreground"
+              )}
+            >
+              <tab.icon className={cn("w-6 h-6 mb-1 transition-transform", activeTab === tab.id && "scale-110")} />
+              <span className="text-[10px] font-medium">{tab.label}</span>
+            </button>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

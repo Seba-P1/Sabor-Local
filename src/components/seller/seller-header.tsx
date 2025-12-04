@@ -1,7 +1,6 @@
 "use client";
 
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Home, Bell, User as UserIcon, ArrowLeft, Star } from "lucide-react";
 import type { UserProfile } from "@/types";
@@ -18,6 +17,7 @@ interface SellerHeaderProps {
 export function SellerHeader({ userProfile }: SellerHeaderProps) {
   const router = useRouter();
   const [isHeaderVisible, setIsHeaderVisible] = useState(true);
+  const [lastScrollY, setLastScrollY] = useState(0);
 
   const displaySeller = userProfile.seller_profile || {
     storeName: userProfile.name || "Nuevo Vendedor",
@@ -26,8 +26,14 @@ export function SellerHeader({ userProfile }: SellerHeaderProps) {
   };
 
   const handleScroll = useCallback(() => {
-    setIsHeaderVisible(window.scrollY <= 50);
-  }, []);
+    const currentScrollY = window.scrollY;
+    if (currentScrollY > lastScrollY && currentScrollY > 80) { // Scrolling down
+      setIsHeaderVisible(false);
+    } else { // Scrolling up
+      setIsHeaderVisible(true);
+    }
+    setLastScrollY(currentScrollY);
+  }, [lastScrollY]);
 
   useEffect(() => {
     window.addEventListener('scroll', handleScroll, { passive: true });
@@ -36,32 +42,36 @@ export function SellerHeader({ userProfile }: SellerHeaderProps) {
 
   return (
     <>
-      {/* Header Móvil */}
+      {/* Header flotante para móvil */}
       <div className={cn(
-        "md:hidden fixed top-0 left-0 right-0 z-50 transition-all duration-300 bg-background/80 backdrop-blur-md border-b",
+        "md:hidden fixed top-0 left-0 right-0 z-50 transition-transform duration-300",
         isHeaderVisible ? "translate-y-0" : "-translate-y-full"
       )}>
-        <div className="container mx-auto flex items-center justify-between h-14 px-4">
-          <Button variant="ghost" size="icon" onClick={() => router.back()}>
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
-          <span className="font-semibold text-sm">Panel Vendedor</span>
-          <div className="flex items-center gap-1">
-            <Link href="/" passHref>
-                <Button variant="ghost" size="icon"><Home className="w-5 h-5" /></Button>
-            </Link>
-            <NotificationsModal>
-              <Button variant="ghost" size="icon"><Bell className="w-5 h-5" /></Button>
-            </NotificationsModal>
-          </div>
+        <div className="container mx-auto flex items-center justify-between h-14 px-2">
+            <Button variant="ghost" size="icon" className="h-10 w-10 rounded-full bg-background/50 backdrop-blur-md border border-white/10" onClick={() => router.back()}>
+              <ArrowLeft className="w-5 h-5 text-foreground" />
+            </Button>
+            
+            <div className="bg-background/50 backdrop-blur-md border border-white/10 rounded-full px-4 py-2">
+              <span className="font-semibold text-sm text-foreground">Panel Vendedor</span>
+            </div>
+
+            <div className="flex items-center gap-1">
+              <Link href="/" passHref>
+                  <Button variant="ghost" size="icon" className="h-10 w-10 rounded-full bg-background/50 backdrop-blur-md border border-white/10"><Home className="w-5 h-5 text-foreground" /></Button>
+              </Link>
+              <NotificationsModal>
+                <Button variant="ghost" size="icon" className="h-10 w-10 rounded-full bg-background/50 backdrop-blur-md border border-white/10"><Bell className="w-5 h-5 text-foreground" /></Button>
+              </NotificationsModal>
+            </div>
         </div>
       </div>
-
-      {/* Hero Section */}
-      <div className="bg-primary md:bg-transparent text-white md:text-foreground pt-16 md:pt-24 pb-4 md:pb-4 rounded-b-[2rem] md:rounded-none shadow-lg md:shadow-none relative overflow-hidden">
-        <div className="absolute inset-0 bg-black/10 md:hidden pointer-events-none" />
+      
+      {/* Hero Section con espacio para header móvil */}
+      <div className="bg-primary text-white pt-20 md:pt-24 pb-4 md:pb-4 rounded-b-[2rem] shadow-lg relative overflow-hidden">
+        <div className="absolute inset-0 bg-black/10 pointer-events-none" />
         <div className="container mx-auto px-4 relative z-10">
-          <h1 className="text-3xl font-bold hidden md:block mb-6">Panel de Vendedor</h1>
+          <h1 className="text-3xl font-bold hidden md:block mb-6 text-foreground">Panel de Vendedor</h1>
           <div className="flex items-center gap-4 md:gap-6">
             <Avatar className="h-20 w-20 md:h-24 md:w-24 border-4 border-white/20 shadow-xl">
               <AvatarImage src={displaySeller.avatar || undefined} className="object-cover" />
