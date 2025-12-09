@@ -96,7 +96,7 @@ const TABS = [
 const DesktopNav = ({ activeTab, setActiveTab }: { activeTab: string, setActiveTab: (tab: string) => void }) => {
     return (
         <aside className="w-64 flex-shrink-0 p-4 space-y-2 border-r border-border">
-             <h2 className="text-2xl font-bold px-3 pt-4 pb-2 text-foreground">Panel de Vendedor</h2>
+             <h2 className="text-xl font-bold px-3 pt-4 pb-2 text-foreground">Panel de Vendedor</h2>
             {TABS.map(tab => (
                 <button
                     key={tab.id}
@@ -176,76 +176,67 @@ function DashboardContent() {
 
   return (
     <div className="min-h-screen bg-background">
-       {userProfile && <SellerHeader userProfile={userProfile} />}
+      <div className="hidden md:block">
+        <Header />
+      </div>
 
-        {/* Layout para Escritorio */}
-        <div className="hidden md:flex pt-20 h-screen">
-            <DesktopNav activeTab={activeTab} setActiveTab={handleSetTab} />
-            <main className="flex-1 overflow-y-auto p-6 space-y-6">
-                 {activeTab !== 'profile' && userProfile && <MercadoPagoConnect seller={userProfile} />}
-                <div>
-                    {activeTab === "overview" && user?.id && <DashboardOverview sellerId={user.id} />}
-                    {activeTab === "orders" && user?.id && <OrdersManager sellerId={user.id} />}
-                    {activeTab === "products" && user?.id && <ProductManager sellerId={user.id} />}
-                    {activeTab === "schedule" && userProfile.seller_profile && (
-                        <WorkingHoursManager seller={userProfile.seller_profile} onSave={handleScheduleSave} />
-                    )}
-                    {activeTab === "profile" && <SellerProfileForm />}
-                </div>
-            </main>
+      <div className="flex h-screen pt-16"> {/* Header height pt-16 */}
+        <div className="hidden md:block">
+          <DesktopNav activeTab={activeTab} setActiveTab={handleSetTab} />
         </div>
-
-        {/* Layout para Móvil */}
-        <div className="md:hidden">
-            <main className="container mx-auto max-w-7xl p-4 space-y-6 pb-24 md:pb-10">
-                {activeTab !== 'profile' && userProfile && <MercadoPagoConnect seller={userProfile} />}
-
-                <div>
-                    {activeTab === "overview" && user?.id && <DashboardOverview sellerId={user.id} />}
-                    {activeTab === "orders" && user?.id && <OrdersManager sellerId={user.id} />}
-                    {activeTab === "products" && user?.id && <ProductManager sellerId={user.id} />}
-                    {activeTab === "schedule" && userProfile.seller_profile && (
-                        <WorkingHoursManager seller={userProfile.seller_profile} onSave={handleScheduleSave} />
-                    )}
-                    {activeTab === "profile" && <SellerProfileForm />}
-                </div>
-            </main>
-        </div>
-
-
-        {/* Bottom Navigation Bar */}
-        <div className="fixed bottom-0 left-0 right-0 z-50 h-auto bg-background/80 backdrop-blur-xl border-t border-border/50 md:hidden">
-            <div className="grid h-full grid-cols-5 max-w-lg mx-auto">
-                {TABS.map(tab => (
-                    <button
-                        key={tab.id}
-                        onClick={() => handleSetTab(tab.id)}
-                        className={cn(
-                            "relative inline-flex flex-col items-center justify-center px-1 py-3 transition-colors group",
-                            activeTab === tab.id ? "text-primary" : "text-muted-foreground"
-                        )}
-                    >
-                        {activeTab === tab.id && (
-                            <motion.div
-                                layoutId="active-nav-indicator"
-                                className="absolute top-0 h-0.5 w-8 bg-primary rounded-full"
-                            />
-                        )}
-                        <AnimatePresence>
-                            <motion.div
-                                key={tab.id}
-                                initial={false}
-                                animate={{ scale: activeTab === tab.id ? 1.1 : 1 }}
-                                transition={{ type: 'spring', stiffness: 400, damping: 20 }}
-                            >
-                                <tab.icon className="w-5 h-5 mb-1" />
-                            </motion.div>
-                        </AnimatePresence>
-                        <span className="text-[10px] font-medium">{tab.label}</span>
-                    </button>
-                ))}
+        
+        <main className="flex-1 overflow-y-auto">
+          <div className="md:hidden">
+             {userProfile && <SellerHeader userProfile={userProfile} />}
+          </div>
+          <div className="p-4 md:p-6 space-y-6">
+            {activeTab !== 'profile' && userProfile && <MercadoPagoConnect seller={userProfile} />}
+            <div>
+                {activeTab === "overview" && user?.id && <DashboardOverview sellerId={user.id} />}
+                {activeTab === "orders" && user?.id && <OrdersManager sellerId={user.id} />}
+                {activeTab === "products" && user?.id && <ProductManager sellerId={user.id} />}
+                {activeTab === "schedule" && userProfile.seller_profile && (
+                    <WorkingHoursManager seller={userProfile.seller_profile} onSave={handleScheduleSave} />
+                )}
+                {activeTab === "profile" && <SellerProfileForm />}
             </div>
-        </div>
+          </div>
+        </main>
+      </div>
+
+      {/* Bottom Navigation Bar for Mobile */}
+      <div className="fixed bottom-0 left-0 right-0 z-50 h-auto bg-background/80 backdrop-blur-xl border-t border-border/50 md:hidden">
+          <div className="grid h-full grid-cols-5 max-w-lg mx-auto">
+              {TABS.map(tab => (
+                  <button
+                      key={tab.id}
+                      onClick={() => handleSetTab(tab.id)}
+                      className={cn(
+                          "relative inline-flex flex-col items-center justify-center px-1 py-3 transition-colors group",
+                          activeTab === tab.id ? "text-primary" : "text-muted-foreground"
+                      )}
+                  >
+                      {activeTab === tab.id && (
+                          <motion.div
+                              layoutId="active-nav-indicator"
+                              className="absolute top-0 h-0.5 w-8 bg-primary rounded-full"
+                          />
+                      )}
+                      <AnimatePresence>
+                          <motion.div
+                              key={tab.id}
+                              initial={false}
+                              animate={{ scale: activeTab === tab.id ? 1.1 : 1 }}
+                              transition={{ type: 'spring', stiffness: 400, damping: 20 }}
+                          >
+                              <tab.icon className="w-5 h-5 mb-1" />
+                          </motion.div>
+                      </AnimatePresence>
+                      <span className="text-[10px] font-medium">{tab.label}</span>
+                  </button>
+              ))}
+          </div>
+      </div>
     </div>
   );
 }
