@@ -18,7 +18,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useToast } from "@/hooks/use-toast";
 
 // Custom Hooks
-import { useOrdersStore } from "@/hooks/use-orders-store";
+import { useOrders, usePendingOrdersCount } from "@/hooks/use-orders-store";
 import { useShippingAlerts } from "@/hooks/use-shipping-alerts";
 
 // Types & Utils
@@ -260,3 +260,5 @@ function EmptyState({ activeTab }: { activeTab: string }) {
     </div>
   );
 }
+
+    
