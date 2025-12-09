@@ -18,7 +18,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useToast } from "@/hooks/use-toast";
 
 // Custom Hooks
-import { useOrders, usePendingOrdersCount } from "@/hooks/use-orders-store";
+import { useOrdersStore } from "@/hooks/use-orders-store";
 import { useShippingAlerts } from "@/hooks/use-shipping-alerts";
 
 // Types & Utils
@@ -136,13 +136,13 @@ export function OrdersManager({ sellerId }: OrdersManagerProps) {
         )}
       </div>
 
-      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)} className="w-full">
-        <TabsList className="grid w-full grid-cols-2 max-w-[400px]">
-          <TabsTrigger value="active" data-testid="tab-active">Activos</TabsTrigger>
-          <TabsTrigger value="history" data-testid="tab-history">Historial</TabsTrigger>
+      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)} className="w-full flex flex-col items-center">
+        <TabsList className="grid w-full grid-cols-2 max-w-[300px] bg-muted/80">
+          <TabsTrigger value="active" data-testid="tab-active" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">Activos</TabsTrigger>
+          <TabsTrigger value="history" data-testid="tab-history" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">Historial</TabsTrigger>
         </TabsList>
 
-        <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3 w-full">
           {(isPending && filteredOrders.length === 0) && <div className="col-span-full flex justify-center py-8"><Loader2 className="h-8 w-8 animate-spin" /></div>}
           
           {filteredOrders.map((order) => (
