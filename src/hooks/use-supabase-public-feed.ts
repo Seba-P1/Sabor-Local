@@ -10,7 +10,7 @@ type SupabaseProduct = Database['public']['Tables']['products']['Row'];
 type SupabaseUser = Database['public']['Tables']['users']['Row'];
 
 type ProductWithSellerProfile = SupabaseProduct & {
-  seller: SupabaseUser | null;
+  users: SupabaseUser | null;
 };
 
 interface PublicFeedState {
@@ -35,7 +35,7 @@ export function useSupabasePublicFeed() {
           .from('products')
           .select(`
             *,
-            seller:users!seller_id (
+            users (
               id,
               display_name,
               avatar_url,
@@ -46,7 +46,7 @@ export function useSupabasePublicFeed() {
           `)
           .eq('is_active', true)
           .eq('is_available', true)
-          .eq('seller:seller_is_active', true) // Filter directly in the query
+          .eq('users.seller_is_active', true) // Filter directly in the query
           .order('created_at', { ascending: false });
 
         if (productsError) {
@@ -54,12 +54,12 @@ export function useSupabasePublicFeed() {
         }
         
         const validProductsWithSeller = (productsData as ProductWithSellerProfile[]).filter(p => 
-          p.seller && 
-          p.seller.roles.includes('seller')
+          p.users && 
+          p.users.roles.includes('seller')
         );
 
         const products: Product[] = validProductsWithSeller.map(p => {
-            const sellerProfile = p.seller!;
+            const sellerProfile = p.users!;
             const sellerProfileJson = (sellerProfile.seller_profile as SellerProfileData) || {};
 
             const sellerPublicProfile: PublicUserProfile = {
