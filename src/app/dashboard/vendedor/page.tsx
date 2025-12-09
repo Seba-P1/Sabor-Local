@@ -95,7 +95,8 @@ const TABS = [
 
 const DesktopNav = ({ activeTab, setActiveTab }: { activeTab: string, setActiveTab: (tab: string) => void }) => {
     return (
-        <aside className="w-64 flex-shrink-0 p-4 space-y-2">
+        <aside className="w-64 flex-shrink-0 p-4 space-y-2 border-r border-border">
+             <h2 className="text-2xl font-bold px-3 pt-4 pb-2 text-foreground">Panel de Vendedor</h2>
             {TABS.map(tab => (
                 <button
                     key={tab.id}
@@ -125,7 +126,7 @@ function DashboardContent() {
   const searchParams = useSearchParams();
   const { toast } = useToast();
   
-  const [activeTab, setActiveTab] = useState(searchParams.get('tab') || "profile");
+  const [activeTab, setActiveTab] = useState(searchParams.get('tab') || "overview");
 
   const handleSetTab = (tab: string) => {
     setActiveTab(tab);
@@ -174,15 +175,28 @@ function DashboardContent() {
   };
 
   return (
-    <div className="min-h-screen bg-background flex">
-        {/* Desktop Sidebar */}
-        <div className="hidden md:block">
+    <div className="min-h-screen bg-background">
+       {userProfile && <SellerHeader userProfile={userProfile} />}
+
+        {/* Layout para Escritorio */}
+        <div className="hidden md:flex pt-20 h-screen">
             <DesktopNav activeTab={activeTab} setActiveTab={handleSetTab} />
+            <main className="flex-1 overflow-y-auto p-6 space-y-6">
+                 {activeTab !== 'profile' && userProfile && <MercadoPagoConnect seller={userProfile} />}
+                <div>
+                    {activeTab === "overview" && user?.id && <DashboardOverview sellerId={user.id} />}
+                    {activeTab === "orders" && user?.id && <OrdersManager sellerId={user.id} />}
+                    {activeTab === "products" && user?.id && <ProductManager sellerId={user.id} />}
+                    {activeTab === "schedule" && userProfile.seller_profile && (
+                        <WorkingHoursManager seller={userProfile.seller_profile} onSave={handleScheduleSave} />
+                    )}
+                    {activeTab === "profile" && <SellerProfileForm />}
+                </div>
+            </main>
         </div>
 
-        <div className="flex-1 min-w-0">
-            {userProfile && <SellerHeader userProfile={userProfile} />}
-
+        {/* Layout para Móvil */}
+        <div className="md:hidden">
             <main className="container mx-auto max-w-7xl p-4 space-y-6 pb-24 md:pb-10">
                 {activeTab !== 'profile' && userProfile && <MercadoPagoConnect seller={userProfile} />}
 
@@ -197,6 +211,7 @@ function DashboardContent() {
                 </div>
             </main>
         </div>
+
 
         {/* Bottom Navigation Bar */}
         <div className="fixed bottom-0 left-0 right-0 z-50 h-auto bg-background/80 backdrop-blur-xl border-t border-border/50 md:hidden">
