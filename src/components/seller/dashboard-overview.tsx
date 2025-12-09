@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
@@ -61,16 +60,17 @@ interface SummaryCardProps {
   subtext: string;
   icon: React.ReactNode;
   onClick: () => void;
+  valueClassName?: string;
 }
 
-const SummaryCard = ({ title, value, subtext, icon, onClick }: SummaryCardProps) => (
+const SummaryCard = ({ title, value, subtext, icon, onClick, valueClassName }: SummaryCardProps) => (
   <Card onClick={onClick} className="cursor-pointer hover:border-primary/50 transition-colors">
     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
       <CardTitle className="text-sm font-medium">{title}</CardTitle>
       {icon}
     </CardHeader>
     <CardContent>
-      <div className="text-2xl font-bold">{value}</div>
+      <div className={cn("text-2xl font-bold", valueClassName)}>{value}</div>
       <p className="text-xs text-muted-foreground">{subtext}</p>
     </CardContent>
   </Card>
@@ -88,7 +88,7 @@ export function DashboardOverview({ sellerId }: DashboardOverviewProps) {
     const [ratings, setRatings] = useState<Rating[]>([]);
     const supabase = useMemo(() => createClient, []);
     
-    const [modalContent, setModalContent] = useState<'revenue' | 'pending' | 'ratings' | null>(null);
+    const [modalContent, setModalContent] = useState<'revenue' | 'pending' | 'ratings' | 'shipments' | null>(null);
 
     useEffect(() => {
         if (!user) return;
@@ -110,7 +110,7 @@ export function DashboardOverview({ sellerId }: DashboardOverviewProps) {
         const deliveredOrders = sellerOrders.filter(o => o.status === 'entregado');
         const totalRevenue = deliveredOrders.reduce((sum, order) => sum + order.totalPrice, 0);
         const pendingOrders = sellerOrders.filter(o => o.status === 'pendiente' && o.paymentStatus === 'approved');
-        const activeShipments = sellerOrders.filter(o => ['listo', 'en_camino'].includes(o.status)).length;
+        const activeShipments = sellerOrders.filter(o => ['preparando', 'listo', 'en_camino'].includes(o.status));
         return { totalRevenue, pendingOrders, deliveredOrders, activeShipments };
     }, [sellerOrders]);
 
@@ -118,6 +118,7 @@ export function DashboardOverview({ sellerId }: DashboardOverviewProps) {
       revenue: { title: "Detalle de Ingresos", description: "Pedidos completados que suman al total.", data: stats.deliveredOrders },
       pending: { title: "Pedidos Pendientes", description: "Pedidos que necesitan ser aceptados.", data: stats.pendingOrders },
       ratings: { title: "Todas las Opiniones", description: "Historial completo de calificaciones recibidas.", data: ratings },
+      shipments: { title: "Envíos Activos", description: "Pedidos en preparación, listos para retirar o en camino.", data: stats.activeShipments },
     };
 
     return (
@@ -129,6 +130,7 @@ export function DashboardOverview({ sellerId }: DashboardOverviewProps) {
                   subtext="Basado en pedidos entregados"
                   icon={<DollarSign className="h-5 w-5 text-green-500" />}
                   onClick={() => setModalContent('revenue')}
+                  valueClassName="text-green-500"
                 />
                 <SummaryCard
                   title="Pedidos Pendientes"
@@ -139,10 +141,10 @@ export function DashboardOverview({ sellerId }: DashboardOverviewProps) {
                 />
                 <SummaryCard
                   title="Envíos Activos"
-                  value={String(stats.activeShipments)}
+                  value={String(stats.activeShipments.length)}
                   subtext="Pedidos listos o en camino"
                   icon={<Bike className="h-5 w-5 text-blue-500" />}
-                  onClick={() => { /* Modal para envíos TBD */ }}
+                  onClick={() => setModalContent('shipments')}
                 />
                 <Card onClick={() => setModalContent('ratings')} className="cursor-pointer hover:border-primary/50 transition-colors">
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -185,5 +187,3 @@ export function DashboardOverview({ sellerId }: DashboardOverviewProps) {
         </>
     );
 }
-
-    

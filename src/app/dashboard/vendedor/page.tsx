@@ -101,7 +101,7 @@ const DesktopNav = ({ activeTab, setActiveTab, userProfile }: { activeTab: strin
     return (
         <aside className="w-64 flex-shrink-0 p-4 space-y-2 border-r border-border flex flex-col h-screen">
              <div className="px-3 pt-4 pb-6">
-                 <h2 className="text-lg font-semibold text-foreground mb-4">Panel de Vendedor</h2>
+                 <h2 className="text-lg font-semibold text-foreground mb-4">Panel Vendedor</h2>
                  <div className="space-y-2">
                     <p className="font-semibold text-sm truncate">{userProfile?.seller_profile?.storeName || 'Tu Tienda'}</p>
                     {reputation && (
@@ -125,11 +125,11 @@ const DesktopNav = ({ activeTab, setActiveTab, userProfile }: { activeTab: strin
                         className={cn(
                             "w-full flex items-center gap-3 p-3 rounded-lg text-sm font-medium transition-colors",
                             activeTab === tab.id
-                                ? "bg-primary text-primary-foreground"
-                                : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+                                ? "text-primary"
+                                : "text-muted-foreground hover:text-foreground"
                         )}
                     >
-                        <tab.icon className="h-5 w-5" />
+                        <tab.icon className={cn("h-5 w-5", activeTab === tab.id ? "text-primary" : "text-muted-foreground")} />
                         <span>{tab.label}</span>
                     </button>
                 ))}
@@ -270,5 +270,3 @@ export default function SellerDashboardPage() {
     </Suspense>
   );
 }
-
-    

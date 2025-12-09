@@ -52,7 +52,7 @@ export function MercadoPagoConnect({ seller }: MercadoPagoConnectProps) {
             <Button
                 size="sm"
                 onClick={handleMercadoPagoConnect}
-                className="mt-3 bg-orange-500 hover:bg-orange-600 text-white font-semibold py-2 px-4 rounded-full text-sm shadow w-auto"
+                className="mt-3 bg-primary hover:bg-primary/90 text-white font-semibold py-2 px-4 rounded-full text-sm shadow w-auto"
             >
                 Conectar ahora
             </Button>
