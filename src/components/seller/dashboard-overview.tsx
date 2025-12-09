@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
@@ -146,7 +147,7 @@ export function DashboardOverview({ sellerId }: DashboardOverviewProps) {
                   icon={<Bike className="h-5 w-5 text-blue-500" />}
                   onClick={() => setModalContent('shipments')}
                 />
-                <Card onClick={() => setModalContent('ratings')} className="cursor-pointer hover:border-primary/50 transition-colors">
+                 <Card onClick={() => setModalContent('ratings')} className="cursor-pointer hover:border-primary/50 transition-colors">
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                         <CardTitle className="text-sm font-medium">Últimas Opiniones</CardTitle>
                         <Star className="h-5 w-5 text-yellow-400 fill-yellow-400"/>
@@ -173,11 +174,11 @@ export function DashboardOverview({ sellerId }: DashboardOverviewProps) {
                 </DialogHeader>
                 <ScrollArea className="max-h-[60vh] -mx-6 px-6">
                   {modalContent === 'ratings' ? (
-                      <div className="space-y-4 py-4">
+                      <div className="space-y-4 py-4 px-6">
                           {ratings.length > 0 ? ratings.map(r => <RatingCard key={r.id} rating={r} />) : <p className="text-sm text-muted-foreground">No hay opiniones.</p>}
                       </div>
                   ) : (
-                      <div className="space-y-2 py-4">
+                      <div className="space-y-2 py-4 px-6">
                           {modalData[modalContent!]?.data.length > 0 ? modalData[modalContent!]?.data.map((order: Order) => <OrderListItem key={order.id} order={order} />) : <p className="text-sm text-muted-foreground">No hay datos para mostrar.</p>}
                       </div>
                   )}
