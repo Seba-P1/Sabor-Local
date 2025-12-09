@@ -67,8 +67,11 @@ export function SellerHeader({ userProfile }: SellerHeaderProps) {
         </div>
       </div>
       
-      {/* Hero Section con espacio para header móvil */}
-      <div className="bg-transparent text-foreground pt-20 md:pt-24 pb-4 md:pb-4 relative">
+      {/* Espaciador para el header fijo en móvil */}
+      <div className="h-16 md:hidden" />
+      
+      {/* Hero Section */}
+      <div className="bg-transparent text-foreground md:pt-24 pb-4 md:pb-4 relative">
         <div className="container mx-auto px-4 relative z-10">
           <h1 className="text-3xl font-bold hidden md:block mb-6 text-foreground">Panel de Vendedor</h1>
           <div className="flex items-center gap-4 md:gap-6">
