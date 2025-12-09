@@ -99,9 +99,9 @@ const DesktopNav = ({ activeTab, setActiveTab, userProfile }: { activeTab: strin
     const reputation = userProfile?.seller_profile?.reputation;
 
     return (
-        <aside className="w-64 flex-shrink-0 p-4 space-y-2 border-r border-border flex flex-col">
+        <aside className="w-64 flex-shrink-0 p-4 space-y-2 border-r border-border flex flex-col h-screen">
              <div className="px-3 pt-4 pb-6">
-                 <h2 className="text-lg font-bold text-foreground mb-4">Panel de Vendedor</h2>
+                 <h2 className="text-lg font-semibold text-foreground mb-4">Panel de Vendedor</h2>
                  <div className="space-y-2">
                     <p className="font-semibold text-sm truncate">{userProfile?.seller_profile?.storeName || 'Tu Tienda'}</p>
                     {reputation && (
@@ -207,11 +207,11 @@ function DashboardContent() {
           <DesktopNav activeTab={activeTab} setActiveTab={handleSetTab} userProfile={userProfile} />
         </div>
         
-        <main className="flex-1 overflow-y-auto">
+        <main className="flex-1 overflow-y-auto pb-24 md:pb-6">
           <div className="md:hidden">
              {userProfile && <SellerHeader userProfile={userProfile} />}
           </div>
-          <div className="p-4 md:p-6 space-y-6 pb-20 md:pb-6">
+          <div className="p-4 md:p-6 space-y-6">
             {activeTab !== 'profile' && userProfile && <MercadoPagoConnect seller={userProfile} />}
             <div>
                 {activeTab === "overview" && user?.id && <DashboardOverview sellerId={user.id} />}
@@ -270,3 +270,5 @@ export default function SellerDashboardPage() {
     </Suspense>
   );
 }
+
+    
