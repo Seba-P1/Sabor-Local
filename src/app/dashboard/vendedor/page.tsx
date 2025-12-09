@@ -1,10 +1,11 @@
+
 "use client";
 
 import { useEffect, useState, Suspense, useCallback } from "react";
 import dynamic from 'next/dynamic';
 import { useRouter, useSearchParams } from "next/navigation";
 import { useUser } from "@/hooks/use-user";
-import { Loader2, LayoutDashboard, Home, ShoppingBag, Package, Clock, User as UserIcon } from "lucide-react";
+import { Loader2, LayoutDashboard, Home, ShoppingBag, Package, Clock, User as UserIcon, Star, Mail } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Header } from "@/components/header";
 
@@ -94,25 +95,45 @@ const TABS = [
     { id: "profile", label: "Mi Perfil", icon: UserIcon }
 ];
 
-const DesktopNav = ({ activeTab, setActiveTab }: { activeTab: string, setActiveTab: (tab: string) => void }) => {
+const DesktopNav = ({ activeTab, setActiveTab, userProfile }: { activeTab: string, setActiveTab: (tab: string) => void, userProfile: UserProfile | null }) => {
+    const reputation = userProfile?.seller_profile?.reputation;
+
     return (
-        <aside className="w-64 flex-shrink-0 p-4 space-y-2 border-r border-border">
-             <h2 className="text-lg font-bold px-3 pt-4 pb-2 text-foreground">Panel de Vendedor</h2>
-            {TABS.map(tab => (
-                <button
-                    key={tab.id}
-                    onClick={() => setActiveTab(tab.id)}
-                    className={cn(
-                        "w-full flex items-center gap-3 p-3 rounded-lg text-sm font-medium transition-colors",
-                        activeTab === tab.id
-                            ? "bg-primary text-primary-foreground"
-                            : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+        <aside className="w-64 flex-shrink-0 p-4 space-y-2 border-r border-border flex flex-col">
+             <div className="px-3 pt-4 pb-6">
+                 <h2 className="text-base font-bold text-foreground mb-4">Panel de Vendedor</h2>
+                 <div className="space-y-2">
+                    <p className="font-semibold text-sm truncate">{userProfile?.seller_profile?.storeName || 'Tu Tienda'}</p>
+                    {reputation && (
+                        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                            <Star className="h-3 w-3 text-yellow-400 fill-yellow-400"/>
+                            <span>{reputation.average.toFixed(1)} ({reputation.count} opiniones)</span>
+                        </div>
                     )}
-                >
-                    <tab.icon className="h-5 w-5" />
-                    <span>{tab.label}</span>
-                </button>
-            ))}
+                    <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <Mail className="h-3 w-3"/>
+                        <span className="truncate">{userProfile?.email}</span>
+                    </div>
+                 </div>
+             </div>
+
+            <div className="flex-grow">
+                {TABS.map(tab => (
+                    <button
+                        key={tab.id}
+                        onClick={() => setActiveTab(tab.id)}
+                        className={cn(
+                            "w-full flex items-center gap-3 p-3 rounded-lg text-sm font-medium transition-colors",
+                            activeTab === tab.id
+                                ? "bg-primary text-primary-foreground"
+                                : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+                        )}
+                    >
+                        <tab.icon className="h-5 w-5" />
+                        <span>{tab.label}</span>
+                    </button>
+                ))}
+            </div>
         </aside>
     );
 };
@@ -183,7 +204,7 @@ function DashboardContent() {
 
       <div className="flex h-screen pt-16"> {/* Header height pt-16 */}
         <div className="hidden md:block">
-          <DesktopNav activeTab={activeTab} setActiveTab={handleSetTab} />
+          <DesktopNav activeTab={activeTab} setActiveTab={handleSetTab} userProfile={userProfile} />
         </div>
         
         <main className="flex-1 overflow-y-auto">
