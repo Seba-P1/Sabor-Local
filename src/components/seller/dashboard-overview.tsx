@@ -105,13 +105,11 @@ export function DashboardOverview({ sellerId }: DashboardOverviewProps) {
             
             {/* Nueva Tarjeta de Calificaciones */}
             <Card className="md:col-span-2 lg:col-span-3 xl:col-span-1">
-                <CardHeader>
-                    <div className="flex items-center gap-2">
-                        <MessageSquare className="h-4 w-4 text-muted-foreground"/>
-                        <CardTitle className="text-sm font-medium">Últimas Opiniones</CardTitle>
-                    </div>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">Últimas Opiniones</CardTitle>
+                    <Star className="h-4 w-4 text-yellow-400 fill-yellow-400"/>
                 </CardHeader>
-                <CardContent className="space-y-3">
+                <CardContent className="space-y-3 pt-4">
                     {ratings.length > 0 ? (
                         ratings.map(rating => <RatingCard key={rating.id} rating={rating} />)
                     ) : (
