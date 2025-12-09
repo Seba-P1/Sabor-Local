@@ -88,8 +88,7 @@ export const productSchema = z.object({
   
   stock: z.coerce.number().int().min(0).max(9999),
   
-  category: z.string()
-    .refine(val => PREDEFINED_CATEGORIES.includes(val), { message: "Categoría inválida" }),
+  category: z.string().min(1, "Debes seleccionar al menos una categoría."),
   
   isActive: z.boolean().default(true),
   

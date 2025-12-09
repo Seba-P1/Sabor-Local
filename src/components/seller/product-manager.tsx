@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useCallback, useEffect, useRef } from "react";
@@ -289,6 +290,11 @@ function ProductFormDialog({ isOpen, onClose, productToEdit, sellerId, addProduc
 
             const finalImageUrls = (await Promise.all(imageUploadPromises)).filter((url): url is string => !!url);
             
+            if (finalImageUrls.length === 0) {
+              toast({ variant: "destructive", title: "Error", description: "Debes proporcionar al menos una imagen." });
+              return;
+            }
+            
             const productData = { ...data, images: finalImageUrls, category: selectedCategories.join(',') };
             
             if (isEditing) {
@@ -308,7 +314,7 @@ function ProductFormDialog({ isOpen, onClose, productToEdit, sellerId, addProduc
 
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
-            <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col p-0">
+            <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col p-0" onPointerDownOutside={(e) => e.preventDefault()}>
                 <DialogHeader className="p-6 pb-4 border-b">
                     <DialogTitle>{isEditing ? 'Editar Producto' : 'Nuevo Producto'}</DialogTitle>
                     <DialogDescription>Completa los detalles de tu plato.</DialogDescription>
