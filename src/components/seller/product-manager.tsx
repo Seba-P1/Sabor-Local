@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useCallback, useEffect, useRef } from "react";
@@ -52,7 +51,6 @@ export function ProductManager({ sellerId }: ProductManagerProps) {
   
   const onShippingSubmit: SubmitHandler<{shippingPrice?: number}> = useCallback(async (data) => {
     if (userProfile?.seller_profile) {
-      // Usamos el ...userProfile.seller_profile para no perder otros datos del perfil
       await updateUserProfile({ seller_profile: { ...userProfile.seller_profile, shippingPrice: data.shippingPrice || 0 }});
       setValue("shippingPrice", data.shippingPrice);
       setIsEditingShipping(false);
@@ -91,37 +89,35 @@ export function ProductManager({ sellerId }: ProductManagerProps) {
 
   return (
     <div className="space-y-4">
-      {/* TARJETA DE COSTO DE ENVÍO */}
-      <Card className="p-0">
-        <CardContent className="p-3 flex flex-row justify-between items-center gap-2">
-           <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center text-green-600">
-                 <Bike className="w-5 h-5"/>
-              </div>
-              <div>
-                 <p className="text-xs text-muted-foreground font-medium uppercase">Envío Base</p>
-                 <p className="text-lg font-bold">{formatPrice(userProfile?.seller_profile?.shippingPrice || 0)}</p>
-              </div>
-           </div>
-           {isEditingShipping ? (
-              <form onSubmit={handleSubmit(onShippingSubmit)} className="flex gap-2">
-                 <Input type="number" {...register("shippingPrice")} placeholder="$" className="w-24 h-9"/>
-                 <Button type="submit" size="sm" className="h-9 rounded-full bg-primary text-primary-foreground hover:bg-primary/90">Ok</Button>
-              </form>
-           ) : (
-              <Button 
-                variant="default" 
-                size="sm" 
-                onClick={() => setIsEditingShipping(true)}
-                className="h-9 rounded-full bg-primary text-primary-foreground hover:bg-primary/90"
-              >
-                Editar
-              </Button>
-           )}
+      <Card>
+        <CardContent className="p-4 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center text-green-600">
+              <Bike className="w-5 h-5" />
+            </div>
+            <div>
+              <p className="text-sm font-medium">Costo de Envío Base</p>
+              <p className="text-lg font-bold">{formatPrice(userProfile?.seller_profile?.shippingPrice || 0)}</p>
+            </div>
+          </div>
+          {isEditingShipping ? (
+            <form onSubmit={handleSubmit(onShippingSubmit)} className="flex gap-2 items-center">
+              <Input type="number" {...register("shippingPrice")} placeholder="$" className="w-24 h-9" />
+              <Button type="submit" size="sm" className="h-9 rounded-full bg-primary text-primary-foreground hover:bg-primary/90">Ok</Button>
+            </form>
+          ) : (
+            <Button
+              variant="default"
+              size="sm"
+              onClick={() => setIsEditingShipping(true)}
+              className="h-9 rounded-full bg-primary text-primary-foreground hover:bg-primary/90"
+            >
+              Editar
+            </Button>
+          )}
         </CardContent>
       </Card>
       
-      {/* SECCIÓN DE PRODUCTOS */}
       <div className="flex justify-between items-center">
         <h2 className="text-xl sm:text-2xl font-bold">Mis Productos ({products.length})</h2>
         <Button onClick={handleNew} className="rounded-full">
@@ -322,7 +318,7 @@ function ProductFormDialog({ isOpen, onClose, productToEdit, sellerId, addProduc
                         {/* Form fields */}
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div className="space-y-2"><Label htmlFor="name">Nombre</Label><Input id="name" {...register("name")} />{errors.name && <p className="text-destructive text-xs">{errors.name.message}</p>}</div>
-                            <div className="space-y-2">
+                           <div className="space-y-2">
                                 <Label htmlFor="category">Categoría(s)</Label>
                                 <Popover>
                                     <PopoverTrigger asChild>
@@ -370,7 +366,7 @@ function ProductFormDialog({ isOpen, onClose, productToEdit, sellerId, addProduc
                                 {imageFields.map((field, index) => {
                                 const val = (field as any).value || field;
                                 const preview = val instanceof File ? URL.createObjectURL(val) : (typeof val === 'string' ? val : '');
-                                if (!preview) return null; // FIX: Don't render if preview is empty
+                                if (!preview) return null;
                                 return (
                                     <div key={field.id} className="aspect-square relative rounded-md overflow-hidden border">
                                         <Image src={preview} alt="preview" fill className="object-cover"/>
@@ -396,7 +392,7 @@ function ProductFormDialog({ isOpen, onClose, productToEdit, sellerId, addProduc
                         </div>
                     </form>
                 </div>
-                 <DialogFooter className="p-4 border-t bg-background">
+                <DialogFooter className="p-4 border-t bg-background">
                     <Button variant="outline" onClick={onClose}>Cancelar</Button>
                     <Button type="submit" form="product-form" disabled={isSubmitting}>
                         {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}
