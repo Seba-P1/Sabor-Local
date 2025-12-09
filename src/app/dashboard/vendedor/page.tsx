@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useUser } from "@/hooks/use-user";
 import { Loader2, LayoutDashboard, Home, ShoppingBag, Package, Clock, User as UserIcon } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Header } from "@/components/header";
 
 // UI Components
 import { Button } from "@/components/ui/button";
@@ -96,7 +97,7 @@ const TABS = [
 const DesktopNav = ({ activeTab, setActiveTab }: { activeTab: string, setActiveTab: (tab: string) => void }) => {
     return (
         <aside className="w-64 flex-shrink-0 p-4 space-y-2 border-r border-border">
-             <h2 className="text-xl font-bold px-3 pt-4 pb-2 text-foreground">Panel de Vendedor</h2>
+             <h2 className="text-lg font-bold px-3 pt-4 pb-2 text-foreground">Panel de Vendedor</h2>
             {TABS.map(tab => (
                 <button
                     key={tab.id}
