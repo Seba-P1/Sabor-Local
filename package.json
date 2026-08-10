@@ -52,7 +52,7 @@
     "genkit": "^1.13.0",
     "lucide-react": "^0.475.0",
     "mercadopago": "^2.0.10",
-    "nanoid": "^5.0.7",
+    "nanoid": "^5.1.16",
     "next": "15.3.3",
     "next-themes": "^0.3.0",
     "react": "^18.3.1",
